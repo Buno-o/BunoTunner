@@ -771,3 +771,6 @@ v1.49.74 (TESTE)
 - Novo tema "Matrix": preto com verde fosforescente e os 13 icones de menu enviados (OC, Otimizacoes, RAM, Sensores, Ventoinhas, Afinidade, Armazenamento, Benchmark, CPU, Desinstalador, FPU, GPU e Internet) nos seus lugares. Contraste conferido: texto principal ~16:1 e descricoes ~9:1 sobre o fundo; texto selecionado em verde quase branco; erros em vermelho claro.
 - Tema "Realistic": fundo acrilico quente. O papel de parede da area de trabalho que fica atras da janela aparece desfocado e 75% transparente, com 25% de um tom quente suave (pessego), e acompanha a janela quando ela e movida (como o Mica do Windows 11). Contraste garantido: onde o papel de parede e escuro, o veu quente fica mais forte ate o fundo ficar claro o suficiente para o texto preto (minimo ~12:1). Listas, caixas de texto, graficos e o painel lateral continuam com fundo solido. Muda sozinho quando o papel de parede e trocado.
 - Por que nao o desfoque "de verdade" do Windows: com ele o texto desenhado pelo programa fica semitransparente (o texto escuro some), o que deixaria tudo ilegivel.
+
+v1.49.75 (TESTE)
+- Benchmark: o botao do teste de SSD usava um icone desenhado por codigo (igual em todos os temas). Agora usa o icone de SMART/armazenamento de cada tema (Luna, Steampunk, CyberPunk/Dark, GTA VI, Realistic e Matrix).

@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.74.0")]
-[assembly: AssemblyFileVersion("1.49.74.0")]
-[assembly: AssemblyInformationalVersion("1.49.74")]
+[assembly: AssemblyVersion("1.49.75.0")]
+[assembly: AssemblyFileVersion("1.49.75.0")]
+[assembly: AssemblyInformationalVersion("1.49.75")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2063,7 +2063,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.74";
+        public const string Version = "v1.49.75";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -26431,7 +26431,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             cbBRam = Combo(gR, 490, 44, 70, "25%", "50%", "70%"); cbBRam.SelectedIndex = 1; cbBRam.Visible = false;   // fixo: o teste usa o maximo possivel
             p.Controls.Add(gR);
 
-            XpGroup gS = BenchBlock(4, "SSD  -  estilo CrystalDiskMark", "Estilo CrystalDiskMark: SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 e RND4K Q1T1 (leitura e escrita, cerca de 3 a 5 s cada). Arquivo temporário no drive escolhido, apagado ao fim.", "ssd", "Iniciar / parar o estresse de SSD");
+            XpGroup gS = BenchBlock(4, "SSD  -  estilo CrystalDiskMark", "Estilo CrystalDiskMark: SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 e RND4K Q1T1 (leitura e escrita, cerca de 3 a 5 s cada). Arquivo temporário no drive escolhido, apagado ao fim.", "health", "Iniciar / parar o estresse de SSD");
             UI.Lbl(gS, "Drive:", 384, 48);
             cbBDrive = Combo(gS, 426, 44, 62);
             FillBenchDrives();
