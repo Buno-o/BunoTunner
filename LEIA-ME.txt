@@ -800,3 +800,10 @@ Correcoes da bateria de testes de 30/11/2026 (F01 a F21):
 - Mais de 64 processadores logicos: benchmarks de CPU e FPU usam todos os grupos de processadores; a pagina de afinidade avisa que vale so para o grupo 0.
 - Configuracoes: o BunoTunner.ini e gravado num arquivo temporario e trocado no fim, com copia BunoTunner.ini.bak (queda de energia nao apaga mais as configuracoes).
 - Inicio: erro ao listar os drives do benchmark nao impede mais o programa de abrir.
+
+v1.49.77 (TESTE)
+- OC: novo botao "Criar atalho" na pagina de overclock. Ele pede um nome e cria um icone na area de trabalho (com o icone proprio de OC) que aplica os valores atuais (Core, Memoria, TDP e Temp) com um clique.
+- O atalho usa uma tarefa agendada "BunoTunner\OC - <nome>" com privilegio maximo, entao nao aparece a pergunta do UAC. Se a tarefa nao puder ser criada, o atalho abre o BunoTunner direto (ai o Windows pede permissao).
+- Com o BunoTunner fechado, o atalho aplica o OC sem abrir a janela e mostra um aviso no canto da tela. Com ele aberto, quem aplica e o proprio programa (a pagina de OC atualiza).
+- Cada atalho tem identidade propria: da para fixar varios na barra de tarefas e no Iniciar (botao direito no icone).
+- Para apagar um atalho: apague o icone e, se quiser, a tarefa em Agendador de Tarefas > BunoTunner.
