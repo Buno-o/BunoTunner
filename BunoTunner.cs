@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.75.0")]
-[assembly: AssemblyFileVersion("1.49.75.0")]
-[assembly: AssemblyInformationalVersion("1.49.75")]
+[assembly: AssemblyVersion("1.49.76.0")]
+[assembly: AssemblyFileVersion("1.49.76.0")]
+[assembly: AssemblyInformationalVersion("1.49.76")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -172,7 +172,7 @@ namespace BunoTunner
         static Dictionary<char, string[]> byFirst = new Dictionary<char, string[]>();
         static Dictionary<string, string> cache = new Dictionary<string, string>();
         static List<WeakReference> menus = new List<WeakReference>();
-        sealed class Holder { public string Src; public bool Hooked; }
+        sealed class Holder { public string Src, Shown; public bool Hooked; }
         static ConditionalWeakTable<object, Holder> hold = new ConditionalWeakTable<object, Holder>();
         static bool busy;
         static Timer sweeper;
@@ -190,9 +190,16 @@ namespace BunoTunner
             "Afinidade de processos\nEscolha em quais núcleos cada programa roda; presets e regras automáticas", "Process affinity\nChoose which cores each program runs on; presets and automatic rules",
             "Desinstalador\nRemove programas por completo: pastas, registro, inicialização, serviços e tarefas que sobram; também remove o que se recusa a desinstalar", "Uninstaller\nRemoves programs completely: leftover folders, registry, startup entries, services and tasks; also removes what refuses to uninstall",
             "Otimizações do Windows\nLimpeza de temporários, compressão de memória e outros ajustes", "Windows optimizations\nTemp cleanup, memory compression and other tweaks",
-            "Sensores\nTudo em uma janela: GPU, CPU, placa-mae, memória, discos e ventoinhas, com gráfico, busca e alertas", "Sensors\nEverything in one window: GPU, CPU, motherboard, memory, disks and fans, with graph, search and alerts",
+            "Sensores\nTudo em uma janela: GPU, CPU, placa-mãe, memória, discos e ventoinhas, com gráfico, busca e alertas", "Sensors\nEverything in one window: GPU, CPU, motherboard, memory, disks and fans, with graph, search and alerts",
             "Limpar arquivos temporários", "Clean temporary files",
-            "Apaga C:\\Windows\\Temp, Prefetch e a pasta %temp% do usuário (itens em uso são ignorados). Nenhum documento pessoal é tocado.", "Deletes C:\\Windows\\Temp, Prefetch and the user %temp% folder (files in use are skipped). No personal documents are touched.",
+            "VBS, hypervisor e LSA voltaram aos valores que estavam antes de desativar. Reinicie o PC.", "VBS, hypervisor and LSA are back to the values they had before disabling. Restart the PC.",
+            "Não havia cópia dos valores de antes: hypervisor em automático e valores do VBS/LSA removidos (padrão do Windows). Reinicie o PC.", "There was no copy of the previous values: hypervisor set to automatic and VBS/LSA values removed (Windows default). Restart the PC.",
+            " O BitLocker foi suspenso só até a próxima reinicialização (volta sozinho) para o Windows não pedir a chave de recuperação.", " BitLocker was suspended only until the next restart (it comes back by itself) so Windows does not ask for the recovery key.",
+            " ATENÇÃO: o BitLocker está ligado e não consegui suspendê-lo; tenha a chave de recuperação em mãos antes de reiniciar.", " WARNING: BitLocker is on and could not be suspended; have the recovery key at hand before restarting.",
+            "O sensor da placa {0} lê {1} V, valor fora da faixa possível para a memória (0,9 a 2,1 V), então foi ignorado. Este é o valor nominal (SPD) do pente; confira a tensão real na BIOS.", "The board sensor {0} reads {1} V, a value outside the possible range for memory (0.9 to 2.1 V), so it was ignored. This is the module's nominal (SPD) value; check the real voltage in the BIOS.",
+            "Apaga C:\\Windows\\Temp, Prefetch e a pasta %temp% do usuário (itens em uso são ignorados). Nenhum documento pessoal é tocado.",
+            "Apaga C:\\Windows\\Temp, Prefetch e a pasta %temp% do usuário (itens em uso são ignorados) e, se você quiser, esvazia a lixeira. Nenhum documento pessoal é tocado.", "Deletes C:\\Windows\\Temp, Prefetch and the user %temp% folder (files in use are skipped) and, if you want, empties the Recycle Bin. No personal documents are touched.",
+            "Analisa o PC e procura drivers mais novos no Windows Update e, para a placa de vídeo (NVIDIA / AMD / Intel) e o chipset AMD, direto no site da fabricante. Antes de instalar, cria um ponto de restauração e confere a assinatura digital (e o hash SHA-256 no Windows Update); se algo estiver alterado, nada é instalado. Os instaladores da fabricante são baixados e abertos para você concluir; para Intel, abre o Assistente de Drivers da Intel.", "Scans the PC and looks for newer drivers on Windows Update and, for the graphics card (NVIDIA / AMD / Intel) and the AMD chipset, directly on the manufacturer's website. Before installing, it creates a restore point and checks the digital signature (and the SHA-256 hash on Windows Update); if anything was altered, nothing is installed. The manufacturer installers are downloaded and opened for you to finish; for Intel, it opens the Intel Driver & Support Assistant.", "Deletes C:\\Windows\\Temp, Prefetch and the user %temp% folder (files in use are skipped). No personal documents are touched.",
             "Desativar compressão de memória", "Disable memory compression",
             "Executa Disable-MMAgent -mc: o Windows deixa de comprimir a RAM (usa um pouco menos de CPU, um pouco mais de RAM). Vale após reiniciar o PC.", "Runs Disable-MMAgent -mc: Windows stops compressing RAM (slightly less CPU, slightly more RAM used). Takes effect after a reboot.",
             "Menu de clique direito do Windows 10", "Windows 10 right-click menu",
@@ -226,7 +233,7 @@ namespace BunoTunner
             "RAM  -  escrita e leitura com verificação", "RAM  -  write and read with verification",
             "Usa o máximo de memória livre possível e roda uma bateria de testes (endereço XOR padrão, bits caminhando, pseudoaleatório, inversão móvel, espelho AB-BA, movimento de bloco, módulo 20 e retenção); qualquer diferença conta como erro.", "Uses as much free memory as possible and runs a battery of tests (address XOR pattern, walking bits, pseudo-random, moving inversions, AB-BA mirror, block move, modulo 20 and retention); any difference counts as an error.",
             "SSD  -  estilo CrystalDiskMark", "SSD  -  CrystalDiskMark style",
-            "Estilo CrystalDiskMark: SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 e RND4K Q1T1 (leitura e escrita, cerca de 3 a 5 s cada). Arquivo temporário no drive escolhido, apagado ao fim.", "CrystalDiskMark style: SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 and RND4K Q1T1 (read and write, about 3 to 5 s each). Temporary file on the chosen drive, deleted at the end.",
+            "SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 e RND4K Q1T1 (leitura e escrita, 3 a 5 s cada). O arquivo temporário é apagado no fim.", "SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 and RND4K Q1T1 (read and write, 3 to 5 s each). The temporary file is deleted at the end.",
             "Duração:", "Duration:",
             "O que limpar", "What to clean", "Atalho e limpeza automática", "Hotkey and automatic cleaning", "Atalho:", "Hotkey:", "Limpar memória: ", "Clean memory: ",
             "Sem atalho. Clique no botão ao lado e aperte a combinação.", "No hotkey. Click the button and press the combination.", "Pedir:", "Request:", "Ativa", "Active", "Parada", "Stopped",
@@ -260,7 +267,7 @@ namespace BunoTunner
             "Taxa atual", "Current rate",
             "Teste", "Test",
             "Tempo", "Time", "Fabricante:", "Manufacturer:", "Nome:", "Name:", "Núcleos / threads", "Cores / threads", "Barramento", "Bus width", "TDP padrão", "Default TDP", "API:", "API:", "Iniciando o render em", "Starting the render in", "indisponível", "unavailable", "usando o teste OpenCL.", "using the OpenCL test.", "Carga", "Load", "Temp. GPU", "GPU temp.",
-            "API gráfica do render. Vulkan e DirectX 12 rodam em um processo separado (se o driver falhar, o BunoTunner continua aberto) e abrem na placa escolhida.", "Graphics API of the render. Vulkan and DirectX 12 run in a separate process (if the driver fails, BunoTunner stays open) and open on the selected card.",
+            "API gráfica do render. Vulkan e DirectX 12 rodam em um processo separado (se o driver falhar, o BunoTunner continua aberto) e abrem na placa escolhida. O FPS só é comparável dentro da mesma API: o OpenGL costuma dar bem menos FPS que Vulkan e DirectX 12 na mesma cena.", "Graphics API of the render. Vulkan and DirectX 12 run in a separate process (if the driver fails, BunoTunner stays open) and open on the selected card. FPS is only comparable within the same API: OpenGL usually gives much lower FPS than Vulkan and DirectX 12 in the same scene.",
             "Aplicativos", "Applications", "Instale vários programas de uma vez.", "Install several programs at once.", "Instalar aplicativos", "Install applications",
             "Escolha navegadores, ferramentas, jogos e outros programas numa lista; o BunoTunner baixa e instala todos os selecionados sozinho.", "Pick browsers, tools, games and other programs from a list; BunoTunner downloads and installs all the selected ones by itself.",
             "Instalar aplicativos...", "Install applications...", "Marcar todos", "Select all", "Desmarcar todos", "Clear all", "Instalar", "Install",
@@ -454,7 +461,7 @@ namespace BunoTunner
             "Consulta o site da NVIDIA / AMD / Intel e compara com o driver instalado. Se houver versão mais nova, baixa o instalador oficial, confere a assinatura digital e abre a instalação normal para você concluir. Para Intel, abre o Assistente de Drivers da Intel.", "Checks the NVIDIA / AMD / Intel website and compares with the installed driver. If a newer version exists, it downloads the official installer, checks its digital signature and opens the normal installation for you to finish. For Intel, it opens Intel's Driver & Support Assistant.",
             "Verificar GPU e Chipset", "Check GPU and Chipset",
             "Consultando os sites das fabricantes...", "Checking the manufacturers' websites...",
-            "Atualizar drivers (todos os dispositivos, GPU e Chipset)", "Update drivers (all devices, GPU and Chipset)", "Windows Update (todos os dispositivos)", "Windows Update (all devices)", "Site da fabricante (GPU NVIDIA/AMD/Intel e chipset AMD/Intel)", "Manufacturer website (NVIDIA/AMD/Intel GPU and AMD/Intel chipset)",
+            "Atualizar drivers (todos os dispositivos, GPU e Chipset)", "Update drivers (all devices, GPU and Chipset)", "Windows Update (todos os dispositivos)", "Windows Update (all devices)", "Site da fabricante (GPU e chipset)", "Manufacturer website (GPU and chipset)",
             "Marque pelo menos uma das origens (Windows Update ou site da fabricante).", "Tick at least one source (Windows Update or manufacturer website).", "---- Windows Update ----", "---- Windows Update ----", "---- Site da fabricante ----", "---- Manufacturer website ----",
             "Concluído.", "Done.", "Ignorado.", "Skipped.", "gravando", "writing", "conferindo", "verifying", "conferido sem erro", "verified, no error", "erro", "error", "Padrão", "Pattern", "Passagem", "Pass", "Blocos", "Blocks", "Reservando a memória do teste...", "Reserving the test memory...", "Escrita sequencial (1 MB)", "Sequential write (1 MB)", "Leitura sequencial + conferência", "Sequential read + verification", "Leitura aleatória 4K", "Random 4K read", "Histórico de testes", "Test history", "Data e hora", "Date and time", "Avaliação da conexão", "Connection rating", "Faça um teste para ver se a sua conexão serve para jogos, streaming e chamadas.", "Run a test to see whether your connection suits gaming, streaming and calls.", "Medindo...", "Measuring...", "Feche outros programas para um resultado melhor.", "Close other programs for a better result.", "Copiar linha selecionada", "Copy selected row", "Controle, segurança e resultado ao vivo", "Controls, safety and live results", "Taxa atual", "Current rate", "Copiar relatório", "Copy report", "Salvar relatório...", "Save report...", "Mostrar só alertas", "Show alerts only", "Filtrar:", "Filter:", "Situação", "Status", "Selecione um disco primeiro.", "Select a disk first.", "Relatório copiado para a área de transferência.", "Report copied to the clipboard.", "Relatório salvo.", "Report saved.", "Inverter seleção", "Invert selection", "Dica: Enter nos campos de % ou RPM também aplica.", "Tip: Enter in the % or RPM boxes also applies.", "Identificar = liga as selecionadas a 100% por 5 s para você descobrir qual é qual.  Botão direito na lista: selecionar por tipo ou renomear (inclua CPU, Bomba ou Gabinete no nome). Atalhos: Ctrl+A seleciona tudo, F2 ou duplo clique renomeia.", "Identify = runs the selected fans at 100% for 5 s so you can tell which is which.  Right-click the list: select by type or rename (include CPU, Pump or Case in the name). Shortcuts: Ctrl+A selects all, F2 or double-click renames.", "Limpeza e manutenção", "Cleanup and maintenance", "Libera espaço no disco.", "Frees disk space.", "Desempenho em jogos", "Gaming performance", "Ajustes que podem melhorar FPS, tremidas e resposta do mouse.", "Tweaks that can improve FPS, stutter and mouse response.", "Interface do Windows", "Windows interface", "Aparência e comportamento do sistema.", "System look and behavior.", "Segurança (avançado)", "Security (advanced)", "Estes ajustes REDUZEM a proteção do PC. Use só se souber o que está fazendo.", "These tweaks REDUCE the PC's protection. Use only if you know what you are doing.", "Mantenha a GPU, o chipset e os demais dispositivos atualizados.", "Keep the GPU, chipset and other devices up to date.",
             "Instalador fechado.", "Installer closed.",
@@ -687,7 +694,7 @@ namespace BunoTunner
             "- Cartões no topo: os valores principais (GPU, CPU, RAM, ventoinha) sempre a vista.\n", "- Cards on top: the main values (GPU, CPU, RAM, fan) always in view.\n",
             "- Exportar salva os valores/histórico em CSV ou o gráfico em PNG.", "- Export saves the values/history as CSV or the graph as PNG.",
             "- Gráfico: passe o mouse para ver os valores; \"Normalizar escala\" coloca unidades diferentes lado a lado.\n", "- Graph: hover to see the values; \"Normalize scale\" puts different units side by side.\n",
-            "- Lista: escolha a categoria a esquerda (GPU, CPU, Placa-mae, Memória...) e use a busca (Ctrl+F) e o filtro de tipo.\n", "- List: choose the category on the left (GPU, CPU, Motherboard, Memory...) and use search (Ctrl+F) and the type filter.\n",
+            "- Lista: escolha a categoria a esquerda (GPU, CPU, Placa-mãe, Memória...) e use a busca (Ctrl+F) e o filtro de tipo.\n", "- List: choose the category on the left (GPU, CPU, Motherboard, Memory...) and use search (Ctrl+F) and the type filter.\n",
             "- Marque a caixinha (ou de duplo clique) para ver o sensor no gráfico.\n", "- Tick the checkbox (or double-click) to see the sensor on the graph.\n",
             "- \"Atualizar a cada\" muda a velocidade das leituras (em milissegundos).\n", "- \"Update every\" changes the reading speed (in milliseconds).\n",
             "- \"Essenciais\" marca os sensores mais importantes de uma vez.\n", "- \"Essentials\" ticks the most important sensors at once.\n",
@@ -708,8 +715,8 @@ namespace BunoTunner
             "=== Internet (visto de fora) ===", "=== Internet (seen from outside) ===",
             "?  Como usar", "?  How to use",
             "A placa Intel não expõe controle de ventoinha.", "The Intel card does not expose fan control.",
-            "A placa-mae pode não expor as ventoinhas ao Windows", "The motherboard may not expose the fans to Windows",
-            "A própria placa-mae ou o driver controla a velocidade pela temperatura.", "The motherboard or driver itself controls the speed based on temperature.",
+            "A placa-mãe pode não expor as ventoinhas ao Windows", "The motherboard may not expose the fans to Windows",
+            "A própria placa-mãe ou o driver controla a velocidade pela temperatura.", "The motherboard or driver itself controls the speed based on temperature.",
             "A ventoinha fica sempre na mesma velocidade, não importa a temperatura.", "The fan always stays at the same speed, no matter the temperature.",
             "ADL incompleta", "ADL incomplete",
             "ADL sem Overdrive8", "ADL without Overdrive8",
@@ -763,7 +770,7 @@ namespace BunoTunner
             "BunoTunner - Remoção forçada", "BunoTunner - Forced removal",
             "BunoTunner - Remover", "BunoTunner - Remove",
             "BunoTunner - Render do teste (Esc fecha e para)", "BunoTunner - Test render (Esc closes and stops)",
-            "BunoTunner - Sensores (GPU, CPU, placa-mae, memória, discos, ventoinhas...)", "BunoTunner - Sensors (GPU, CPU, motherboard, memory, disks, fans...)",
+            "BunoTunner - Sensores (GPU, CPU, placa-mãe, memória, discos, ventoinhas...)", "BunoTunner - Sensors (GPU, CPU, motherboard, memory, disks, fans...)",
             "BunoTunner - Sensores", "BunoTunner - Sensors",
             "BunoTunner - diagnóstico dos timings", "BunoTunner - timings diagnostics",
             "BunoTunner - erro fatal", "BunoTunner - fatal error",
@@ -790,7 +797,7 @@ namespace BunoTunner
             "Clock de video", "Video clock",
             "Clock do núcleo", "Core clock",
             "Clock externo (BCLK)", "External clock (BCLK)",
-            "Clock máximo", "Max clock",
+            "Clock base", "Base clock",
             "Clock médio dos núcleos", "Average core clock",
             "Clock travado.", "Clock locked.",
             "Clocks atuais e suporte desta placa", "Current clocks and support of this card",
@@ -819,7 +826,7 @@ namespace BunoTunner
             "Copiar valor", "Copy value",
             "Corrente", "Current",
             "Criando ponto de restauração (pode levar um minuto)...", "Creating restore point (may take a minute)...",
-            "Crossbar / Uncore / Fabric clock: nenhuma API pública (NVML, NvAPI, ADL, IGCL) expõe esses clocks, então nenhum programa de terceiros consegue alterá-los.", "Crossbar / Uncore / Fabric clock: no public API (NVML, NvAPI, ADL, IGCL) exposes these clocks, só no third-party program can change them.",
+            "Crossbar / Uncore / Fabric clock: nenhuma API pública (NVML, NvAPI, ADL, IGCL) expõe esses clocks, então nenhum programa de terceiros consegue alterá-los.", "Crossbar / Uncore / Fabric clock: no public API (NVML, NvAPI, ADL, IGCL) exposes these clocks, so no third-party program can change them.",
             "DDR5: cada módulo tem 2 subcanais de 32 bits.", "DDR5: each module has two 32-bit sub-channels.",
             "DEP / NX (proteção de execução)", "DEP / NX (execution protection)",
             "Data do driver (registro)", "Driver date (registry)",
@@ -856,7 +863,7 @@ namespace BunoTunner
             "Escolha (ou salve) um preset antes de criar a regra.", "Choose (or save) a preset before creating the rule.",
             "Escolha a pasta do programa", "Choose the program folder",
             "Escolha o cpuz.exe (versão portátil ou instalada)", "Choose cpuz.exe (portable or installed version)",
-            "Escolha o que você quer ver: GPU, CPU, placa-mae, memória, discos, ventoinhas...", "Choose what you want to see: GPU, CPU, motherboard, memory, disks, fans...",
+            "Escolha o que você quer ver: GPU, CPU, placa-mãe, memória, discos, ventoinhas...", "Choose what you want to see: GPU, CPU, motherboard, memory, disks, fans...",
             "Escolha um preset para carregar núcleos e prioridade; depois clique em \"Aplicar aos marcados\". \"Salvar atual\" guarda o que está na grade.", "Choose a preset to load cores and priority; then click \"Apply to checked\". \"Save current\" stores what is in the grid.",
             "Escrita seq ", "Seq. write ",
             "Essa pasta e protegida pelo sistema e não pode ser usada aqui:\n", "This folder is protected by the system and cannot be used here:\n",
@@ -955,7 +962,7 @@ namespace BunoTunner
             "Isolamento de núcleo ATIVADO. Reinicie o PC.", "Core isolation ENABLED. Restart the PC.",
             "Isolamento de núcleo DESATIVADO. Reinicie o PC.", "Core isolation DISABLED. Restart the PC.",
             "Janela de render fechada: teste interrompido.", "Render window closed: test interrupted.",
-            "LHM aberto (CPU, GPU, placa-mae, memória)", "LHM opened (CPU, GPU, motherboard, memory)",
+            "LHM aberto (CPU, GPU, placa-mãe, memória)", "LHM opened (CPU, GPU, motherboard, memory)",
             "Largura de endereço", "Address width",
             "Latência da RAM (bloco de ", "RAM latency (block of ",
             "Latência real do CAS: ", "Actual CAS latency: ",
@@ -1113,12 +1120,12 @@ namespace BunoTunner
             "PawnIO instalado: ", "PawnIO installed: ",
             "PawnIO instalado", "PawnIO installed",
             "PawnIO não instalado; ", "PawnIO not installed; ",
-            "PawnIO: driver usado pelo LibreHardwareMonitor para ler sensores da CPU/placa-mae e controlar as ventoinhas da placa-mae. Clique para baixar e instalar.", "PawnIO: driver used by LibreHardwareMonitor to read CPU/motherboard sensors and control motherboard fans. Click to download and install.",
+            "PawnIO: driver usado pelo LibreHardwareMonitor para ler sensores da CPU/placa-mãe e controlar as ventoinhas da placa-mãe. Clique para baixar e instalar.", "PawnIO: driver used by LibreHardwareMonitor to read CPU/motherboard sensors and control motherboard fans. Click to download and install.",
             "PawnIOLib.dll não encontrada; ", "PawnIOLib.dll not found; ",
             "PawnIOLib.dll sem as funções esperadas; ", "PawnIOLib.dll without the expected functions; ",
             "Pico:", "Peak:",
-            "Placa-mae (Super I/O)", "Motherboard (Super I/O)",
-            "Placa-mae", "Motherboard",
+            "Placa-mãe (Super I/O)", "Motherboard (Super I/O)",
+            "Placa-mãe", "Motherboard",
             "Ponto de restauração criado.", "Restore point created.",
             "Por que?\n", "Why?\n",
             "Potência", "Power",
@@ -1137,7 +1144,7 @@ namespace BunoTunner
             "RAM - mapa de memória", "RAM - memory map",
             "RAM em uso", "RAM in use",
             "REMOÇÃO FORÇADA de \"", "FORCED REMOVAL of \"",
-            "RPM = giros por minuto. % = potência enviada. \"só leitura\" = a placa-mae não permite controle por software.", "RPM = revolutions per minute. % = power sent. \"read-only\" = the motherboard does not allow software control.",
+            "RPM = giros por minuto. % = potência enviada. \"só leitura\" = a placa-mãe não permite controle por software.", "RPM = revolutions per minute. % = power sent. \"read-only\" = the motherboard does not allow software control.",
             "Recomendamos a instalação do PawnIO.\n\n", "We recommend installing PawnIO.\n\n",
             "Redefinir: ", "Reset: ",
             "Registro", "Registry",
@@ -1178,7 +1185,7 @@ namespace BunoTunner
             "Selecione uma ventoinha para renomear.", "Select a fan to rename.",
             "Sem cópia do registro.", "No registry copy.",
             "Sem dados", "No data",
-            "Sem ele ficam sem leitura: vários sensores de temperatura da CPU e da placa-mae, o controle das ventoinhas ligadas a placa-mae e os timings da memória RAM.\n\n", "Without it these have no reading: several CPU and motherboard temperature sensors, control of the fans connected to the motherboard, and the RAM timings.\n\n",
+            "Sem ele ficam sem leitura: vários sensores de temperatura da CPU e da placa-mãe, o controle das ventoinhas ligadas a placa-mãe e os timings da memória RAM.\n\n", "Without it these have no reading: several CPU and motherboard temperature sensors, control of the fans connected to the motherboard, and the RAM timings.\n\n",
             "Sem leitura de temperatura - veja o LEIA-ME (driver bloqueado?)", "No temperature reading - see the README (driver blocked?)",
             "Sensores atualizando a cada ", "Sensors updating every ",
             "Sensores da CPU sem leitura", "CPU sensors without reading",
@@ -1444,12 +1451,14 @@ namespace BunoTunner
             {
                 string t0 = T(cur);
                 if (t0 == cur) return;
-                h = H(key); h.Src = cur;
+                h = H(key); h.Src = cur; h.Shown = t0;
                 Put(set, t0);
                 return;
             }
-            if (h.Src == null || (cur != h.Src && cur != T(h.Src))) h.Src = cur;
+            // o texto na tela pode ser a traducao que NOS mesmos colocamos no idioma anterior (h.Shown): nao e texto novo
+            if (h.Src == null || (cur != h.Src && cur != h.Shown && cur != T(h.Src))) h.Src = cur;
             string t = T(h.Src);
+            h.Shown = t;
             if (t != cur) Put(set, t);
         }
 
@@ -1471,10 +1480,10 @@ namespace BunoTunner
                 if (busy) return;
                 string cur = c.Text;
                 if (string.IsNullOrEmpty(cur)) return;
-                H(c).Src = cur;
+                Holder hc = H(c); hc.Src = cur; hc.Shown = cur;
                 if (Cur == 0) return;
                 string t = T(cur);
-                if (t != cur) { Put(delegate(string x) { c.Text = x; }, t); if (c is Form) c.Invalidate(); }
+                if (t != cur) { hc.Shown = t; Put(delegate(string x) { c.Text = x; }, t); if (c is Form) c.Invalidate(); }
             };
         }
 
@@ -2063,7 +2072,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.75";
+        public const string Version = "v1.49.76";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -2182,6 +2191,8 @@ namespace BunoTunner
             }
             Color c1 = down ? Xp.BtnDownA : Xp.BtnA;
             Color c2 = down ? Xp.BtnDownB : Xp.BtnB;
+            // desativado: fundo apagado (perto da cor da janela) e texto "Dim", para nao ficar texto escuro sobre o gradiente colorido (ex.: GTA VI)
+            if (!Enabled) { c1 = MixC(c1, Xp.Face, 0.72); c2 = MixC(c2, Xp.Face, 0.72); }
             using (GraphicsPath p = Xp.Round(r, Xp.Rad))
             {
                 using (LinearGradientBrush br = new LinearGradientBrush(r, c1, c2, 90f)) g.FillPath(br, p);
@@ -2193,9 +2204,10 @@ namespace BunoTunner
                 using (Pen hp = new Pen(Xp.Hot, 2f))
                     g.DrawPath(hp, ip);
             }
-            TextRenderer.DrawText(g, Text, Font, r, Enabled ? Xp.Text : Xp.Dis,
+            TextRenderer.DrawText(g, Text, Font, r, Enabled ? Xp.Text : Xp.Dim,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         }
+        static Color MixC(Color a, Color b, double t) { return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t)); }
     }
 
     // Radio / CheckBox estilo XP
@@ -7410,7 +7422,7 @@ namespace BunoTunner
             {
                 if (IsGpu) return "GPU";
                 if (Group.StartsWith("Processador")) return "CPU";
-                if (Group.StartsWith("Placa-mae")) return "Placa-mae";
+                if (Group.StartsWith("Placa-mãe")) return "Placa-mãe";
                 if (Group.StartsWith("Memória RAM")) return "Memória RAM";
                 if (Group.StartsWith("Armazenamento")) return "Discos";
                 if (Group.StartsWith("Cooler")) return "Coolers";
@@ -7483,6 +7495,8 @@ namespace BunoTunner
             // leituras impossiveis (driver sem acesso ao sensor): 0 C / 0 V / temperatura absurda -> sem leitura
             if (v.HasValue && Type == "Temperature" && (v.Value <= 0f || v.Value > 150f)) v = null;
             if (v.HasValue && Type == "Voltage" && v.Value == 0f) v = null;
+            // porcentagens fora de 0..100 (contadores D3D do Windows as vezes dao -4500293 % ou 237 %): leitura invalida -> descarta
+            if (v.HasValue && (Type == "Load" || Type == "Control" || Type == "Level") && (v.Value < 0f || v.Value > 100.5f)) v = null;
             lastBox = v.HasValue ? (object)v.Value : null;
             if (!v.HasValue) return;
             if (!seen) { Min = Max = v.Value; seen = true; }
@@ -8929,7 +8943,7 @@ namespace BunoTunner
                         if (int.TryParse(P(mo, "NumberOfCores"), out cv)) coresSum += cv;
                         if (int.TryParse(P(mo, "NumberOfLogicalProcessors"), out tv)) thrSum += tv;
                         if (i == 1) CpuId.Socket = P(mo, "SocketDesignation") ?? "";
-                        add(pre + "Clock máximo", Mhz(P(mo, "MaxClockSpeed")));
+                        add(pre + "Clock base", Mhz(P(mo, "MaxClockSpeed")));
                         add(pre + "Clock atual (WMI)", Mhz(P(mo, "CurrentClockSpeed")));
                         add(pre + "Clock externo (BCLK)", Mhz(P(mo, "ExtClock")));
                         add(pre + "Cache L2", Kb(P(mo, "L2CacheSize")));
@@ -8961,7 +8975,7 @@ namespace BunoTunner
                     }
                 }
                 catch (Exception) { }
-                add("Threads (processadores lógicos)", Environment.ProcessorCount.ToString());
+                add("Threads (processadores lógicos)", Bench.LogicalAll.ToString());
             }
 
             string[] fn = { "MMX", "SSE", "SSE2", "SSE3", "SSSE3", "SSE4.1", "SSE4.2", "AVX", "AVX2", "AVX-512" };
@@ -9099,8 +9113,8 @@ namespace BunoTunner
             switch (t)
             {
                 case "Cpu": return "Processador";
-                case "Motherboard": return "Placa-mae";
-                case "SuperIO": return "Placa-mae (Super I/O)";
+                case "Motherboard": return "Placa-mãe";
+                case "SuperIO": return "Placa-mãe (Super I/O)";
                 case "Memory": return "Memória RAM";
                 case "Storage": return "Armazenamento (HD/SSD)";
                 case "Cooler": return "Cooler / Water cooler";
@@ -9162,7 +9176,7 @@ namespace BunoTunner
                 }
                 Startup.Mark("LHM configurado");
                 pc.Open();
-                Startup.Mark("LHM aberto (CPU, GPU, placa-mae, memória)");
+                Startup.Mark("LHM aberto (CPU, GPU, placa-mãe, memória)");
                 hwList = new List<LHM.IHardware>(pc.Hardware);
             }
             catch (Exception ex) { Error = ex.Message; pc = null; }
@@ -9174,7 +9188,7 @@ namespace BunoTunner
 
             if (pc != null)
             {
-                // uma leitura ANTES de listar: o LibreHardwareMonitor so ativa os sensores de RPM das ventoinhas da placa-mae
+                // uma leitura ANTES de listar: o LibreHardwareMonitor so ativa os sensores de RPM das ventoinhas da placa-mãe
                 // depois da primeira leitura (antes disso so existiam os de controle em %)
                 foreach (LHM.IHardware h in pc.Hardware) { try { UpdateRec(h); } catch (Exception) { } }
                 Startup.Mark("primeira leitura do LHM (ativa RPM das ventoinhas)");
@@ -9523,8 +9537,11 @@ namespace BunoTunner
             {
                 string old = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BunosTunner.ini");
                 if (!File.Exists(path) && File.Exists(old)) File.Copy(old, path);   // migra as configuracoes do nome antigo
-                if (File.Exists(path))
-                    foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
+                string src = path;
+                // arquivo sumiu ou ficou vazio (queda de energia no meio da gravacao): usa a copia de seguranca
+                try { if ((!File.Exists(path) || new FileInfo(path).Length == 0) && File.Exists(path + ".bak")) src = path + ".bak"; } catch (Exception) { }
+                if (File.Exists(src))
+                    foreach (string line in File.ReadAllLines(src, Encoding.UTF8))
                     {
                         int i = line.IndexOf('=');
                         if (i > 0) d[line.Substring(0, i)] = line.Substring(i + 1);
@@ -9534,21 +9551,35 @@ namespace BunoTunner
         }
         public static string Get(string k, string def)
         {
-            if (d == null) Load();
-            string v;
-            return d.TryGetValue(k, out v) ? v : def;
+            lock (wlk)
+            {
+                if (d == null) Load();
+                string v;
+                return d.TryGetValue(k, out v) ? v : def;
+            }
         }
+        static readonly object wlk = new object();
         public static void Set(string k, string v)
         {
-            if (d == null) Load();
-            d[k] = v;
-            try
+            lock (wlk)
             {
-                List<string> l = new List<string>();
-                foreach (KeyValuePair<string, string> p in d) l.Add(p.Key + "=" + p.Value);
-                File.WriteAllLines(path, l.ToArray(), Encoding.UTF8);
+                if (d == null) Load();
+                d[k] = v;
+                try
+                {
+                    List<string> l = new List<string>();
+                    foreach (KeyValuePair<string, string> p in d) l.Add(p.Key + "=" + p.Value);
+                    // grava num arquivo temporario e so depois troca pelo verdadeiro (com .bak): uma queda de energia nao apaga as configuracoes
+                    string tmp = path + ".tmp";
+                    File.WriteAllLines(tmp, l.ToArray(), Encoding.UTF8);
+                    if (File.Exists(path)) File.Replace(tmp, path, path + ".bak", true);
+                    else File.Move(tmp, path);
+                }
+                catch (Exception)
+                {
+                    try { List<string> l2 = new List<string>(); foreach (KeyValuePair<string, string> p in d) l2.Add(p.Key + "=" + p.Value); File.WriteAllLines(path, l2.ToArray(), Encoding.UTF8); } catch (Exception) { }
+                }
             }
-            catch (Exception) { }
         }
     }
 
@@ -11212,7 +11243,7 @@ namespace BunoTunner
         string key; List<Sn> list; TileDef[] tiles; Sn[] tileSn; Label[] tileVal;
         XpText txSearch; ComboBox cbType, cbWin; XpOption chkHide, chkOnly, chkNorm;
         ListBox lbCat; Label lblHint; bool hintDriver, catUpdating;
-        string[] catNames = { "Todos", "GPU", "CPU", "Placa-mae", "Memória RAM", "Discos", "Ventoinhas", "Coolers", "Rede", "Outros" };
+        string[] catNames = { "Todos", "GPU", "CPU", "Placa-mãe", "Memória RAM", "Discos", "Ventoinhas", "Coolers", "Rede", "Outros" };
         DateTime openedAt = DateTime.UtcNow;
         const string DefaultHint = "Dica: marque a caixinha (ou de duplo clique) para ver o sensor no gráfico. Botão direito = alerta, copiar... Clique no cabeçalho para ordenar.";
         ListView lv = new XpList(); XpGraph graph = new XpGraph(); Timer timer = new Timer();
@@ -11247,6 +11278,19 @@ namespace BunoTunner
         }
         static Sn Find(List<Sn> list, TileDef d)
         {
+            // ventoinha: o canal "CPU Fan" pode estar vazio (0 RPM) quando o cooler esta ligado em outro conector (AIO/Pump, System Fan) -> prefere um que esteja girando
+            if (d.Type == "Fan")
+            {
+                Sn first = null;
+                foreach (string nm in new string[] { "CPU Fan", "CPU", "Pump", "AIO" })
+                    foreach (Sn s in list)
+                        if (Match(s, d) && s.Name.IndexOf(nm, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            if (first == null) first = s;
+                            if (s.Last.HasValue && s.Last.Value > 0f) return s;
+                        }
+                if (first != null && first.Last.HasValue && first.Last.Value > 0f) return first;
+            }
             foreach (string nm in d.Names)
             {
                 foreach (Sn s in list)
@@ -11373,7 +11417,7 @@ namespace BunoTunner
             lblHint.Text = DefaultHint;
             lblHint.Click += delegate { if (hintDriver) DriverHelp(); };
             left.Controls.Add(lv); left.Controls.Add(lbCat); left.Controls.Add(lblHint);
-            tip.SetToolTip(lbCat, "Escolha o que você quer ver: GPU, CPU, placa-mae, memória, discos, ventoinhas...");
+            tip.SetToolTip(lbCat, "Escolha o que você quer ver: GPU, CPU, placa-mãe, memória, discos, ventoinhas...");
         }
         void BuildGraphSide(Panel right)
         {
@@ -11465,7 +11509,7 @@ namespace BunoTunner
             Dlg.Show(
                 "COMO USAR OS SENSORES\n\n" +
                 "- Cartões no topo: os valores principais (GPU, CPU, RAM, ventoinha) sempre a vista.\n" +
-                "- Lista: escolha a categoria a esquerda (GPU, CPU, Placa-mae, Memória...) e use a busca (Ctrl+F) e o filtro de tipo.\n" +
+                "- Lista: escolha a categoria a esquerda (GPU, CPU, Placa-mãe, Memória...) e use a busca (Ctrl+F) e o filtro de tipo.\n" +
                 "- Marque a caixinha (ou de duplo clique) para ver o sensor no gráfico.\n" +
                 "- Botão direito: criar ALERTA (som), copiar nome/valor, zerar min/max.\n" +
                 "- \"Essenciais\" marca os sensores mais importantes de uma vez.\n" +
@@ -11970,7 +12014,7 @@ namespace BunoTunner
     // ------------------------------------------------------------------
     //  Janela de render do teste de estresse (visual como FurMark / Cinebench)
     // ------------------------------------------------------------------
-    // animacao do teste de RAM: esferas de energia andando pelos canos da placa-mae e raios entre os pentes
+    // animacao do teste de RAM: esferas de energia andando pelos canos da placa-mãe e raios entre os pentes
     class RamFx
     {
         public const int AW = 856, AH = 360;
@@ -13000,7 +13044,7 @@ namespace BunoTunner
                 Bench.Extra = FpuNative.Mode + " - " + fpuN + " thread(s) extremas";
                 for (int i = 0; i < fpuN; i++)
                 {
-                    Th.Thread ht = new Th.Thread(delegate() { FpuNative.Run(delegate { return quit || Bench.Stop; }); }); ht.IsBackground = true; ht.Start();
+                    int hi = i; Th.Thread ht = new Th.Thread(delegate() { Bench.PinGroup(hi); FpuNative.Run(delegate { return quit || Bench.Stop; }); }); ht.IsBackground = true; ht.Start();
                 }
             }
             if (kind == 1)
@@ -13039,6 +13083,7 @@ namespace BunoTunner
         const int FN = 320; float[] field = new float[FN * FN]; volatile int fpuN = 1; double ph;
         void FpuLoop(object o)
         {
+            if (o is int) Bench.PinGroup((int)o);
             int w = (int)o;
             while (!quit && !Bench.Stop)
             {
@@ -13257,6 +13302,7 @@ namespace BunoTunner
         }
         void CpuLoop()
         {
+            Bench.PinNext();
             Random rnd = new Random(Th.Thread.CurrentThread.ManagedThreadId * 7919 + Environment.TickCount);
             while (!quit && !Bench.Stop)
             {
@@ -13474,7 +13520,7 @@ namespace BunoTunner
             }
         }
 
-        // RAM: animacao de energia correndo pela placa-mae e pelos pentes (esferas nos canos + raios) e, embaixo, os dados REAIS do teste:
+        // RAM: animacao de energia correndo pela placa-mãe e pelos pentes (esferas nos canos + raios) e, embaixo, os dados REAIS do teste:
         // padrao, passagem, blocos de 64 MB (a faixa fina no pe da arte mostra o estado real de cada bloco) e as palavras lidas da memoria agora
         void DrawRam(Graphics g, Rectangle r, double t)
         {
@@ -13759,7 +13805,7 @@ namespace BunoTunner
 
     // ------------------------------------------------------------------
     //  PawnIO: driver assinado usado pelas versoes novas do LibreHardwareMonitor
-    //  (temperatura da CPU, controle de ventoinhas da placa-mae, leitura SMN/timings).
+    //  (temperatura da CPU, controle de ventoinhas da placa-mãe, leitura SMN/timings).
     // ------------------------------------------------------------------
     static class PawnIo
     {
@@ -13834,7 +13880,7 @@ namespace BunoTunner
                 "Recomendamos a instalação do PawnIO.\n\n" +
                 "Por que?\n" +
                 "O PawnIO e um driver assinado e de código aberto que o LibreHardwareMonitor (usado pelo BunoTunner) precisa para acessar o hardware. " +
-                "Sem ele ficam sem leitura: vários sensores de temperatura da CPU e da placa-mae, o controle das ventoinhas ligadas a placa-mae e os timings da memória RAM.\n\n" +
+                "Sem ele ficam sem leitura: vários sensores de temperatura da CPU e da placa-mãe, o controle das ventoinhas ligadas a placa-mãe e os timings da memória RAM.\n\n" +
                 "Deseja abrir o download oficial agora?\n(Sim = baixa o PawnIO_setup.exe; Não = continuar sem ele. Este aviso aparece a cada abertura enquanto ele não estiver instalado.)",
                 "BunoTunner - PawnIO recomendado", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (r != DialogResult.Yes) return;
@@ -15181,6 +15227,8 @@ namespace BunoTunner
             {
                 try { if (hv.IsAllocated) hv.Free(); if (hc.IsAllocated) hc.Free(); if (hudPin.IsAllocated) hudPin.Free(); if (hudBmp != null) hudBmp.Dispose(); } catch (Exception) { }
                 try { wglMakeCurrent(IntPtr.Zero, IntPtr.Zero); if (rc != IntPtr.Zero) wglDeleteContext(rc); if (hdc != IntPtr.Zero) ReleaseDC(hwnd, hdc); } catch (Exception) { }
+                // os arrays dos filamentos (centenas de MB) e o que o driver OpenGL alocou ficavam na memoria do BunoTunner depois de fechar o teste
+                Th.ThreadPool.QueueUserWorkItem(delegate { Th.Thread.Sleep(400); Bench.GcRelease(); });
             }
         }
     }
@@ -15437,6 +15485,7 @@ namespace BunoTunner
         public static string Gpu = ""; public static int Fur = 250000;
         public static bool Xt { get { return Fur < 0; } }
         [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr h);
         struct RECT { public int L, T, R, B; }
         public static void Size(IntPtr h, out int w, out int hh)
         {
@@ -15458,6 +15507,7 @@ namespace BunoTunner
                 if (m.Msg == 0x100 && (long)m.WParam == 0x1B) { Out("ESC"); return; }           // Esc fecha o teste
                 if (m.Msg == 0x10) { Quit = true; return; }                                     // WM_CLOSE
                 if (m.Msg == 0x21) { m.Result = (IntPtr)1; return; }                            // WM_MOUSEACTIVATE: ativa sem roubar a janela do teste
+                if (m.Msg == 0x201 || m.Msg == 0x204) { try { SetFocus(m.HWnd); } catch (Exception) { } }   // clique na imagem: pega o teclado para o Esc funcionar
                 base.WndProc(ref m);
             }
         }
@@ -17738,6 +17788,53 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
         [DllImport("psapi.dll")] static extern bool EmptyWorkingSet(IntPtr h);
         // ao terminar o teste de RAM: solta as referencias, forca o coletor (compactando a area de objetos grandes) e devolve a memoria ao Windows
+        // ---- mais de 64 processadores logicos (Threadripper / Xeon): o .NET Framework so enxerga o 1o grupo de 64 ----
+        [DllImport("kernel32.dll")] static extern ushort GetActiveProcessorGroupCount();
+        [DllImport("kernel32.dll")] static extern uint GetActiveProcessorCount(ushort group);
+        [DllImport("kernel32.dll")] static extern IntPtr GetCurrentThread();
+        [StructLayout(LayoutKind.Sequential)] struct GROUP_AFFINITY { public UIntPtr Mask; public ushort Group; public ushort R0, R1, R2; }
+        [DllImport("kernel32.dll")] static extern bool SetThreadGroupAffinity(IntPtr thread, ref GROUP_AFFINITY ga, IntPtr prev);
+        // total de processadores logicos de TODOS os grupos
+        public static int LogicalAll
+        {
+            get
+            {
+                try { uint n = GetActiveProcessorCount(0xFFFF); if (n > 0) return (int)n; } catch (Exception) { }
+                return Environment.ProcessorCount;
+            }
+        }
+        // poe a thread numero i no grupo de processadores certo (so faz algo quando ha mais de 1 grupo)
+        public static void PinGroup(int i)
+        {
+            try
+            {
+                int groups = GetActiveProcessorGroupCount();
+                if (groups <= 1 || i < 0) return;
+                int g = 0, k = i % Math.Max(1, LogicalAll);
+                for (; g < groups; g++) { int n = (int)GetActiveProcessorCount((ushort)g); if (k < n) break; k -= n; }
+                if (g >= groups) return;
+                int cnt = (int)GetActiveProcessorCount((ushort)g);
+                ulong mask = cnt >= 64 ? ulong.MaxValue : ((1UL << cnt) - 1UL);
+                GROUP_AFFINITY ga = new GROUP_AFFINITY(); ga.Group = (ushort)g; ga.Mask = new UIntPtr(mask);
+                SetThreadGroupAffinity(GetCurrentThread(), ref ga, IntPtr.Zero);
+            }
+            catch (Exception) { }
+        }
+        static int pinSeq = -1;
+        public static void PinNext() { PinGroup(Th.Interlocked.Increment(ref pinSeq)); }
+        public static void ResetPin() { pinSeq = -1; }
+
+        // so devolve a memoria livre ao Windows (sem mexer nos dados do teste de RAM)
+        public static void GcRelease()
+        {
+            try
+            {
+                System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+                GC.Collect(2, GCCollectionMode.Forced, true); GC.WaitForPendingFinalizers(); GC.Collect(2, GCCollectionMode.Forced, true);
+                EmptyWorkingSet(System.Diagnostics.Process.GetCurrentProcess().Handle);
+            }
+            catch (Exception) { }
+        }
         static void RamRelease()
         {
             RamView = null; RamState = new byte[0]; RamProg = new int[0];
@@ -17813,6 +17910,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
         static void CpuWorker(object o)
         {
+            if (o is int) PinGroup((int)o);
             const int N = 1500000;
             ulong seed = 0x123456789ABCDEFUL;
             ulong refv = IntKernel(seed, N);
@@ -17841,6 +17939,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
         static void FpuWorker(object o)
         {
+            if (o is int) PinGroup((int)o);
             const int M = 96;
             double[] a = new double[M * M], b = new double[M * M], c = new double[M * M];
             for (int i = 0; i < a.Length; i++) { a[i] = ((i * 37) % 101) / 101.0 + 0.5; b[i] = ((i * 53) % 89) / 89.0 + 0.25; }
@@ -18468,8 +18567,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
             XpGroup g = new XpGroup(); gList = g; g.Title = "Ventoinhas detectadas (Ctrl/Shift = várias)"; g.SetBounds(0, 0, 676, 286); g.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             ((XpList)lv).AutoFit = true; ((XpList)lv).SelfLayout = true; ((XpList)lv).Fitted += delegate { Relayout(); }; lv.SetBounds(10, 54, 656, 188); lv.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; lv.View = View.Details; lv.FullRowSelect = true; lv.GridLines = true;
             lv.MultiSelect = true; lv.HideSelection = false; lv.BackColor = Xp.EditBg; lv.Font = Xp.Ui;
-            lv.Columns.Add("Ventoinha", 180); lv.Columns.Add("Tipo", 90); lv.Columns.Add("Origem", 170); lv.Columns.Add("RPM", 60);
-            lv.Columns.Add("%", 50); lv.Columns.Add("Modo", 102);
+            lv.Columns.Add("Ventoinha", 150); lv.Columns.Add("Tipo", 80); lv.Columns.Add("Origem", 226); lv.Columns.Add("RPM", 60);
+            lv.Columns.Add("%", 50); lv.Columns.Add("Modo", 86); lv.ShowItemToolTips = true;
             UI.DoubleBuffer(lv);
             g.Controls.Add(lv);
             foreach (FanCh c in FanHub.All)
@@ -18480,7 +18579,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 lv.Items.Add(it); items[c] = it;
             }
             if (FanHub.All.Count == 0)
-                lv.Items.Add(new ListViewItem(new string[] { "Nenhuma ventoinha encontrada", "", "A placa-mae pode não expor as ventoinhas ao Windows", "", "", "" }));
+                lv.Items.Add(new ListViewItem(new string[] { "Nenhuma ventoinha encontrada", "", "A placa-mãe pode não expor as ventoinhas ao Windows", "", "", "" }));
             lblSel = UI.Lbl(g, "", 10, 27, Xp.UiBold, Xp.Dim); lblSel.AutoSize = false; lblSel.SetBounds(10, 27, 400, 18); lblSel.Visible = false;
             lv.DoubleClick += delegate { Rename(); };
             lv.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Control && e.KeyCode == Keys.A) { foreach (ListViewItem x in lv.Items) x.Selected = true; e.Handled = true; } else if (e.KeyCode == Keys.F2) { Rename(); e.Handled = true; } };
@@ -18488,7 +18587,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             XpButton bAuto = UI.Btn(g, "Tudo automático", 526, 22, 140, delegate { AllAuto(); }); bAuto.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             Label h = UI.Lbl(g, "Identificar = liga as selecionadas a 100% por 5 s para você descobrir qual é qual.  Botão direito na lista: selecionar por tipo (CPU, bombas, gabinete) ou renomear (inclua CPU, Bomba ou Gabinete no nome).", 10, 248, Xp.Ui, Xp.Dim);
             lblHint = h; h.Visible = false; h.AutoSize = false; h.SetBounds(10, 248, 656, 32);
-            tip.SetToolTip(lv, "Identificar = liga as selecionadas a 100% por 5 s para você descobrir qual é qual. Botão direito: selecionar por tipo ou renomear. RPM = giros por minuto. % = potência enviada. \"só leitura\" = a placa-mae não permite controle por software. Atalhos: Ctrl+A seleciona tudo; F2 ou duplo clique renomeia.");
+            tip.SetToolTip(lv, "Identificar = liga as selecionadas a 100% por 5 s para você descobrir qual é qual. Botão direito: selecionar por tipo ou renomear. RPM = giros por minuto. % = potência enviada. \"só leitura\" = a placa-mãe não permite controle por software. Atalhos: Ctrl+A seleciona tudo; F2 ou duplo clique renomeia.");
             Controls.Add(g);
         }
 
@@ -18534,7 +18633,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             tip.SetToolTip(bRpm, "Use \"Identificar\" antes: ele mede o RPM máximo de cada ventoinha. Enter no campo de RPM também aplica.");
             tip.SetToolTip(txRpm, "RPM desejado. Enter também aplica.");
             tip.SetToolTip(txPct, "Velocidade fixa em %. Enter também aplica.");
-            tip.SetToolTip(optAuto, "A própria placa-mae ou o driver controla a velocidade pela temperatura.");
+            tip.SetToolTip(optAuto, "A própria placa-mãe ou o driver controla a velocidade pela temperatura.");
             tip.SetToolTip(optManual, "A ventoinha fica sempre na mesma velocidade, não importa a temperatura.");
             Controls.Add(g);
         }
@@ -21990,8 +22089,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
             ((XpList)lvMod).AutoFit = true; ((XpList)lvMod).SelfLayout = true; ((XpList)lvMod).Fitted += delegate { Relayout(); };
             lvMod.SetBounds(0, 306, 656, 640); lvMod.View = View.Details; lvMod.FullRowSelect = true; lvMod.GridLines = true;
             lvMod.BackColor = Xp.EditBg; lvMod.Font = Xp.Ui;
-            lvMod.Columns.Add("Slot", 130); lvMod.Columns.Add("Cap.", 50); lvMod.Columns.Add("Fabricante", 90); lvMod.Columns.Add("Part number", 148);
-            lvMod.Columns.Add("MT/s", 48); lvMod.Columns.Add("Volt (SPD)", 70); lvMod.Columns.Add("Tipo", 48); lvMod.Columns.Add("Ranks", 48);
+            lvMod.Columns.Add("Slot", 124); lvMod.Columns.Add("Cap.", 44); lvMod.Columns.Add("Fabricante", 114); lvMod.Columns.Add("Part number", 142);
+            lvMod.Columns.Add("MT/s", 48); lvMod.Columns.Add("Volt (SPD)", 70); lvMod.Columns.Add("Tipo", 48); lvMod.Columns.Add("Ranks", 42); lvMod.ShowItemToolTips = true;
             lvMod.Items.Add(new ListViewItem(new string[] { "Lendo módulos...", "", "", "", "", "", "", "" }));
             Controls.Add(lvMod);
         }
@@ -22098,7 +22197,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             });
         }
 
-        // tensao REAL da memoria: sensor da placa-mae (DRAM/DIMM/VDDQ) ou o PMIC dos pentes DDR5. O valor do Windows/SPD (ex.: 1,200 V) e so o nominal JEDEC.
+        // tensao REAL da memoria: sensor da placa-mãe (DRAM/DIMM/VDDQ) ou o PMIC dos pentes DDR5. O valor do Windows/SPD (ex.: 1,200 V) e so o nominal JEDEC.
         int spdVolt;
         static Sn DramVoltSensor()
         {
@@ -22117,6 +22216,18 @@ float4 PF(FO i) : SV_Target { return i.c; }
             }
             return best;
         }
+        // sensor de memoria que existe mas da valor impossivel (ex.: "DIMM" do Nuvoton NCT6687D em placas MSI lendo ~2,2 V em DDR4)
+        static Sn DramVoltRejected()
+        {
+            foreach (Sn s in SensorHub.PcSensors)
+            {
+                if (s.Type != "Voltage" || !s.Last.HasValue) continue;
+                string n = s.Name.ToUpperInvariant();
+                if (n.Contains("VTT") || n.Contains("VPP") || n.Contains("VREF")) continue;
+                if (n.Contains("DRAM") || n.Contains("DIMM")) return s;
+            }
+            return null;
+        }
         void UpdateVolt()
         {
             if (lblVolt == null) return;
@@ -22126,7 +22237,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (vs != null) t = vs.Last.Value.ToString("0.000") + " V" + (spd.Length > 0 ? "  (SPD " + spd + ")" : "");
             else t = spd.Length > 0 ? spd + "  (SPD, nominal)" : "não informado pela BIOS";
             if (lblVolt.Text != t) lblVolt.Text = t;
+            Sn bad = null; if (vs == null) try { bad = DramVoltRejected(); } catch (Exception) { }
             rtip.SetToolTip(lblVolt, vs != null ? Lang.T("Tensão real lida do sensor") + " \"" + vs.Name + "\" (" + vs.Group + "). " + Lang.T("O valor SPD é só o nominal gravado no pente.")
+                                   : bad != null ? Lang.T("O sensor da placa {0} lê {1} V, valor fora da faixa possível para a memória (0,9 a 2,1 V), então foi ignorado. Este é o valor nominal (SPD) do pente; confira a tensão real na BIOS.").Replace("{0}", "\"" + bad.Name + "\" (" + bad.Group + ")").Replace("{1}", bad.Last.Value.ToString("0.000"))
                                                : Lang.T("A placa-mãe não expôs um sensor de tensão da memória; este é o valor nominal (SPD/JEDEC) informado pelo Windows, não a tensão real aplicada pela BIOS."));
         }
 
@@ -22338,7 +22451,13 @@ float4 PF(FO i) : SV_Target { return i.c; }
             long m = 0; for (int i = off; i < N; i += 2) m |= 1L << i;
             return m;
         }
-        void UpdateCount() { int c = 0; for (int i = 0; i < N; i++) if (cpuBox[i].Checked) c++; lblCount.Text = c + Lang.Pick(" de ", " of ") + N + " CPUs marcados"; }
+        void UpdateCount()
+        {
+            int c = 0; for (int i = 0; i < N; i++) if (cpuBox[i].Checked) c++;
+            int all = Bench.LogicalAll;
+            // o Windows aplica a afinidade de um processo dentro de 1 grupo de ate 64 processadores
+            lblCount.Text = c + Lang.Pick(" de ", " of ") + N + " CPUs marcados" + (all > N ? Lang.Pick(" (grupo 0 de " + all + ")", " (group 0 of " + all + ")") : "");
+        }
 
         string MaskText(long mask)
         {
@@ -24034,7 +24153,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (!double.IsNaN(d.Wear)) rows.Add(new string[] { "Desgaste (uso da vida útil)", d.Wear.ToString("0") + "%" });
             if (!double.IsNaN(d.Hours)) rows.Add(new string[] { "Horas ligado", d.Hours.ToString("0") + " h (~" + (d.Hours / 24).ToString("0") + " dias)" });
             if (!double.IsNaN(d.Cycles)) rows.Add(new string[] { "Ciclos liga/desliga", d.Cycles.ToString("0") });
-            if (!double.IsNaN(d.TempMax)) rows.Add(new string[] { "Temperatura máxima registrada", d.TempMax.ToString("0") + " C" });
+            if (!double.IsNaN(d.TempMax) && d.TempMax > 0) rows.Add(new string[] { "Temperatura máxima registrada", d.TempMax.ToString("0") + " C" });
             rows.Add(new string[] { "Erros de leitura (total)", Fmt(d.ReadErr, "") }); rows.Add(new string[] { "Erros de escrita (total)", Fmt(d.WriteErr, "") });
             foreach (DiskInfo.Attr a in d.Smart)
             {
@@ -24882,6 +25001,22 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public static bool BootstrapWinget(Action<string> log)
         {
             log("winget não encontrado. Baixando o App Installer da Microsoft...");
+            // Windows 10 LTSC / Server nao tem as dependencias do App Installer (VCLibs e UI.Xaml): instala antes, senao o Add-AppxPackage falha
+            string ar = Arch();
+            string[][] deps = {
+                new string[] { "https://aka.ms/Microsoft.VCLibs." + ar + ".14.00.Desktop.appx", "BunoTunner-vclibs.appx" },
+                new string[] { "https://github.com/microsoft/microsoft-ui-xaml/releases/download/v2.8.6/Microsoft.UI.Xaml.2.8." + ar + ".appx", "BunoTunner-uixaml.appx" } };
+            foreach (string[] dp in deps)
+            {
+                string df = Path.Combine(Path.GetTempPath(), dp[1]);
+                try
+                {
+                    Tls(); using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner"; w.DownloadFile(dp[0], df); }
+                    int dc; XFastRam.Run2("powershell.exe", "-NoProfile -NonInteractive -Command \"$ProgressPreference='SilentlyContinue'; Add-AppxPackage -Path '" + df + "'\"", 300000, out dc);
+                }
+                catch (Exception) { }   // ja instalada (versao igual ou maior) ou sem internet: segue e o passo seguinte diz se deu certo
+                try { File.Delete(df); } catch (Exception) { }
+            }
             string f = Path.Combine(Path.GetTempPath(), "BunoTunner-winget.msixbundle");
             try { Tls(); using (WebClient w = new WebClient()) w.DownloadFile("https://aka.ms/getwinget", f); }
             catch (Exception ex) { log("Falha ao baixar o App Installer: " + ex.Message); return false; }
@@ -25208,18 +25343,68 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem ? "System32" : "Sysnative", "bcdedit.exe");
                 int c; string o = Proc.Run(exe, args, 20000, out c); return c == 0 ? null : o.Trim();
             };
+            // hypervisorlaunchtype atual ("" = nao definido)
+            Func<string> hvNow = delegate
+            {
+                string hv = "";
+                try
+                {
+                    int c; string o = Proc.Run(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem ? "System32" : "Sysnative", "bcdedit.exe"), "/enum {current}", 20000, out c);
+                    foreach (string ln in o.Split('\n')) if (ln.TrimStart().StartsWith("hypervisorlaunchtype", StringComparison.OrdinalIgnoreCase)) hv = ln.Trim().Substring(20).Trim();
+                }
+                catch (Exception) { }
+                return hv;
+            };
+            // BitLocker ligado no disco do Windows: mudar o BCD pode pedir a chave de recuperacao no proximo boot.
+            // Suspende a protecao por 1 reinicializacao (ela volta sozinha depois). Devolve o aviso para a mensagem final.
+            Func<string> bitlockerPause = delegate
+            {
+                try
+                {
+                    string sys = Path.GetPathRoot(Environment.SystemDirectory).TrimEnd('\\');
+                    bool on = false;
+                    using (ManagementObjectSearcher q = new ManagementObjectSearcher(@"root\CIMV2\Security\MicrosoftVolumeEncryption", "SELECT ProtectionStatus FROM Win32_EncryptableVolume WHERE DriveLetter='" + sys + "'"))
+                        foreach (ManagementObject mo in q.Get()) using (mo) { object ps = mo["ProtectionStatus"]; if (ps != null && Convert.ToInt32(ps) == 1) on = true; }
+                    if (!on) return "";
+                    string mbde = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem ? "System32" : "Sysnative", "manage-bde.exe");
+                    int c; Proc.Run(mbde, "-protectors -disable " + sys + " -RebootCount 1", 30000, out c);
+                    return c == 0 ? " O BitLocker foi suspenso só até a próxima reinicialização (volta sozinho) para o Windows não pedir a chave de recuperação."
+                                  : " ATENÇÃO: o BitLocker está ligado e não consegui suspendê-lo; tenha a chave de recuperação em mãos antes de reiniciar.";
+                }
+                catch (Exception) { return ""; }
+            };
             Add("Desativar VBS e o hypervisor do Windows (Device Guard / LSA)", "Desliga o hypervisor do Windows (bcdedit hypervisorlaunchtype off) e zera VBS, Integridade de memória (HVCI), pilhas de sombra do kernel, Credential Guard e a proteção do LSA (RunAsPPL). Pode dar mais FPS e menos latência. Para de funcionar: WSL 2, Hyper-V, Docker, Sandbox do Windows e emuladores que usam o hypervisor. Reinicie o PC.",
                 "Desativar", delegate
                 {
+                    // guarda os valores de ANTES (uma vez) para o botao de desfazer voltar exatamente a eles
+                    if (Settings.Get("vbs.backup", "").Length == 0)
+                    {
+                        List<string> bk = new List<string>();
+                        foreach (string[] v in vbsVals) { object o = null; try { o = Get(true, v[0], v[1]); } catch (Exception) { } bk.Add(o == null ? "-" : Convert.ToInt32(o).ToString()); }
+                        bk.Add("hv=" + hvNow());
+                        Settings.Set("vbs.backup", string.Join(";", bk.ToArray()));
+                    }
+                    string bl = bitlockerPause();
                     string e = bcd("/set hypervisorlaunchtype off");
                     foreach (string[] v in vbsVals) Sub(true, v[0], v[1], 0);
-                    return e == null ? "VBS, hypervisor e proteções do LSA DESATIVADOS. Reinicie o PC." : "Concluído com avisos: registro gravado, mas o bcdedit falhou (" + e + "). Reinicie o PC.";
+                    return (e == null ? "VBS, hypervisor e proteções do LSA DESATIVADOS. Reinicie o PC." : "Concluído com avisos: registro gravado, mas o bcdedit falhou (" + e + "). Reinicie o PC.") + bl;
                 },
-                "Padrão do Windows", delegate
+                "Desfazer", delegate
                 {
-                    string e = bcd("/set hypervisorlaunchtype auto");
-                    foreach (string[] v in vbsVals) Del(true, v[0], v[1]);
-                    return e == null ? "Hypervisor em automático e valores do VBS/LSA removidos (o Windows volta ao padrão dele). Reinicie o PC." : "Concluído com avisos: registro restaurado, mas o bcdedit falhou (" + e + "). Reinicie o PC.";
+                    string[] bk = Settings.Get("vbs.backup", "").Split(';');
+                    bool have = bk.Length == vbsVals.Length + 1;
+                    string hvOld = have && bk[vbsVals.Length].StartsWith("hv=") ? bk[vbsVals.Length].Substring(3) : "";
+                    string bl = bitlockerPause();
+                    string e = hvOld.Length > 0 ? bcd("/set hypervisorlaunchtype " + hvOld) : have ? bcd("/deletevalue hypervisorlaunchtype") : bcd("/set hypervisorlaunchtype auto");
+                    for (int i = 0; i < vbsVals.Length; i++)
+                    {
+                        int val;
+                        if (have && int.TryParse(bk[i], out val)) Sub(true, vbsVals[i][0], vbsVals[i][1], val);
+                        else Del(true, vbsVals[i][0], vbsVals[i][1]);
+                    }
+                    Settings.Set("vbs.backup", "");
+                    string m = have ? "VBS, hypervisor e LSA voltaram aos valores que estavam antes de desativar. Reinicie o PC." : "Não havia cópia dos valores de antes: hypervisor em automático e valores do VBS/LSA removidos (padrão do Windows). Reinicie o PC.";
+                    return (e == null ? m : "Concluído com avisos: registro restaurado, mas o bcdedit falhou (" + e + "). Reinicie o PC.") + bl;
                 },
                 delegate
                 {
@@ -25461,14 +25646,14 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             Section("Drivers", "Mantenha a GPU, o chipset e os demais dispositivos atualizados.", false, true);
             XpGroup g = new XpGroup(); g.Title = "Atualizar drivers (todos os dispositivos, GPU e Chipset)"; g.SetBounds(12, top, 638, 148);
-            Label d = UI.Lbl(g, "Analisa o PC e procura drivers mais novos no Windows Update e, para a placa de video (NVIDIA / AMD / Intel) e o chipset AMD, direto no site da fabricante. Antes de instalar, cria um ponto de restauração e confere a assinatura digital (e o hash SHA-256 no Windows Update); se algo estiver alterado, nada é instalado. Os instaladores da fabricante são baixados e abertos para você concluir; para Intel, abre o Assistente de Drivers da Intel.", 12, 22, Xp.Ui, Xp.Dim);
+            Label d = UI.Lbl(g, "Analisa o PC e procura drivers mais novos no Windows Update e, para a placa de vídeo (NVIDIA / AMD / Intel) e o chipset AMD, direto no site da fabricante. Antes de instalar, cria um ponto de restauração e confere a assinatura digital (e o hash SHA-256 no Windows Update); se algo estiver alterado, nada é instalado. Os instaladores da fabricante são baixados e abertos para você concluir; para Intel, abre o Assistente de Drivers da Intel.", 12, 22, Xp.Ui, Xp.Dim);
             d.AutoSize = false; d.SetBounds(12, 22, 624, 58);
             XpButton bGo = UI.Btn(g, "Atualizar drivers", 12, 86, 150, null);
             XpButton bScan = UI.Btn(g, "Só verificar", 170, 86, 120, null);
             bGo.Height = 24; bScan.Height = 24;
             XpProgress pb = new XpProgress(); pb.SetBounds(300, 91, 336, 14); g.Controls.Add(pb);
             XpOption chkWu = UI.Opt(g, "Windows Update (todos os dispositivos)", 12, 116, 300, false); chkWu.Checked = true;
-            XpOption chkVend = UI.Opt(g, "Site da fabricante (GPU NVIDIA/AMD/Intel e chipset AMD/Intel)", 316, 116, 320, false); chkVend.Checked = true;
+            XpOption chkVend = UI.Opt(g, "Site da fabricante (GPU e chipset)", 316, 116, 300, false); chkVend.Checked = true;
             // o andamento aparece num popup (aberto ao clicar em "So verificar" ou "Atualizar drivers")
             TextBox log = null;   // um novo TextBox a cada popup (fechar o popup descarta o anterior)
             XpForm pop = null; bool busy = false;
@@ -26007,7 +26192,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             btnAff = IconBtn(left, "aff", 12, 412, "Afinidade de processos\nEscolha em quais núcleos cada programa roda; presets e regras automáticas", delegate { ShowPage(pgAff); });
             btnUnin = IconBtn(left, "trash", 12, 462, "Desinstalador\nRemove programas por completo: pastas, registro, inicialização, serviços e tarefas que sobram; também remove o que se recusa a desinstalar", delegate { ShowPage(pgUnin); });
             btnOpt = IconBtn(left, "opt", 12, 512, "Otimizações do Windows\nLimpeza de temporários, compressão de memória e outros ajustes", delegate { ShowPage(pgOpt); });
-            IconBtn(left, "chart", 12, 562, "Sensores\nTudo em uma janela: GPU, CPU, placa-mae, memória, discos e ventoinhas, com gráfico, busca e alertas", delegate { OpenSensors(); });
+            IconBtn(left, "chart", 12, 562, "Sensores\nTudo em uma janela: GPU, CPU, placa-mãe, memória, discos e ventoinhas, com gráfico, busca e alertas", delegate { OpenSensors(); });
 
             // topo: escolha da GPU
             lblGpuSel = UI.Lbl(right, "Placa de video:", 0, 6, Xp.UiBold);
@@ -26019,7 +26204,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             bPawn.SetBounds(440, 2, 140, 22); bPawn.Enabled = !PawnIo.Installed();
             bPawn.Click += delegate { PawnIo.InstallNow(this); };
             right.Controls.Add(bPawn);
-            tip.SetToolTip(bPawn, "PawnIO: driver usado pelo LibreHardwareMonitor para ler sensores da CPU/placa-mae e controlar as ventoinhas da placa-mae. Clique para baixar e instalar.");
+            tip.SetToolTip(bPawn, "PawnIO: driver usado pelo LibreHardwareMonitor para ler sensores da CPU/placa-mãe e controlar as ventoinhas da placa-mãe. Clique para baixar e instalar.");
             // iniciar com o Windows (canto superior direito, mesmo tamanho dos botoes PayPal/LivePix)
             bWin = new XpIconButton("win10", 24); bWin.Top = 2;
             right.Controls.Add(bWin); bWin.BringToFront();
@@ -26042,17 +26227,25 @@ float4 PF(FO i) : SV_Target { return i.c; }
             tip.SetToolTip(bRef, "Atualizar tudo\nLê de novo GPU, CPU, memória RAM, discos, overclock e sensores. Use depois de mudar clock ou outra configuração em outro programa.");
             bRef.Click += delegate { RefreshAll(); };
             lblTheme = UI.Lbl(bar, "Tema:", 264, 8, Xp.UiBold);
-            cbTheme = new ComboBox(); cbTheme.DropDownStyle = ComboBoxStyle.DropDownList; cbTheme.Font = Xp.Ui; cbTheme.SetBounds(306, 4, 176, 22); cbTheme.DropDownWidth = 230;
+            cbTheme = new ComboBox(); cbTheme.DropDownStyle = ComboBoxStyle.DropDownList; cbTheme.Font = Xp.Ui; cbTheme.SetBounds(306, 4, 160, 22); cbTheme.DropDownWidth = 230;
             foreach (int ti in Xp.MenuOrder) cbTheme.Items.Add(Xp.ThemeNames[ti]);
             cbTheme.SelectedIndex = Math.Max(0, Array.IndexOf(Xp.MenuOrder, Xp.Theme));
             bar.Controls.Add(cbTheme);
-            UI.Lbl(bar, "Idioma:", 492, 8, Xp.UiBold);
+            Label lblLang = UI.Lbl(bar, "Idioma:", 492, 8, Xp.UiBold);
             ComboBox cbLang = new ComboBox(); cbLang.DropDownStyle = ComboBoxStyle.DropDownList; cbLang.Font = Xp.Ui; cbLang.SetBounds(544, 4, 140, 22); cbLang.DropDownWidth = 170;
             cbLang.Items.AddRange(new object[] { "Auto (Windows)", "Portugu\u00EAs (Brasil)", "English" });
             string lsv = Settings.Get("lang", "auto");
             cbLang.SelectedIndex = lsv == "pt" ? 1 : lsv == "en" ? 2 : 0;
             bar.Controls.Add(cbLang);
             cbLang.Tag = "nolang"; cbTheme.Tag = "nolang";
+            // rotulos encostados a esquerda das caixas: em ingles ("Theme:", "Language:") ficam mais largos e cobriam o comeco da caixa
+            Action placeLbl = delegate
+            {
+                lblTheme.Left = cbTheme.Left - lblTheme.PreferredWidth - 4;
+                lblLang.Left = cbLang.Left - lblLang.PreferredWidth - 4;
+            };
+            lblTheme.TextChanged += delegate { placeLbl(); }; lblLang.TextChanged += delegate { placeLbl(); };
+            placeLbl();
             cbLang.SelectedIndexChanged += delegate
             {
                 Settings.Set("lang", cbLang.SelectedIndex == 1 ? "pt" : cbLang.SelectedIndex == 2 ? "en" : "auto");
@@ -26151,7 +26344,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             {
                 List<Sn> all = new List<Sn>();
                 all.AddRange(SensorHub.GpuSensors); all.AddRange(SensorHub.PcSensors);
-                sensForm = new SensorForm("BunoTunner - Sensores (GPU, CPU, placa-mae, memória, discos, ventoinhas...)", all);
+                sensForm = new SensorForm("BunoTunner - Sensores (GPU, CPU, placa-mãe, memória, discos, ventoinhas...)", all);
                 sensForm.Show();
             }
             else { if (sensForm.WindowState == FormWindowState.Minimized) sensForm.WindowState = FormWindowState.Normal; sensForm.BringToFront(); }
@@ -26384,7 +26577,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
         // um cartao por teste (grade de 2 colunas): icone que inicia/para, descricao, duracao e opcoes do teste
         static readonly int[] BenchPos = { 1, 0, 4, 2, 3 };   // posicao de cada teste (indice: 0 GPU, 1 CPU, 2 FPU, 3 RAM, 4 SSD) -> CPU, GPU, RAM, SSD, FPU
-        XpGroup BenchBlock(int k, string title, string desc, string icon, string tipText)
+        XpGroup BenchBlock(int k, string title, string desc, string icon, string tipText, int descW = 300)
         {
             XpGroup g = new XpGroup(); g.Title = title; g.SetBounds(0, BenchPos[k] * 74, 676, 70);
             XpIconButton b = new XpIconButton(icon, 48); b.Location = new Point(12, 19); b.Badge = 1;
@@ -26393,9 +26586,23 @@ float4 PF(FO i) : SV_Target { return i.c; }
             tip.SetToolTip(b, tipText);
             g.Controls.Add(b); bBtn[k] = b;
             Label d = UI.Lbl(g, desc, 72, 20, Xp.Ui, Xp.Dim);
-            d.AutoSize = false; d.SetBounds(72, 20, 300, 46);
+            d.AutoSize = false; d.SetBounds(72, 20, descW, 46);
             cbDurK[k] = Combo(g, 448, 20, 110, "30 s", "1 min", "5 min", "10 min", "Até parar"); cbDurK[k].SelectedIndex = 1; cbDurK[k].Visible = false;   // duracao removida da tela: CPU/FPU/RAM/GPU rodam 1 min, o SSD termina sozinho
             return g;
+        }
+
+        // "Taxa atual" em fonte grande: se o numero + unidade (ex.: "334,8 GFLOPS") nao cabe, usa uma fonte menor em vez de cortar a unidade
+        Font rateSmall;
+        void SetRate(string t)
+        {
+            Font f = Xp.Big;
+            if (TextRenderer.MeasureText(t, Xp.Big).Width > lblBRate.Width)
+            {
+                if (rateSmall == null || rateSmall.FontFamily.Name != Xp.Big.FontFamily.Name) rateSmall = new Font(Xp.Big.FontFamily, Xp.Big.Size * 0.72f, Xp.Big.Style);
+                f = rateSmall;
+            }
+            if (lblBRate.Font != f) lblBRate.Font = f;
+            if (lblBRate.Text != t) lblBRate.Text = t;
         }
 
         Panel BuildBenchPage()
@@ -26405,7 +26612,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             XpGroup gG = BenchBlock(0, "GPU  -  render 3D (estilo FurMark)", "Janela OpenGL, Vulkan ou DirectX 12 com bola de filamentos e shader; mostra o FPS. Fechar a janela para o teste.", "gpu", "Iniciar / parar o estresse de GPU");
             UI.Lbl(gG, "API:", 384, 24);
             cbBApi = Combo(gG, 448, 20, 110, "OpenGL", "Vulkan", "DirectX 12"); { int ai; if (!int.TryParse(Settings.Get("benchApi", "0"), out ai) || ai < 0 || ai > 2) ai = 0; cbBApi.SelectedIndex = ai; }
-            tip.SetToolTip(cbBApi, "API gráfica do render. Vulkan e DirectX 12 rodam em um processo separado (se o driver falhar, o BunoTunner continua aberto) e abrem na placa escolhida.");
+            tip.SetToolTip(cbBApi, "API gráfica do render. Vulkan e DirectX 12 rodam em um processo separado (se o driver falhar, o BunoTunner continua aberto) e abrem na placa escolhida. O FPS só é comparável dentro da mesma API: o OpenGL costuma dar bem menos FPS que Vulkan e DirectX 12 na mesma cena.");
             UI.Lbl(gG, "Filamentos:", 384, 48);
             cbBFur = Combo(gG, 448, 44, 110, "50 mil", "100 mil", "250 mil", "500 mil", "1 milhão", "EXTREMO"); cbBFur.SelectedIndex = 2;
             tip.SetToolTip(cbBFur, "Quantidade de filamentos do render. Mais filamentos = teste mais pesado (FPS menor). EXTREMO: enche a VRAM com bilhões de filamentos e usa um shader muito pesado; passa do TDP da placa e deixa o FPS baixíssimo (de propósito).");
@@ -26427,11 +26634,11 @@ float4 PF(FO i) : SV_Target { return i.c; }
             cbBThrF.SelectedIndexChanged += delegate { if (cbBThr.SelectedIndex != cbBThrF.SelectedIndex) cbBThr.SelectedIndex = cbBThrF.SelectedIndex; };
             p.Controls.Add(gF);
 
-            XpGroup gR = BenchBlock(3, "RAM  -  escrita e leitura com verificação", "Usa o máximo de memória livre possível e roda uma bateria de testes (endereço XOR padrão, bits caminhando, pseudoaleatório, inversão móvel, espelho AB-BA, movimento de bloco, módulo 20 e retenção); qualquer diferença conta como erro.", "ram", "Iniciar / parar o estresse de RAM");
+            XpGroup gR = BenchBlock(3, "RAM  -  escrita e leitura com verificação", "Usa o máximo de memória livre possível e roda uma bateria de testes (endereço XOR padrão, bits caminhando, pseudoaleatório, inversão móvel, espelho AB-BA, movimento de bloco, módulo 20 e retenção); qualquer diferença conta como erro.", "ram", "Iniciar / parar o estresse de RAM", 590);
             cbBRam = Combo(gR, 490, 44, 70, "25%", "50%", "70%"); cbBRam.SelectedIndex = 1; cbBRam.Visible = false;   // fixo: o teste usa o maximo possivel
             p.Controls.Add(gR);
 
-            XpGroup gS = BenchBlock(4, "SSD  -  estilo CrystalDiskMark", "Estilo CrystalDiskMark: SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 e RND4K Q1T1 (leitura e escrita, cerca de 3 a 5 s cada). Arquivo temporário no drive escolhido, apagado ao fim.", "health", "Iniciar / parar o estresse de SSD");
+            XpGroup gS = BenchBlock(4, "SSD  -  estilo CrystalDiskMark", "SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 e RND4K Q1T1 (leitura e escrita, 3 a 5 s cada). O arquivo temporário é apagado no fim.", "health", "Iniciar / parar o estresse de SSD");
             UI.Lbl(gS, "Drive:", 384, 48);
             cbBDrive = Combo(gS, 426, 44, 62);
             FillBenchDrives();
@@ -26581,7 +26788,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             Bench.FurCount = FurSteps[Math.Max(0, Math.Min(FurSteps.Length - 1, cbBFur.SelectedIndex))];
             Settings.Set("benchFur", cbBFur.SelectedIndex.ToString());
             Bench.GpuApi = Math.Max(0, cbBApi.SelectedIndex); Settings.Set("benchApi", Bench.GpuApi.ToString());
-            int cores = Environment.ProcessorCount;
+            int cores = Bench.LogicalAll; Bench.ResetPin();
             int thr = cbBThr.SelectedIndex == 0 ? cores : (cbBThr.SelectedIndex == 1 ? Math.Max(1, cores / 2) : 1);   // CPU e FPU compartilham
             int ramPct = new int[] { 25, 50, 70 }[cbBRam.SelectedIndex];
             int mb = new int[] { 512, 1024, 2048, 4096, 8192 }[cbBSize.SelectedIndex];
@@ -26696,7 +26903,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 rf.Text = "BunoTunner - " + BName[bKind] + ": " + rate.ToString("0.0") + " " + bU + " (Esc fecha e para)"; rf.Invalidate(new Rectangle(0, 0, rf.Width, 32));
                 rf.Cv.Rate = rate; rf.Cv.Temp = t.HasValue ? t.Value : double.NaN; rf.Cv.Elapsed = elapsed; rf.Cv.Errors = errs; rf.Cv.Extra = Bench.Extra;
             }
-            lblBRate.Text = rate.ToString("0.0") + " " + u;
+            SetRate(rate.ToString("0.0") + " " + u);
             lblBAvg.Text = bN > 0 ? (bSum / bN).ToString("0.0") + " " + u : "-";
             lblBPeak.Text = bPeak.ToString("0.0") + " " + u;
             if (t.HasValue) { bTempMax = Math.Max(bTempMax, t.Value); lblBTemp.Text = t.Value.ToString("0") + " \u00B0C  (max " + bTempMax.ToString("0") + ")"; }
@@ -26819,7 +27026,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             List<string[]> ci = new List<string[]>();
             string nc = BrandHeader.Val(rows, "Núcleos físicos"), nt = BrandHeader.Val(rows, "Threads (processadores lógicos)");
             if (nc.Length > 0) ci.Add(new string[] { "Núcleos / threads", nc + (nt.Length > 0 ? " / " + nt : "") });
-            ci.AddRange(BrandHeader.Pick(rows, "Clock máximo", "Clock máximo", "Cache L2", "Cache L2", "Cache L3", "Cache L3", "Soquete", "Soquete", "Arquitetura", "Arquitetura"));
+            ci.AddRange(BrandHeader.Pick(rows, "Clock base", "Clock base", "Cache L2", "Cache L2", "Cache L3", "Cache L3", "Soquete", "Soquete", "Arquitetura", "Arquitetura"));
             hdrCpu.Set(cb, Brands.Short(cn, cb), ci);
             lvCpu.BeginUpdate();
             lvCpu.Items.Clear(); cpuLive.Clear();
@@ -26913,14 +27120,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             string keep = cbBDrive.SelectedItem as string;
             cbBDrive.Items.Clear();
-            foreach (DriveInfo d in DriveInfo.GetDrives())
+            DriveInfo[] drives = new DriveInfo[0];
+            try { drives = DriveInfo.GetDrives(); } catch (Exception) { }
+            foreach (DriveInfo d in drives)
             {
                 try { if ((d.DriveType == DriveType.Fixed || d.DriveType == DriveType.Removable) && d.IsReady) cbBDrive.Items.Add(d.Name); } catch (Exception) { }
             }
             if (cbBDrive.Items.Count > 0)
             {
                 int si = keep != null ? cbBDrive.Items.IndexOf(keep) : -1;
-                if (si < 0) si = cbBDrive.Items.IndexOf(Path.GetPathRoot(Environment.SystemDirectory));
+                if (si < 0) { try { si = cbBDrive.Items.IndexOf(Path.GetPathRoot(Environment.SystemDirectory)); } catch (Exception) { si = -1; } }
                 cbBDrive.SelectedIndex = si >= 0 ? si : 0;
             }
         }

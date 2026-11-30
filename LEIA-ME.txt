@@ -774,3 +774,29 @@ v1.49.74 (TESTE)
 
 v1.49.75 (TESTE)
 - Benchmark: o botao do teste de SSD usava um icone desenhado por codigo (igual em todos os temas). Agora usa o icone de SMART/armazenamento de cada tema (Luna, Steampunk, CyberPunk/Dark, GTA VI, Realistic e Matrix).
+
+v1.49.76 (TESTE)
+Correcoes da bateria de testes de 30/11/2026 (F01 a F21):
+- Idioma: ao trocar para ingles e voltar para portugues, a maioria dos textos ficava em ingles. Agora cada texto volta ao original.
+- Idioma: descricoes de "Atualizar drivers" e "Limpar arquivos temporarios" traduzidas por inteiro (antes saia "None documento pessoal...").
+- Barra de baixo: os rotulos "Tema:" / "Idioma:" (e "Theme:" / "Language:") ficam sempre encostados a esquerda das caixas, sem cobrir o texto.
+- Memoria: quando a placa tem um sensor de tensao da RAM com valor impossivel (ex.: "DIMM" do Nuvoton NCT6687D da MSI lendo ~2,2 V em DDR4), a dica explica que ele foi ignorado e que o valor mostrado e o nominal (SPD).
+- Sensores: porcentagens fora de 0 a 100% (ex.: D3D Copy -4500293%, D3D 3D 237%) sao descartadas.
+- Sensores: o cartao "Ventoinha da CPU" usa o canal da CPU ou da bomba que estiver girando.
+- Benchmark Vulkan / DirectX 12: clicar dentro da imagem e apertar Esc agora fecha o teste.
+- Benchmark OpenGL: ao fechar, a memoria usada pelo render (centenas de MB) e devolvida ao Windows.
+- Benchmark: a dica da API avisa que o FPS so e comparavel dentro da mesma API.
+- Benchmark: "Taxa atual" usa fonte menor quando o numero + unidade nao cabem (antes cortava "GFLOPS").
+- Benchmark: descricoes dos testes de RAM e SSD nao ficam mais cortadas.
+- CPU: "Clock maximo" virou "Clock base" (o Windows informa o clock base, nao o turbo).
+- Temas: botao desativado (ex.: "PawnIO instalado" no GTA VI) com fundo apagado e texto legivel.
+- Textos: "Placa-mae" sem til corrigido em todo o programa; erro no texto em ingles sobre Crossbar/Uncore corrigido.
+- Discos: "Temperatura maxima registrada" nao aparece mais como 0 C quando o disco nao informa.
+- Ventoinhas e lista de memorias: colunas de origem e fabricante mais largas (com dica ao passar o mouse).
+- Otimizacoes: "Site da fabricante (GPU e chipset)" nao fica mais cortado.
+- VBS: "Desativar" guarda os valores de antes; o novo botao "Desfazer" volta exatamente a eles (antes apagava tudo e podia desligar a protecao do LSA).
+- VBS: se o BitLocker estiver ligado no disco do Windows, ele e suspenso so ate a proxima reinicializacao antes de mudar o bcdedit (evita pedir a chave de recuperacao).
+- Instalador: sem winget (Windows 10 LTSC / Server), instala antes as dependencias VCLibs e UI.Xaml do App Installer.
+- Mais de 64 processadores logicos: benchmarks de CPU e FPU usam todos os grupos de processadores; a pagina de afinidade avisa que vale so para o grupo 0.
+- Configuracoes: o BunoTunner.ini e gravado num arquivo temporario e trocado no fim, com copia BunoTunner.ini.bak (queda de energia nao apaga mais as configuracoes).
+- Inicio: erro ao listar os drives do benchmark nao impede mais o programa de abrir.
