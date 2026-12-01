@@ -807,3 +807,12 @@ v1.49.77 (TESTE)
 - Com o BunoTunner fechado, o atalho aplica o OC sem abrir a janela e mostra um aviso no canto da tela. Com ele aberto, quem aplica e o proprio programa (a pagina de OC atualiza).
 - Cada atalho tem identidade propria: da para fixar varios na barra de tarefas e no Iniciar (botao direito no icone).
 - Para apagar um atalho: apague o icone e, se quiser, a tarefa em Agendador de Tarefas > BunoTunner.
+
+v1.49.78 (TESTE)
+- Ventoinhas: novo modo "Curva" (ao lado de Automatico e Fixo). Grafico temperatura x % com pontos para arrastar (duplo clique adiciona, botao direito remove, 2 a 8 pontos), escolha do sensor (CPU, GPU, o maior dos dois ou qualquer temperatura do PC), histerese, tempo de subida e de descida e 3 modelos prontos (Silenciosa, Equilibrada, Desempenho).
+- A linha vermelha mostra a temperatura atual e a velocidade que a curva esta pedindo. Editar a curva com as ventoinhas ja em "Curva" aplica na hora.
+- A seguranca (100% acima da temperatura limite) e o minimo da bomba (60%) continuam valendo na curva. As curvas voltam a valer quando o BunoTunner abre e so funcionam com ele aberto.
+- OC NVIDIA: novo modo "Curva V/F (undervolt)" ao lado de "Offset fixo". Mostra a curva de voltagem x clock da placa (padrao tracejado e a nova), com um ponto amarelo para arrastar: ate essa voltagem o clock sobe junto, acima dela fica travado. Tambem da para digitar a voltagem e o clock.
+- A curva so e aplicada pelo botao Aplicar ou por um atalho: nada e aplicado ao iniciar o Windows ou ao abrir o programa. "Redefinir tudo" volta a curva ao padrao.
+- "Criar atalho" detecta o modo: em "Curva V/F" o atalho guarda a voltagem e o clock da curva (mais memoria, TDP e temperatura); em "Offset fixo" guarda o offset como antes.
+- Aviso da pagina de OC encurtado.

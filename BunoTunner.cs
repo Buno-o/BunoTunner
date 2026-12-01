@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.77.0")]
-[assembly: AssemblyFileVersion("1.49.77.0")]
-[assembly: AssemblyInformationalVersion("1.49.77")]
+[assembly: AssemblyVersion("1.49.78.0")]
+[assembly: AssemblyFileVersion("1.49.78.0")]
+[assembly: AssemblyInformationalVersion("1.49.78")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -192,6 +192,23 @@ namespace BunoTunner
             "Otimizações do Windows\nLimpeza de temporários, compressão de memória e outros ajustes", "Windows optimizations\nTemp cleanup, memory compression and other tweaks",
             "Sensores\nTudo em uma janela: GPU, CPU, placa-mãe, memória, discos e ventoinhas, com gráfico, busca e alertas", "Sensors\nEverything in one window: GPU, CPU, motherboard, memory, disks and fans, with graph, search and alerts",
             "Limpar arquivos temporários", "Clean temporary files",
+            "Modo das selecionadas", "Mode of the selected fans", "Fixo", "Fixed", "Curva", "Curve",
+            "A placa-mãe ou o driver decide.", "The motherboard or driver decides.", "Velocidade sempre igual.", "Always the same speed.", "Velocidade pela temperatura.", "Speed follows temperature.",
+            "Use \"Identificar\" antes para medir o RPM máximo.", "Use \"Identify\" first to measure the maximum RPM.",
+            "Arraste os pontos  ·  duplo clique adiciona  ·  botão direito remove", "Drag the points  ·  double-click adds  ·  right-click removes",
+            "Sensor:", "Sensor:", "Histerese", "Hysteresis", "Subida", "Ramp up", "Descida", "Ramp down",
+            "Só reduz a velocidade quando a temperatura cair isso abaixo do pico. Evita o sobe e desce.", "Only lowers the speed when the temperature drops this much below the peak. Avoids up-and-down.",
+            "Tempo para ir de 0 a 100%.", "Time to go from 0 to 100%.", "Tempo para ir de 100 a 0%.", "Time to go from 100 to 0%.",
+            "Silenciosa", "Quiet", "Equilibrada", "Balanced", "Desempenho", "Performance",
+            "Automático (CPU ou GPU)", "Automatic (CPU or GPU)", "Maior entre CPU e GPU", "Highest of CPU and GPU",
+            "Curva atualizada em", "Curve updated on", "ventoinha(s).", "fan(s).",
+            "  AVISO: OC pode causar travamentos. Vá aos poucos.\n  Vale até reiniciar ou clicar em Redefinir tudo.", "  WARNING: OC can cause crashes. Go step by step.\n  Lasts until restart or Reset all.",
+            "Offset fixo", "Fixed offset", "Curva V/F (undervolt)", "V/F curve (undervolt)",
+            "Soma o mesmo valor em todo o clock do núcleo.", "Adds the same value to the whole core clock.",
+            "Define até qual voltagem a GPU sobe e o clock nesse ponto. Menos calor e consumo.", "Sets the highest voltage the GPU uses and the clock at that point. Less heat and power.",
+            "Arraste o ponto amarelo. Acima dessa voltagem o clock fica travado.", "Drag the yellow point. Above that voltage the clock stays locked.",
+            "Voltagem", "Voltage", "Clock", "Clock", "Padrão nessa voltagem", "Stock at this voltage", "Ler a curva de novo", "Read the curve again",
+            "Curva indisponível", "Curve unavailable", "Curva V/F", "V/F curve",
             "Criar atalho", "Create shortcut", "Criar atalho do OC", "Create OC shortcut", "Atalho", "Shortcut",
             "Cria um ícone na área de trabalho que aplica estes valores de OC com um clique (sem abrir o BunoTunner). Dá para fixar na barra de tarefas e no Iniciar.", "Creates a desktop icon that applies these OC values with one click (without opening BunoTunner). It can be pinned to the taskbar and Start.",
             "Nome do atalho (aparece embaixo do ícone na área de trabalho):", "Shortcut name (shown under the desktop icon):",
@@ -2110,7 +2127,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.77";
+        public const string Version = "v1.49.78";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -7443,6 +7460,119 @@ namespace BunoTunner
             catch (Exception ex) { return "NvAPI: " + ex.Message; }
             finally { Marshal.FreeHGlobal(handles); Marshal.FreeHGlobal(info); }
         }
+
+        // ---------- curva V/F (undervolt), mesmas funcoes privadas da NvAPI que o MSI Afterburner usa ----------
+        // Layout das estruturas conforme o projeto aberto nvapi-rs (ClockClientClkVfPoints*): 80 pontos de clock da GPU.
+        delegate int DBuf(IntPtr gpu, IntPtr buf);
+        static DBuf vfInfo, vfStatus, vfGet, vfSet;
+        const int VF_INFO = 6188, VF_STATUS = 0x1C28, VF_CTRL = 9248, VF_N = 80;
+        public class VfPt { public int Idx, Uv, BaseKHz, CurKHz; }
+
+        static bool VfInit(out string err)
+        {
+            if (!Init(out err)) return false;
+            if (vfSet != null) return true;
+            IntPtr a = QueryInterface(0x507B4B59), b = QueryInterface(0x21537AD4), c = QueryInterface(0x23F1B133), d = QueryInterface(0x0733E009);
+            if (a == IntPtr.Zero || b == IntPtr.Zero || c == IntPtr.Zero || d == IntPtr.Zero) { err = "este driver não tem as funções da curva V/F"; return false; }
+            vfInfo = (DBuf)Marshal.GetDelegateForFunctionPointer(a, typeof(DBuf));
+            vfStatus = (DBuf)Marshal.GetDelegateForFunctionPointer(b, typeof(DBuf));
+            vfGet = (DBuf)Marshal.GetDelegateForFunctionPointer(c, typeof(DBuf));
+            vfSet = (DBuf)Marshal.GetDelegateForFunctionPointer(d, typeof(DBuf));
+            return true;
+        }
+        static IntPtr GpuHandle(int gi, out string err)
+        {
+            err = null;
+            IntPtr handles = Marshal.AllocHGlobal(64 * IntPtr.Size);
+            try
+            {
+                for (int i = 0; i < 64 * IntPtr.Size; i++) Marshal.WriteByte(handles, i, 0);
+                uint cnt = 0; int r = enumGpu(handles, ref cnt);
+                if (r != 0 || gi >= (int)cnt) { err = "NvAPI EnumGPUs erro " + r; return IntPtr.Zero; }
+                return Marshal.ReadIntPtr(handles, gi * IntPtr.Size);
+            }
+            finally { Marshal.FreeHGlobal(handles); }
+        }
+        static IntPtr Zeroed(int size, int ver) { IntPtr p = Marshal.AllocHGlobal(size); for (int i = 0; i < size; i += 4) Marshal.WriteInt32(p, i, 0); Marshal.WriteInt32(p, 0, size | (ver << 16)); return p; }
+
+        // le os pontos da curva (voltagem, clock padrao e clock atual)
+        public static List<VfPt> VfRead(int gi, out string err)
+        {
+            List<VfPt> l = new List<VfPt>();
+            if (!VfInit(out err)) return l;
+            IntPtr gpu = GpuHandle(gi, out err); if (gpu == IntPtr.Zero) return l;
+            IntPtr info = Zeroed(VF_INFO, 1), st = Zeroed(VF_STATUS, 1), ct = Zeroed(VF_CTRL, 1);
+            try
+            {
+                int r = vfInfo(gpu, info);
+                if (r != 0) { err = "leitura da curva: " + Name(r); return l; }
+                for (int k = 0; k < 4; k++) { int m = Marshal.ReadInt32(info, 4 + k * 4); Marshal.WriteInt32(st, 4 + k * 4, m); Marshal.WriteInt32(ct, 4 + k * 4, m); }
+                r = vfStatus(gpu, st); if (r != 0) { err = "leitura da curva: " + Name(r); return l; }
+                r = vfGet(gpu, ct); if (r != 0) { err = "leitura da curva: " + Name(r); return l; }
+                for (int i = 0; i < VF_N; i++)
+                {
+                    int m = Marshal.ReadInt32(info, 4 + (i / 32) * 4);
+                    if ((m & (1 << (i % 32))) == 0) continue;
+                    if (Marshal.ReadInt32(info, 52 + i * 24 + 20) != 1) continue;          // so pontos de clock da GPU
+                    int f = Marshal.ReadInt32(st, 68 + i * 28 + 4), uv = Marshal.ReadInt32(st, 68 + i * 28 + 8);
+                    if (f <= 0 || uv <= 0) continue;
+                    int dk = Marshal.ReadInt32(ct, 68 + i * 36 + 20) / 2;                   // o driver guarda o delta em 2 x kHz
+                    VfPt pt = new VfPt(); pt.Idx = i; pt.Uv = uv; pt.CurKHz = f; pt.BaseKHz = f - dk; l.Add(pt);
+                }
+                l.Sort(delegate(VfPt x, VfPt y) { return x.Uv != y.Uv ? x.Uv.CompareTo(y.Uv) : x.Idx.CompareTo(y.Idx); });
+                if (l.Count == 0) err = "o driver não informou pontos da curva";
+            }
+            catch (Exception ex) { err = "NvAPI: " + ex.Message; }
+            finally { Marshal.FreeHGlobal(info); Marshal.FreeHGlobal(st); Marshal.FreeHGlobal(ct); }
+            return l;
+        }
+
+        // curva de undervolt: ate mv o clock sobe junto (offset), na voltagem alvo chega em mhz e acima disso fica travado em mhz
+        public static int[] VfTarget(List<VfPt> pts, int mv, int mhz)
+        {
+            int[] nk = new int[pts.Count]; if (pts.Count == 0) return nk;
+            int uvT = mv * 1000, fT = mhz * 1000, at = 0;
+            for (int i = 0; i < pts.Count; i++) if (pts[i].Uv <= uvT) at = i;
+            int off = fT - pts[at].BaseKHz;
+            for (int i = 0; i < pts.Count; i++) nk[i] = i <= at ? Math.Min(pts[i].BaseKHz + off, fT) : fT;
+            for (int i = 1; i < nk.Length; i++) if (nk[i] < nk[i - 1]) nk[i] = nk[i - 1];   // a curva nunca desce
+            return nk;
+        }
+
+        static string VfWrite(int gi, List<VfPt> pts, int[] newKHz)
+        {
+            string err;
+            if (!VfInit(out err)) return err;
+            IntPtr gpu = GpuHandle(gi, out err); if (gpu == IntPtr.Zero) return err;
+            IntPtr ct = Zeroed(VF_CTRL, 1);
+            try
+            {
+                for (int i = 0; i < pts.Count; i++)
+                {
+                    int idx = pts[i].Idx, dk = newKHz == null ? 0 : newKHz[i] - pts[i].BaseKHz;
+                    dk = Math.Max(-1000000, Math.Min(1000000, dk));
+                    int mo = 4 + (idx / 32) * 4; Marshal.WriteInt32(ct, mo, Marshal.ReadInt32(ct, mo) | (1 << (idx % 32)));
+                    Marshal.WriteInt32(ct, 68 + idx * 36 + 20, dk * 2);
+                }
+                int r = vfSet(gpu, ct);
+                return r == 0 ? null : "gravar a curva: " + Name(r);
+            }
+            catch (Exception ex) { return "NvAPI: " + ex.Message; }
+            finally { Marshal.FreeHGlobal(ct); }
+        }
+
+        public static string VfApply(int gi, int mv, int mhz)
+        {
+            string err; List<VfPt> pts = VfRead(gi, out err);
+            if (pts.Count == 0) return err ?? "curva vazia";
+            return VfWrite(gi, pts, VfTarget(pts, mv, mhz));
+        }
+        public static string VfReset(int gi)
+        {
+            string err; List<VfPt> pts = VfRead(gi, out err);
+            if (pts.Count == 0) return err ?? "curva vazia";
+            return VfWrite(gi, pts, null);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -9905,10 +10035,11 @@ namespace BunoTunner
         public class Profile
         {
             public string Name = "", Gpu = "";
-            public int? Core, Mem, Pow, Temp;
+            public int? Core, Mem, Pow, Temp, UvMv, UvMhz;
             public string Args()
             {
                 StringBuilder sb = new StringBuilder("--oc \"" + Name + "\" --oc-gpu \"" + Gpu.Replace("\"", "") + "\"");
+                if (UvMv.HasValue && UvMhz.HasValue) sb.Append(" --oc-uv-mv " + UvMv.Value + " --oc-uv-mhz " + UvMhz.Value);
                 if (Core.HasValue) sb.Append(" --oc-core " + Core.Value);
                 if (Mem.HasValue) sb.Append(" --oc-mem " + Mem.Value);
                 if (Pow.HasValue) sb.Append(" --oc-pow " + Pow.Value);
@@ -9929,6 +10060,8 @@ namespace BunoTunner
                         case "--oc-mem": if (int.TryParse(a[i + 1], out v)) p.Mem = v; break;
                         case "--oc-pow": if (int.TryParse(a[i + 1], out v)) p.Pow = v; break;
                         case "--oc-temp": if (int.TryParse(a[i + 1], out v)) p.Temp = v; break;
+                        case "--oc-uv-mv": if (int.TryParse(a[i + 1], out v)) p.UvMv = v; break;
+                        case "--oc-uv-mhz": if (int.TryParse(a[i + 1], out v)) p.UvMhz = v; break;
                     }
                 }
                 return p;
@@ -9936,6 +10069,7 @@ namespace BunoTunner
             public string Summary()
             {
                 List<string> l = new List<string>();
+                if (UvMv.HasValue && UvMhz.HasValue) l.Add("Curva V/F " + UvMv.Value + " mV / " + UvMhz.Value + " MHz");
                 if (Core.HasValue) l.Add("Core " + (Core.Value >= 0 ? "+" : "") + Core.Value + " MHz");
                 if (Mem.HasValue) l.Add("Mem " + (Mem.Value >= 0 ? "+" : "") + Mem.Value + " MHz");
                 if (Pow.HasValue) l.Add("TDP " + Pow.Value + " W");
@@ -10108,7 +10242,17 @@ namespace BunoTunner
             try { oc.Refresh(); } catch (Exception) { }
             List<string> lines = new List<string>(); bool b = false;
             Action<string, string> add = delegate(string k, string r) { lines.Add(k + ": " + r); if (!GpuOc.IsOk(r) && !r.StartsWith("não suportado")) b = true; };
-            if (p.Core.HasValue && oc.Core.Ok) add("Core", oc.SetCore(p.Core.Value));
+            if (p.UvMv.HasValue && p.UvMhz.HasValue && g.Nv)
+            {
+                if (oc.Core.Ok && oc.Core.Cur != 0) oc.SetCore(0);
+                string e = NvApi.VfApply(g.NvIndex, p.UvMv.Value, p.UvMhz.Value);
+                add("Curva V/F", e == null ? "OK: " + p.UvMv.Value + " mV / " + p.UvMhz.Value + " MHz" : "FALHOU: " + e);
+            }
+            else if (p.Core.HasValue && oc.Core.Ok)
+            {
+                if (g.Nv) { try { NvApi.VfReset(g.NvIndex); } catch (Exception) { } }   // tira uma curva V/F antiga para nao somar com o offset
+                add("Core", oc.SetCore(p.Core.Value));
+            }
             if (p.Mem.HasValue && oc.Mem.Ok) add("Mem", oc.SetMem(p.Mem.Value));
             if (p.Pow.HasValue && oc.Power.Ok) { string r = oc.SetPower(p.Pow.Value); if (GpuOc.IsOk(r)) oc.Power.Cur = p.Pow.Value; add("TDP", r); }
             if (p.Temp.HasValue && oc.Temp.Ok) { string r = oc.SetTemp(p.Temp.Value); if (GpuOc.IsOk(r)) oc.Temp.Cur = p.Temp.Value; add("Temp", r); }
@@ -19112,8 +19256,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
     {
         public string Name, Origin, Key, Custom = "";
         public Gpu Gpu; public Sn Rpm; public LHM.ISensor Ctl;
-        public int Mode, Manual = 50, CMinT = 40, CMinP = 30, CMaxT = 80, CMaxP = 100, Last = -1, RpmMax;
+        public int Mode, Manual = 50, CMinT = 40, CMinP = 30, CMaxT = 80, CMaxP = 100, Last = -1, RpmMax;   // Mode: 0 automatico, 1 fixo, 2 curva
         public bool Boost;
+        public FanCurve Curve; public double CurOut = -1; public float TRef = float.NaN;
         public bool Controllable { get { return (Gpu != null && Gpu.CanFan) || Ctl != null; } }
         public string Display { get { return Custom.Length > 0 ? Custom : Name; } }
 
@@ -19211,6 +19356,240 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
     }
 
+    // grafico da curva V/F (undervolt): curva padrao, curva nova e o ponto alvo arrastavel (voltagem x clock)
+    class VfEditor : Control
+    {
+        public List<NvApi.VfPt> Pts = new List<NvApi.VfPt>();
+        int mv0 = 900, mhz0 = 2500;
+        public int Mv { get { return mv0; } set { mv0 = value; } }
+        public int Mhz { get { return mhz0; } set { mhz0 = value; } }
+        public float? LiveMv { get; set; }
+        public float? LiveMhz { get; set; }
+        public event Action TargetMoved, Edited;
+        bool drag, hot;
+        public VfEditor() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
+        Rectangle Plot { get { return new Rectangle(44, 8, Math.Max(10, Width - 54), Math.Max(10, Height - 28)); } }
+        int V0 { get { return Pts.Count == 0 ? 700 : (Pts[0].Uv / 1000) / 50 * 50; } }
+        int V1 { get { return Pts.Count == 0 ? 1100 : ((Pts[Pts.Count - 1].Uv / 1000) + 49) / 50 * 50; } }
+        int F0 { get { int m = int.MaxValue; foreach (NvApi.VfPt q in Pts) m = Math.Min(m, q.BaseKHz / 1000); return Pts.Count == 0 ? 0 : Math.Max(0, m / 250 * 250); } }
+        int F1 { get { int m = Mhz; foreach (NvApi.VfPt q in Pts) m = Math.Max(m, q.BaseKHz / 1000); return (m + 250) / 250 * 250; } }
+        PointF Scr(float mv, float mhz) { Rectangle r = Plot; return new PointF(r.X + (mv - V0) / Math.Max(1f, V1 - V0) * r.Width, r.Bottom - (mhz - F0) / Math.Max(1f, F1 - F0) * r.Height); }
+        public int StockAt(int mv)
+        {
+            int f = 0; foreach (NvApi.VfPt q in Pts) if (q.Uv <= mv * 1000) f = q.BaseKHz / 1000;
+            return f > 0 || Pts.Count == 0 ? f : Pts[0].BaseKHz / 1000;
+        }
+        bool OnHandle(Point m) { PointF h = Scr(Mv, Mhz); return Math.Abs(h.X - m.X) <= 10 && Math.Abs(h.Y - m.Y) <= 10; }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button == MouseButtons.Left && Pts.Count > 0) { drag = true; Capture = true; MoveTo(e.Location); } }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (drag) { MoveTo(e.Location); return; }
+            bool h = OnHandle(e.Location); if (h != hot) { hot = h; Cursor = h ? Cursors.Hand : Cursors.Default; Invalidate(); }
+        }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (drag) { drag = false; Capture = false; Invalidate(); if (Edited != null) Edited(); } }
+        void MoveTo(Point m)
+        {
+            Rectangle r = Plot;
+            float mv = V0 + (m.X - r.X) * (float)(V1 - V0) / r.Width, mhz = F0 + (r.Bottom - m.Y) * (float)(F1 - F0) / r.Height;
+            int best = Mv; float bd = float.MaxValue;
+            foreach (NvApi.VfPt q in Pts) { float d = Math.Abs(q.Uv / 1000f - mv); if (d < bd) { bd = d; best = q.Uv / 1000; } }   // encaixa num ponto real da curva
+            Mv = best; Mhz = Math.Max(300, (int)(Math.Round(mhz / 15f) * 15));
+            Invalidate(); if (TargetMoved != null) TargetMoved();
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = Plot;
+            using (SolidBrush bg = new SolidBrush(Xp.GraphBg)) g.FillRectangle(bg, ClientRectangle);
+            using (Pen gp = new Pen(Xp.GraphGrid))
+            using (Font f = new Font(Xp.Ui.FontFamily, 7.5f))
+            {
+                for (int v = V0; v <= V1; v += 50) { float x = Scr(v, F0).X; g.DrawLine(gp, x, r.Y, x, r.Bottom); if ((v / 50) % 2 == 0) TextRenderer.DrawText(g, v + " mV", f, new Rectangle((int)x - 26, r.Bottom + 2, 52, 14), Xp.GraphText, TextFormatFlags.HorizontalCenter); }
+                for (int mz = F0; mz <= F1; mz += 250) { float y = Scr(V0, mz).Y; g.DrawLine(gp, r.X, y, r.Right, y); TextRenderer.DrawText(g, mz.ToString(), f, new Rectangle(0, (int)y - 7, 41, 14), Xp.GraphText, TextFormatFlags.Right); }
+            }
+            if (Pts.Count < 2)
+            {
+                TextRenderer.DrawText(g, Lang.T("Curva indisponível"), Xp.Ui, r, Xp.GraphText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                return;
+            }
+            PointF[] stock = new PointF[Pts.Count], nw = new PointF[Pts.Count];
+            int[] nk = NvApi.VfTarget(Pts, Mv, Mhz);
+            for (int i = 0; i < Pts.Count; i++) { stock[i] = Scr(Pts[i].Uv / 1000f, Pts[i].BaseKHz / 1000f); nw[i] = Scr(Pts[i].Uv / 1000f, nk[i] / 1000f); }
+            using (Pen sp = new Pen(Color.FromArgb(150, Xp.GraphText), 1.5f) { DashStyle = DashStyle.Dash }) g.DrawLines(sp, stock);
+            Color acc = Xp.GroupText;
+            using (Pen np = new Pen(acc, 2.2f)) g.DrawLines(np, nw);
+            if (LiveMv.HasValue && LiveMhz.HasValue)
+            {
+                PointF d = Scr(LiveMv.Value, LiveMhz.Value);
+                if (r.Contains(Point.Round(d))) using (SolidBrush db = new SolidBrush(Xp.Bad)) g.FillEllipse(db, d.X - 4, d.Y - 4, 8, 8);
+            }
+            PointF h = Scr(Mv, Mhz); float rad = drag || hot ? 7 : 6;
+            Color amber = Color.FromArgb(255, 196, 40);   // ponto alvo sempre amarelo (a dica fala "ponto amarelo")
+            using (Pen gl = new Pen(Color.FromArgb(110, amber), 1f) { DashStyle = DashStyle.Dot }) { g.DrawLine(gl, h.X, r.Y, h.X, r.Bottom); g.DrawLine(gl, r.X, h.Y, r.Right, h.Y); }
+            using (SolidBrush hb = new SolidBrush(amber)) g.FillEllipse(hb, h.X - rad, h.Y - rad, rad * 2, rad * 2);
+            using (Pen hp = new Pen(Xp.GraphBg, 2f)) g.DrawEllipse(hp, h.X - rad, h.Y - rad, rad * 2, rad * 2);
+            using (Font fb = new Font(Xp.Ui.FontFamily, 8.5f, FontStyle.Bold))
+            {
+                string t = Mv + " mV  \u00B7  " + Mhz + " MHz";
+                Size ts = TextRenderer.MeasureText(t, fb);
+                int tx = (int)Math.Min(h.X + 10, r.Right - ts.Width - 2), ty = (int)Math.Max(r.Y, h.Y - ts.Height - 6);
+                TextRenderer.DrawText(g, t, fb, new Point(tx, ty), Xp.GraphText);
+            }
+        }
+    }
+
+    // curva de ventoinha: pontos (temperatura C, %), fonte de temperatura, histerese e tempo de subida/descida
+    class FanCurve
+    {
+        public List<PointF> Pts = new List<PointF>();
+        public string Src = "auto";
+        public int Hyst = 3, Up = 2, Down = 6;   // C, segundos para ir de 0 a 100%, segundos para ir de 100 a 0%
+        public static FanCurve Preset(int k)
+        {
+            FanCurve c = new FanCurve();
+            float[][] t = k == 0 ? new float[][] { new float[] { 30, 20 }, new float[] { 50, 30 }, new float[] { 65, 45 }, new float[] { 75, 70 }, new float[] { 85, 100 } }
+                       : k == 2 ? new float[][] { new float[] { 30, 40 }, new float[] { 45, 55 }, new float[] { 60, 75 }, new float[] { 70, 90 }, new float[] { 78, 100 } }
+                                : new float[][] { new float[] { 30, 30 }, new float[] { 45, 40 }, new float[] { 60, 60 }, new float[] { 72, 80 }, new float[] { 82, 100 } };
+            foreach (float[] a in t) c.Pts.Add(new PointF(a[0], a[1]));
+            return c;
+        }
+        public FanCurve Clone() { FanCurve c = new FanCurve(); c.Pts.AddRange(Pts); c.Src = Src; c.Hyst = Hyst; c.Up = Up; c.Down = Down; return c; }
+        public float Eval(float t)
+        {
+            if (Pts.Count == 0) return 100;
+            if (t <= Pts[0].X) return Pts[0].Y;
+            for (int i = 1; i < Pts.Count; i++)
+                if (t <= Pts[i].X) { PointF a = Pts[i - 1], b = Pts[i]; return b.X <= a.X ? b.Y : a.Y + (b.Y - a.Y) * (t - a.X) / (b.X - a.X); }
+            return Pts[Pts.Count - 1].Y;
+        }
+        public string Save()
+        {
+            StringBuilder sb = new StringBuilder(Src.Replace("|", "") + "|" + Hyst + "|" + Up + "|" + Down + "|");
+            for (int i = 0; i < Pts.Count; i++) sb.Append((i > 0 ? "," : "") + (int)Pts[i].X + ":" + (int)Pts[i].Y);
+            return sb.ToString();
+        }
+        public static FanCurve Load(string v)
+        {
+            try
+            {
+                string[] a = (v ?? "").Split('|'); if (a.Length < 5) return null;
+                FanCurve c = new FanCurve(); c.Src = a[0].Length > 0 ? a[0] : "auto";
+                c.Hyst = Math.Max(0, Math.Min(15, int.Parse(a[1]))); c.Up = Math.Max(0, Math.Min(30, int.Parse(a[2]))); c.Down = Math.Max(0, Math.Min(60, int.Parse(a[3])));
+                foreach (string q in a[4].Split(',')) { string[] xy = q.Split(':'); if (xy.Length == 2) c.Pts.Add(new PointF(int.Parse(xy[0]), int.Parse(xy[1]))); }
+                c.Pts.Sort(delegate(PointF x, PointF y) { return x.X.CompareTo(y.X); });
+                return c.Pts.Count >= 2 ? c : null;
+            }
+            catch (Exception) { return null; }
+        }
+    }
+
+    // grafico da curva: arrastar pontos, duplo clique adiciona, botao direito remove
+    class FanCurveEditor : Control
+    {
+        public FanCurve Curve = FanCurve.Preset(1);
+        public float? LiveT { get; set; }
+        public float? LiveP { get; set; }
+        public event Action Edited;          // fim de um arraste / ponto adicionado ou removido
+        const float TMin = 20, TMax = 100;
+        int drag = -1, hover = -1;
+        public FanCurveEditor()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+        Rectangle Plot { get { return new Rectangle(34, 8, Math.Max(10, Width - 44), Math.Max(10, Height - 28)); } }
+        PointF ToScr(PointF v) { Rectangle r = Plot; return new PointF(r.X + (v.X - TMin) / (TMax - TMin) * r.Width, r.Bottom - v.Y / 100f * r.Height); }
+        PointF ToVal(Point m) { Rectangle r = Plot; return new PointF((float)Math.Round(TMin + (m.X - r.X) * (TMax - TMin) / r.Width), (float)Math.Round((r.Bottom - m.Y) * 100f / r.Height)); }
+        int Hit(Point m)
+        {
+            for (int i = 0; i < Curve.Pts.Count; i++) { PointF q = ToScr(Curve.Pts[i]); if (Math.Abs(q.X - m.X) <= 8 && Math.Abs(q.Y - m.Y) <= 8) return i; }
+            return -1;
+        }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e); Focus();
+            int h = Hit(e.Location);
+            if (e.Button == MouseButtons.Right && h >= 0 && Curve.Pts.Count > 2) { Curve.Pts.RemoveAt(h); hover = -1; Invalidate(); if (Edited != null) Edited(); return; }
+            if (e.Button == MouseButtons.Left && h >= 0) { drag = h; Capture = true; }
+        }
+        protected override void OnMouseDoubleClick(MouseEventArgs e)
+        {
+            base.OnMouseDoubleClick(e);
+            if (e.Button != MouseButtons.Left || Hit(e.Location) >= 0 || Curve.Pts.Count >= 8) return;
+            PointF v = ToVal(e.Location); v.X = Math.Max(TMin, Math.Min(TMax, v.X)); v.Y = Math.Max(0, Math.Min(100, v.Y));
+            foreach (PointF q in Curve.Pts) if (q.X == v.X) return;
+            Curve.Pts.Add(v); Curve.Pts.Sort(delegate(PointF a, PointF b) { return a.X.CompareTo(b.X); });
+            Invalidate(); if (Edited != null) Edited();
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (drag >= 0)
+            {
+                PointF v = ToVal(e.Location);
+                float lo = drag > 0 ? Curve.Pts[drag - 1].X + 1 : TMin, hi = drag < Curve.Pts.Count - 1 ? Curve.Pts[drag + 1].X - 1 : TMax;
+                v.X = Math.Max(lo, Math.Min(hi, v.X)); v.Y = Math.Max(0, Math.Min(100, v.Y));
+                Curve.Pts[drag] = v; Invalidate(); return;
+            }
+            int h = Hit(e.Location);
+            if (h != hover) { hover = h; Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (drag >= 0) { drag = -1; Capture = false; Invalidate(); if (Edited != null) Edited(); }
+        }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); if (hover >= 0 && drag < 0) { hover = -1; Invalidate(); } }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = Plot;
+            using (SolidBrush bg = new SolidBrush(Xp.GraphBg)) g.FillRectangle(bg, ClientRectangle);
+            using (Pen gp = new Pen(Xp.GraphGrid))
+            using (Font f = new Font(Xp.Ui.FontFamily, 7.5f))
+            {
+                for (int t = 20; t <= 100; t += 10) { float x = ToScr(new PointF(t, 0)).X; g.DrawLine(gp, x, r.Y, x, r.Bottom); TextRenderer.DrawText(g, t + "\u00B0", f, new Rectangle((int)x - 16, r.Bottom + 2, 32, 14), Xp.GraphText, TextFormatFlags.HorizontalCenter); }
+                for (int pc = 0; pc <= 100; pc += 25) { float y = ToScr(new PointF(TMin, pc)).Y; g.DrawLine(gp, r.X, y, r.Right, y); TextRenderer.DrawText(g, pc + "%", f, new Rectangle(0, (int)y - 7, 31, 14), Xp.GraphText, TextFormatFlags.Right); }
+            }
+            if (Curve.Pts.Count == 0) return;
+            List<PointF> line = new List<PointF>();
+            line.Add(ToScr(new PointF(TMin, Curve.Pts[0].Y)));
+            foreach (PointF q in Curve.Pts) line.Add(ToScr(q));
+            line.Add(ToScr(new PointF(TMax, Curve.Pts[Curve.Pts.Count - 1].Y)));
+            Color acc = Xp.GroupText;
+            List<PointF> area = new List<PointF>(line); area.Add(new PointF(r.Right, r.Bottom)); area.Add(new PointF(r.X, r.Bottom));
+            using (SolidBrush fb = new SolidBrush(Color.FromArgb(40, acc))) g.FillPolygon(fb, area.ToArray());
+            using (Pen lp = new Pen(acc, 2f)) g.DrawLines(lp, line.ToArray());
+            if (LiveT.HasValue)
+            {
+                float lt = Math.Max(TMin, Math.Min(TMax, LiveT.Value));
+                float x = ToScr(new PointF(lt, 0)).X;
+                using (Pen dp = new Pen(Color.FromArgb(160, Xp.Bad), 1f) { DashStyle = DashStyle.Dash }) g.DrawLine(dp, x, r.Y, x, r.Bottom);
+                float lp2 = LiveP.HasValue ? LiveP.Value : Curve.Eval(lt);
+                PointF d = ToScr(new PointF(lt, lp2));
+                using (SolidBrush db = new SolidBrush(Xp.Bad)) g.FillEllipse(db, d.X - 4, d.Y - 4, 8, 8);
+                using (Font fb2 = new Font(Xp.Ui.FontFamily, 8f, FontStyle.Bold))
+                    TextRenderer.DrawText(g, LiveT.Value.ToString("0") + " \u00B0C  \u2192  " + Math.Round(lp2) + "%", fb2, new Rectangle(r.X + 6, r.Y + 2, r.Width - 12, 16), Xp.GraphText, TextFormatFlags.Left);
+            }
+            for (int i = 0; i < Curve.Pts.Count; i++)
+            {
+                PointF q = ToScr(Curve.Pts[i]); bool hi = i == drag || i == hover; float rad = hi ? 6 : 4.5f;
+                using (SolidBrush pb = new SolidBrush(hi ? Xp.Hot : acc)) g.FillEllipse(pb, q.X - rad, q.Y - rad, rad * 2, rad * 2);
+                using (Pen op = new Pen(Xp.GraphBg, 1.5f)) g.DrawEllipse(op, q.X - rad, q.Y - rad, rad * 2, rad * 2);
+                if (hi)
+                    using (Font fb3 = new Font(Xp.Ui.FontFamily, 8f, FontStyle.Bold))
+                    {
+                        string t = (int)Curve.Pts[i].X + " \u00B0C  " + (int)Curve.Pts[i].Y + "%";
+                        int tx = (int)Math.Min(q.X + 8, r.Right - 80), ty = (int)Math.Max(r.Y, q.Y - 22);
+                        TextRenderer.DrawText(g, t, fb3, new Point(tx, ty), Xp.GraphText);
+                    }
+            }
+        }
+    }
+
+    // item da lista de fontes de temperatura da curva
+    class SrcItem { public string Key, Text; public SrcItem(string k, string t) { Key = k; Text = t; } public override string ToString() { return Text; } }
+
     class FanPage : Panel
     {
         Gpu cur;
@@ -19227,11 +19606,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             Size = new Size(676, 586); Dock = DockStyle.Fill;   // tamanho inicial = o da area da pagina, para os ancoramentos (Anchor) funcionarem
             SetStyle(ControlStyles.SupportsTransparentBackColor, true); BackColor = Color.Transparent;   // fundo transparente: aparece o fundo do tema (arte) na parte vazia de baixo
+            AutoScroll = true;   // com o editor de curva aberto a pagina pode passar da altura da janela
             FanHub.Build();
             tip.InitialDelay = 300; tip.AutoPopDelay = 9000;
             BuildList(); BuildMode(); BuildApply(); BuildMenu();
             LoadUi();
-            lv.SelectedIndexChanged += delegate { UpdateSel(); };
+            lv.SelectedIndexChanged += delegate { UpdateSel(); if (optCurve.Checked) LoadCurveOfSel(); };
             UpdateSel();
         }
 
@@ -19243,11 +19623,20 @@ float4 PF(FO i) : SV_Target { return i.c; }
             chkSafe.Checked = Settings.Get("fan.ui.safe", "1") == "1";
             chkRestore.Checked = Settings.Get("fan.ui.restore", "1") == "1";
             if (int.TryParse(Settings.Get("fan.ui.safet", "85"), out v)) txSafe.Text = Math.Max(60, Math.Min(100, v)).ToString();
-            if (Settings.Get("fan.ui.mode", "0") == "1") optManual.Checked = true; else optAuto.Checked = true;
+            string um = Settings.Get("fan.ui.mode", "0");
+            if (um == "1") optManual.Checked = true; else if (um == "2") optCurve.Checked = true; else optAuto.Checked = true;
             sl.ValueChanged += delegate { Settings.Set("fan.ui.pct", sl.Value.ToString()); };
             chkSafe.CheckedChanged += delegate { Settings.Set("fan.ui.safe", chkSafe.Checked ? "1" : "0"); };
             chkRestore.CheckedChanged += delegate { Settings.Set("fan.ui.restore", chkRestore.Checked ? "1" : "0"); };
-            optManual.CheckedChanged += delegate { Settings.Set("fan.ui.mode", optManual.Checked ? "1" : "0"); };
+            EventHandler sm = delegate { Settings.Set("fan.ui.mode", optCurve.Checked ? "2" : optManual.Checked ? "1" : "0"); };
+            optManual.CheckedChanged += sm; optCurve.CheckedChanged += sm;
+            // curvas continuam valendo ao abrir o programa (so enquanto ele estiver aberto)
+            foreach (FanCh c in FanHub.All)
+                if (c.Controllable && Settings.Get("fan.mode." + c.Key, "") == "2")
+                {
+                    FanCurve f = FanCurve.Load(Settings.Get("fan.curve." + c.Key, ""));
+                    if (f != null) { c.Mode = 2; c.Curve = f; c.CurOut = -1; }
+                }
             txSafe.Box.Leave += delegate { int t = Math.Max(60, Math.Min(100, UI.Int(txSafe, 85))); txSafe.Text = t.ToString(); Settings.Set("fan.ui.safet", t.ToString()); };
         }
 
@@ -19311,31 +19700,162 @@ float4 PF(FO i) : SV_Target { return i.c; }
             Lang.Menu(m); lv.ContextMenuStrip = m;
         }
 
+        XpOption optCurve; Panel pnlManual, pnlCurve; FanCurveEditor ed; ComboBox cbSrc; XpText txHyst, txUp, txDown; bool curveLoading;
+
         void BuildMode()
         {
-            XpGroup g = new XpGroup(); g.Title = "Modo de funcionamento das selecionadas"; g.SetBounds(0, 292, 676, 166); g.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; gMode = g;
-            optAuto = UI.Opt(g, "Automático - a placa/BIOS decide (recomendado no dia a dia)", 14, 22, 520, true);
-            optManual = UI.Opt(g, "Manual - velocidade fixa em %:", 14, 44, 300, true);
-            sl = new XpSlider(); sl.SetBounds(34, 60, 280, 32); sl.Minimum = 0; sl.Maximum = 100; sl.Value = 50; g.Controls.Add(sl);
-            txPct = UI.Txt(g, 322, 66, 44, "50"); UI.Lbl(g, "%", 370, 70);
+            XpGroup g = new XpGroup(); g.Title = "Modo das selecionadas"; g.SetBounds(0, 292, 676, 166); g.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; gMode = g;
+            optAuto = UI.Opt(g, "Automático", 14, 22, 110, true);
+            optManual = UI.Opt(g, "Fixo", 130, 22, 80, true);
+            optCurve = UI.Opt(g, "Curva", 216, 22, 90, true);
+            tip.SetToolTip(optAuto, "A placa-mãe ou o driver decide.");
+            tip.SetToolTip(optManual, "Velocidade sempre igual.");
+            tip.SetToolTip(optCurve, "Velocidade pela temperatura.");
+
+            // ---- fixo ----
+            pnlManual = new Panel(); pnlManual.BackColor = Color.Transparent; pnlManual.SetBounds(2, 44, 670, 90); pnlManual.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; g.Controls.Add(pnlManual);
+            Panel m = pnlManual;
+            sl = new XpSlider(); sl.SetBounds(12, 4, 300, 32); sl.Minimum = 0; sl.Maximum = 100; sl.Value = 50; m.Controls.Add(sl);
+            txPct = UI.Txt(m, 320, 10, 44, "50"); UI.Lbl(m, "%", 368, 14);
             UI.Bind(sl, txPct);
-            int px = 400;
+            int px = 398;
             foreach (int pv in new int[] { 0, 25, 50, 75, 100 })
             {
                 int vv = pv;
-                UI.Btn(g, pv + "%", px, 62, 50, delegate { sl.Value = vv; optManual.Checked = true; }).Height = 24; px += 54;
+                UI.Btn(m, pv + "%", px, 6, 50, delegate { sl.Value = vv; optManual.Checked = true; }).Height = 24; px += 54;
             }
             txPct.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { optManual.Checked = true; ApplySel(); } };
-            UI.Lbl(g, "RPM alvo:", 34, 110);
-            txRpm = UI.Txt(g, 96, 106, 60, "1200");
+            UI.Lbl(m, "RPM alvo:", 12, 54);
+            txRpm = UI.Txt(m, 74, 50, 60, "1200");
             txRpm.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) ByRpm(); };
-            XpButton bRpm = UI.Btn(g, "Definir por RPM", 166, 104, 112, delegate { ByRpm(); });
-            tip.SetToolTip(bRpm, "Use \"Identificar\" antes: ele mede o RPM máximo de cada ventoinha. Enter no campo de RPM também aplica.");
-            tip.SetToolTip(txRpm, "RPM desejado. Enter também aplica.");
-            tip.SetToolTip(txPct, "Velocidade fixa em %. Enter também aplica.");
-            tip.SetToolTip(optAuto, "A própria placa-mãe ou o driver controla a velocidade pela temperatura.");
-            tip.SetToolTip(optManual, "A ventoinha fica sempre na mesma velocidade, não importa a temperatura.");
+            XpButton bRpm = UI.Btn(m, "Definir por RPM", 144, 48, 112, delegate { ByRpm(); });
+            tip.SetToolTip(bRpm, "Use \"Identificar\" antes para medir o RPM máximo.");
+
+            // ---- curva ----
+            pnlCurve = new Panel(); pnlCurve.BackColor = Color.Transparent; pnlCurve.SetBounds(2, 44, 670, 214); pnlCurve.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; pnlCurve.Visible = false; g.Controls.Add(pnlCurve);
+            Panel c = pnlCurve;
+            ed = new FanCurveEditor(); ed.SetBounds(10, 2, 440, 188); c.Controls.Add(ed);
+            UI.Lbl(c, "Arraste os pontos  ·  duplo clique adiciona  ·  botão direito remove", 10, 194, Xp.Ui, Xp.Dim);
+            int rx = 462;
+            UI.Lbl(c, "Sensor:", rx, 6, Xp.UiBold);
+            cbSrc = new ComboBox(); cbSrc.DropDownStyle = ComboBoxStyle.DropDownList; cbSrc.Font = Xp.Ui; cbSrc.SetBounds(rx, 24, 196, 22); cbSrc.DropDownWidth = 300; c.Controls.Add(cbSrc);
+            FillSrc();
+            UI.Lbl(c, "Histerese", rx, 60); txHyst = UI.Txt(c, rx + 92, 56, 40, "3"); UI.Lbl(c, "\u00B0C", rx + 136, 60);
+            UI.Lbl(c, "Subida", rx, 86); txUp = UI.Txt(c, rx + 92, 82, 40, "2"); UI.Lbl(c, "s", rx + 136, 86);
+            UI.Lbl(c, "Descida", rx, 112); txDown = UI.Txt(c, rx + 92, 108, 40, "6"); UI.Lbl(c, "s", rx + 136, 112);
+            tip.SetToolTip(txHyst, "Só reduz a velocidade quando a temperatura cair isso abaixo do pico. Evita o sobe e desce.");
+            tip.SetToolTip(txUp, "Tempo para ir de 0 a 100%.");
+            tip.SetToolTip(txDown, "Tempo para ir de 100 a 0%.");
+            string[] pn = { "Silenciosa", "Equilibrada", "Desempenho" };
+            for (int k = 0; k < 3; k++)
+            {
+                int kk = k;
+                UI.Btn(c, pn[k], rx, 140 + k * 26, 120, delegate { FanCurve f = FanCurve.Preset(kk); ReadCurveFields(f); ed.Curve = f; ed.Invalidate(); CurveEdited(); }).Height = 24;
+            }
+            ed.Edited += delegate { CurveEdited(); };
+            cbSrc.SelectedIndexChanged += delegate { if (!curveLoading) { ed.Curve.Src = SrcKey(); CurveEdited(); } };
+            foreach (XpText t in new XpText[] { txHyst, txUp, txDown })
+            {
+                XpText tt = t;
+                tt.Box.Leave += delegate { ReadCurveFields(ed.Curve); CurveEdited(); };
+                tt.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; ReadCurveFields(ed.Curve); CurveEdited(); } };
+            }
+
+            EventHandler sw = delegate { ShowModeUi(); };
+            optAuto.CheckedChanged += sw; optManual.CheckedChanged += sw; optCurve.CheckedChanged += sw;
             Controls.Add(g);
+            ShowModeUi();
+        }
+
+        // mostra so os controles do modo escolhido e ajusta a altura do bloco
+        void ShowModeUi()
+        {
+            if (pnlManual == null || pnlCurve == null) return;
+            pnlManual.Visible = optManual.Checked;
+            pnlCurve.Visible = optCurve.Checked;
+            gMode.Height = optCurve.Checked ? 44 + pnlCurve.Height + 6 : optManual.Checked ? 44 + pnlManual.Height : 50;
+            if (optCurve.Checked) LoadCurveOfSel();
+            Relayout();
+        }
+
+        void FillSrc()
+        {
+            curveLoading = true;
+            cbSrc.Items.Clear();
+            cbSrc.Items.Add(new SrcItem("auto", Lang.T("Automático (CPU ou GPU)")));
+            cbSrc.Items.Add(new SrcItem("cpu", "CPU"));
+            cbSrc.Items.Add(new SrcItem("gpu", "GPU"));
+            cbSrc.Items.Add(new SrcItem("max", Lang.T("Maior entre CPU e GPU")));
+            try
+            {
+                foreach (Sn x in SensorHub.PcSensors)
+                    if (x.IsRealTemp && x.Area != "CPU") cbSrc.Items.Add(new SrcItem("sn:" + x.Key, x.Name + "  (" + Lang.T(x.Area) + ")"));
+            }
+            catch (Exception) { }
+            cbSrc.SelectedIndex = 0;
+            curveLoading = false;
+        }
+        string SrcKey() { SrcItem it = cbSrc.SelectedItem as SrcItem; return it == null ? "auto" : it.Key; }
+
+        void ReadCurveFields(FanCurve f)
+        {
+            f.Hyst = Math.Max(0, Math.Min(15, UI.Int(txHyst, 3))); f.Up = Math.Max(0, Math.Min(30, UI.Int(txUp, 2))); f.Down = Math.Max(0, Math.Min(60, UI.Int(txDown, 6)));
+            txHyst.Text = f.Hyst.ToString(); txUp.Text = f.Up.ToString(); txDown.Text = f.Down.ToString();
+            f.Src = SrcKey();
+        }
+
+        // coloca no editor a curva da primeira selecionada (ou a ultima usada)
+        void LoadCurveOfSel()
+        {
+            if (ed == null) return;
+            FanCurve f = null;
+            foreach (FanCh c in Selected()) if (c.Curve != null) { f = c.Curve.Clone(); break; }
+            if (f == null) f = FanCurve.Load(Settings.Get("fan.curve.last", "")) ?? FanCurve.Preset(1);
+            curveLoading = true;
+            ed.Curve = f; ed.Invalidate();
+            txHyst.Text = f.Hyst.ToString(); txUp.Text = f.Up.ToString(); txDown.Text = f.Down.ToString();
+            int si = 0; for (int i = 0; i < cbSrc.Items.Count; i++) if (((SrcItem)cbSrc.Items[i]).Key == f.Src) si = i;
+            cbSrc.SelectedIndex = si;
+            curveLoading = false;
+        }
+
+        // edicao da curva: se as selecionadas ja estao em curva, aplica na hora
+        void CurveEdited()
+        {
+            if (curveLoading) return;
+            Settings.Set("fan.curve.last", ed.Curve.Save());
+            List<FanCh> sel = Selected(); int n = 0;
+            foreach (FanCh c in sel) if (c.Mode == 2) { SetCurve(c, ed.Curve.Clone()); n++; }
+            if (n > 0) Msg(Lang.T("Curva atualizada em") + " " + n + " " + Lang.T("ventoinha(s)."), false);
+        }
+
+        void SetCurve(FanCh c, FanCurve f)
+        {
+            c.Mode = 2; c.Curve = f; c.Boost = false; c.Last = -1;
+            Settings.Set("fan.curve." + c.Key, f.Save()); Settings.Set("fan.mode." + c.Key, "2");
+        }
+
+        float? SrcTemp(FanCh c, string src)
+        {
+            switch (src)
+            {
+                case "cpu": return SensorHub.CpuTemp();
+                case "gpu": { Gpu g = c.Gpu ?? (SensorHub.Gpus.Count > 0 ? SensorHub.Gpus[0] : null); int? t = g == null ? null : g.Temp(); return t.HasValue ? (float?)t.Value : null; }
+                case "max":
+                    {
+                        float? a = SensorHub.CpuTemp(); Gpu g = c.Gpu ?? (SensorHub.Gpus.Count > 0 ? SensorHub.Gpus[0] : null); int? b = g == null ? null : g.Temp();
+                        if (!a.HasValue) return b.HasValue ? (float?)b.Value : null;
+                        return b.HasValue ? Math.Max(a.Value, b.Value) : a.Value;
+                    }
+            }
+            if (src.StartsWith("sn:"))
+            {
+                string k = src.Substring(3);
+                foreach (Sn x in SensorHub.PcSensors) if (x.Key == k) return x.Last;
+                foreach (Sn x in SensorHub.GpuSensors) if (x.Key == k) return x.Last;
+                return null;
+            }
+            return TempOf(c);
         }
 
         void BuildApply()
@@ -19407,6 +19927,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
             {
                 c.Boost = false; c.Last = -1;
                 string m;
+                if (optCurve.Checked) { ReadCurveFields(ed.Curve); SetCurve(c, ed.Curve.Clone()); c.CurOut = -1; ok++; last = ""; continue; }
+                Settings.Set("fan.mode." + c.Key, "");
                 if (optAuto.Checked) { c.Mode = 0; if (c.Auto(out m)) ok++; last = m; }
                 else
                 {
@@ -19443,7 +19965,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
         void AllAuto()
         {
-            foreach (FanCh c in FanHub.All) if (c.Controllable) { c.Mode = 0; c.Boost = false; string m; c.Auto(out m); }
+            foreach (FanCh c in FanHub.All) if (c.Controllable) { c.Mode = 0; c.Boost = false; Settings.Set("fan.mode." + c.Key, ""); string m; c.Auto(out m); }
             optAuto.Checked = true;
             Msg("Todas as ventoinhas voltaram ao automático.", false);
         }
@@ -19470,7 +19992,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     int? r = c.RpmNow();
                     if (r.HasValue && r.Value > 0) c.RpmMax = r.Value;
                     string m;
-                    if (c.Mode == 1) c.Set(c.Manual, out m); else c.Auto(out m);
+                    if (c.Mode == 1) c.Set(c.Manual, out m); else if (c.Mode == 2) c.CurOut = -1; else c.Auto(out m);
                 }
                 identList.Clear();
                 Msg("Identificação concluída: RPM máximo guardado (usado em \"Definir por RPM\").", false);
@@ -19478,7 +20000,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
             bool safeOn = chkSafe.Checked; int safeT = UI.Int(txSafe, 85);
             foreach (FanCh c in FanHub.All)
             {
-                if (!c.Controllable || c.Mode != 1 || identList.Contains(c)) continue;
+                if (!c.Controllable || identList.Contains(c)) continue;
+                if (c.Mode == 2 && c.Curve != null) { CurveTick(c, safeOn, safeT); continue; }
+                if (c.Mode != 1) continue;
                 float? t = TempOf(c);
                 if (safeOn && t.HasValue && t.Value >= safeT)
                 {
@@ -19492,6 +20016,35 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 }
             }
             if (visible) UpdateUi();
+            if (visible && ed != null && optCurve.Checked)
+            {
+                FanCh f0 = null; foreach (FanCh c in Selected()) { f0 = c; break; }
+                float? lt = f0 == null ? null : SrcTemp(f0, ed.Curve.Src);
+                float? lp = f0 != null && f0.Mode == 2 && f0.CurOut >= 0 ? (float?)(float)f0.CurOut : null;
+                if (lt != ed.LiveT || lp != ed.LiveP) { ed.LiveT = lt; ed.LiveP = lp; ed.Invalidate(); }
+            }
+        }
+
+        // curva: temperatura -> histerese -> % alvo -> rampa de subida/descida (chamado a cada 1 s)
+        void CurveTick(FanCh c, bool safeOn, int safeT)
+        {
+            float? t = SrcTemp(c, c.Curve.Src);
+            if (!t.HasValue) return;   // sem leitura: mantem a ultima velocidade
+            if (safeOn && t.Value >= safeT)
+            {
+                if (!c.Boost) { c.Boost = true; string m1; c.Set(100, out m1); c.CurOut = 100; Msg("SEGURANÇA: " + c.Display + Lang.Pick(" a 100% (", " at 100% (") + t.Value.ToString("0") + " \u00B0C).", true); }
+                return;
+            }
+            if (c.Boost) { if (t.Value < safeT - 5) c.Boost = false; else return; }
+            if (float.IsNaN(c.TRef) || t.Value >= c.TRef) c.TRef = t.Value;
+            else if (c.TRef - t.Value > c.Curve.Hyst) c.TRef = t.Value + c.Curve.Hyst;
+            double target = Math.Max(c.MinPct, Math.Min(100, c.Curve.Eval(c.TRef)));
+            double o = c.CurOut < 0 ? target : c.CurOut;
+            if (target > o) o = c.Curve.Up <= 0 ? target : Math.Min(target, o + 100.0 / c.Curve.Up);
+            else if (target < o) o = c.Curve.Down <= 0 ? target : Math.Max(target, o - 100.0 / c.Curve.Down);
+            c.CurOut = o;
+            int pct = (int)Math.Round(o);
+            if (c.Last != pct) { string m2; if (c.Set(pct, out m2)) c.Last = pct; }
         }
 
         static void SetSub(ListViewItem it, int i, string t) { t = Lang.T(t); if (it.SubItems[i].Text != t) it.SubItems[i].Text = t; }
@@ -19504,8 +20057,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 int? r = c.RpmNow(), p = c.Pct();
                 SetSub(it, 3, r.HasValue ? r.Value.ToString() : "-");
                 SetSub(it, 4, p.HasValue ? p.Value + "%" : "-");
-                SetSub(it, 5, !c.Controllable ? "-" : (c.Boost ? "SEGURANÇA" : (c.Mode == 0 ? "Automático" : "Manual " + c.Manual + "%")));
-                Color rc = !c.Controllable ? Xp.Dim : c.Boost ? Xp.Bad : (c.Mode == 1 ? Xp.GroupText : (r.HasValue && r.Value == 0 && p.HasValue && p.Value >= 25 ? Xp.Bad : Xp.Text));   // vermelho = seguranca ou ventoinha parada com potencia
+                SetSub(it, 5, !c.Controllable ? "-" : (c.Boost ? "SEGURANÇA" : (c.Mode == 0 ? "Automático" : c.Mode == 2 ? "Curva" : "Fixo " + c.Manual + "%")));
+                Color rc = !c.Controllable ? Xp.Dim : c.Boost ? Xp.Bad : (c.Mode != 0 ? Xp.GroupText : (r.HasValue && r.Value == 0 && p.HasValue && p.Value >= 25 ? Xp.Bad : Xp.Text));   // vermelho = seguranca ou ventoinha parada com potencia
                 if (it.ForeColor != rc) it.ForeColor = rc;
             }
         }
@@ -27066,16 +27619,22 @@ float4 PF(FO i) : SV_Target { return i.c; }
             XpGroup g = new XpGroup(); g.Title = "Overclock / limites"; g.SetBounds(0, 0, 676, 436);
             grpOc = g;
             Label warn = new Label();
-            warn.SetBounds(14, 22, 648, 34); warn.Tag = "warn"; warn.BackColor = Xp.EditBg; warn.BorderStyle = BorderStyle.FixedSingle;
+            warn.SetBounds(14, 22, 440, 34); warn.Tag = "warn"; warn.BackColor = Xp.EditBg; warn.BorderStyle = BorderStyle.FixedSingle;
             warn.ForeColor = Xp.Text;
-            warn.Text = "  AVISO: overclock pode causar travamentos e artefatos. Vá aos poucos e teste a estabilidade.\n  Vale até reiniciar ou clicar em Redefinir. Funciona em NVIDIA, AMD (Overdrive8) e Intel Arc.";
+            warn.Text = "  AVISO: OC pode causar travamentos. Vá aos poucos.\n  Vale até reiniciar ou clicar em Redefinir tudo.";
             warn.Font = Xp.Ui; g.Controls.Add(warn);
+            optOcFix = UI.Opt(g, "Offset fixo", 470, 22, 180, true);
+            optOcVf = UI.Opt(g, "Curva V/F (undervolt)", 470, 40, 190, true);
+            tip.SetToolTip(optOcFix, "Soma o mesmo valor em todo o clock do núcleo.");
+            tip.SetToolTip(optOcVf, "Define até qual voltagem a GPU sobe e o clock nesse ponto. Menos calor e consumo.");
 
             slCore = new XpSlider(); txCore = new XpText();
             slMem = new XpSlider(); txMem = new XpText();
             slPow = new XpSlider(); txPow = new XpText();
             slTemp = new XpSlider(); txTemp = new XpText();
+            int nBefore = g.Controls.Count;
             OcRow(g, "Core Clock (offset)", 66, slCore, txCore, out lblUCore, out rgCore);
+            for (int i = nBefore; i < g.Controls.Count; i++) ocCoreRow.Add(g.Controls[i]);
             OcRow(g, "Memory Clock (offset)", 118, slMem, txMem, out lblUMem, out rgMem);
             OcRow(g, "Power Limit / TDP", 170, slPow, txPow, out lblUPow, out rgPow);
             OcRow(g, "Temp Limit (alvo térmico)", 222, slTemp, txTemp, out lblUTemp, out rgTemp);
@@ -27097,12 +27656,102 @@ float4 PF(FO i) : SV_Target { return i.c; }
             lblOcMsg.AutoSize = false; lblOcMsg.SetBounds(14, 386, 648, 46);
             p.Controls.Add(g);
 
-            XpGroup c = new XpGroup(); c.Title = "Clocks atuais e suporte desta placa"; c.SetBounds(0, 446, 676, 134);
+            XpGroup c = new XpGroup(); c.Title = "Clocks atuais e suporte desta placa"; c.SetBounds(0, 446, 676, 134); grpClk = c;
             lblClocks = UI.Lbl(c, "-", 14, 20);
             lblOcInfo = UI.Lbl(c, "", 14, 42, Xp.Ui, Xp.Dim);
             lblOcInfo.AutoSize = false; lblOcInfo.SetBounds(14, 42, 648, 62);
             p.Controls.Add(c);
+            BuildVf(p);
+            p.AutoScroll = true;
+            vfMode = Settings.Get("oc.mode", "fix") == "vf";
+            if (vfMode) optOcVf.Checked = true; else optOcFix.Checked = true;
+            EventHandler mc = delegate { bool v = optOcVf.Checked; if (v == vfMode) return; vfMode = v; Settings.Set("oc.mode", v ? "vf" : "fix"); OcLayout(); if (v) VfLoad(); };
+            optOcFix.CheckedChanged += mc; optOcVf.CheckedChanged += mc;
+            OcLayout();
             return p;
+        }
+
+        // ---------------- curva V/F (undervolt) ----------------
+        XpOption optOcFix, optOcVf; XpGroup grpVf, grpClk; VfEditor vfEd; XpText txVfMv, txVfMhz; Label lblVfStock, lblVfHint;
+        List<Control> ocCoreRow = new List<Control>(); bool vfMode, vfShifted;
+
+        void BuildVf(Panel p)
+        {
+            XpGroup g = new XpGroup(); g.Title = "Curva V/F (undervolt)"; g.SetBounds(0, 0, 676, 262); grpVf = g; g.Visible = false;
+            vfEd = new VfEditor(); vfEd.SetBounds(12, 22, 470, 212); g.Controls.Add(vfEd);
+            lblVfHint = UI.Lbl(g, "Arraste o ponto amarelo. Acima dessa voltagem o clock fica travado.", 12, 238, Xp.Ui, Xp.Dim);
+            int rx = 496;
+            UI.Lbl(g, "Voltagem", rx, 30, Xp.UiBold); txVfMv = UI.Txt(g, rx, 48, 70, "900"); UI.Lbl(g, "mV", rx + 76, 52);
+            UI.Lbl(g, "Clock", rx, 82, Xp.UiBold); txVfMhz = UI.Txt(g, rx, 100, 70, "2500"); UI.Lbl(g, "MHz", rx + 76, 104);
+            lblVfStock = UI.Lbl(g, "", rx, 132, Xp.Ui, Xp.Dim); lblVfStock.AutoSize = false; lblVfStock.SetBounds(rx, 132, 170, 34);
+            UI.Btn(g, "Ler a curva de novo", rx, 196, 160, delegate { VfLoad(); });
+            vfEd.TargetMoved += delegate { VfFields(); };
+            vfEd.Edited += delegate { Settings.Set("oc.vf.mv", vfEd.Mv.ToString()); Settings.Set("oc.vf.mhz", vfEd.Mhz.ToString()); };
+            foreach (XpText t in new XpText[] { txVfMv, txVfMhz })
+            {
+                XpText tt = t;
+                tt.Box.Leave += delegate { VfFromFields(); };
+                tt.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; VfFromFields(); } };
+            }
+            int v;
+            if (int.TryParse(Settings.Get("oc.vf.mv", "900"), out v)) vfEd.Mv = v;
+            if (int.TryParse(Settings.Get("oc.vf.mhz", "2500"), out v)) vfEd.Mhz = v;
+            p.Controls.Add(g);
+        }
+
+        // modo fixo x curva: mostra o bloco da curva em cima e tira a linha do Core Clock (os outros ajustes continuam)
+        void OcLayout()
+        {
+            bool nv = cur != null && cur.Nv;
+            optOcFix.Visible = optOcVf.Visible = nv;
+            bool v = vfMode && nv;
+            grpVf.Visible = v;
+            foreach (Control k in ocCoreRow) k.Visible = !v;
+            if (v != vfShifted)
+            {
+                int dy = v ? -52 : 52;
+                foreach (Control k in grpOc.Controls) if (k.Top > 100 && !ocCoreRow.Contains(k)) k.Top += dy;
+                grpOc.Height += dy; vfShifted = v;
+            }
+            grpOc.Top = v ? grpVf.Bottom + 6 : 0;
+            grpClk.Top = grpOc.Bottom + 10;
+        }
+
+        void VfFields()
+        {
+            txVfMv.Text = vfEd.Mv.ToString(); txVfMhz.Text = vfEd.Mhz.ToString();
+            int st = vfEd.StockAt(vfEd.Mv);
+            lblVfStock.Text = st > 0 ? Lang.T("Padrão nessa voltagem") + ":\n" + st + " MHz  (" + (vfEd.Mhz - st >= 0 ? "+" : "") + (vfEd.Mhz - st) + ")" : "";
+        }
+        void VfFromFields()
+        {
+            int mv = UI.Int(txVfMv, vfEd.Mv), mhz = UI.Int(txVfMhz, vfEd.Mhz);
+            int best = mv, bd = int.MaxValue;
+            foreach (NvApi.VfPt q in vfEd.Pts) { int d = Math.Abs(q.Uv / 1000 - mv); if (d < bd) { bd = d; best = q.Uv / 1000; } }
+            vfEd.Mv = best; vfEd.Mhz = Math.Max(300, Math.Min(4000, mhz));
+            vfEd.Invalidate(); VfFields();
+            Settings.Set("oc.vf.mv", vfEd.Mv.ToString()); Settings.Set("oc.vf.mhz", vfEd.Mhz.ToString());
+        }
+        void VfLoad()
+        {
+            if (cur == null || !cur.Nv) return;
+            string err; List<NvApi.VfPt> pts = NvApi.VfRead(cur.NvIndex, out err);
+            vfEd.Pts = pts;
+            if (pts.Count > 0)
+            {
+                int lo = pts[0].Uv / 1000, hi = pts[pts.Count - 1].Uv / 1000;
+                if (vfEd.Mv < lo || vfEd.Mv > hi) { vfEd.Mv = Math.Min(hi, Math.Max(lo, 900)); vfEd.Mhz = vfEd.StockAt(vfEd.Mv); }
+                lblVfHint.ForeColor = Xp.Dim; lblVfHint.Text = Lang.T("Arraste o ponto amarelo. Acima dessa voltagem o clock fica travado.");
+            }
+            else { lblVfHint.ForeColor = Xp.Bad; lblVfHint.Text = Lang.T("Curva indisponível") + ": " + err; }
+            VfFromFields();
+        }
+        void VfLive()
+        {
+            if (!grpVf.Visible || cur == null) return;
+            float? v = cur.Lhm("Voltage", "Core"), c = cur.Clk(0, "Core");
+            float? mv = v.HasValue ? (float?)(v.Value < 5 ? v.Value * 1000 : v.Value) : null;
+            if (mv != vfEd.LiveMv || c != vfEd.LiveMhz) { vfEd.LiveMv = mv; vfEd.LiveMhz = c; vfEd.Invalidate(); }
         }
 
         void LockClocks(bool core)
@@ -27148,13 +27797,25 @@ float4 PF(FO i) : SV_Target { return i.c; }
             List<string> lines = new List<string>();
             bool bad = false;
             Action<string, string> add = delegate(string k, string r) { lines.Add(k + ": " + r); if (!GpuOc.IsOk(r) && !r.StartsWith("não suportado")) bad = true; };
-            if (oc.Core.Ok) { add("Core", oc.SetCore(slCore.Value)); }
+            if (vfMode && cur.Nv)
+            {
+                if (oc.Core.Ok && oc.Core.Cur != 0) oc.SetCore(0);   // o offset fixo somaria em cima da curva
+                string e = NvApi.VfApply(cur.NvIndex, vfEd.Mv, vfEd.Mhz);
+                add(Lang.T("Curva V/F"), e == null ? "OK: " + vfEd.Mv + " mV / " + vfEd.Mhz + " MHz" : "FALHOU: " + e);
+                if (e == null) Settings.Set("oc.vf.active", "1");
+            }
+            else if (oc.Core.Ok)
+            {
+                if (cur.Nv && Settings.Get("oc.vf.active", "0") == "1") { NvApi.VfReset(cur.NvIndex); Settings.Set("oc.vf.active", "0"); }
+                add("Core", oc.SetCore(slCore.Value));
+            }
             if (oc.Mem.Ok) { add("Mem", oc.SetMem(slMem.Value)); }
             if (oc.Power.Ok && slPow.Value != oc.Power.Cur) { string r = oc.SetPower(slPow.Value); if (GpuOc.IsOk(r)) oc.Power.Cur = slPow.Value; add("TDP", r); }
             if (oc.Temp.Ok && slTemp.Value != oc.Temp.Cur) { string r = oc.SetTemp(slTemp.Value); if (GpuOc.IsOk(r)) oc.Temp.Cur = slTemp.Value; add("Temp", r); }
             if (lines.Count == 0) lines.Add("Nenhum ajuste disponível nesta placa.");
             lblOcMsg.ForeColor = bad ? Xp.Bad : Xp.Good;
             lblOcMsg.Text = string.Join("\n", lines.ToArray());
+            if (vfMode && cur.Nv) VfLoad();
         }
 
         XpButton btnOcLink;
@@ -27164,11 +27825,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (oc == null) { lblOcMsg.ForeColor = Xp.Bad; lblOcMsg.Text = "Overclock indisponível para esta GPU. " + (cur != null ? cur.OcWhy : ""); return; }
             OcShortcut.Profile p = new OcShortcut.Profile();
             p.Gpu = cur.Name;
-            if (oc.Core.Ok) p.Core = slCore.Value;
+            if (vfMode && cur.Nv) { p.UvMv = vfEd.Mv; p.UvMhz = vfEd.Mhz; }
+            else if (oc.Core.Ok) p.Core = slCore.Value;
             if (oc.Mem.Ok) p.Mem = slMem.Value;
             if (oc.Power.Ok) p.Pow = slPow.Value;
             if (oc.Temp.Ok) p.Temp = slTemp.Value;
-            string def = "OC " + Brands.Short(cur.Name, Brands.Gpu(cur.Name, "")) + (p.Core.HasValue ? " " + (p.Core.Value >= 0 ? "+" : "") + p.Core.Value : "") + (p.Mem.HasValue ? " " + (p.Mem.Value >= 0 ? "+" : "") + p.Mem.Value : "");
+            string def = (p.UvMv.HasValue ? "UV " + p.UvMv.Value + "mV " + p.UvMhz.Value + "MHz" : "OC " + Brands.Short(cur.Name, Brands.Gpu(cur.Name, ""))) + (p.Core.HasValue ? " " + (p.Core.Value >= 0 ? "+" : "") + p.Core.Value : "") + (p.Mem.HasValue ? " " + (p.Mem.Value >= 0 ? "+" : "") + p.Mem.Value : "");
             string name = PromptForm.Ask(this, Lang.T("Criar atalho do OC"), Lang.T("Nome do atalho (aparece embaixo do ícone na área de trabalho):") + "\n" + p.Summary(), def);
             if (string.IsNullOrEmpty(name)) return;
             p.Name = name;
@@ -27193,6 +27855,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             GpuOc oc = cur == null ? null : cur.Oc;
             if (oc == null) return;
+            if (cur.Nv) { NvApi.VfReset(cur.NvIndex); Settings.Set("oc.vf.active", "0"); }
             string r = oc.ResetAll();
             LoadOc();
             lblOcMsg.ForeColor = GpuOc.IsOk(r) ? Xp.Good : Xp.Bad;
@@ -27206,6 +27869,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             bool any = oc != null;
             foreach (Control c in ocLock) c.Enabled = any && oc.CanLock && cur.Nv;
             btnOcApply.Enabled = btnOcReset.Enabled = any; if (btnOcLink != null) btnOcLink.Enabled = any;
+            if (optOcFix != null) { OcLayout(); if (vfMode && cur != null && cur.Nv) VfLoad(); }
             if (any)
             {
                 oc.Refresh();
@@ -27839,6 +28503,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             else { if (status.Text != statusText) status.Text = statusText; status.ForeColor = Xp.Text; }
             if (pgCpu.Visible) UpdateCpuLive();
             fanPage.Tick(pgFan.Visible);
+            if (pgOc.Visible && grpVf != null) { try { VfLive(); } catch (Exception) { } }
             Gpu g = cur; if (g == null) return;
             if (pgOc.Visible)
             {
