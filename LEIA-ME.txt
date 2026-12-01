@@ -820,3 +820,15 @@ v1.49.78 (TESTE)
 v1.49.79 (TESTE)
 - Ventoinhas: ao clicar numa ventoinha, o bloco "Modo" passa a mostrar a configuracao dela (Automatico, Fixo com o % dela ou a Curva dela), em vez de continuar no modo da ultima aplicada.
 - OC: a "Curva V/F (undervolt)" foi removida por completo. A pagina de OC, o aviso e o botao "Criar atalho" voltaram a ser so do offset fixo, como na v1.49.77.
+
+v1.49.80 (TESTE)
+Overclock - revisao de todas as marcas:
+- AMD Radeon RX 5000/6000/7000/9000 (Overdrive8): corrigido o formato usado para gravar os ajustes (o OC podia nao ser aplicado). Agora tambem usa as funcoes "X2" dos drivers novos, que leem a lista completa de ajustes.
+- AMD Radeon RX 400/500 e Vega (OverdriveN): agora tem OC de nucleo, memoria, limite de potencia e de temperatura (antes era so a ventoinha).
+- Intel Arc: usa as funcoes V2 dos drivers novos (Arc B-series), com as unidades certas informadas pelo driver. A memoria usa a nova "velocidade da memoria" (a de offset foi descontinuada pela Intel) e vale apos reiniciar o PC.
+- NVIDIA: revisado, sem mudancas (NVML com NvAPI de reserva).
+- GPUs chinesas (Moore Threads, Lisuan, Zhaoxin/Glenfly, Loongson) e graficos integrados sem OC: mensagem clara de que o fabricante nao oferece uma interface publica de overclock no Windows. Reconhece GPUs Glenfly (Arise).
+Atualizar drivers - todos os dispositivos:
+- Alem do Windows Update e do site da fabricante (GPU/chipset), agora consulta o Catalogo do Microsoft Update pelo ID de hardware de CADA dispositivo do PC (rede, Wi-Fi, Bluetooth, USB, webcam, audio, chipset, GPUs e CPUs de qualquer marca, inclusive chinesas). Dispositivos sem driver ou com problema sao consultados primeiro.
+- Um driver do catalogo so e instalado se: o hash SHA-1 do arquivo bate com o informado pelo catalogo; a assinatura digital do pacote e valida e da Microsoft; o .inf cita o ID do dispositivo; a versao e mais nova que a instalada; e, se o dispositivo ja tem driver, o fabricante do driver e o mesmo. A instalacao e feita pelo pnputil (que confere a assinatura de novo).
+- Se o Windows Update estiver fora do ar, a busca segue pelo catalogo.

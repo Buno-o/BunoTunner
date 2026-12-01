@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.79.0")]
-[assembly: AssemblyFileVersion("1.49.79.0")]
-[assembly: AssemblyInformationalVersion("1.49.79")]
+[assembly: AssemblyVersion("1.49.80.0")]
+[assembly: AssemblyFileVersion("1.49.80.0")]
+[assembly: AssemblyInformationalVersion("1.49.80")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -219,7 +219,7 @@ namespace BunoTunner
             "O sensor da placa {0} lê {1} V, valor fora da faixa possível para a memória (0,9 a 2,1 V), então foi ignorado. Este é o valor nominal (SPD) do pente; confira a tensão real na BIOS.", "The board sensor {0} reads {1} V, a value outside the possible range for memory (0.9 to 2.1 V), so it was ignored. This is the module's nominal (SPD) value; check the real voltage in the BIOS.",
             "Apaga C:\\Windows\\Temp, Prefetch e a pasta %temp% do usuário (itens em uso são ignorados). Nenhum documento pessoal é tocado.",
             "Apaga C:\\Windows\\Temp, Prefetch e a pasta %temp% do usuário (itens em uso são ignorados) e, se você quiser, esvazia a lixeira. Nenhum documento pessoal é tocado.", "Deletes C:\\Windows\\Temp, Prefetch and the user %temp% folder (files in use are skipped) and, if you want, empties the Recycle Bin. No personal documents are touched.",
-            "Analisa o PC e procura drivers mais novos no Windows Update e, para a placa de vídeo (NVIDIA / AMD / Intel) e o chipset AMD, direto no site da fabricante. Antes de instalar, cria um ponto de restauração e confere a assinatura digital (e o hash SHA-256 no Windows Update); se algo estiver alterado, nada é instalado. Os instaladores da fabricante são baixados e abertos para você concluir; para Intel, abre o Assistente de Drivers da Intel.", "Scans the PC and looks for newer drivers on Windows Update and, for the graphics card (NVIDIA / AMD / Intel) and the AMD chipset, directly on the manufacturer's website. Before installing, it creates a restore point and checks the digital signature (and the SHA-256 hash on Windows Update); if anything was altered, nothing is installed. The manufacturer installers are downloaded and opened for you to finish; for Intel, it opens the Intel Driver & Support Assistant.", "Deletes C:\\Windows\\Temp, Prefetch and the user %temp% folder (files in use are skipped). No personal documents are touched.",
+            "Analisa todos os dispositivos e procura drivers mais novos no Windows Update e no Catálogo da Microsoft e, para a placa de vídeo (NVIDIA / AMD / Intel) e o chipset AMD, direto no site da fabricante. Antes de instalar, cria um ponto de restauração e confere a assinatura digital (e o hash SHA-256 no Windows Update); se algo estiver alterado, nada é instalado. Os instaladores da fabricante são baixados e abertos para você concluir; para Intel, abre o Assistente de Drivers da Intel.", "Scans every device and looks for newer drivers on Windows Update and the Microsoft Catalog and, for the graphics card (NVIDIA / AMD / Intel) and the AMD chipset, directly on the manufacturer's website. Before installing, it creates a restore point and checks the digital signature (and the SHA-256 hash on Windows Update); if anything was altered, nothing is installed. The manufacturer installers are downloaded and opened for you to finish; for Intel, it opens the Intel Driver & Support Assistant.", "Deletes C:\\Windows\\Temp, Prefetch and the user %temp% folder (files in use are skipped). No personal documents are touched.",
             "Desativar compressão de memória", "Disable memory compression",
             "Executa Disable-MMAgent -mc: o Windows deixa de comprimir a RAM (usa um pouco menos de CPU, um pouco mais de RAM). Vale após reiniciar o PC.", "Runs Disable-MMAgent -mc: Windows stops compressing RAM (slightly less CPU, slightly more RAM used). Takes effect after a reboot.",
             "Menu de clique direito do Windows 10", "Windows 10 right-click menu",
@@ -2120,7 +2120,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.79";
+        public const string Version = "v1.49.80";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -7797,6 +7797,8 @@ namespace BunoTunner
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int DPtr(IntPtr ctx, int ad, IntPtr p);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int DPtr2(IntPtr ctx, int ad, IntPtr p, IntPtr q);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int DNone(IntPtr ctx, int ad);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int DInitX2(IntPtr ctx, int ad, out int caps, out int n, out IntPtr list);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int DCurX2(IntPtr ctx, int ad, out int n, out IntPtr list);
 
         static DAlloc alloc = delegate(int size) { return Marshal.AllocCoTaskMem(size); };
         static bool tried, ok;
@@ -7804,6 +7806,8 @@ namespace BunoTunner
         static DNum fNum; static DInfo fInfo; static DCaps fCaps;
         static DPtr fInitGet, fCurGet; static DPtr2 fSet;
         static DPtr fFanGet6, fFanSet6; static DNone fFanReset6;
+        static DInitX2 fInitX2; static DCurX2 fCurX2;
+        static DPtr fOdnCaps, fOdnSysGet, fOdnSysSet, fOdnMemGet, fOdnMemSet, fOdnPowGet, fOdnPowSet;
         public static string Error = "";
         const int INFO_SIZE_DEFAULT = 1572;
 
@@ -7836,6 +7840,14 @@ namespace BunoTunner
                 fFanGet6 = Fn<DPtr>(lib, "ADL2_Overdrive6_FanSpeed_Get");
                 fFanSet6 = Fn<DPtr>(lib, "ADL2_Overdrive6_FanSpeed_Set");
                 fFanReset6 = Fn<DNone>(lib, "ADL2_Overdrive6_FanSpeed_Reset");
+                // Overdrive8 "X2" (drivers novos, RX 6000/7000/9000: lista de tamanho variavel alocada pelo proprio ADL)
+                fInitX2 = Fn<DInitX2>(lib, "ADL2_Overdrive8_Init_SettingX2_Get");
+                fCurX2 = Fn<DCurX2>(lib, "ADL2_Overdrive8_Current_SettingX2_Get");
+                // OverdriveN (Polaris RX 400/500 e Vega)
+                fOdnCaps = Fn<DPtr>(lib, "ADL2_OverdriveN_Capabilities_Get");
+                fOdnSysGet = Fn<DPtr>(lib, "ADL2_OverdriveN_SystemClocks_Get"); fOdnSysSet = Fn<DPtr>(lib, "ADL2_OverdriveN_SystemClocks_Set");
+                fOdnMemGet = Fn<DPtr>(lib, "ADL2_OverdriveN_MemoryClocks_Get"); fOdnMemSet = Fn<DPtr>(lib, "ADL2_OverdriveN_MemoryClocks_Set");
+                fOdnPowGet = Fn<DPtr>(lib, "ADL2_OverdriveN_PowerLimit_Get"); fOdnPowSet = Fn<DPtr>(lib, "ADL2_OverdriveN_PowerLimit_Set");
                 if (create == null || fNum == null || fInfo == null) { Error = "ADL incompleta"; return false; }
                 int r = create(alloc, 0, out ctx);   // 0 = tambem adaptadores sem monitor ligado
                 if (r != 0 || ctx == IntPtr.Zero) { ctx = IntPtr.Zero; r = create(alloc, 1, out ctx); }
@@ -7908,13 +7920,37 @@ namespace BunoTunner
 
         public class Od8
         {
-            public int Count;
+            public int Count, RawCount;
             public int[] Min = new int[64], Max = new int[64], Def = new int[64], Cur = new int[64];
         }
 
         public static string ReadOd8(Ad a, out Od8 o)
         {
             o = new Od8();
+            if (fInitX2 != null && fCurX2 != null)
+            {
+                try
+                {
+                    int caps, n; IntPtr list;
+                    if (fInitX2(ctx, a.Index, out caps, out n, out list) == 0 && list != IntPtr.Zero && n > 0)
+                    {
+                        // lista de ADLOD8SingleInitSetting { featureID, min, max, default } (16 bytes cada)
+                        o.Count = Math.Min(n, 60);
+                        for (int i = 0; i < o.Count; i++) { int b = i * 16; o.Min[i] = Marshal.ReadInt32(list, b + 4); o.Max[i] = Marshal.ReadInt32(list, b + 8); o.Def[i] = Marshal.ReadInt32(list, b + 12); o.Cur[i] = o.Def[i]; }
+                        Marshal.FreeCoTaskMem(list);
+                        int nc; IntPtr cl;
+                        if (fCurX2(ctx, a.Index, out nc, out cl) == 0 && cl != IntPtr.Zero)
+                        {
+                            for (int i = 0; i < Math.Min(nc, o.Count); i++) o.Cur[i] = Marshal.ReadInt32(cl, i * 4);
+                            Marshal.FreeCoTaskMem(cl);
+                        }
+                        o.RawCount = n;
+                        return null;
+                    }
+                }
+                catch (Exception) { }
+                o = new Od8();
+            }
             if (fInitGet == null || fCurGet == null) return "ADL sem Overdrive8";
             IntPtr init = Marshal.AllocHGlobal(BUF), cur = Marshal.AllocHGlobal(BUF);
             try
@@ -7931,7 +7967,7 @@ namespace BunoTunner
                     rc = rc == 0 ? -2 : rc;
                 }
                 if (rc != 0) return "Overdrive8_Init_Setting_Get erro " + rc;
-                o.Count = Math.Min(cnt, 60);
+                o.Count = Math.Min(cnt, 60); o.RawCount = cnt;
                 for (int i = 0; i < BUF; i += 8) Marshal.WriteInt64(cur, i, 0);
                 Marshal.WriteInt32(cur, 0, cnt);
                 int rc2 = fCurGet(ctx, a.Index, cur);
@@ -7948,25 +7984,112 @@ namespace BunoTunner
         }
 
         // altera varios ajustes de uma vez; sets = pares (id, valor)
-        public static string SetOd8(Ad a, int count, int[] ids, int[] vals)
+        // ADLOD8SetSetting = { int count; ADLOD8SingleSetSetting { int value; int requested; int reset; } [count] }
+        // todos os itens levam o valor atual; so os pedidos vao com requested = 1
+        public static string SetOd8(Ad a, Od8 od, int[] ids, int[] vals)
         {
             if (fSet == null) return "ADL sem Overdrive8_Setting_Set";
             IntPtr set = Marshal.AllocHGlobal(BUF), cur = Marshal.AllocHGlobal(BUF);
             try
             {
+                int count = Math.Max(od.RawCount, od.Count);
+                if (4 + count * 12 > BUF) count = (BUF - 4) / 12;
                 for (int i = 0; i < BUF; i += 8) { Marshal.WriteInt64(set, i, 0); Marshal.WriteInt64(cur, i, 0); }
                 Marshal.WriteInt32(set, 0, count);
                 Marshal.WriteInt32(cur, 0, count);
+                for (int i = 0; i < Math.Min(count, od.Count); i++) Marshal.WriteInt32(set, 4 + i * 12, od.Cur[i]);
                 for (int i = 0; i < ids.Length; i++)
                 {
-                    Marshal.WriteInt32(set, 4 + ids[i] * 8, 1);
-                    Marshal.WriteInt32(set, 8 + ids[i] * 8, vals[i]);
+                    if (ids[i] < 0 || ids[i] >= count) continue;
+                    Marshal.WriteInt32(set, 4 + ids[i] * 12, vals[i]);
+                    Marshal.WriteInt32(set, 4 + ids[i] * 12 + 4, 1);
                 }
                 int rc = fSet(ctx, a.Index, set, cur);
                 return rc == 0 ? null : "Overdrive8_Setting_Set erro " + rc;
             }
             catch (Exception ex) { return "ADL: " + ex.Message; }
             finally { Marshal.FreeHGlobal(set); Marshal.FreeHGlobal(cur); }
+        }
+
+        // ----- OverdriveN (Polaris / Vega): niveis de clock em unidades de 10 kHz -----
+        // ADLODNCapabilities = { int maxLevels; ADLODNParameterRange engine, memory, vddc, power, powerTuneTemp, fanTemp, fanSpeed, minPerfClock } (range = mode,min,max,step,default)
+        public class Odn { public int Levels; public int[] Eng = new int[5], MemR = new int[5], Pow = new int[5], Temp = new int[5]; }
+        public static bool HasOdn { get { return fOdnCaps != null && fOdnSysGet != null && fOdnSysSet != null; } }
+        public static string OdnCaps(Ad a, out Odn c)
+        {
+            c = new Odn();
+            if (fOdnCaps == null) return "ADL sem OverdriveN";
+            IntPtr p = Marshal.AllocHGlobal(256);
+            try
+            {
+                for (int i = 0; i < 256; i += 8) Marshal.WriteInt64(p, i, 0);
+                int r = fOdnCaps(ctx, a.Index, p);
+                if (r != 0) return "OverdriveN_Capabilities_Get erro " + r;
+                c.Levels = Marshal.ReadInt32(p, 0);
+                for (int k = 0; k < 5; k++)
+                {
+                    c.Eng[k] = Marshal.ReadInt32(p, 4 + k * 4);
+                    c.MemR[k] = Marshal.ReadInt32(p, 24 + k * 4);
+                    c.Pow[k] = Marshal.ReadInt32(p, 64 + k * 4);
+                    c.Temp[k] = Marshal.ReadInt32(p, 84 + k * 4);
+                }
+                return c.Levels > 0 && c.Levels <= 16 ? null : "OverdriveN sem niveis";
+            }
+            catch (Exception ex) { return "ADL: " + ex.Message; }
+            finally { Marshal.FreeHGlobal(p); }
+        }
+        // ADLODNPerformanceLevels = { int iSize; int iMode; int iNumberOfPerformanceLevels; { int iClock; int iVddc; int iEnabled; } [n] }
+        // mode: 0 atual, 1 padrao, 3 manual
+        public static int[] OdnLevels(Ad a, bool mem, int levels, int mode, out string err)
+        {
+            err = null; DPtr f = mem ? fOdnMemGet : fOdnSysGet;
+            if (f == null) { err = "ADL sem OverdriveN"; return null; }
+            int size = 12 + levels * 12; IntPtr p = Marshal.AllocHGlobal(size);
+            try
+            {
+                for (int i = 0; i < size; i += 4) Marshal.WriteInt32(p, i, 0);
+                Marshal.WriteInt32(p, 0, size); Marshal.WriteInt32(p, 4, mode); Marshal.WriteInt32(p, 8, levels);
+                int r = f(ctx, a.Index, p);
+                if (r != 0) { err = (mem ? "MemoryClocks_Get" : "SystemClocks_Get") + " erro " + r; return null; }
+                int n = Math.Min(levels, Marshal.ReadInt32(p, 8));
+                int[] v = new int[n * 3];
+                for (int i = 0; i < n * 3; i++) v[i] = Marshal.ReadInt32(p, 12 + i * 4);
+                return v;
+            }
+            catch (Exception ex) { err = "ADL: " + ex.Message; return null; }
+            finally { Marshal.FreeHGlobal(p); }
+        }
+        public static string OdnSetLevels(Ad a, bool mem, int[] v)
+        {
+            DPtr f = mem ? fOdnMemSet : fOdnSysSet;
+            if (f == null) return "ADL sem OverdriveN";
+            int n = v.Length / 3, size = 12 + n * 12; IntPtr p = Marshal.AllocHGlobal(size);
+            try
+            {
+                Marshal.WriteInt32(p, 0, size); Marshal.WriteInt32(p, 4, 3); Marshal.WriteInt32(p, 8, n);
+                for (int i = 0; i < v.Length; i++) Marshal.WriteInt32(p, 12 + i * 4, v[i]);
+                int r = f(ctx, a.Index, p);
+                return r == 0 ? null : (mem ? "MemoryClocks_Set" : "SystemClocks_Set") + " erro " + r;
+            }
+            catch (Exception ex) { return "ADL: " + ex.Message; }
+            finally { Marshal.FreeHGlobal(p); }
+        }
+        // ADLODNPowerLimitSetting = { int iMode; int iTDPLimit; int iMaxOperatingTemperature; }
+        public static string OdnPower(Ad a, bool set, ref int tdp, ref int temp)
+        {
+            DPtr f = set ? fOdnPowSet : fOdnPowGet;
+            if (f == null) return "ADL sem OverdriveN";
+            IntPtr p = Marshal.AllocHGlobal(12);
+            try
+            {
+                Marshal.WriteInt32(p, 0, set ? 3 : 0); Marshal.WriteInt32(p, 4, tdp); Marshal.WriteInt32(p, 8, temp);
+                int r = f(ctx, a.Index, p);
+                if (r != 0) return "PowerLimit erro " + r;
+                if (!set) { tdp = Marshal.ReadInt32(p, 4); temp = Marshal.ReadInt32(p, 8); }
+                return null;
+            }
+            catch (Exception ex) { return "ADL: " + ex.Message; }
+            finally { Marshal.FreeHGlobal(p); }
         }
 
         // ----- Overdrive6 (ventoinha de placas GCN / Polaris) -----
@@ -8005,7 +8128,8 @@ namespace BunoTunner
 
     class AmdOc : GpuOc
     {
-        Adl.Ad ad; Adl.Od8 od = new Adl.Od8(); bool od8;
+        Adl.Ad ad; Adl.Od8 od = new Adl.Od8(); bool od8, odn;
+        Adl.Odn caps; int[] defSys, defMem; int defTdp, defTmp;
         public AmdOc(Adl.Ad a) { ad = a; Backend = "AMD (ADL Overdrive" + (a.Od > 0 ? " " + a.Od : "") + ")"; }
 
         static OcCap Range(Adl.Od8 o, int id, bool offset, string unit)
@@ -8025,10 +8149,19 @@ namespace BunoTunner
             string e = null;
             od8 = false;
             if (ad.Od == 8) { e = Adl.ReadOd8(ad, out od); od8 = e == null; }
+            odn = false;
+            if (!od8 && ad.Od == 7 && Adl.HasOdn) odn = OdnLoad(out e);
             string why = ad.Od == 8 ? "o driver não liberou este ajuste (" + (e ?? "feature desligada no Adrenalin") + ")"
+                : ad.Od == 7 ? "o driver não liberou o OverdriveN (" + (e ?? "ative \"Ajuste manual\" no AMD Adrenalin") + ")"
                 : ad.Od == 0 ? "Overdrive indisponível nesta placa/driver (ative \"Ajuste manual\" no AMD Adrenalin)"
-                : "esta placa usa Overdrive " + ad.Od + " (Polaris/Vega/antiga): ajuste de clocks só no AMD Adrenalin; a ventoinha funciona se o driver permitir";
-            if (od8)
+                : "esta placa usa Overdrive " + ad.Od + " (GCN antiga): ajuste de clocks só no AMD Adrenalin; a ventoinha funciona se o driver permitir";
+            if (odn)
+            {
+                Backend = "AMD (ADL OverdriveN)";
+                CanFan = Adl.HasFan6;
+                Note = "OverdriveN (Polaris/Vega): núcleo e memória = offset no nível mais alto; potência em % relativo ao padrão.";
+            }
+            else if (od8)
             {
                 Core = Range(od, Adl.ID_GFX_MAX, true, "MHz");
                 Mem = Range(od, Adl.ID_UCLK_MAX, true, "MHz");
@@ -8050,24 +8183,77 @@ namespace BunoTunner
             if (!Temp.Ok) Temp.Why = why;
         }
 
+        // ---------- OverdriveN (RX 400/500, Vega) ----------
+        static int TopClk(int[] lv) { return lv == null || lv.Length < 3 ? 0 : lv[lv.Length - 3]; }
+        bool OdnLoad(out string e)
+        {
+            e = Adl.OdnCaps(ad, out caps);
+            if (e != null) return false;
+            defSys = Adl.OdnLevels(ad, false, caps.Levels, 1, out e); if (defSys == null) return false;
+            defMem = Adl.OdnLevels(ad, true, caps.Levels, 1, out e);
+            string e2; int[] curS = Adl.OdnLevels(ad, false, caps.Levels, 0, out e2), curM = defMem != null ? Adl.OdnLevels(ad, true, caps.Levels, 0, out e2) : null;
+            int ds = TopClk(defSys) / 100, cs = TopClk(curS ?? defSys) / 100;
+            Core = new OcCap(); Core.Unit = "MHz";
+            if (caps.Eng[2] > caps.Eng[1] && ds > 0) { Core.Ok = true; Core.Min = caps.Eng[1] / 100 - ds; Core.Max = caps.Eng[2] / 100 - ds; Core.Cur = cs - ds; Core.Def = 0; }
+            Mem = new OcCap(); Mem.Unit = "MHz";
+            if (defMem != null && caps.MemR[2] > caps.MemR[1])
+            {
+                int dm = TopClk(defMem) / 100, cm = TopClk(curM ?? defMem) / 100;
+                if (dm > 0) { Mem.Ok = true; Mem.Min = caps.MemR[1] / 100 - dm; Mem.Max = caps.MemR[2] / 100 - dm; Mem.Cur = cm - dm; Mem.Def = 0; }
+            }
+            int tdp = 0, tmp = 0; string pe = Adl.OdnPower(ad, false, ref tdp, ref tmp);
+            Power = new OcCap(); Power.Unit = "%"; Temp = new OcCap(); Temp.Unit = "\u00B0C";
+            if (pe == null && caps.Pow[2] > caps.Pow[1]) { Power.Ok = true; Power.Min = caps.Pow[1]; Power.Max = caps.Pow[2]; Power.Def = caps.Pow[4]; Power.Cur = tdp; }
+            if (pe == null && caps.Temp[2] > caps.Temp[1]) { Temp.Ok = true; Temp.Min = caps.Temp[1]; Temp.Max = caps.Temp[2]; Temp.Def = caps.Temp[4]; Temp.Cur = tmp; }
+            defTdp = caps.Pow[4]; defTmp = caps.Temp[4];
+            return Core.Ok || Mem.Ok || Power.Ok;
+        }
+        string OdnClock(bool mem, int offMhz)
+        {
+            int[] def = mem ? defMem : defSys; if (def == null) return "não suportado";
+            string e; int[] cur = Adl.OdnLevels(ad, mem, caps.Levels, 0, out e);
+            if (cur == null) cur = (int[])def.Clone();
+            int[] lim = mem ? caps.MemR : caps.Eng;
+            int v = Math.Max(lim[1], Math.Min(lim[2], TopClk(def) + offMhz * 100));
+            cur[cur.Length - 3] = v;
+            e = Adl.OdnSetLevels(ad, mem, cur);
+            return e == null ? "OK (ADL OverdriveN)" : "Falhou: " + e + " (confira se o ajuste manual esta liberado no AMD Adrenalin)";
+        }
+        string OdnPow(int? tdp, int? tmp)
+        {
+            int t = 0, m = 0; string e = Adl.OdnPower(ad, false, ref t, ref m);
+            if (e != null) return "Falhou: " + e;
+            if (tdp.HasValue) t = tdp.Value; if (tmp.HasValue) m = tmp.Value;
+            e = Adl.OdnPower(ad, true, ref t, ref m);
+            return e == null ? "OK (ADL OverdriveN)" : "Falhou: " + e;
+        }
+
         string One(int id, int value)
         {
             if (!od8) return "Falhou: Overdrive8 indisponível";
-            string e = Adl.SetOd8(ad, od.Count, new int[] { id }, new int[] { value });
+            string e = Adl.SetOd8(ad, od, new int[] { id }, new int[] { value });
+            if (e == null && id < od.Count) od.Cur[id] = value;
             return e == null ? "OK (ADL)" : "Falhou: " + e + " (confira se o ajuste manual esta liberado no AMD Adrenalin)";
         }
-        public override string SetCore(int v) { return Core.Ok ? One(Adl.ID_GFX_MAX, od.Def[Adl.ID_GFX_MAX] + v) : "não suportado"; }
-        public override string SetMem(int v) { return Mem.Ok ? One(Adl.ID_UCLK_MAX, od.Def[Adl.ID_UCLK_MAX] + v) : "não suportado"; }
-        public override string SetPower(int v) { return Power.Ok ? One(Adl.ID_POWER, v) : "não suportado"; }
-        public override string SetTemp(int v) { return Temp.Ok ? One(Adl.ID_TEMP_MAX, v) : "não suportado"; }
+        public override string SetCore(int v) { if (!Core.Ok) return "não suportado"; if (odn) return OdnClock(false, v); return One(Adl.ID_GFX_MAX, od.Def[Adl.ID_GFX_MAX] + v); }
+        public override string SetMem(int v) { if (!Mem.Ok) return "não suportado"; if (odn) return OdnClock(true, v); return One(Adl.ID_UCLK_MAX, od.Def[Adl.ID_UCLK_MAX] + v); }
+        public override string SetPower(int v) { if (!Power.Ok) return "não suportado"; if (odn) return OdnPow(v, null); return One(Adl.ID_POWER, v); }
+        public override string SetTemp(int v) { if (!Temp.Ok) return "não suportado"; if (odn) return OdnPow(null, v); return One(Adl.ID_TEMP_MAX, v); }
 
         public override string ResetAll()
         {
+            if (odn)
+            {
+                string e1 = defSys != null ? Adl.OdnSetLevels(ad, false, defSys) : null, e2 = defMem != null ? Adl.OdnSetLevels(ad, true, defMem) : null;
+                int t = defTdp, m = defTmp; string e3 = Power.Ok || Temp.Ok ? Adl.OdnPower(ad, true, ref t, ref m) : null;
+                string en = e1 ?? e2 ?? e3;
+                return en == null ? "OK" : "Falhou: " + en;
+            }
             if (!od8) return "Falhou";
             List<int> ids = new List<int>(), vals = new List<int>();
             int[] all = { Adl.ID_GFX_MAX, Adl.ID_UCLK_MAX, Adl.ID_POWER, Adl.ID_TEMP_MAX, Adl.ID_FAN_MIN };
             foreach (int id in all) if (id < od.Count && od.Max[id] > od.Min[id]) { ids.Add(id); vals.Add(od.Def[id]); }
-            string e = Adl.SetOd8(ad, od.Count, ids.ToArray(), vals.ToArray());
+            string e = Adl.SetOd8(ad, od, ids.ToArray(), vals.ToArray());
             return e == null ? "OK" : "Falhou: " + e;
         }
 
@@ -8076,7 +8262,7 @@ namespace BunoTunner
             if (od8 && od.Max[Adl.ID_FAN_MIN] > od.Min[Adl.ID_FAN_MIN])
             {
                 int v = Math.Max(od.Min[Adl.ID_FAN_MIN], Math.Min(od.Max[Adl.ID_FAN_MIN], pct));
-                string e = Adl.SetOd8(ad, od.Count, new int[] { Adl.ID_FAN_MIN }, new int[] { v });
+                string e = Adl.SetOd8(ad, od, new int[] { Adl.ID_FAN_MIN }, new int[] { v });
                 return e == null ? "OK (ADL Overdrive8): velocidade mínima da ventoinha em " + v + "% (a placa pode subir se esquentar)" : "Falhou: " + e;
             }
             if (ad.Od == 6 && Adl.HasFan6)
@@ -8090,7 +8276,7 @@ namespace BunoTunner
         {
             if (od8 && od.Max[Adl.ID_FAN_MIN] > od.Min[Adl.ID_FAN_MIN])
             {
-                string e = Adl.SetOd8(ad, od.Count, new int[] { Adl.ID_FAN_MIN }, new int[] { od.Def[Adl.ID_FAN_MIN] });
+                string e = Adl.SetOd8(ad, od, new int[] { Adl.ID_FAN_MIN }, new int[] { od.Def[Adl.ID_FAN_MIN] });
                 return e == null ? "OK" : "Falhou: " + e;
             }
             if (ad.Od == 6) { string e = Adl.FanReset6(ad); return e == null ? "OK" : "Falhou: " + e; }
@@ -8125,6 +8311,8 @@ namespace BunoTunner
         public static DProps GetProps; public static DDev Waiver, ResetDef;
         public static DSetD SetGpuF, SetVramF, SetPow, SetTemp; public static DGetD GetGpuF, GetVramF, GetPow, GetTemp;
         public static DFans EnumFans; public static DFanSet FanFixed; public static DFanDef FanDefault; public static DFanGet FanGet;
+        // funcoes V2 (drivers novos / Arc B-series): unidades vem de ctl_oc_properties_t
+        public static DSetD SetGpuF2, SetVramSpd2, SetPow2, SetTemp2; public static DGetD GetGpuF2, GetVramSpd2, GetPow2, GetTemp2;
         static List<IntPtr> devs = new List<IntPtr>();
         static HashSet<IntPtr> usedDev = new HashSet<IntPtr>();
 
@@ -8171,6 +8359,10 @@ namespace BunoTunner
                 SetTemp = Fn<DSetD>(lib, "ctlOverclockTemperatureLimitSet"); GetTemp = Fn<DGetD>(lib, "ctlOverclockTemperatureLimitGet");
                 EnumFans = Fn<DFans>(lib, "ctlEnumFans"); FanFixed = Fn<DFanSet>(lib, "ctlFanSetFixedSpeedMode");
                 FanDefault = Fn<DFanDef>(lib, "ctlFanSetDefaultMode"); FanGet = Fn<DFanGet>(lib, "ctlFanGetState");
+                SetGpuF2 = Fn<DSetD>(lib, "ctlOverclockGpuFrequencyOffsetSetV2"); GetGpuF2 = Fn<DGetD>(lib, "ctlOverclockGpuFrequencyOffsetGetV2");
+                SetVramSpd2 = Fn<DSetD>(lib, "ctlOverclockVramMemSpeedLimitSetV2"); GetVramSpd2 = Fn<DGetD>(lib, "ctlOverclockVramMemSpeedLimitGetV2");
+                SetPow2 = Fn<DSetD>(lib, "ctlOverclockPowerLimitSetV2"); GetPow2 = Fn<DGetD>(lib, "ctlOverclockPowerLimitGetV2");
+                SetTemp2 = Fn<DSetD>(lib, "ctlOverclockTemperatureLimitSetV2"); GetTemp2 = Fn<DGetD>(lib, "ctlOverclockTemperatureLimitGetV2");
                 if (init == null || en == null) { Error = "IGCL incompleta"; return false; }
 
                 IntPtr args = Marshal.AllocHGlobal(64);
@@ -8222,15 +8414,17 @@ namespace BunoTunner
                 IntPtr buf = Marshal.AllocHGlobal(2048);
                 try
                 {
-                    int[] sizes = { 296, 248, 344, 200 };
-                    foreach (int sz in sizes)
+                    // ctl_oc_properties_t: versao 1 = 440 bytes (com vramMemSpeedLimit); versao 0 = 296 bytes
+                    int[][] tries = { new int[] { 440, 1 }, new int[] { 296, 0 }, new int[] { 248, 0 }, new int[] { 344, 0 }, new int[] { 200, 0 } };
+                    foreach (int[] t in tries)
                     {
+                        int sz = t[0];
                         for (int i = 0; i < 2048; i += 8) Marshal.WriteInt64(buf, i, 0);
-                        Marshal.WriteInt32(buf, 0, sz); Marshal.WriteByte(buf, 4, 0);
+                        Marshal.WriteInt32(buf, 0, sz); Marshal.WriteByte(buf, 4, (byte)t[1]);
                         if (GetProps(d, buf) == 0 && Marshal.ReadByte(buf, 5) != 0)
                         {
                             usedDev.Add(d);
-                            IntelOc oc = new IntelOc(d, sz);
+                            IntelOc oc = new IntelOc(d, sz, t[1]);
                             oc.Refresh();
                             return oc;
                         }
@@ -8246,9 +8440,11 @@ namespace BunoTunner
 
     class IntelOc : GpuOc
     {
-        IntPtr dev; int propSize; bool waived; IntPtr fan; bool fanTried;
-        double pScale = 1.0;
-        public IntelOc(IntPtr d, int size) { dev = d; propSize = size; Backend = "Intel (IGCL)"; }
+        IntPtr dev; int propSize, propVer; bool waived; IntPtr fan; bool fanTried;
+        double pScale = 1.0, mScale = 1.0;
+        bool memSpeed;   // memoria pela funcao V2 de velocidade absoluta (a de offset foi descontinuada pela Intel)
+        public IntelOc(IntPtr d, int size, int ver) { dev = d; propSize = size; propVer = ver; Backend = "Intel (IGCL)"; }
+        static string UnitName(int u) { switch (u) { case 0: return "MHz"; case 1: return "GT/s"; case 2: return "MT/s"; case 4: case 10: return "W"; case 5: return "\u00B0C"; case 11: return "%"; case 12: return "Mbps"; case 13: return "mV"; default: return ""; } }
 
         OcCap FromInfo(IntPtr p, int o, string unit, bool isPower)
         {
@@ -8257,7 +8453,9 @@ namespace BunoTunner
             if (!Igcl.Info(p, o, out mn, out mx, out df, out u)) return c;
             double sc = 1.0;
             if (isPower && u == 10) sc = 1000.0;   // milliwatts -> W
+            if (u == 12 || u == 1) sc = 0.001;     // GBps / GT/s -> mostrados x1000 (inteiros sem perder precisao)
             if (isPower) pScale = sc;
+            string un = UnitName(u); if (un.Length > 0) unit = un; c.Unit = unit;
             c.Ok = true; c.Min = (int)Math.Round(mn / sc); c.Max = (int)Math.Round(mx / sc); c.Def = (int)Math.Round(df / sc); c.Cur = c.Def;
             return c;
         }
@@ -8273,9 +8471,15 @@ namespace BunoTunner
                 if (r == 0)
                 {
                     Core = FromInfo(buf, 8, "MHz", false);
-                    Mem = FromInfo(buf, 8 + 96, "MHz", false);
                     Power = FromInfo(buf, 8 + 192, "W", true);
                     Temp = FromInfo(buf, 8 + 240, "\u00B0C", false);
+                    memSpeed = false;
+                    if (propVer >= 1 && propSize >= 344 && Igcl.SetVramSpd2 != null)
+                    {
+                        Mem = FromInfo(buf, 296, "Mbps", false);   // vramMemSpeedLimit (absoluto)
+                        if (Mem.Ok) { memSpeed = true; mScale = Mem.Unit == "Mbps" || Mem.Unit == "GT/s" ? 0.001 : 1.0; if (Mem.Unit == "GT/s") Mem.Unit = "MT/s"; }
+                    }
+                    if (!memSpeed) Mem = FromInfo(buf, 8 + 96, "MHz", false);   // vramFrequencyOffset (drivers antigos)
                 }
             }
             catch (Exception) { }
@@ -8283,10 +8487,12 @@ namespace BunoTunner
             double v;
             try
             {
-                if (Core.Ok && Igcl.GetGpuF != null && Igcl.GetGpuF(dev, out v) == 0) Core.Cur = (int)Math.Round(v);
-                if (Mem.Ok && Igcl.GetVramF != null && Igcl.GetVramF(dev, out v) == 0) Mem.Cur = (int)Math.Round(v);
-                if (Power.Ok && Igcl.GetPow != null && Igcl.GetPow(dev, out v) == 0) Power.Cur = (int)Math.Round(v / pScale);
-                if (Temp.Ok && Igcl.GetTemp != null && Igcl.GetTemp(dev, out v) == 0) Temp.Cur = (int)Math.Round(v);
+                Igcl.DGetD gC = Igcl.GetGpuF2 ?? Igcl.GetGpuF, gP = Igcl.GetPow2 ?? Igcl.GetPow, gT = Igcl.GetTemp2 ?? Igcl.GetTemp;
+                Igcl.DGetD gM = memSpeed ? Igcl.GetVramSpd2 : Igcl.GetVramF;
+                if (Core.Ok && gC != null && gC(dev, out v) == 0) Core.Cur = (int)Math.Round(v);
+                if (Mem.Ok && gM != null && gM(dev, out v) == 0) Mem.Cur = (int)Math.Round(v / (memSpeed ? mScale : 1.0));
+                if (Power.Ok && gP != null && gP(dev, out v) == 0) Power.Cur = (int)Math.Round(v / pScale);
+                if (Temp.Ok && gT != null && gT(dev, out v) == 0) Temp.Cur = (int)Math.Round(v);
             }
             catch (Exception) { }
             string why = "este ajuste não e exposto pelo driver Intel desta GPU";
@@ -8330,14 +8536,26 @@ namespace BunoTunner
             try { uint r = f(dev, v); return r == 0 ? "OK (IGCL)" : "Falhou: " + nome + " erro 0x" + r.ToString("X"); }
             catch (Exception ex) { return "Falhou: " + ex.Message; }
         }
-        public override string SetCore(int v) { return Core.Ok ? Do(Igcl.SetGpuF, v, "GpuFrequencyOffset") : "não suportado"; }
-        public override string SetMem(int v) { return Mem.Ok ? Do(Igcl.SetVramF, v, "VramFrequencyOffset") : "não suportado"; }
-        public override string SetPower(int v) { return Power.Ok ? Do(Igcl.SetPow, v * pScale, "PowerLimit") : "não suportado"; }
-        public override string SetTemp(int v) { return Temp.Ok ? Do(Igcl.SetTemp, v, "TemperatureLimit") : "não suportado"; }
+        // usa a funcao V2 quando o driver tem (Arc B-series e drivers novos); se ela falhar, tenta a antiga
+        string Do2(Igcl.DSetD f2, Igcl.DSetD f1, double v, string nome)
+        {
+            if (f2 != null) { string r = Do(f2, v, nome + "V2"); if (GpuOc.IsOk(r) || f1 == null) return r; }
+            return Do(f1, v, nome);
+        }
+        public override string SetCore(int v) { return Core.Ok ? Do2(Igcl.SetGpuF2, Igcl.SetGpuF, v, "GpuFrequencyOffset") : "não suportado"; }
+        public override string SetMem(int v)
+        {
+            if (!Mem.Ok) return "não suportado";
+            if (memSpeed) { string r = Do(Igcl.SetVramSpd2, v * mScale, "VramMemSpeedLimitV2"); return GpuOc.IsOk(r) ? r + " (vale após reiniciar o PC)" : r; }
+            return Do(Igcl.SetVramF, v, "VramFrequencyOffset");
+        }
+        public override string SetPower(int v) { return Power.Ok ? Do2(Igcl.SetPow2, Igcl.SetPow, v * pScale, "PowerLimit") : "não suportado"; }
+        public override string SetTemp(int v) { return Temp.Ok ? Do2(Igcl.SetTemp2, Igcl.SetTemp, v, "TemperatureLimit") : "não suportado"; }
         public override string ResetAll()
         {
             try { if (Igcl.ResetDef != null && Igcl.ResetDef(dev) == 0) return "OK"; } catch (Exception) { }
-            string a = SetCore(0), b = SetMem(0);
+            string a = SetCore(0), b = memSpeed ? (Mem.Ok ? SetMem(Mem.Def) : "") : SetMem(0);
+            if (Power.Ok) SetPower(Power.Def); if (Temp.Ok) SetTemp(Temp.Def);
             return GpuOc.IsOk(a) || GpuOc.IsOk(b) ? "OK" : "Falhou";
         }
         public override string SetFan(int pct)
@@ -8613,7 +8831,12 @@ namespace BunoTunner
                 if (Settings.Get("vendoroc", "1") == "0") { OcWhy = "desligado no .ini (vendoroc=0)"; return; }
                 if (Vendor == "AMD") Oc = Adl.Attach(this, out why);
                 else if (Vendor == "Intel") Oc = Igcl.Attach(this, out why);
-                else { why = "fabricante sem suporte de OC nesta versão"; }
+                else
+                {
+                    // Moore Threads, Lisuan, Zhaoxin/Glenfly, Loongson, Matrox...: nenhuma destas marcas publica uma biblioteca de overclock para Windows
+                    string br = Brands.Gpu(Name, "");
+                    why = (br.Length > 0 ? br : Vendor) + ": o fabricante não oferece uma interface pública de overclock no Windows. Use o painel do próprio driver.";
+                }
                 OcWhy = why ?? "";
             }
             catch (Exception ex) { OcWhy = ex.Message; Oc = null; }
@@ -18295,6 +18518,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     case "8086": return "Intel";
                     case "1ED5": return "Moore Threads";
                     case "1D17": return "Zhaoxin";
+                    case "6766": return "Glenfly";
                     case "0014": return "Loongson";
                 }
             }
@@ -18305,6 +18529,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (u.Contains("MOORE") || u.Contains("MTT ") || u.StartsWith("MTT")) return "Moore Threads";
             if (u.Contains("LISUAN") || u.Contains("7G10")) return "Lisuan Tech";
             if (u.Contains("ZHAOXIN")) return "Zhaoxin";
+            if (u.Contains("GLENFLY") || u.Contains("ARISE")) return "Glenfly";
             if (u.Contains("LOONGSON")) return "Loongson";
             if (u.Contains("HYGON")) return "Hygon";
             return "";
@@ -25297,6 +25522,243 @@ float4 PF(FO i) : SV_Target { return i.c; }
     // ------------------------------------------------------------------
     //  Atualizacao de drivers: inventario (WMI) + Windows Update Agent (COM) com verificacao de assinatura e hash SHA-256
     // ------------------------------------------------------------------
+    // ------------------------------------------------------------------
+    //  Catalogo do Microsoft Update (catalog.update.microsoft.com): drivers de TODOS os dispositivos do PC
+    //  (rede, USB, webcam, audio, chipset, GPUs e CPUs chinesas...) procurados pelo ID de hardware de cada um.
+    //  So instala se: hash SHA-1 do arquivo = o informado pelo catalogo, assinatura digital da Microsoft valida,
+    //  o .inf do pacote cita o ID do dispositivo, a versao e mais nova e (se o dispositivo ja tem driver) o fabricante e o mesmo.
+    // ------------------------------------------------------------------
+    static class MuCatalog
+    {
+        public class Dev { public string Name = "", Id = "", Query = "", Cls = "", CurVer = "", CurProv = ""; public int Err; }
+        public class Cand { public Dev D; public string Guid = "", Title = "", Products = "", Version = "", Date = "", Url = "", Digest = ""; public long Size; }
+
+        const string Base = "https://www.catalog.update.microsoft.com/";
+        static string Get(string url, string post, int ms)
+        {
+            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
+            HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
+            rq.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BunoTunner"; rq.Timeout = ms; rq.ReadWriteTimeout = ms;
+            if (post != null)
+            {
+                rq.Method = "POST"; rq.ContentType = "application/x-www-form-urlencoded";
+                byte[] b = Encoding.UTF8.GetBytes(post); rq.ContentLength = b.Length;
+                using (Stream st = rq.GetRequestStream()) st.Write(b, 0, b.Length);
+            }
+            using (HttpWebResponse rs = (HttpWebResponse)rq.GetResponse())
+            using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8)) return sr.ReadToEnd();
+        }
+        static string Txt(string html) { return WebUtility.HtmlDecode(Regex.Replace(html ?? "", "<[^>]+>", " ")).Replace(" ", " ").Trim().Replace("\r", "").Replace("\n", " ").Trim(); }
+
+        public static Version Ver(string v)
+        {
+            Match m = Regex.Match(v ?? "", @"\d+(\.\d+){0,3}");
+            if (!m.Success) return new Version(0, 0);
+            string[] p = m.Value.Split('.'); int[] n = new int[4];
+            for (int i = 0; i < 4; i++) { long x = 0; if (i < p.Length) long.TryParse(p[i], out x); n[i] = (int)Math.Min(int.MaxValue, x); }
+            return new Version(n[0], n[1], n[2], n[3]);
+        }
+
+        // ID usado na busca: o mais generico que ainda identifica o chip (sem SUBSYS/REV)
+        static string QueryId(string[] hw)
+        {
+            if (hw == null || hw.Length == 0) return "";
+            string best = "";
+            foreach (string h0 in hw)
+            {
+                string h = (h0 ?? "").Trim(); if (h.Length == 0) continue;
+                string u = h.ToUpperInvariant();
+                if (u.StartsWith("PCI\\")) { Match m = Regex.Match(u, @"^PCI\\VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4}"); if (m.Success) return m.Value; }
+                if (u.StartsWith("USB\\") || u.StartsWith("HID\\") || u.StartsWith("BTHENUM\\") || u.StartsWith("BTHLE\\"))
+                { Match m = Regex.Match(u, @"VID_[0-9A-F]{4}&PID_[0-9A-F]{4}"); if (m.Success) return u.Substring(0, u.IndexOf('\\') + 1) + m.Value; }
+                if (u.StartsWith("HDAUDIO\\")) { Match m = Regex.Match(u, @"^HDAUDIO\\FUNC_[0-9A-F]{2}&VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4}"); if (m.Success) return m.Value; }
+                if (u.StartsWith("ACPI\\") && u.IndexOf('&') < 0 && u.Length > 7) return u;
+                if (best.Length == 0) best = u;
+            }
+            return best;
+        }
+
+        static readonly string[] SkipEnum = { "ROOT\\", "SWD\\", "SW\\", "STORAGE\\", "UMB\\", "DISPLAY\\", "MONITOR\\", "HTREE\\", "SCSI\\", "USBSTOR\\", "WPDBUSENUM\\", "TS_USB" };
+
+        // todos os dispositivos fisicos do PC (os com problema primeiro)
+        public static List<Dev> Devices(Action<string> log)
+        {
+            Dictionary<string, string[]> drv = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT DeviceID, DriverVersion, DriverProviderName FROM Win32_PnPSignedDriver"))
+                    foreach (ManagementObject o in q.Get()) using (o) { string id = Convert.ToString(o["DeviceID"]); if (!string.IsNullOrEmpty(id)) drv[id] = new string[] { Convert.ToString(o["DriverVersion"]) ?? "", Convert.ToString(o["DriverProviderName"]) ?? "" }; }
+            }
+            catch (Exception ex) { log("  (lista de drivers instalados falhou: " + ex.Message + ")"); }
+            List<Dev> l = new List<Dev>(); HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT Name, DeviceID, HardwareID, ConfigManagerErrorCode, PNPClass FROM Win32_PnPEntity"))
+                    foreach (ManagementObject o in q.Get())
+                        using (o)
+                        {
+                            string id = Convert.ToString(o["DeviceID"]) ?? ""; string uid = id.ToUpperInvariant();
+                            bool skip = false; foreach (string sk in SkipEnum) if (uid.StartsWith(sk)) skip = true;
+                            if (skip) continue;
+                            Dev d = new Dev(); d.Id = id; d.Name = Convert.ToString(o["Name"]) ?? id; d.Cls = Convert.ToString(o["PNPClass"]) ?? "";
+                            try { d.Err = Convert.ToInt32(o["ConfigManagerErrorCode"]); } catch (Exception) { }
+                            d.Query = QueryId(o["HardwareID"] as string[]);
+                            if (d.Query.Length < 6) continue;
+                            // GPU NVIDIA / AMD / Intel: ficam com o site da fabricante e o Windows Update (pacotes de varios GB)
+                            if (d.Cls == "Display" && Regex.IsMatch(d.Query, @"VEN_(10DE|1002|8086)")) continue;
+                            string[] dv; if (drv.TryGetValue(id, out dv)) { d.CurVer = dv[0]; d.CurProv = dv[1]; }
+                            if (!seen.Add(d.Query + "|" + d.CurVer)) continue;
+                            l.Add(d);
+                        }
+            }
+            catch (Exception ex) { log("  (lista de dispositivos falhou: " + ex.Message + ")"); }
+            l.Sort(delegate(Dev a, Dev b) { int pa = a.Err != 0 ? 0 : 1, pb = b.Err != 0 ? 0 : 1; return pa != pb ? pa.CompareTo(pb) : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); });
+            return l;
+        }
+
+        static bool OsOk(string title, string products)
+        {
+            string t = (title + " " + products).ToUpperInvariant();
+            bool arm = string.Equals(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE"), "ARM64", StringComparison.OrdinalIgnoreCase) || string.Equals(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432"), "ARM64", StringComparison.OrdinalIgnoreCase);
+            if (!arm && t.Contains("ARM64") && !t.Contains("X64") && !t.Contains("AMD64")) return false;
+            if (arm && !t.Contains("ARM64")) return false;
+            if (!Environment.Is64BitOperatingSystem && t.Contains("X64") && !t.Contains("X86")) return false;
+            bool modern = t.Contains("WINDOWS 10") || t.Contains("WINDOWS 11");
+            return modern;
+        }
+
+        // procura no catalogo e devolve o pacote mais novo que serve (ou null)
+        public static Cand Find(Dev d, out string err)
+        {
+            err = null;
+            string html;
+            try { html = Get(Base + "Search.aspx?q=" + Uri.EscapeDataString(d.Query), null, 30000); }
+            catch (Exception ex) { err = ex.Message; return null; }
+            int ti = html.IndexOf("ctl00_catalogBody_updateMatches", StringComparison.Ordinal);
+            if (ti < 0) return null;   // sem resultados
+            int te = html.IndexOf("</table>", ti, StringComparison.Ordinal); if (te < 0) te = html.Length;
+            string table = html.Substring(ti, te - ti);
+            Cand best = null; Version bv = null; Version cur = Ver(d.CurVer);
+            foreach (Match row in Regex.Matches(table, "<tr[^>]*>(.*?)</tr>", RegexOptions.Singleline))
+            {
+                MatchCollection cells = Regex.Matches(row.Groups[1].Value, "<td[^>]*>(.*?)</td>", RegexOptions.Singleline);
+                if (cells.Count < 8) continue;
+                Match gid = Regex.Match(cells[7].Groups[1].Value, "id=\"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\"");
+                if (!gid.Success) continue;
+                Cand c = new Cand(); c.D = d; c.Guid = gid.Groups[1].Value;
+                c.Title = Txt(cells[1].Groups[1].Value); c.Products = Txt(cells[2].Groups[1].Value);
+                string cls = Txt(cells[3].Groups[1].Value); c.Date = Txt(cells[4].Groups[1].Value); c.Version = Txt(cells[5].Groups[1].Value);
+                MatchCollection sp = Regex.Matches(cells[6].Groups[1].Value, "<span[^>]*>(.*?)</span>", RegexOptions.Singleline);
+                if (sp.Count >= 2) long.TryParse(Txt(sp[1].Groups[1].Value), out c.Size);
+                if (cls.IndexOf("Driver", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (!OsOk(c.Title, c.Products)) continue;
+                if (c.Size > 1536L * 1048576L) continue;
+                Version v = Ver(c.Version);
+                if (v.Major == 0 && v.Minor == 0) { MatchCollection tv = Regex.Matches(c.Title, @"\d+\.\d+(\.\d+){0,2}"); if (tv.Count > 0) { v = Ver(tv[tv.Count - 1].Value); c.Version = tv[tv.Count - 1].Value; } }
+                if (d.CurVer.Length > 0 && v <= cur) continue;          // so mais novo que o instalado
+                if (bv == null || v > bv) { best = c; bv = v; }
+            }
+            return best;
+        }
+
+        // pega a URL e o hash (SHA-1 em base64) do arquivo pelo dialogo de download do catalogo
+        static bool Links(Cand c, out string err)
+        {
+            err = null;
+            try
+            {
+                string json = "[{\"size\":0,\"languages\":\"\",\"uidInfo\":\"" + c.Guid + "\",\"updateID\":\"" + c.Guid + "\"}]";
+                string r = Get(Base + "DownloadDialog.aspx", "updateIDs=" + Uri.EscapeDataString(json), 30000).Replace("www.download.windowsupdate", "download.windowsupdate");
+                Match u = Regex.Match(r, @"downloadInformation\[0\]\.files\[0\]\.url\s*=\s*'([^']*)'");
+                Match g = Regex.Match(r, @"downloadInformation\[0\]\.files\[0\]\.digest\s*=\s*'([^']*)'");
+                if (!u.Success) { err = "o catálogo não informou o link"; return false; }
+                c.Url = u.Groups[1].Value; c.Digest = g.Success ? g.Groups[1].Value : "";
+                if (!c.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !c.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) { err = "link inválido"; return false; }
+                Uri h = new Uri(c.Url);
+                if (!(h.Host.EndsWith(".windowsupdate.com", StringComparison.OrdinalIgnoreCase) || h.Host.EndsWith(".microsoft.com", StringComparison.OrdinalIgnoreCase))) { err = "link fora dos servidores da Microsoft"; return false; }
+                if (c.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) c.Url = "https://" + c.Url.Substring(7);
+                return true;
+            }
+            catch (Exception ex) { err = ex.Message; return false; }
+        }
+
+        static string Sys(string exe) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem ? "System32" : "Sysnative", exe); }
+
+        static string Ini(string[] lines, string section, string key)
+        {
+            bool inS = false;
+            foreach (string l0 in lines)
+            {
+                string l = l0.Trim(); int sc = l.IndexOf(';'); if (sc >= 0) l = l.Substring(0, sc).Trim();
+                if (l.StartsWith("[")) { inS = l.Equals("[" + section + "]", StringComparison.OrdinalIgnoreCase); continue; }
+                if (!inS) continue;
+                int eq = l.IndexOf('='); if (eq < 0) continue;
+                if (l.Substring(0, eq).Trim().Equals(key, StringComparison.OrdinalIgnoreCase)) return l.Substring(eq + 1).Trim().Trim('"');
+            }
+            return "";
+        }
+
+        // baixa, confere e instala. Devolve a linha do resultado.
+        public static string Install(Cand c, Action<string> log, out bool ok, out bool reboot)
+        {
+            ok = false; reboot = false;
+            string err;
+            if (!Links(c, out err)) return "pulado (" + err + ")";
+            string dir = Path.Combine(Path.GetTempPath(), "BunoTunner_cat_" + c.Guid.Substring(0, 8));
+            try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (Exception) { }
+            Directory.CreateDirectory(dir);
+            string file = Path.Combine(dir, Path.GetFileName(new Uri(c.Url).AbsolutePath));
+            try
+            {
+                try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
+                using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner"; w.DownloadFile(c.Url, file); }
+
+                // 1) hash SHA-1: tem que bater com o do catalogo (e com o que vem no nome do arquivo)
+                string sha1; byte[] hb;
+                using (System.Security.Cryptography.SHA1 sh = System.Security.Cryptography.SHA1.Create()) using (FileStream fs = File.OpenRead(file)) hb = sh.ComputeHash(fs);
+                sha1 = BitConverter.ToString(hb).Replace("-", "").ToLowerInvariant();
+                string b64 = Convert.ToBase64String(hb);
+                Match nm = Regex.Match(Path.GetFileName(file), "_([0-9a-fA-F]{40})\\.", RegexOptions.IgnoreCase);
+                bool digestOk = c.Digest.Length > 0 && c.Digest == b64, nameOk = nm.Success && nm.Groups[1].Value.ToLowerInvariant() == sha1;
+                if (!digestOk && !nameOk) return "BLOQUEADO: hash SHA-1 diferente do informado pelo catálogo";
+                if ((c.Digest.Length > 0 && !digestOk) || (nm.Success && !nameOk)) return "BLOQUEADO: hash SHA-1 não confere";
+
+                // 2) assinatura digital do pacote (tem que ser valida e da Microsoft)
+                int pc;
+                string sig = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"$s=Get-AuthenticodeSignature -LiteralPath '" + file.Replace("'", "''") + "'; $s.Status.ToString()+'|'+$s.SignerCertificate.Subject\"", 120000, out pc).Trim();
+                if (!sig.StartsWith("Valid|") || sig.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) < 0) return "BLOQUEADO: assinatura do pacote inválida (" + (sig.Length > 80 ? sig.Substring(0, 80) : sig) + ")";
+
+                // 3) extrai e procura o .inf que cita o ID deste dispositivo
+                string ex = Path.Combine(dir, "x"); Directory.CreateDirectory(ex);
+                Proc.Run(Sys("expand.exe"), "-F:* \"" + file + "\" \"" + ex + "\"", 300000, out pc);
+                string inf = null, infVer = "", infProv = "";
+                foreach (string f in Directory.GetFiles(ex, "*.inf", SearchOption.AllDirectories))
+                {
+                    string txt; using (StreamReader sr = new StreamReader(f, Encoding.Default, true)) txt = sr.ReadToEnd();
+                    if (txt.IndexOf(c.D.Query, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    string[] lines = txt.Split('\n');
+                    string dv = Ini(lines, "Version", "DriverVer"); int cm = dv.IndexOf(','); infVer = cm >= 0 ? dv.Substring(cm + 1).Trim() : dv;
+                    infProv = Ini(lines, "Version", "Provider");
+                    if (infProv.StartsWith("%") && infProv.EndsWith("%")) infProv = Ini(lines, "Strings", infProv.Trim('%'));
+                    inf = f; break;
+                }
+                if (inf == null) return "pulado (o pacote não cita o ID " + c.D.Query + ")";
+                if (c.D.CurVer.Length > 0 && Ver(infVer) <= Ver(c.D.CurVer)) return "pulado (versão do pacote " + infVer + " não é mais nova que " + c.D.CurVer + ")";
+                if (c.D.Err == 0 && c.D.CurProv.Length > 0 && infProv.Length > 0 && !infProv.Equals(c.D.CurProv, StringComparison.OrdinalIgnoreCase))
+                    return "pulado (fabricante do driver diferente: instalado \"" + c.D.CurProv + "\", pacote \"" + infProv + "\")";
+
+                // 4) instala pelo pnputil (o Windows confere de novo o catalogo assinado do driver)
+                string o = Proc.Run(Sys("pnputil.exe"), "/add-driver \"" + inf + "\" /install", 600000, out pc);
+                if (pc == 0 || pc == 3010) { ok = true; reboot = pc == 3010; return "instalado " + infVer + (reboot ? " (reinicie)" : ""); }
+                if (pc == 259) return "adicionado, mas o Windows manteve o driver atual (considerado melhor)";
+                string last = ""; foreach (string ln in o.Split('\n')) if (ln.Trim().Length > 0) last = ln.Trim();
+                return "FALHOU (pnputil " + pc + "): " + last;
+            }
+            catch (Exception exn) { return "FALHOU: " + exn.Message; }
+            finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+    }
+
     static class DriverUpdater
     {
         static object Gp(object o, string n) { return o.GetType().InvokeMember(n, BindingFlags.GetProperty, null, o, null); }
@@ -25376,7 +25838,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
         public class Found { public object Upd; public string Title, Maker, Cls, Date; }
 
-        // Retorna true se terminou (ou se nao havia nada); confirm(lista) decide se instala
+        // Windows Update + Catalogo do Microsoft Update (todos os dispositivos). confirm(lista) decide se instala.
         public static void Run(bool install, Action<string> log, Func<string, bool> confirm, Action<string> done)
         {
             string result = "";
@@ -25385,99 +25847,145 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 DateTime started = DateTime.Now;
                 ToFile("=== " + started.ToString("yyyy-MM-dd HH:mm:ss") + " ===");
                 Action<string> L = delegate(string s) { ToFile(s); log(s); };
-                L("1/6  Analisando os dispositivos do sistema...");
+                L("1/7  Analisando os dispositivos do sistema...");
                 Inventory(L);
 
-                L("2/6  Procurando drivers mais novos no Windows Update (pode levar alguns minutos)...");
-                EnsureWuService(L);
-                object session = New("Microsoft.Update.Session");
-                object searcher = null, sr = null;
-                int[] servers = { 2, 0 };   // primeiro direto no Windows Update (Microsoft), depois o padrao do PC
-                string lastErr = "";
-                foreach (int sv in servers)
-                {
-                    try
-                    {
-                        searcher = Cm(session, "CreateUpdateSearcher");
-                        try { Sp(searcher, "ServerSelection", sv); } catch (Exception) { }
-                        sr = Cm(searcher, "Search", "IsInstalled=0 and Type='Driver' and IsHidden=0");
-                        break;
-                    }
-                    catch (Exception ex) { lastErr = Why(ex); L("  Busca falhou (" + (sv == 2 ? "Windows Update" : "servidor padrão") + "): " + lastErr); sr = null; }
-                }
-                if (sr == null) { result = "Não foi possível consultar o Windows Update: " + lastErr; L(result); done(result); return; }
-                object ups = Gp(sr, "Updates");
-                int n = Convert.ToInt32(Gp(ups, "Count"));
-                if (n == 0) { result = "Todos os drivers já estão na versão mais nova oferecida pelo Windows Update."; L(result); done(result); return; }
-
+                // ---- Windows Update ----
+                L("2/7  Procurando drivers mais novos no Windows Update (pode levar alguns minutos)...");
                 List<Found> list = new List<Found>();
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < n; i++)
+                object session = null;
+                try
                 {
-                    object u = Cm(ups, "Item", i);
-                    Found f = new Found(); f.Upd = u; f.Title = S(Gp(u, "Title")); f.Maker = S(Gp(u, "DriverManufacturer")); f.Cls = S(Gp(u, "DriverClass"));
-                    try { f.Date = Convert.ToDateTime(Gp(u, "DriverVerDate")).ToString("yyyy-MM-dd"); } catch (Exception) { f.Date = ""; }
-                    list.Add(f);
-                    string line = "  " + f.Title + (f.Date.Length > 0 ? "  [" + f.Date + "]" : "");
-                    L(line); sb.AppendLine("- " + f.Title + (f.Date.Length > 0 ? " (" + f.Date + ")" : ""));
+                    EnsureWuService(L);
+                    session = New("Microsoft.Update.Session");
+                    object sr = null; string lastErr = "";
+                    foreach (int sv in new int[] { 2, 0 })   // primeiro direto no Windows Update (Microsoft), depois o padrao do PC
+                    {
+                        try
+                        {
+                            object searcher = Cm(session, "CreateUpdateSearcher");
+                            try { Sp(searcher, "ServerSelection", sv); } catch (Exception) { }
+                            sr = Cm(searcher, "Search", "IsInstalled=0 and Type='Driver' and IsHidden=0");
+                            break;
+                        }
+                        catch (Exception ex) { lastErr = Why(ex); L("  Busca falhou (" + (sv == 2 ? "Windows Update" : "servidor padrão") + "): " + lastErr); sr = null; }
+                    }
+                    if (sr != null)
+                    {
+                        object ups = Gp(sr, "Updates");
+                        int n = Convert.ToInt32(Gp(ups, "Count"));
+                        for (int i = 0; i < n; i++)
+                        {
+                            object u = Cm(ups, "Item", i);
+                            Found f = new Found(); f.Upd = u; f.Title = S(Gp(u, "Title")); f.Maker = S(Gp(u, "DriverManufacturer")); f.Cls = S(Gp(u, "DriverClass"));
+                            try { f.Date = Convert.ToDateTime(Gp(u, "DriverVerDate")).ToString("yyyy-MM-dd"); } catch (Exception) { f.Date = ""; }
+                            list.Add(f);
+                            L("  " + f.Title + (f.Date.Length > 0 ? "  [" + f.Date + "]" : ""));
+                        }
+                    }
+                    else L("  Windows Update indisponível agora: " + lastErr + ". Seguindo com o catálogo.");
                 }
-                L("Encontrados: " + n + " driver(s) mais novo(s).");
-                if (!install) { result = "Verificação concluída: " + n + " driver(s) podem ser atualizados."; done(result); return; }
+                catch (Exception ex) { L("  Windows Update indisponível: " + Why(ex) + ". Seguindo com o catálogo."); }
+                L("  Windows Update: " + list.Count + " driver(s).");
 
+                // ---- Catalogo do Microsoft Update, dispositivo por dispositivo ----
+                L("3/7  Procurando no Catálogo do Microsoft Update, pelo ID de hardware de cada dispositivo...");
+                List<MuCatalog.Dev> devs = MuCatalog.Devices(L);
+                List<MuCatalog.Cand> cat = new List<MuCatalog.Cand>();
+                HashSet<string> wuTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach (Found f in list) wuTitles.Add(f.Title);
+                int asked = 0, fails = 0;
+                foreach (MuCatalog.Dev d in devs)
+                {
+                    if (asked >= 150) { L("  (limite de 150 consultas atingido)"); break; }
+                    asked++;
+                    if (asked % 10 == 0) L("  ... " + asked + " de " + Math.Min(150, devs.Count) + " dispositivos consultados");
+                    string e; MuCatalog.Cand c = MuCatalog.Find(d, out e);
+                    if (e != null) { if (++fails >= 5 && cat.Count == 0 && asked <= 6) { L("  Catálogo inacessível (" + e + "). Pulando esta etapa."); break; } continue; }
+                    if (c == null || wuTitles.Contains(c.Title)) continue;
+                    cat.Add(c);
+                    L("  " + d.Name + (d.Err != 0 ? " [com problema " + d.Err + "]" : "") + ": " + (d.CurVer.Length > 0 ? d.CurVer : "sem driver") + " -> " + c.Version + "  (" + c.Title + ")");
+                }
+                L("  Catálogo: " + cat.Count + " driver(s) mais novo(s) em " + asked + " dispositivo(s) consultado(s).");
+
+                int total = list.Count + cat.Count;
+                if (total == 0) { result = "Todos os drivers já estão na versão mais nova disponível no Windows Update e no Catálogo da Microsoft."; L(result); done(result); return; }
+                if (!install) { result = "Verificação concluída: " + total + " driver(s) podem ser atualizados (" + list.Count + " do Windows Update, " + cat.Count + " do Catálogo)."; done(result); return; }
+
+                StringBuilder sb = new StringBuilder();
+                foreach (Found f in list) sb.AppendLine("- " + f.Title + (f.Date.Length > 0 ? " (" + f.Date + ")" : ""));
+                foreach (MuCatalog.Cand c in cat) sb.AppendLine("- " + c.D.Name + ": " + c.Version + " (" + (c.Size > 0 ? (c.Size / 1048576.0).ToString("0.0") + " MB" : "?") + ")");
                 if (!confirm(sb.ToString())) { result = "Cancelado pelo usuário. Nada foi instalado."; L(result); done(result); return; }
 
-                L("3/6  Criando ponto de restauração do sistema...");
+                L("4/7  Criando ponto de restauração do sistema...");
                 string rp = Ps("try { Checkpoint-Computer -Description 'BunoTunner - antes de atualizar drivers' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; 'OK' } catch { 'FALHA: ' + $_.Exception.Message }", 180000);
                 L(rp.Contains("OK") ? "  Ponto de restauração criado." : "  Não foi possível criar o ponto de restauração (" + (rp.Length > 120 ? rp.Substring(0, 120) : rp) + "). Continuando.");
 
-                L("4/6  Baixando os drivers...");
-                object coll = New("Microsoft.Update.UpdateColl");
-                foreach (Found f in list)
+                int good = 0, fail = 0; bool reboot = false;
+                if (list.Count > 0)
                 {
-                    try { if (!Convert.ToBoolean(Gp(f.Upd, "EulaAccepted"))) Cm(f.Upd, "AcceptEula"); } catch (Exception) { }
-                    Cm(coll, "Add", f.Upd);
+                    L("5/7  Baixando os drivers do Windows Update...");
+                    object coll = New("Microsoft.Update.UpdateColl");
+                    foreach (Found f in list)
+                    {
+                        try { if (!Convert.ToBoolean(Gp(f.Upd, "EulaAccepted"))) Cm(f.Upd, "AcceptEula"); } catch (Exception) { }
+                        Cm(coll, "Add", f.Upd);
+                    }
+                    object dl = Cm(session, "CreateUpdateDownloader");
+                    Sp(dl, "Updates", coll);
+                    object dr = Cm(dl, "Download");
+                    int drc = Convert.ToInt32(Gp(dr, "ResultCode"));
+                    if (drc != 2 && drc != 3) L("  Falha no download do Windows Update (código " + drc + "). Esses drivers não foram instalados.");
+                    else
+                    {
+                        L("  Verificando assinatura digital e hash SHA-256 dos arquivos baixados...");
+                        string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"SoftwareDistribution\Download");
+                        string script = "$ErrorActionPreference='SilentlyContinue'; $t=[datetime]'" + started.AddSeconds(-5).ToString("yyyy-MM-dd HH:mm:ss") + "'; " +
+                            "Get-ChildItem -LiteralPath '" + cache + "' -Recurse -File | Where-Object { $_.LastWriteTime -ge $t } | ForEach-Object { " +
+                            "$s=(Get-AuthenticodeSignature -LiteralPath $_.FullName).Status.ToString(); $h=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash; $s+'|'+$h+'|'+$_.Name }";
+                        string vout = Ps(script, 600000);
+                        int ok = 0, tampered = 0, other = 0;
+                        foreach (string ln in vout.Split('\n'))
+                        {
+                            string[] p = ln.Trim().Split('|');
+                            if (p.Length < 3) continue;
+                            ToFile("  SHA256 " + p[1] + "  " + p[2] + "  assinatura: " + p[0]);
+                            if (p[0] == "Valid") ok++;
+                            else if (p[0] == "HashMismatch" || p[0] == "NotTrusted") { tampered++; L("  ALERTA: " + p[2] + " -> " + p[0]); }
+                            else other++;
+                        }
+                        L("  Assinaturas validas: " + ok + "   sem assinatura própria (verificados pelo Windows Update): " + other + "   alterados/não confiáveis: " + tampered);
+                        if (tampered > 0) L("  BLOQUEADO: " + tampered + " arquivo(s) do Windows Update com hash/assinatura inválidos. Esses drivers não foram instalados.");
+                        else
+                        {
+                            L("6/7  Instalando os drivers do Windows Update...");
+                            object inst = Cm(session, "CreateUpdateInstaller");
+                            Sp(inst, "Updates", coll);
+                            try { Sp(inst, "AllowSourcePrompts", false); } catch (Exception) { }
+                            try { Sp(inst, "ForceQuiet", true); } catch (Exception) { }
+                            object ir = Cm(inst, "Install");
+                            for (int i = 0; i < list.Count; i++)
+                            {
+                                object ur = Cm(ir, "GetUpdateResult", i);
+                                int rc = Convert.ToInt32(Gp(ur, "ResultCode"));
+                                if (rc == 2 || rc == 3) { good++; L("  Instalado: " + list[i].Title); }
+                                else { fail++; L("  FALHOU (código " + rc + ", 0x" + Convert.ToInt32(Gp(ur, "HResult")).ToString("X8") + "): " + list[i].Title); }
+                            }
+                            try { reboot = Convert.ToBoolean(Gp(ir, "RebootRequired")); } catch (Exception) { }
+                        }
+                    }
                 }
-                object dl = Cm(session, "CreateUpdateDownloader");
-                Sp(dl, "Updates", coll);
-                object dr = Cm(dl, "Download");
-                int drc = Convert.ToInt32(Gp(dr, "ResultCode"));
-                if (drc != 2 && drc != 3) { result = "Falha no download (código " + drc + "). Nada foi instalado."; L(result); done(result); return; }
-
-                L("5/6  Verificando assinatura digital e hash SHA-256 dos arquivos baixados...");
-                string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"SoftwareDistribution\Download");
-                string script = "$ErrorActionPreference='SilentlyContinue'; $t=[datetime]'" + started.AddSeconds(-5).ToString("yyyy-MM-dd HH:mm:ss") + "'; " +
-                    "Get-ChildItem -LiteralPath '" + cache + "' -Recurse -File | Where-Object { $_.LastWriteTime -ge $t } | ForEach-Object { " +
-                    "$s=(Get-AuthenticodeSignature -LiteralPath $_.FullName).Status.ToString(); $h=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash; $s+'|'+$h+'|'+$_.Name }";
-                string vout = Ps(script, 600000);
-                int ok = 0, tampered = 0, other = 0;
-                foreach (string ln in vout.Split('\n'))
+                if (cat.Count > 0)
                 {
-                    string[] p = ln.Trim().Split('|');
-                    if (p.Length < 3) continue;
-                    ToFile("  SHA256 " + p[1] + "  " + p[2] + "  assinatura: " + p[0]);
-                    if (p[0] == "Valid") ok++;
-                    else if (p[0] == "HashMismatch" || p[0] == "NotTrusted") { tampered++; L("  ALERTA: " + p[2] + " -> " + p[0]); }
-                    else other++;
+                    L("7/7  Catálogo: baixando, conferindo hash SHA-1 + assinatura da Microsoft + ID do dispositivo, e instalando...");
+                    foreach (MuCatalog.Cand c in cat)
+                    {
+                        bool ok, rb;
+                        string r = MuCatalog.Install(c, L, out ok, out rb);
+                        if (ok) good++; else if (r.StartsWith("FALHOU") || r.StartsWith("BLOQUEADO")) fail++;
+                        if (rb) reboot = true;
+                        L("  " + c.D.Name + ": " + r);
+                    }
                 }
-                L("  Assinaturas validas: " + ok + "   sem assinatura própria (verificados pelo Windows Update): " + other + "   alterados/não confiáveis: " + tampered);
-                if (tampered > 0) { result = "ABORTADO: " + tampered + " arquivo(s) com hash/assinatura inválidos. Nada foi instalado."; L(result); done(result); return; }
-
-                L("6/6  Instalando...");
-                object inst = Cm(session, "CreateUpdateInstaller");
-                Sp(inst, "Updates", coll);
-                try { Sp(inst, "AllowSourcePrompts", false); } catch (Exception) { }
-                try { Sp(inst, "ForceQuiet", true); } catch (Exception) { }
-                object ir = Cm(inst, "Install");
-                int good = 0, fail = 0;
-                for (int i = 0; i < list.Count; i++)
-                {
-                    object ur = Cm(ir, "GetUpdateResult", i);
-                    int rc = Convert.ToInt32(Gp(ur, "ResultCode"));
-                    if (rc == 2 || rc == 3) { good++; L("  Instalado: " + list[i].Title); }
-                    else { fail++; L("  FALHOU (código " + rc + ", 0x" + Convert.ToInt32(Gp(ur, "HResult")).ToString("X8") + "): " + list[i].Title); }
-                }
-                bool reboot = false;
-                try { reboot = Convert.ToBoolean(Gp(ir, "RebootRequired")); } catch (Exception) { }
                 result = "Concluído: " + good + " instalado(s), " + fail + " com falha." + (reboot ? " REINICIE o Windows para terminar." : "");
                 L(result);
                 done(result);
@@ -26693,7 +27201,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             Section("Drivers", "Mantenha a GPU, o chipset e os demais dispositivos atualizados.", false, true);
             XpGroup g = new XpGroup(); g.Title = "Atualizar drivers (todos os dispositivos, GPU e Chipset)"; g.SetBounds(12, top, 638, 148);
-            Label d = UI.Lbl(g, "Analisa o PC e procura drivers mais novos no Windows Update e, para a placa de vídeo (NVIDIA / AMD / Intel) e o chipset AMD, direto no site da fabricante. Antes de instalar, cria um ponto de restauração e confere a assinatura digital (e o hash SHA-256 no Windows Update); se algo estiver alterado, nada é instalado. Os instaladores da fabricante são baixados e abertos para você concluir; para Intel, abre o Assistente de Drivers da Intel.", 12, 22, Xp.Ui, Xp.Dim);
+            Label d = UI.Lbl(g, "Analisa todos os dispositivos e procura drivers mais novos no Windows Update e no Catálogo da Microsoft e, para a placa de vídeo (NVIDIA / AMD / Intel) e o chipset AMD, direto no site da fabricante. Antes de instalar, cria um ponto de restauração e confere a assinatura digital (e o hash SHA-256 no Windows Update); se algo estiver alterado, nada é instalado. Os instaladores da fabricante são baixados e abertos para você concluir; para Intel, abre o Assistente de Drivers da Intel.", 12, 22, Xp.Ui, Xp.Dim);
             d.AutoSize = false; d.SetBounds(12, 22, 624, 58);
             XpButton bGo = UI.Btn(g, "Atualizar drivers", 12, 86, 150, null);
             XpButton bScan = UI.Btn(g, "Só verificar", 170, 86, 120, null);
