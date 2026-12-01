@@ -816,3 +816,7 @@ v1.49.78 (TESTE)
 - A curva so e aplicada pelo botao Aplicar ou por um atalho: nada e aplicado ao iniciar o Windows ou ao abrir o programa. "Redefinir tudo" volta a curva ao padrao.
 - "Criar atalho" detecta o modo: em "Curva V/F" o atalho guarda a voltagem e o clock da curva (mais memoria, TDP e temperatura); em "Offset fixo" guarda o offset como antes.
 - Aviso da pagina de OC encurtado.
+
+v1.49.79 (TESTE)
+- Ventoinhas: ao clicar numa ventoinha, o bloco "Modo" passa a mostrar a configuracao dela (Automatico, Fixo com o % dela ou a Curva dela), em vez de continuar no modo da ultima aplicada.
+- OC: a "Curva V/F (undervolt)" foi removida por completo. A pagina de OC, o aviso e o botao "Criar atalho" voltaram a ser so do offset fixo, como na v1.49.77.

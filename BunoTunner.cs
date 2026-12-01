@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.78.0")]
-[assembly: AssemblyFileVersion("1.49.78.0")]
-[assembly: AssemblyInformationalVersion("1.49.78")]
+[assembly: AssemblyVersion("1.49.79.0")]
+[assembly: AssemblyFileVersion("1.49.79.0")]
+[assembly: AssemblyInformationalVersion("1.49.79")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -202,13 +202,6 @@ namespace BunoTunner
             "Silenciosa", "Quiet", "Equilibrada", "Balanced", "Desempenho", "Performance",
             "Automático (CPU ou GPU)", "Automatic (CPU or GPU)", "Maior entre CPU e GPU", "Highest of CPU and GPU",
             "Curva atualizada em", "Curve updated on", "ventoinha(s).", "fan(s).",
-            "  AVISO: OC pode causar travamentos. Vá aos poucos.\n  Vale até reiniciar ou clicar em Redefinir tudo.", "  WARNING: OC can cause crashes. Go step by step.\n  Lasts until restart or Reset all.",
-            "Offset fixo", "Fixed offset", "Curva V/F (undervolt)", "V/F curve (undervolt)",
-            "Soma o mesmo valor em todo o clock do núcleo.", "Adds the same value to the whole core clock.",
-            "Define até qual voltagem a GPU sobe e o clock nesse ponto. Menos calor e consumo.", "Sets the highest voltage the GPU uses and the clock at that point. Less heat and power.",
-            "Arraste o ponto amarelo. Acima dessa voltagem o clock fica travado.", "Drag the yellow point. Above that voltage the clock stays locked.",
-            "Voltagem", "Voltage", "Clock", "Clock", "Padrão nessa voltagem", "Stock at this voltage", "Ler a curva de novo", "Read the curve again",
-            "Curva indisponível", "Curve unavailable", "Curva V/F", "V/F curve",
             "Criar atalho", "Create shortcut", "Criar atalho do OC", "Create OC shortcut", "Atalho", "Shortcut",
             "Cria um ícone na área de trabalho que aplica estes valores de OC com um clique (sem abrir o BunoTunner). Dá para fixar na barra de tarefas e no Iniciar.", "Creates a desktop icon that applies these OC values with one click (without opening BunoTunner). It can be pinned to the taskbar and Start.",
             "Nome do atalho (aparece embaixo do ícone na área de trabalho):", "Shortcut name (shown under the desktop icon):",
@@ -2127,7 +2120,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.78";
+        public const string Version = "v1.49.79";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -7460,119 +7453,6 @@ namespace BunoTunner
             catch (Exception ex) { return "NvAPI: " + ex.Message; }
             finally { Marshal.FreeHGlobal(handles); Marshal.FreeHGlobal(info); }
         }
-
-        // ---------- curva V/F (undervolt), mesmas funcoes privadas da NvAPI que o MSI Afterburner usa ----------
-        // Layout das estruturas conforme o projeto aberto nvapi-rs (ClockClientClkVfPoints*): 80 pontos de clock da GPU.
-        delegate int DBuf(IntPtr gpu, IntPtr buf);
-        static DBuf vfInfo, vfStatus, vfGet, vfSet;
-        const int VF_INFO = 6188, VF_STATUS = 0x1C28, VF_CTRL = 9248, VF_N = 80;
-        public class VfPt { public int Idx, Uv, BaseKHz, CurKHz; }
-
-        static bool VfInit(out string err)
-        {
-            if (!Init(out err)) return false;
-            if (vfSet != null) return true;
-            IntPtr a = QueryInterface(0x507B4B59), b = QueryInterface(0x21537AD4), c = QueryInterface(0x23F1B133), d = QueryInterface(0x0733E009);
-            if (a == IntPtr.Zero || b == IntPtr.Zero || c == IntPtr.Zero || d == IntPtr.Zero) { err = "este driver não tem as funções da curva V/F"; return false; }
-            vfInfo = (DBuf)Marshal.GetDelegateForFunctionPointer(a, typeof(DBuf));
-            vfStatus = (DBuf)Marshal.GetDelegateForFunctionPointer(b, typeof(DBuf));
-            vfGet = (DBuf)Marshal.GetDelegateForFunctionPointer(c, typeof(DBuf));
-            vfSet = (DBuf)Marshal.GetDelegateForFunctionPointer(d, typeof(DBuf));
-            return true;
-        }
-        static IntPtr GpuHandle(int gi, out string err)
-        {
-            err = null;
-            IntPtr handles = Marshal.AllocHGlobal(64 * IntPtr.Size);
-            try
-            {
-                for (int i = 0; i < 64 * IntPtr.Size; i++) Marshal.WriteByte(handles, i, 0);
-                uint cnt = 0; int r = enumGpu(handles, ref cnt);
-                if (r != 0 || gi >= (int)cnt) { err = "NvAPI EnumGPUs erro " + r; return IntPtr.Zero; }
-                return Marshal.ReadIntPtr(handles, gi * IntPtr.Size);
-            }
-            finally { Marshal.FreeHGlobal(handles); }
-        }
-        static IntPtr Zeroed(int size, int ver) { IntPtr p = Marshal.AllocHGlobal(size); for (int i = 0; i < size; i += 4) Marshal.WriteInt32(p, i, 0); Marshal.WriteInt32(p, 0, size | (ver << 16)); return p; }
-
-        // le os pontos da curva (voltagem, clock padrao e clock atual)
-        public static List<VfPt> VfRead(int gi, out string err)
-        {
-            List<VfPt> l = new List<VfPt>();
-            if (!VfInit(out err)) return l;
-            IntPtr gpu = GpuHandle(gi, out err); if (gpu == IntPtr.Zero) return l;
-            IntPtr info = Zeroed(VF_INFO, 1), st = Zeroed(VF_STATUS, 1), ct = Zeroed(VF_CTRL, 1);
-            try
-            {
-                int r = vfInfo(gpu, info);
-                if (r != 0) { err = "leitura da curva: " + Name(r); return l; }
-                for (int k = 0; k < 4; k++) { int m = Marshal.ReadInt32(info, 4 + k * 4); Marshal.WriteInt32(st, 4 + k * 4, m); Marshal.WriteInt32(ct, 4 + k * 4, m); }
-                r = vfStatus(gpu, st); if (r != 0) { err = "leitura da curva: " + Name(r); return l; }
-                r = vfGet(gpu, ct); if (r != 0) { err = "leitura da curva: " + Name(r); return l; }
-                for (int i = 0; i < VF_N; i++)
-                {
-                    int m = Marshal.ReadInt32(info, 4 + (i / 32) * 4);
-                    if ((m & (1 << (i % 32))) == 0) continue;
-                    if (Marshal.ReadInt32(info, 52 + i * 24 + 20) != 1) continue;          // so pontos de clock da GPU
-                    int f = Marshal.ReadInt32(st, 68 + i * 28 + 4), uv = Marshal.ReadInt32(st, 68 + i * 28 + 8);
-                    if (f <= 0 || uv <= 0) continue;
-                    int dk = Marshal.ReadInt32(ct, 68 + i * 36 + 20) / 2;                   // o driver guarda o delta em 2 x kHz
-                    VfPt pt = new VfPt(); pt.Idx = i; pt.Uv = uv; pt.CurKHz = f; pt.BaseKHz = f - dk; l.Add(pt);
-                }
-                l.Sort(delegate(VfPt x, VfPt y) { return x.Uv != y.Uv ? x.Uv.CompareTo(y.Uv) : x.Idx.CompareTo(y.Idx); });
-                if (l.Count == 0) err = "o driver não informou pontos da curva";
-            }
-            catch (Exception ex) { err = "NvAPI: " + ex.Message; }
-            finally { Marshal.FreeHGlobal(info); Marshal.FreeHGlobal(st); Marshal.FreeHGlobal(ct); }
-            return l;
-        }
-
-        // curva de undervolt: ate mv o clock sobe junto (offset), na voltagem alvo chega em mhz e acima disso fica travado em mhz
-        public static int[] VfTarget(List<VfPt> pts, int mv, int mhz)
-        {
-            int[] nk = new int[pts.Count]; if (pts.Count == 0) return nk;
-            int uvT = mv * 1000, fT = mhz * 1000, at = 0;
-            for (int i = 0; i < pts.Count; i++) if (pts[i].Uv <= uvT) at = i;
-            int off = fT - pts[at].BaseKHz;
-            for (int i = 0; i < pts.Count; i++) nk[i] = i <= at ? Math.Min(pts[i].BaseKHz + off, fT) : fT;
-            for (int i = 1; i < nk.Length; i++) if (nk[i] < nk[i - 1]) nk[i] = nk[i - 1];   // a curva nunca desce
-            return nk;
-        }
-
-        static string VfWrite(int gi, List<VfPt> pts, int[] newKHz)
-        {
-            string err;
-            if (!VfInit(out err)) return err;
-            IntPtr gpu = GpuHandle(gi, out err); if (gpu == IntPtr.Zero) return err;
-            IntPtr ct = Zeroed(VF_CTRL, 1);
-            try
-            {
-                for (int i = 0; i < pts.Count; i++)
-                {
-                    int idx = pts[i].Idx, dk = newKHz == null ? 0 : newKHz[i] - pts[i].BaseKHz;
-                    dk = Math.Max(-1000000, Math.Min(1000000, dk));
-                    int mo = 4 + (idx / 32) * 4; Marshal.WriteInt32(ct, mo, Marshal.ReadInt32(ct, mo) | (1 << (idx % 32)));
-                    Marshal.WriteInt32(ct, 68 + idx * 36 + 20, dk * 2);
-                }
-                int r = vfSet(gpu, ct);
-                return r == 0 ? null : "gravar a curva: " + Name(r);
-            }
-            catch (Exception ex) { return "NvAPI: " + ex.Message; }
-            finally { Marshal.FreeHGlobal(ct); }
-        }
-
-        public static string VfApply(int gi, int mv, int mhz)
-        {
-            string err; List<VfPt> pts = VfRead(gi, out err);
-            if (pts.Count == 0) return err ?? "curva vazia";
-            return VfWrite(gi, pts, VfTarget(pts, mv, mhz));
-        }
-        public static string VfReset(int gi)
-        {
-            string err; List<VfPt> pts = VfRead(gi, out err);
-            if (pts.Count == 0) return err ?? "curva vazia";
-            return VfWrite(gi, pts, null);
-        }
     }
 
     // ------------------------------------------------------------------
@@ -10035,11 +9915,10 @@ namespace BunoTunner
         public class Profile
         {
             public string Name = "", Gpu = "";
-            public int? Core, Mem, Pow, Temp, UvMv, UvMhz;
+            public int? Core, Mem, Pow, Temp;
             public string Args()
             {
                 StringBuilder sb = new StringBuilder("--oc \"" + Name + "\" --oc-gpu \"" + Gpu.Replace("\"", "") + "\"");
-                if (UvMv.HasValue && UvMhz.HasValue) sb.Append(" --oc-uv-mv " + UvMv.Value + " --oc-uv-mhz " + UvMhz.Value);
                 if (Core.HasValue) sb.Append(" --oc-core " + Core.Value);
                 if (Mem.HasValue) sb.Append(" --oc-mem " + Mem.Value);
                 if (Pow.HasValue) sb.Append(" --oc-pow " + Pow.Value);
@@ -10060,8 +9939,6 @@ namespace BunoTunner
                         case "--oc-mem": if (int.TryParse(a[i + 1], out v)) p.Mem = v; break;
                         case "--oc-pow": if (int.TryParse(a[i + 1], out v)) p.Pow = v; break;
                         case "--oc-temp": if (int.TryParse(a[i + 1], out v)) p.Temp = v; break;
-                        case "--oc-uv-mv": if (int.TryParse(a[i + 1], out v)) p.UvMv = v; break;
-                        case "--oc-uv-mhz": if (int.TryParse(a[i + 1], out v)) p.UvMhz = v; break;
                     }
                 }
                 return p;
@@ -10069,7 +9946,6 @@ namespace BunoTunner
             public string Summary()
             {
                 List<string> l = new List<string>();
-                if (UvMv.HasValue && UvMhz.HasValue) l.Add("Curva V/F " + UvMv.Value + " mV / " + UvMhz.Value + " MHz");
                 if (Core.HasValue) l.Add("Core " + (Core.Value >= 0 ? "+" : "") + Core.Value + " MHz");
                 if (Mem.HasValue) l.Add("Mem " + (Mem.Value >= 0 ? "+" : "") + Mem.Value + " MHz");
                 if (Pow.HasValue) l.Add("TDP " + Pow.Value + " W");
@@ -10242,17 +10118,7 @@ namespace BunoTunner
             try { oc.Refresh(); } catch (Exception) { }
             List<string> lines = new List<string>(); bool b = false;
             Action<string, string> add = delegate(string k, string r) { lines.Add(k + ": " + r); if (!GpuOc.IsOk(r) && !r.StartsWith("não suportado")) b = true; };
-            if (p.UvMv.HasValue && p.UvMhz.HasValue && g.Nv)
-            {
-                if (oc.Core.Ok && oc.Core.Cur != 0) oc.SetCore(0);
-                string e = NvApi.VfApply(g.NvIndex, p.UvMv.Value, p.UvMhz.Value);
-                add("Curva V/F", e == null ? "OK: " + p.UvMv.Value + " mV / " + p.UvMhz.Value + " MHz" : "FALHOU: " + e);
-            }
-            else if (p.Core.HasValue && oc.Core.Ok)
-            {
-                if (g.Nv) { try { NvApi.VfReset(g.NvIndex); } catch (Exception) { } }   // tira uma curva V/F antiga para nao somar com o offset
-                add("Core", oc.SetCore(p.Core.Value));
-            }
+            if (p.Core.HasValue && oc.Core.Ok) add("Core", oc.SetCore(p.Core.Value));
             if (p.Mem.HasValue && oc.Mem.Ok) add("Mem", oc.SetMem(p.Mem.Value));
             if (p.Pow.HasValue && oc.Power.Ok) { string r = oc.SetPower(p.Pow.Value); if (GpuOc.IsOk(r)) oc.Power.Cur = p.Pow.Value; add("TDP", r); }
             if (p.Temp.HasValue && oc.Temp.Ok) { string r = oc.SetTemp(p.Temp.Value); if (GpuOc.IsOk(r)) oc.Temp.Cur = p.Temp.Value; add("Temp", r); }
@@ -19356,89 +19222,6 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
     }
 
-    // grafico da curva V/F (undervolt): curva padrao, curva nova e o ponto alvo arrastavel (voltagem x clock)
-    class VfEditor : Control
-    {
-        public List<NvApi.VfPt> Pts = new List<NvApi.VfPt>();
-        int mv0 = 900, mhz0 = 2500;
-        public int Mv { get { return mv0; } set { mv0 = value; } }
-        public int Mhz { get { return mhz0; } set { mhz0 = value; } }
-        public float? LiveMv { get; set; }
-        public float? LiveMhz { get; set; }
-        public event Action TargetMoved, Edited;
-        bool drag, hot;
-        public VfEditor() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
-        Rectangle Plot { get { return new Rectangle(44, 8, Math.Max(10, Width - 54), Math.Max(10, Height - 28)); } }
-        int V0 { get { return Pts.Count == 0 ? 700 : (Pts[0].Uv / 1000) / 50 * 50; } }
-        int V1 { get { return Pts.Count == 0 ? 1100 : ((Pts[Pts.Count - 1].Uv / 1000) + 49) / 50 * 50; } }
-        int F0 { get { int m = int.MaxValue; foreach (NvApi.VfPt q in Pts) m = Math.Min(m, q.BaseKHz / 1000); return Pts.Count == 0 ? 0 : Math.Max(0, m / 250 * 250); } }
-        int F1 { get { int m = Mhz; foreach (NvApi.VfPt q in Pts) m = Math.Max(m, q.BaseKHz / 1000); return (m + 250) / 250 * 250; } }
-        PointF Scr(float mv, float mhz) { Rectangle r = Plot; return new PointF(r.X + (mv - V0) / Math.Max(1f, V1 - V0) * r.Width, r.Bottom - (mhz - F0) / Math.Max(1f, F1 - F0) * r.Height); }
-        public int StockAt(int mv)
-        {
-            int f = 0; foreach (NvApi.VfPt q in Pts) if (q.Uv <= mv * 1000) f = q.BaseKHz / 1000;
-            return f > 0 || Pts.Count == 0 ? f : Pts[0].BaseKHz / 1000;
-        }
-        bool OnHandle(Point m) { PointF h = Scr(Mv, Mhz); return Math.Abs(h.X - m.X) <= 10 && Math.Abs(h.Y - m.Y) <= 10; }
-        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button == MouseButtons.Left && Pts.Count > 0) { drag = true; Capture = true; MoveTo(e.Location); } }
-        protected override void OnMouseMove(MouseEventArgs e)
-        {
-            base.OnMouseMove(e);
-            if (drag) { MoveTo(e.Location); return; }
-            bool h = OnHandle(e.Location); if (h != hot) { hot = h; Cursor = h ? Cursors.Hand : Cursors.Default; Invalidate(); }
-        }
-        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (drag) { drag = false; Capture = false; Invalidate(); if (Edited != null) Edited(); } }
-        void MoveTo(Point m)
-        {
-            Rectangle r = Plot;
-            float mv = V0 + (m.X - r.X) * (float)(V1 - V0) / r.Width, mhz = F0 + (r.Bottom - m.Y) * (float)(F1 - F0) / r.Height;
-            int best = Mv; float bd = float.MaxValue;
-            foreach (NvApi.VfPt q in Pts) { float d = Math.Abs(q.Uv / 1000f - mv); if (d < bd) { bd = d; best = q.Uv / 1000; } }   // encaixa num ponto real da curva
-            Mv = best; Mhz = Math.Max(300, (int)(Math.Round(mhz / 15f) * 15));
-            Invalidate(); if (TargetMoved != null) TargetMoved();
-        }
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-            Rectangle r = Plot;
-            using (SolidBrush bg = new SolidBrush(Xp.GraphBg)) g.FillRectangle(bg, ClientRectangle);
-            using (Pen gp = new Pen(Xp.GraphGrid))
-            using (Font f = new Font(Xp.Ui.FontFamily, 7.5f))
-            {
-                for (int v = V0; v <= V1; v += 50) { float x = Scr(v, F0).X; g.DrawLine(gp, x, r.Y, x, r.Bottom); if ((v / 50) % 2 == 0) TextRenderer.DrawText(g, v + " mV", f, new Rectangle((int)x - 26, r.Bottom + 2, 52, 14), Xp.GraphText, TextFormatFlags.HorizontalCenter); }
-                for (int mz = F0; mz <= F1; mz += 250) { float y = Scr(V0, mz).Y; g.DrawLine(gp, r.X, y, r.Right, y); TextRenderer.DrawText(g, mz.ToString(), f, new Rectangle(0, (int)y - 7, 41, 14), Xp.GraphText, TextFormatFlags.Right); }
-            }
-            if (Pts.Count < 2)
-            {
-                TextRenderer.DrawText(g, Lang.T("Curva indisponível"), Xp.Ui, r, Xp.GraphText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-                return;
-            }
-            PointF[] stock = new PointF[Pts.Count], nw = new PointF[Pts.Count];
-            int[] nk = NvApi.VfTarget(Pts, Mv, Mhz);
-            for (int i = 0; i < Pts.Count; i++) { stock[i] = Scr(Pts[i].Uv / 1000f, Pts[i].BaseKHz / 1000f); nw[i] = Scr(Pts[i].Uv / 1000f, nk[i] / 1000f); }
-            using (Pen sp = new Pen(Color.FromArgb(150, Xp.GraphText), 1.5f) { DashStyle = DashStyle.Dash }) g.DrawLines(sp, stock);
-            Color acc = Xp.GroupText;
-            using (Pen np = new Pen(acc, 2.2f)) g.DrawLines(np, nw);
-            if (LiveMv.HasValue && LiveMhz.HasValue)
-            {
-                PointF d = Scr(LiveMv.Value, LiveMhz.Value);
-                if (r.Contains(Point.Round(d))) using (SolidBrush db = new SolidBrush(Xp.Bad)) g.FillEllipse(db, d.X - 4, d.Y - 4, 8, 8);
-            }
-            PointF h = Scr(Mv, Mhz); float rad = drag || hot ? 7 : 6;
-            Color amber = Color.FromArgb(255, 196, 40);   // ponto alvo sempre amarelo (a dica fala "ponto amarelo")
-            using (Pen gl = new Pen(Color.FromArgb(110, amber), 1f) { DashStyle = DashStyle.Dot }) { g.DrawLine(gl, h.X, r.Y, h.X, r.Bottom); g.DrawLine(gl, r.X, h.Y, r.Right, h.Y); }
-            using (SolidBrush hb = new SolidBrush(amber)) g.FillEllipse(hb, h.X - rad, h.Y - rad, rad * 2, rad * 2);
-            using (Pen hp = new Pen(Xp.GraphBg, 2f)) g.DrawEllipse(hp, h.X - rad, h.Y - rad, rad * 2, rad * 2);
-            using (Font fb = new Font(Xp.Ui.FontFamily, 8.5f, FontStyle.Bold))
-            {
-                string t = Mv + " mV  \u00B7  " + Mhz + " MHz";
-                Size ts = TextRenderer.MeasureText(t, fb);
-                int tx = (int)Math.Min(h.X + 10, r.Right - ts.Width - 2), ty = (int)Math.Max(r.Y, h.Y - ts.Height - 6);
-                TextRenderer.DrawText(g, t, fb, new Point(tx, ty), Xp.GraphText);
-            }
-        }
-    }
-
     // curva de ventoinha: pontos (temperatura C, %), fonte de temperatura, histerese e tempo de subida/descida
     class FanCurve
     {
@@ -19611,7 +19394,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             tip.InitialDelay = 300; tip.AutoPopDelay = 9000;
             BuildList(); BuildMode(); BuildApply(); BuildMenu();
             LoadUi();
-            lv.SelectedIndexChanged += delegate { UpdateSel(); if (optCurve.Checked) LoadCurveOfSel(); };
+            lv.SelectedIndexChanged += delegate { UpdateSel(); SyncModeToSel(); };
             UpdateSel();
         }
 
@@ -19802,6 +19585,17 @@ float4 PF(FO i) : SV_Target { return i.c; }
             f.Hyst = Math.Max(0, Math.Min(15, UI.Int(txHyst, 3))); f.Up = Math.Max(0, Math.Min(30, UI.Int(txUp, 2))); f.Down = Math.Max(0, Math.Min(60, UI.Int(txDown, 6)));
             txHyst.Text = f.Hyst.ToString(); txUp.Text = f.Up.ToString(); txDown.Text = f.Down.ToString();
             f.Src = SrcKey();
+        }
+
+        // ao clicar numa ventoinha, o bloco "Modo" mostra a configuracao DELA (automatico, fixo com o % dela ou a curva dela)
+        void SyncModeToSel()
+        {
+            FanCh f = null;
+            foreach (FanCh c in Selected()) { f = c; break; }
+            if (f == null) return;
+            if (f.Mode == 2 && f.Curve != null) { if (!optCurve.Checked) optCurve.Checked = true; else LoadCurveOfSel(); }
+            else if (f.Mode == 1) { optManual.Checked = true; sl.Value = Math.Max(sl.Minimum, Math.Min(sl.Maximum, f.Manual)); }
+            else optAuto.Checked = true;
         }
 
         // coloca no editor a curva da primeira selecionada (ou a ultima usada)
@@ -27619,22 +27413,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
             XpGroup g = new XpGroup(); g.Title = "Overclock / limites"; g.SetBounds(0, 0, 676, 436);
             grpOc = g;
             Label warn = new Label();
-            warn.SetBounds(14, 22, 440, 34); warn.Tag = "warn"; warn.BackColor = Xp.EditBg; warn.BorderStyle = BorderStyle.FixedSingle;
+            warn.SetBounds(14, 22, 648, 34); warn.Tag = "warn"; warn.BackColor = Xp.EditBg; warn.BorderStyle = BorderStyle.FixedSingle;
             warn.ForeColor = Xp.Text;
-            warn.Text = "  AVISO: OC pode causar travamentos. Vá aos poucos.\n  Vale até reiniciar ou clicar em Redefinir tudo.";
+            warn.Text = "  AVISO: overclock pode causar travamentos e artefatos. Vá aos poucos e teste a estabilidade.\n  Vale até reiniciar ou clicar em Redefinir. Funciona em NVIDIA, AMD (Overdrive8) e Intel Arc.";
             warn.Font = Xp.Ui; g.Controls.Add(warn);
-            optOcFix = UI.Opt(g, "Offset fixo", 470, 22, 180, true);
-            optOcVf = UI.Opt(g, "Curva V/F (undervolt)", 470, 40, 190, true);
-            tip.SetToolTip(optOcFix, "Soma o mesmo valor em todo o clock do núcleo.");
-            tip.SetToolTip(optOcVf, "Define até qual voltagem a GPU sobe e o clock nesse ponto. Menos calor e consumo.");
 
             slCore = new XpSlider(); txCore = new XpText();
             slMem = new XpSlider(); txMem = new XpText();
             slPow = new XpSlider(); txPow = new XpText();
             slTemp = new XpSlider(); txTemp = new XpText();
-            int nBefore = g.Controls.Count;
             OcRow(g, "Core Clock (offset)", 66, slCore, txCore, out lblUCore, out rgCore);
-            for (int i = nBefore; i < g.Controls.Count; i++) ocCoreRow.Add(g.Controls[i]);
             OcRow(g, "Memory Clock (offset)", 118, slMem, txMem, out lblUMem, out rgMem);
             OcRow(g, "Power Limit / TDP", 170, slPow, txPow, out lblUPow, out rgPow);
             OcRow(g, "Temp Limit (alvo térmico)", 222, slTemp, txTemp, out lblUTemp, out rgTemp);
@@ -27656,102 +27444,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
             lblOcMsg.AutoSize = false; lblOcMsg.SetBounds(14, 386, 648, 46);
             p.Controls.Add(g);
 
-            XpGroup c = new XpGroup(); c.Title = "Clocks atuais e suporte desta placa"; c.SetBounds(0, 446, 676, 134); grpClk = c;
+            XpGroup c = new XpGroup(); c.Title = "Clocks atuais e suporte desta placa"; c.SetBounds(0, 446, 676, 134);
             lblClocks = UI.Lbl(c, "-", 14, 20);
             lblOcInfo = UI.Lbl(c, "", 14, 42, Xp.Ui, Xp.Dim);
             lblOcInfo.AutoSize = false; lblOcInfo.SetBounds(14, 42, 648, 62);
             p.Controls.Add(c);
-            BuildVf(p);
-            p.AutoScroll = true;
-            vfMode = Settings.Get("oc.mode", "fix") == "vf";
-            if (vfMode) optOcVf.Checked = true; else optOcFix.Checked = true;
-            EventHandler mc = delegate { bool v = optOcVf.Checked; if (v == vfMode) return; vfMode = v; Settings.Set("oc.mode", v ? "vf" : "fix"); OcLayout(); if (v) VfLoad(); };
-            optOcFix.CheckedChanged += mc; optOcVf.CheckedChanged += mc;
-            OcLayout();
             return p;
-        }
-
-        // ---------------- curva V/F (undervolt) ----------------
-        XpOption optOcFix, optOcVf; XpGroup grpVf, grpClk; VfEditor vfEd; XpText txVfMv, txVfMhz; Label lblVfStock, lblVfHint;
-        List<Control> ocCoreRow = new List<Control>(); bool vfMode, vfShifted;
-
-        void BuildVf(Panel p)
-        {
-            XpGroup g = new XpGroup(); g.Title = "Curva V/F (undervolt)"; g.SetBounds(0, 0, 676, 262); grpVf = g; g.Visible = false;
-            vfEd = new VfEditor(); vfEd.SetBounds(12, 22, 470, 212); g.Controls.Add(vfEd);
-            lblVfHint = UI.Lbl(g, "Arraste o ponto amarelo. Acima dessa voltagem o clock fica travado.", 12, 238, Xp.Ui, Xp.Dim);
-            int rx = 496;
-            UI.Lbl(g, "Voltagem", rx, 30, Xp.UiBold); txVfMv = UI.Txt(g, rx, 48, 70, "900"); UI.Lbl(g, "mV", rx + 76, 52);
-            UI.Lbl(g, "Clock", rx, 82, Xp.UiBold); txVfMhz = UI.Txt(g, rx, 100, 70, "2500"); UI.Lbl(g, "MHz", rx + 76, 104);
-            lblVfStock = UI.Lbl(g, "", rx, 132, Xp.Ui, Xp.Dim); lblVfStock.AutoSize = false; lblVfStock.SetBounds(rx, 132, 170, 34);
-            UI.Btn(g, "Ler a curva de novo", rx, 196, 160, delegate { VfLoad(); });
-            vfEd.TargetMoved += delegate { VfFields(); };
-            vfEd.Edited += delegate { Settings.Set("oc.vf.mv", vfEd.Mv.ToString()); Settings.Set("oc.vf.mhz", vfEd.Mhz.ToString()); };
-            foreach (XpText t in new XpText[] { txVfMv, txVfMhz })
-            {
-                XpText tt = t;
-                tt.Box.Leave += delegate { VfFromFields(); };
-                tt.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; VfFromFields(); } };
-            }
-            int v;
-            if (int.TryParse(Settings.Get("oc.vf.mv", "900"), out v)) vfEd.Mv = v;
-            if (int.TryParse(Settings.Get("oc.vf.mhz", "2500"), out v)) vfEd.Mhz = v;
-            p.Controls.Add(g);
-        }
-
-        // modo fixo x curva: mostra o bloco da curva em cima e tira a linha do Core Clock (os outros ajustes continuam)
-        void OcLayout()
-        {
-            bool nv = cur != null && cur.Nv;
-            optOcFix.Visible = optOcVf.Visible = nv;
-            bool v = vfMode && nv;
-            grpVf.Visible = v;
-            foreach (Control k in ocCoreRow) k.Visible = !v;
-            if (v != vfShifted)
-            {
-                int dy = v ? -52 : 52;
-                foreach (Control k in grpOc.Controls) if (k.Top > 100 && !ocCoreRow.Contains(k)) k.Top += dy;
-                grpOc.Height += dy; vfShifted = v;
-            }
-            grpOc.Top = v ? grpVf.Bottom + 6 : 0;
-            grpClk.Top = grpOc.Bottom + 10;
-        }
-
-        void VfFields()
-        {
-            txVfMv.Text = vfEd.Mv.ToString(); txVfMhz.Text = vfEd.Mhz.ToString();
-            int st = vfEd.StockAt(vfEd.Mv);
-            lblVfStock.Text = st > 0 ? Lang.T("Padrão nessa voltagem") + ":\n" + st + " MHz  (" + (vfEd.Mhz - st >= 0 ? "+" : "") + (vfEd.Mhz - st) + ")" : "";
-        }
-        void VfFromFields()
-        {
-            int mv = UI.Int(txVfMv, vfEd.Mv), mhz = UI.Int(txVfMhz, vfEd.Mhz);
-            int best = mv, bd = int.MaxValue;
-            foreach (NvApi.VfPt q in vfEd.Pts) { int d = Math.Abs(q.Uv / 1000 - mv); if (d < bd) { bd = d; best = q.Uv / 1000; } }
-            vfEd.Mv = best; vfEd.Mhz = Math.Max(300, Math.Min(4000, mhz));
-            vfEd.Invalidate(); VfFields();
-            Settings.Set("oc.vf.mv", vfEd.Mv.ToString()); Settings.Set("oc.vf.mhz", vfEd.Mhz.ToString());
-        }
-        void VfLoad()
-        {
-            if (cur == null || !cur.Nv) return;
-            string err; List<NvApi.VfPt> pts = NvApi.VfRead(cur.NvIndex, out err);
-            vfEd.Pts = pts;
-            if (pts.Count > 0)
-            {
-                int lo = pts[0].Uv / 1000, hi = pts[pts.Count - 1].Uv / 1000;
-                if (vfEd.Mv < lo || vfEd.Mv > hi) { vfEd.Mv = Math.Min(hi, Math.Max(lo, 900)); vfEd.Mhz = vfEd.StockAt(vfEd.Mv); }
-                lblVfHint.ForeColor = Xp.Dim; lblVfHint.Text = Lang.T("Arraste o ponto amarelo. Acima dessa voltagem o clock fica travado.");
-            }
-            else { lblVfHint.ForeColor = Xp.Bad; lblVfHint.Text = Lang.T("Curva indisponível") + ": " + err; }
-            VfFromFields();
-        }
-        void VfLive()
-        {
-            if (!grpVf.Visible || cur == null) return;
-            float? v = cur.Lhm("Voltage", "Core"), c = cur.Clk(0, "Core");
-            float? mv = v.HasValue ? (float?)(v.Value < 5 ? v.Value * 1000 : v.Value) : null;
-            if (mv != vfEd.LiveMv || c != vfEd.LiveMhz) { vfEd.LiveMv = mv; vfEd.LiveMhz = c; vfEd.Invalidate(); }
         }
 
         void LockClocks(bool core)
@@ -27797,25 +27495,13 @@ float4 PF(FO i) : SV_Target { return i.c; }
             List<string> lines = new List<string>();
             bool bad = false;
             Action<string, string> add = delegate(string k, string r) { lines.Add(k + ": " + r); if (!GpuOc.IsOk(r) && !r.StartsWith("não suportado")) bad = true; };
-            if (vfMode && cur.Nv)
-            {
-                if (oc.Core.Ok && oc.Core.Cur != 0) oc.SetCore(0);   // o offset fixo somaria em cima da curva
-                string e = NvApi.VfApply(cur.NvIndex, vfEd.Mv, vfEd.Mhz);
-                add(Lang.T("Curva V/F"), e == null ? "OK: " + vfEd.Mv + " mV / " + vfEd.Mhz + " MHz" : "FALHOU: " + e);
-                if (e == null) Settings.Set("oc.vf.active", "1");
-            }
-            else if (oc.Core.Ok)
-            {
-                if (cur.Nv && Settings.Get("oc.vf.active", "0") == "1") { NvApi.VfReset(cur.NvIndex); Settings.Set("oc.vf.active", "0"); }
-                add("Core", oc.SetCore(slCore.Value));
-            }
+            if (oc.Core.Ok) { add("Core", oc.SetCore(slCore.Value)); }
             if (oc.Mem.Ok) { add("Mem", oc.SetMem(slMem.Value)); }
             if (oc.Power.Ok && slPow.Value != oc.Power.Cur) { string r = oc.SetPower(slPow.Value); if (GpuOc.IsOk(r)) oc.Power.Cur = slPow.Value; add("TDP", r); }
             if (oc.Temp.Ok && slTemp.Value != oc.Temp.Cur) { string r = oc.SetTemp(slTemp.Value); if (GpuOc.IsOk(r)) oc.Temp.Cur = slTemp.Value; add("Temp", r); }
             if (lines.Count == 0) lines.Add("Nenhum ajuste disponível nesta placa.");
             lblOcMsg.ForeColor = bad ? Xp.Bad : Xp.Good;
             lblOcMsg.Text = string.Join("\n", lines.ToArray());
-            if (vfMode && cur.Nv) VfLoad();
         }
 
         XpButton btnOcLink;
@@ -27825,12 +27511,11 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (oc == null) { lblOcMsg.ForeColor = Xp.Bad; lblOcMsg.Text = "Overclock indisponível para esta GPU. " + (cur != null ? cur.OcWhy : ""); return; }
             OcShortcut.Profile p = new OcShortcut.Profile();
             p.Gpu = cur.Name;
-            if (vfMode && cur.Nv) { p.UvMv = vfEd.Mv; p.UvMhz = vfEd.Mhz; }
-            else if (oc.Core.Ok) p.Core = slCore.Value;
+            if (oc.Core.Ok) p.Core = slCore.Value;
             if (oc.Mem.Ok) p.Mem = slMem.Value;
             if (oc.Power.Ok) p.Pow = slPow.Value;
             if (oc.Temp.Ok) p.Temp = slTemp.Value;
-            string def = (p.UvMv.HasValue ? "UV " + p.UvMv.Value + "mV " + p.UvMhz.Value + "MHz" : "OC " + Brands.Short(cur.Name, Brands.Gpu(cur.Name, ""))) + (p.Core.HasValue ? " " + (p.Core.Value >= 0 ? "+" : "") + p.Core.Value : "") + (p.Mem.HasValue ? " " + (p.Mem.Value >= 0 ? "+" : "") + p.Mem.Value : "");
+            string def = "OC " + Brands.Short(cur.Name, Brands.Gpu(cur.Name, "")) + (p.Core.HasValue ? " " + (p.Core.Value >= 0 ? "+" : "") + p.Core.Value : "") + (p.Mem.HasValue ? " " + (p.Mem.Value >= 0 ? "+" : "") + p.Mem.Value : "");
             string name = PromptForm.Ask(this, Lang.T("Criar atalho do OC"), Lang.T("Nome do atalho (aparece embaixo do ícone na área de trabalho):") + "\n" + p.Summary(), def);
             if (string.IsNullOrEmpty(name)) return;
             p.Name = name;
@@ -27855,7 +27540,6 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             GpuOc oc = cur == null ? null : cur.Oc;
             if (oc == null) return;
-            if (cur.Nv) { NvApi.VfReset(cur.NvIndex); Settings.Set("oc.vf.active", "0"); }
             string r = oc.ResetAll();
             LoadOc();
             lblOcMsg.ForeColor = GpuOc.IsOk(r) ? Xp.Good : Xp.Bad;
@@ -27869,7 +27553,6 @@ float4 PF(FO i) : SV_Target { return i.c; }
             bool any = oc != null;
             foreach (Control c in ocLock) c.Enabled = any && oc.CanLock && cur.Nv;
             btnOcApply.Enabled = btnOcReset.Enabled = any; if (btnOcLink != null) btnOcLink.Enabled = any;
-            if (optOcFix != null) { OcLayout(); if (vfMode && cur != null && cur.Nv) VfLoad(); }
             if (any)
             {
                 oc.Refresh();
@@ -28503,7 +28186,6 @@ float4 PF(FO i) : SV_Target { return i.c; }
             else { if (status.Text != statusText) status.Text = statusText; status.ForeColor = Xp.Text; }
             if (pgCpu.Visible) UpdateCpuLive();
             fanPage.Tick(pgFan.Visible);
-            if (pgOc.Visible && grpVf != null) { try { VfLive(); } catch (Exception) { } }
             Gpu g = cur; if (g == null) return;
             if (pgOc.Visible)
             {
