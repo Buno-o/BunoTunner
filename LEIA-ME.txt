@@ -843,3 +843,10 @@ Atualizar drivers (Catalogo do Microsoft Update) mais rapido e mais completo:
 GPUs e CPUs:
 - Logotipo da Glenfly (GPUs Arise) nas especificacoes da GPU.
 - Novas marcas reconhecidas: GPUs Jingjia Micro, Innosilicon, Xiangdixian, Matrox, ASPEED, S3 Graphics, VIA, Silicon Motion, Imagination (PowerVR), Qualcomm Adreno, Cirrus Logic e adaptadores de maquinas virtuais (VMware, VirtualBox, Hyper-V, Parallels, QEMU). CPUs Qualcomm Snapdragon / Microsoft SQ (Windows em ARM), Phytium e HiSilicon Kunpeng.
+
+v1.49.82 (TESTE)
+- Logotipos novos no cabecalho das paginas CPU / GPU:
+  GPU: Matrox, ASPEED, S3 Graphics (Chrome), VIA, Silicon Motion, Cirrus Logic, Imagination / PowerVR, Qualcomm Adreno, Jingjia Micro, Innosilicon, Xiangdixian (alem da Glenfly).
+  CPU: VIA, Qualcomm Snapdragon, Phytium, HiSilicon / Kunpeng.
+- A mesma marca pode ter logo de CPU e de GPU diferentes (Qualcomm: Snapdragon na CPU, Adreno na GPU; HiSilicon x Kunpeng; Imagination x PowerVR pelo nome do modelo).
+- Nessas marcas os sensores e as informacoes vem pela leitura generica do Windows (uso, VRAM e temperatura da GPU; temperatura da CPU pela zona termica ACPI). Overclock: nenhuma delas oferece uma interface publica no Windows, e o app avisa isso na pagina de OC.
