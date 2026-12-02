@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.80.0")]
-[assembly: AssemblyFileVersion("1.49.80.0")]
-[assembly: AssemblyInformationalVersion("1.49.80")]
+[assembly: AssemblyVersion("1.49.81.0")]
+[assembly: AssemblyFileVersion("1.49.81.0")]
+[assembly: AssemblyInformationalVersion("1.49.81")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2120,7 +2120,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.80";
+        public const string Version = "v1.49.81";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -18475,6 +18475,223 @@ float4 PF(FO i) : SV_Target { return i.c; }
               + "pia1evVqXWmqAUKlioh9CvxKG5IG1RmmqalJpdNpp729PTyQfzlp0iQXgFtdXa08z5MgCKj8N4Cora2tUC6eAxUTf77vuzU1Narc68vzPNm2bRtOPPFEWb16daEyktXUBPXgg6e60zdsCJsrWt6kUlBASpfeiSJHLZNejNIcKRlZQMCCo+7gH+237VpgS01speiANdLB"
               + "fjcYYR/sd/81aGo6hEVvsJ+hQf7cYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFY"
               + "LBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYjlM/i/Tm+ZfGTxC6QAAAABJRU5ErkJggg==" },
+            new string[] { "Glenfly", "iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAYAAACtWK6eAABL9klEQVR42u19d7wkVZX/95x7q7q6+6V58yYnhiQKioqKyyquec3xZ0AQUcEVMS66inkNq4B5"
+              + "DSgmMKxhlRVdxQwGYBXExBInD5PnxQ5Vde85vz+qql/3m/eGGdLKTH39lPS816+7wj33pO85ByhRokSJEiVKlChRokSJEiVKlChRokSJEiVKlChRokSJEiVK"
+              + "lChRokSJEiVKlChRokSJEiVKlChRokSJEiVKlChRokSJEiVKlChRokSJEiVKlChRokSJEiVKlChRokSJEiVKlChRokSJEiVKlChRokSJEiVKlChRokSJEiVK"
+              + "lChRokSJEiVKlChRokSJEiVK3GWg8hYUd2Ifb4Vqea9KATkIheMOLXzK/pZmv52z39y9fI/u+Q+d9felkJYCcg+jNm+I2QYE75UyTaHqHLxz6pyDiEBEoH9T"
+              + "GqQQTprxRGnWh6viywddCsh+XDwzVAQLjjqm3v/K866dSE01ZJWASEh9Ki6dhI9bSNtTrEiNSmqYvKRuyqfxuGs3RiWNG5QkTUsqAcFJmjZce3JSkmaT0jRm"
+              + "VU8iiWu3WklzqunjVgJx3oCUSRXOe+8S59OW1zQV9U4IAETUJamIS9Qnifo0hfeZgIpIuXLvIdiD2axSBYwxmPe813781oH7HOnjBggE9Wn2nogBJRhigBnE"
+              + "+aatDBSvQeB8myFVgAgEBRNAClDh26hkO7h6GABKCiKARbOf+RjkJTEqzjALQRKfJJOappPw7QaLbxpoalWdd+k44slxjVtTpNK2Iim8a7l2e8Il7Qnfnppk"
+              + "cUkAVgNJ1UtCvu22XP793zfHx4SI/sY0YSkgf4PyQVARrHryCx+y/dBHvNS3JtoWFAoHbIMA4j2UDRgGCgWgUMn/qw7qAKgXhYgqHOWeAYGEsveKAtLjL2Rv"
+              + "4q7XuZQZBmoWDAZrCAGDqA8VDFPFZH4OEwiAUHbunF8DiMBKHVeKcr+IABhVGAJQqeOQbddch1/814MBKj2YUkBuTzgy02p45arAPe5lPxhvxo4NrLUhr27e"
+              + "+jO3ZeMNYirzUq8i1gQwQY0r9UEbBEOwQd0BoQeFQrZCNqzB2gjGQgTwUAgRQBZKDGKGAMikRSHE0EzvQIggmi1Y1cx8yg7JFrki2+lVIaqdha2q8KqA5PKn"
+              + "6gASUoIyZc6SeIGKQMgt7Jsc2PEf5z6uOTmpxKb0RUoB2QfPS4H5z3zFm9aFIwuNSxNFAKkY0MYbfnnzuWe/t/vtxhhUKhVwYImtIbABGUNkAza2wmwtgQ2L"
+              + "KIRAFFZsUOsLbaVaCaIoAhurRCyGAwqrkQlqkQmjmhpbSRXsFYbCqGYrtSFTjYYoqPQrUeAJoQSVOge1fgqifpig6kU4dYA3XOGwOmxMUOfA1Jg59AoWYnaW"
+              + "IRyCuAITVjD426++5sb/+c2ubGMohaN00vfBMV9+wqOXxi85b/OOlk+sNSGI4VTdohCWPvOqBVuvuWpnlx30fwpmhjEGxphCh4CspaBWJw5CNtYQsWEFEQwT"
+              + "VyIbVPtDE1QsFLTjL7/b1p6a0jsezi41yMHjd6iiPjhAlWe/5lu3aSDWelZk5owVyE4JcehTT/9w8+brT221Wuq9/z+PGhUh5jRNu34aa2uqoQD2/eRK4Sg1"
+              + "yL5oj8Nf/LpnbX3sP32nNTWVEFGoEEBNvoYINatY1Nx6jbTbu9WnTY0bTZ80W+SSKatIDZPTNBl3STLm41ZD41aT1aeGSC1DxaUtFzcaEjealKYpEcQA4pMk"
+              + "TpqNVtqYjH27mZJCDRNIVcU78S5WSRNR75VUoF7UJ6kmSQLn3B26XoAyn6YUjlJA9kU4Fh39gP7gtZ/bvjmtcEDeSh5pJaVO3k3AgjBkgMGqEEkBzUwdEIHZ"
+              + "QJlAzFkoN49yFaFeLswgKJgIxMj+qwrvHeAdyHsYZFEmUgG8T9THTeOSFkMTC3UQ3xLnJlzcHIVPm1Z8HBBSJnWI4wmJpybUxQ14n1ioMHyatlo703Y8Tjs3"
+              + "btv080v/UuZMShNrn3Me1loMPPusT65FPbJoJx7MpAAT55ZKHi5lsEljEYg4D0tMADG8AEoAUicgEWQGThYtUhUQskPBXTQUmeHH5EkVw1DNo1AGQMDgaAAR"
+              + "DyEXsc72Rdk1EHGPucgEcJaYgaqCVaFg9PUPYNFPP/ES1e/9pdgYSpQCcrs5jxVPet6Dtq86/hTfaibGmBDIFhRBiqweoNlLr+DIGj4MO29ujO7aJRQaDasV"
+              + "DsNBG4T9SojEw3oS641lNSGIDWBMHu4FPBMAA82FJZOnTIIgCsnzF5oHAxQKyV0Fzd8DZGFeiEKRdmRNKfs1iYqqOrAKvEtgauG8tVddvf7r//7lMhlYCsg+"
+              + "5zzmLV9u3RNf9l/jiXeWYbWzQedqITeBNDeyoNrmIIrm3/zr9639+Pu/bKMKETNsGJEJAyY2lIeXiGxoTFAxbAPDYcV678GqFASVgG0lCGr1WlCvD8AYq8RG"
+              + "jAnBYWSr/QMmjOpCJnRQ42EsgqCKqG+QKtGQCSqDHhoIcUAc9iGo9FEQDXiiyCvYE1thWzHW9sEEIYVB1G9SxN+44MXNRgOl9igFZN9zHs9+5evWR8tWcGsq"
+              + "UTZ22uyZtmNUp8l+TBpOtVJZv+T4t1cGBi+e3LkjX2nj+xc5wl0T4rXWwgQBsbUAEQkIYCYOQ9YgYhMGhoLQjMdtv+OWG5vItWaJ0knfi2OeZY2XPewRC+Iz"
+              + "/n37zpZLrEGowgBl+WzN2eMdzhTlP1BARZOory9c9uvPv/Cmz5/7H+VyKQXkACuAItRqVSx56+cvWzPvfo9jaQtg7QzlstePEIEMU+rmbfnjhXFjYgySJpym"
+              + "MTM5qxpLmjbSuDXp4saEJHFbkyS2gFgiEZfELp5qStxOyXtHEKHUOZ8mLm03Exe3vDonDIAJqt6rOKfeJ6rOQb2oeIH3HvuSj8nCuig1Rykg+x7WPeykM5+4"
+              + "9XGv/lFzajJhyyGU9/uzBATYINMyqmBoFlEi6mgeommyIGULHgQPEt8J/TIBRgFVD/EO8Klj9c4qxDAJqWurSyclbTWMuNgoUgtN1PumONd0aTLp4sa4xvFE"
+              + "oN5VDHt4NwlonPzplz/dcPllt5TZ8tIH2WfhWHjfo2utR5z07UajnRhDFkozyvP2bX8wUGjSTkQAZQolUy0uy8BlHMTsiyV7rZlMgYU7yRUFT38/c5ZUiRgM"
+              + "2/k9cR9CGkEllzYwiLRTGMVggCnLqQBgVTi2WBoB8rsfLgHR3I55KTSlgGBGzqP/2Wd9dJ2Z12d8K8nCWXSHlKcCUOawaoF5fmJ77Lw3tjJINqiBOQvpgqAU"
+              + "gNiC2EKg8HmaQ4ogAAHSydh3SPSAEnxh7HU0QEavz9i8WSolM7EUkjF/BartqBqF/P1PP2vDVVdsBQD1fv8rEXsKEgvnvhSoA1JAipzH8ic+5wE7Vj/idGk2"
+              + "E2Mp1BkC0SnFyBfoniJBPaLknSR9Q1G46GdfefqNP/ze7yp9/YEJAmYbGDaG2VhDQWhtpR5WavVq6gU5u9bAWGuiajWo1vtMVOsXgD0oVGMrVKnWOewbsFF1"
+              + "0ANB6gXCxqqxVRtGA0GtbzEFQV8qyt6YqhpbYQr6jAkCF1SjhTy+a/zWa38zsGiJ9WkskiZapHQgqs45pGk6w3/JJbeTVNmnivlSQA4M4VAMjIwwHnfatyba"
+              + "zlkD1tkWPeWCQZhDOKbfrwAMAzvbQN/yh53R2HHh1Y0d2+N74pqiKIK1lsAECizIBmSCCpMCgwsXVPhVH/rr1Kkf3lRLG5M+TpokkhqIs0bBgti7eEzjxoRJ"
+              + "kwZDY6vixLupNE3HXas5Dh+3GOICNrCGlXbftmHdJV/+aZokpWl2wGkQIkAFi559xqkb+1cfyY1GogGFvTmRfOHrXDEsmsUEI4A5lLidjN3nkS9d/YRnfHDt"
+              + "j//rpnviktrt9syNvWO11R584nF/dsNLYpc6DuYtopDz6seCHZYFEYi4Q1PpWFbE+e+m43mqiqFqBctaU8et+97XriU2UPVlFOtAcsyXHnf8fHnFJ7ZvbRtn"
+              + "jYa9fvmMCBZJl7DMZmFpvnao2E1F2GJFuuPW4IZfnZ82pyaN+JQBJ2nSSpvNCdeaakgaxwZQQ1CGiqZp4uJG7NO2g3eeRYVU1aeJT9ptl7amvKapsiqICOI9"
+              + "XJqqcw5+Dp9i5Mj71Wtv/srUJu1DiBRekdNRCjZAdwJU83p4zRWCIqf45gEFFSjYQpwzIa+Kt6zb/d4XHT25a7dkLpGWAnIg9LWqVqtY8vYv/njt8P0eb3zb"
+              + "KbGd83J1Rl045jC1eoQo32mNhQ0rGVs3o/ACmhfSUh4GRlftuAogKUg8WDIGr2GGuhTOJxOaxJPktR2yeiYV9W5S2o0J+HYTiWta9alRTeH8ZNyOR4N0anK4"
+              + "ufn6XXao31aiYQ5M3bONvLERhfU+CqI+Y8N+IQ6cqElMUEUQDZgwGiIb9ivUOqJAQZEaG5IJbazkpryxKr5dqfdFS37+qafeevHHf3Cw01XoQNIeq//f6Y/e"
+              + "/sTX/bzVbCRseFp7zOZraL6wZ9Mg3e4qFQ4t96ZGoAlU4YUEGc+34DpmLUxA+S5NAIGzAnXi6cgRMVSZiKwaw72dHamTWGFwp2mEBUEq/Th05x//tPndJz2w"
+              + "OTGp+0pVCcIQplIhE1hSYiJjiMOQyYQmIMiil77103+d/+DTkLbaDsauwNTuxgdPWb57w4aU+OClrRwQPohKZpoERz385U1RZ7nbaKcuQei2PKY5tB12CdEe"
+              + "HK5p4dHuYAADFAVE6KsaKAXI0oLFUmYoZ91IRAlSsNpRmDg0zdjNgk2dxgw94qkKUQ+ogBRIBTIiW3aPff6cv98X4dijGrHR0Nkcr5H7HTuwafCw5/g0dkY5"
+              + "MvDt7dHIwhX/ePKpuz/7vgtn30BKAbmXaRCP1hXffPPwix9y0m7lZA8hmSOQ2ds1VGclOs7WUjT14lYMhnbhzz758PV/uu5mU4lCr1lVFVdqFRv1VU2lUnVg"
+              + "6xSsbAJTqdVtVOu3lbCPjKl6YyOBsRrYyFZqg7Y6MCJkwtR5TskEGlRqFFYHOLB9TLZi6/W+5ZO3/uyGtO2GDz0sgndCqqoi6pNEfBKrT1MV5ztdIAsBmQvV"
+              + "ahXDL3rLt2+xgwMmbjmwASmFcbvlGg9+ysdGDv/WV3beclP7YDW1DhAN4gEibP7VTzYeduLVnxlf+Yh/QruRkKFQ95I17+bz9igK0j0lSKd/oAAMkWyNDVRq"
+              + "q7b+4eqr746QtbUWQRjCViok3uGIRz/hiJ3Pfdv/pq/90kkBnLCKI8PCyk5dOilJvAs+bsG52DJ5q+LgfVPS5iTS5hR512Lx7UDgVF0rbTW324XLjt204KjH"
+              + "I24J2FiFgojYeHU77XBt5ZNf9vqdH/+XfztY/fQDLoq1+NgHD+pZF+zcnhAMZXUft3sDlHIB0TkojNQjIJm7rpKqwcpKLO3zXzK4/eabmtyx1el2WlbrjMCt"
+              + "7lOKbuU5F3xuw7LjT4aLHWDCjHuCImbLYJ72X3Q6CkedAsc87Fs0lzMM7xyQNIXJsM4IcjtVN1Jlaz/5T/O3XHv17oOxp5Y5YK5EMwLh1Nbb4sWrV7enlt//"
+              + "iT6NEyIyc3GvZm/KPhdfa4//EqlPW8FAsKg/nNx91U9/k63zvEHC7R3oPubuHE9sQACOfNFZzxw78bRznXPWVMKQw9CQtUw2ZBhLxBZgkzEiNS+L7LAE8opE"
+              + "76HeQdJUJI1T8u2UnBNiY2e7J6xwLY7MosWLFoz96vvfOxjDvXRANqM+4sjIvuHzu7b4WmhJWLuLubGvZPeZAkgzbLFil4VbVFGmT5wxvPVP14zfHbY6EeHw"
+              + "Jz3veDeyYrFzKXsb1CgIIxtGfVypDbKt9AvDeqJATFAlW+3nSjRIJqh5UOAU7I0JYCr9xto+GwTVSY76Jhwzs0KV9ugIX2wNXjSZVwvC+kVvXLXx8ss2HGy+"
+              + "CB2QJbYqOPyV7zhjw3EvuMC1phIyHO6zgMwlNzMjOQX1XZGgUgsPWffLz635wFlneLkLW+zkWfCsPl32238pQrxKAAxTENUIIFp6xBGD+vKPbL5xgsPAKgRd"
+              + "4Wd0FY8BIPXOcYUPG/3rTzf960ue2I7jg4qCwgfqhe3+wZe/uCjevl2MYZqd/91Tx3G7bL1ikyXtybIrU+jajWT3ISecvuwRj1sF1ax5w11kNqr4/RKOgimc"
+              + "piniOEaz2USr0URrYkontm+Xie3bfPs+JzxrTSuMmNXNFI7i76f3BWPhErdz8f2fsPgxTz26MGVLH+Te64yAmNEaG5MF8+p/jo884cVJnKZcGPMzVv2+1xfp"
+              + "HCYXwIC2YDG8cPGRrav++2vOOezzSLe9VENW6nVa9OATFkeLlkbRvPm2Orwg6BtZENTnzTfVgUGu9NW5Uq9RVK9xVK9SVK1SYAMw0ZyN5lad+Nilraeefflk"
+              + "kjpjKNjbHlkoUyZoSxjDS5c/JP3djz6ftNt37vpKE+tvgNULoG9okEbedvG166orH2AlFWWys6mIfZ+XkdFJhLrSJjm/S7wkg/VqOPDNtx+94bLvXH9nIj6F"
+              + "mXjYS/755LFHvfTiNIlhIDA5q9ioQF3ahsRN430KiAtAjhnOJ8mYa7d2+7Q1jtQ1AlKxRB5xe1KTyV3Jqgecelu45DCjKZQM78u9JADeS1Lvq4cLfnDeiWu+"
+              + "/flfHSy+yAFfcrvqSc99wOhz3/XHyUY7qwshnTHrj+5oo5TeELCqEw559eQt/7Ptfaee0Jic0jtiq3c6QB573KB72Udv2+XCBAY2Ew0ArBlthcHQvDKRphOd"
+              + "2cwQzhpWEIFUkI1FYDAILonB6jqDfm4vS941AEgcB3JIsm3j6PtfdMT4th3+YCAymgO9o2K8cc22BcedcMJY35LDWRMPEHdG3dwlZgJNr2zvUje8bNUCP/qT"
+              + "sev/sJGY9yoglJfIUlHhl+cvan11Wvqqc3+5feSo1WHFRrYShaYSBCasBCYIrQ0jY4KQTRAQGYPsYDCbrGkjKKOtOJeFdlXAaZIgSTxDiIg7Xwm6/X2S8jeR"
+              + "dy7uWziyMEyuG73uyhtu7/pKDXIvafuz4tFPXj158gfWjDfjxHSy63dt4y1SBtSLM4GsinesHX3fSUdN7Ng5N118Fucnq78QVPv7eckjn/wgZ0OrRFatDTiq"
+              + "99vqwCDbsM+DAwdhIQ4QRHVTqfabIBxgG/R5osATV9XaWlgfWc42qCWqbocZXBXLtOugM6spO5p1T8ZzwVljVUnZyAqdmmh88OTFuzesTwtzsBSQe/Hsc2sM"
+              + "Vr7l0xetW/F3p1DSTMCzhX3vVF+6vBaLoOrbldpAtPxXn3v+zV/80Df3ZqsPLlxowvkLI9eYTCZv25zekQ7us8FaC2stqoODrM7piic95+83Pua1v5qYamUs"
+              + "5w7FTHNWDc0k3mR6o8sCVeTzF70kptYXrrj2G2fd8sl3frIUkAOFgvLAh87zZ356546YnGWESl1V6rdvis8tGDNoKiQqjliWU3Oqdd6pi3atvTXpFpIiILDy"
+              + "Sc8/Vp/26ktjG62gpDVRG9t4Of3hJ+/f+sNvXNVsNu+y668O9NPI2y7+3cb+Q4+zPnZKWdZcO2XHXYxn3cvSyPlprJAUkMWhQj/28uFtf7lu8kB22M2BLiDT"
+              + "FJTN7cWHHY7Jpcc8TtMkAXddO92xXSVLrFOvhBERi7pWOFBfOq86vuvqn18506yqD/RR/WXvv2pDZenKRpq6BkfV8fqS+7ijT3z54mOPu28fxX+oL1gUDi5d"
+              + "2de/ZHmtvnBxJRpeEIQDAxxENYrqfVzt7+eo3kdhtUpBGMAaA2uzKVTFrEMAWH3KG07ZeuTjXqVxKyE2AWYQNKkQ9eK1UidyNZuAgAyxqmvavmDxyIDZ/Zsf"
+              + "/vRvZRJXqUHu9Dz0o2v2tRfu2uJDW1BQ7uijpaIre0/h1fRm7BRuiXUinzh9/ra//mmKmDsDOav1KobP+eqVm+cd9uBAY1YQg0m8h1AYhf2WYOHBIkA+WUFF"
+              + "APUglzYtQdiQGC9tcUlL0uYki2sYkdSAvLhkNG1M3WYNMLn82DPHJBCTRb/2JE0WItKlQaiLtdwrIIp84AKcqFtUNdZ++pUjm39/5a4DVYuYg0FACi3S2Lk9"
+              + "XbRs8bbGyuOe6dM4ZSZzRyK91MPw7eot1fU5rHDNsB4uGqrT7it//LO8whAghktSLFq6cEt8nxNe3G63msaYCoizMJQ4F8fOtVL1jdS1ms4nTU+uDfItNdIy"
+              + "oZ2iMJxEGE5w1DcZ1IemqsMLJ6sjy8drC1aO1eYfMt6/+KjGyCEPnRha9dC2KAyDZk/sUS+rYG97J3WT/QlG4ZocmYULF46M/frAJTIeHAICgAqW67b1fx44"
+              + "/gmvmLRRjVWg+xHrpTmCAD0kRipCyDDeORcuPexR/Zuv+/ep2za2st65mbPbXnv9LSuPus9IY9FRj4iTJGGIz06Tc/aUolKtR2FUC4NKGNigYskGxhjDsAFR"
+              + "EBAZCzIWYO49S/GAa7fJp8JMpmiIqnNWIFMXVZFuR0A6yUzj0zTRhaseMn98zZcn1t48RmwOuLDvQTmjcPWLXvW0bY955ffazeYeRMaerLpy3rRhL7dvZvsg"
+              + "0uklJ0i0Ug8P3fCrC2957xmnZyaZdPkiA7T0Ra8/ffyhz7pgl4TwaQI4L+CAF1Q8lt34o1dP7dixSYgrYA40rPWF9YH5HNWHktSRIzJCFDgb1UxYHbQ2HDRM"
+              + "QVqpLdkWLToiVela7vl1aeGg5wptjypK7WpQMZuJVYgRAyrOc8CHjN7wsy3ve+kTWkVw4QASEjroptwCGJg/zEPnXPy/G6LFh1t1UJregqfTE7TnCJFZynVV"
+              + "C7ajzsivZwk75yWZ3xeG1S+dfcjGyy9bX+RmugVx6UP/fkH06Oe/rr38fqdqOLDMwE/Vrr30VTd99v0X7c+1BUHWYLt/ZL6tv/oTv9oweMTDjMYCYpuVePV2"
+              + "lczyNzPyIDPr9zvqRroYrtNiJ94nffVaOP/Sf3vomu9+5fcHmi9y0M5JP+TZpz5859PedGVzqpGw5VBntgHSWYglnUYPM/IG2kPOms6MZ0M9naMKrx674fKt"
+              + "7z/tsc2pRqZzVHsr/wAMLVtmo3kLq+nkaLxr/boEyJtRd1cg7rE766zhg5WPf+Z9x1/4vusnmq3E5FqyIyCd9T8tDNQpM+4WkO5NQnoMMuq8EpdSwKtbG/64"
+              + "4z2nHDc5Nj59faUPcu9NICYbb948ctwjHjteX7iKJfUg5j23Dp7d51Dak6JBvdwu6vgizJr61A0vPXyR7P7R6PXXbZpJ0cj+DbQnJ2Rq+9akNT7me8px9faq"
+              + "D6d5+xkVi9HaeOvOJQ966APHhpYfDZc66DRnK7OiugScukMPtGfggWbfWxkEBTG8T9PBxcsX6OQvR/9yzboDiYLCB51w5BGt5lRD5SdfPm2wYtgLCc1FcSed"
+              + "o3CK9mwlNN0LvrOuBQBZ8ETbiTziBZ/vH5nPWTCLc2JhbmrlC5vYZAKzvzyx/AuLnTtJErQu/dw/DbGHVwWR5tSS6VPOa+s7HYinOzJqrxbVWblZHWVrWO1U"
+              + "Kxb/iOd/aWjJEpO1YeJSg9zbtUhr45rdC4996DHjQyvvT84l6NSvd0elZm6lNKPf1iwapst6zSbcGoamcTy4ZMlial49+qerb5l1h+2pWS++IxcW5vz19EFz"
+              + "HJlpZtC4bUNj6f3uNzSx6L4naNpOiNgU593tbhf/r13sgFnmInS7+10URgBgIu/TuD4yf3ENN+2+9td/7kQNSwG59/oi3nvUWruuCI97/NkNpz4Lie6tifWM"
+              + "jot7xD5nahvuLCIGOElF+1cc+vi+TX+4gFzqqv39FAQBbJd1p7P6GLpvjSB6jqwvlt904y+jhz35zCaFNQNVpSJPzuhtZDQdDCbq7W4/m4k17YcUTbJBiXM+"
+              + "WnbYP0Y3/fojjZ073YFgah28LfO6QlaHv+ljH1l72GNfR0k7UYOwV4vQLEwK7RWQHjLsjJ5a+ZApzcdMEwjD2mjbpLXNGGKOk3H1zTGk7SkWHzOQGoVP0/aY"
+              + "a7fGNG6NS5xMWvWpNaykkkprctS3JyfJpSmrOiYS1243ksbEpItbCbnUGVVhIvTXAl38on/+yq+w6h9ZYwcYq9lk+HzsdSeYANAsATvSvVQg07R4EUBeExP1"
+              + "hSv//J033vSxt5x/IIyDO6gFpENkvP+DBuSsz45uT0ismZ6h3t3toxPq3GNKlaLHqift3X21q7TXawKIeKU8w6dd5lNvfQpRV70IUT7zsPChim8TEEwxLQec"
+              + "T4CzAGzubFjDSF2C3Sl1iqQ6Z63TDex7NYbu2UBvDgEp2rVm5fqMVCBLwoSTc0+u7bzlpta9PexrD2YBURGAGFv//IeJ1X/9yTnB/Z/1AYknMzo8UacOokd7"
+              + "5OOjoVl/3SwSSr3mUCf0qzmlnCCiQmEUEjOMSOdztXCQVXO+lXZt4IU/4h1EXYdXPh1+FXRnN4pZh710SoCNJc7OgySz+7qnO+SCzT0Tp1R49hAOAVRwArry"
+              + "81k9jGNT4XB0/a8ndu+McQCEew9uE6tLi4wcdngUnP3lHVskigJSK923p8iWd+2oGc19hqagmdEuzXtLkQwFyos3XvmRVqOxiyv9Q2RsFcbWUsA64lBMUDNh"
+              + "NGgrtWG2tu68hycKFSZQE9RMEPUpM7wSnCo8MUBZNSGI4cEQSN4UO3PuNR/LmEXTcoEsIl3SlcYpfBaZSWX0M8LMeTkvPCAqAAtUpdAmXiVZ0B/11S5+4yHr"
+              + "f/7D9QdC0tAe7AKiIiBi7Lz1lvah13z/zOoJp16UNibzvr5dM0K6G8YpzfBBtDeCpV3ur2gS1vrChf/7vXf+7/ln/+veipzCSgUmDIitJVUFjCGyloytsK1U"
+              + "DVlrRLLuuRxYY8LIBlGtYoOwosZaYbYIwpArUWSCejWIqn1OYRyIPVPIYbVmovpgpd6/iAJbS7ywVxg1psphfdAG1XkSBLXUwzqCIWurbCsDJqjME1IWUfZg"
+              + "9myBIGDlgIkYAsrkJayHw3+59IM3//Ky9aADY2TCQa9BprWIYmjZUjvw5os3bLBDC6w47qagdEymfbmleSKRVMTDYkl7202THzzl6Mnt2/9mVwwzIwgCWGuh"
+              + "TATDyGbrVDioVBhEJEA2W8QGbMKqNUHFcqUSCJiFyZgwsmN/ump9c9dOOVDmtdtSPHItwoyxzZvdyFXffnntMa/6Qbvl20yIFHuP5uzpqE+HQb2yq1SC8Jj2"
+              + "ph9d11e3YbRK03bLi/fwSVvVeS1GPXvv5xy3dk9ARBDHMeKsc6LOnId4RxKyJRfrACQy9s8f5nnnXPzXDZWlRwZIRPYY43b72oOKmegEWFXMNwkCEkBkwqfJ"
+              + "uLqk5ZO4YVRiqxDD5ChNJiVpjkvammTnYiakRtVJ3Bp3STLpktYE2s2mZXGWWEgk9Um76duTDU3aMXlxhtSr9y5pNpppcyp2rWZC3osxTKSqksbeZaOiBd4D"
+              + "2WwR+CTVNE1xp2ri824qqlKyeQ94OvyzTn7Yzqe9+epGo5XwHF1QOrQs7Sb49STfRIAk252LEQVqiQ0XU2ZB1CEN5tMMp8O9Rfg0D/dm49imQ7zIZx8SFKTZ"
+              + "rETDWa4lq0J0YBEwFEwAq0Jd3NakPcXetQKVBASvKm0Xp2PZDJF4ilWTkEkC9al613Rpcxxpc5K9T1jUMdRJEo+nzcaoa06Mq/PtYGr31KZfXXaLHIAVhaWJ"
+              + "NbMnLRG2/fi7/7Po+Kf9rDF01KPJxz3DQLtNa9WZjXu784MBB1EU5Y46VH2HuKt5tEk6GfJpM01FIMUbRQQMyV5TturVywzqh/TMHMko6gUXBdOkKAK4ahHU"
+              + "h1Hp6qhICvRzp1H2dNxhehDp9EyR7oKpTOjqA0MY/tknT9crfnTLgVh2W2qQvfTSapzywTWjjXbWS6t7xnpOx+ixJPKkIqmImBBLW5tv4D/+9O1qKnVbrQ/Z"
+              + "am2+GhN54tATQjKVKgf1ARNFgwKEqRPyzKHYIIKt9ZvA9quxNSWyXsHCFMJUABNkZbuiEAWEKJ8PSvlMRHTGPUtBbdeCQZVl0FWLOvcud0Nzd6NDVekKyYkK"
+              + "AAdSyWLJAEgcTGQPaaz50473nnJCY3xCDxTHvNQgtzvOjXHbFZetPeSRz/ny2IrjT0XcSogp1J7Z47M3wvZKMly11nzjo09e/8vL1u/rmALKJz5xEBAHIZkg"
+              + "IGMtKzGBiCgI2FTq1oaRhQ0si0BAzJVqxVZrkQ3Cio2qNSEywhwgrEQmqvdX+4cXOFHjnMCBTGJtyJXaQBDVh20YDQkQekIg4AqCsEZBNMBB1O+B0ImyAwdq"
+              + "gshYWyMbhEX4NlXCYJjCf/PTL2yMT+iB2rShFJA5Fq73Hs0ffuHsea948Km7AA6L3bejPXrUR3Z4JDaqhn2//+7Ztycc3WMKZmcnAgD8PXGtnLf4DYIgE1Br"
+              + "CMRZ+IoNmSBkDSO2YWDJGFYFgiC0jTTxO/73zxMHSs6jFJD91CJbfvebnYc++jcfHT38Ma/TpJEQ510JVWfXHhC71LbRv+nPP1xwxNF1MNS3m86nsWiaau6M"
+              + "wKdOXRyrc+7/NLRbCGkRYs6FdbbKrOIk4wM5pFv6IHeoI+Nxg/qqT49tT9gFRFags9b1FU5sAEE/ZzEpiIO6dhs+blpQyiDHom2fJhMubY1pGk8Z9WnIJAZI"
+              + "kMYTPmlMaNpqsPOxYfKscC5ujabN5rhvNyal1WwYqASGAfGJj1ttF0+1NU1SVvEkqpImadpuJz5uOkkTIRFlygaye5eI+FTVeYhzqqId4dgf3lSRQz3QRyCU"
+              + "ArIv49xe/b6zNz7w2edJcyrRPOxLncARgUihEAclpwAkK/rOmJCsFkoMw5x1SclvOXexd2m6o2En2ovpabRF6WfBeSJGFvKFgjSbQEUQMAFGCZAU8ALyDiQu"
+              + "YagzDLBoW9P2pErcYvVt46VtiRxc2kzi9ijSeDKNm+Mcp01rIJag8K7pkuYEpc0G4mTSWKuy7q/Xr7v8slsORKe8FJA7oEXmrz6sUnnjRVu3oNpn1bPkHRkL"
+              + "SomIiAkiDipB3m0xizCpKnRGZIlUO75MhwQ4W5GUz1e9kstbm2bRI6R5u0WSrCw8DzFL1ocHAOfRNgaxzRnFnKs9BhvuVCnmC5x6RkSbLsEt6PUEwwQnwIKq"
+              + "QeWLb7jP2p9eetPBMESn9EH2gYKya+2t8WH/850zqiee/s24MZGQobBICqh6F1QqdtXGqy7wN1/7LYr6B01U7fdM1dQrHAX5iIJowAbhIBlb9UDgiStqgghB"
+              + "1MdBNABj6p7IJGALolBNWLVs+zgIIgeGqIeAoSYE2wCSZfkgmtVkZGHdjL0LFQiypKFqLld5cVSnAj3/HQoGcJ73gLic7SsCUsl0FkviXdNU6wN911z6zpt+"
+              + "eulNB7JjXmqQ/TazFIOLFpiht3z11vXByIpAU6gxTCLiTMSr3LaN4+89efXo1q1+f6JHxphiVAGRNTk9nYitJQ4rbMMKB2HFCjMpEZMNjInqYX1gXt0rKBUh"
+              + "D2I1xtqor26iWt2EYY3YBKmqUTIBKlGfjfoHOIwGhEwlVbCSWgmqfbZSH+aKHSQ2NYEJlBCqCaoIon4OKv1gGzkhpIBNgxqPxDs2jn7o9MN3rV2T7PvYulKD"
+              + "HODZ9UyLjG/b7od/+63T+v7xdT9vNVxC0NAru0HrOfna+Y/aH+EodnDnXMF/mhkzvv3I0V0U4rXWwhiTWV6GiayFsRUyYchkLAsANZbD/nmVXaM72qMb1iY4"
+              + "SISjFJD9YaYSYcdPv/XLkeOfdt362soHBJIk3tpwqRu91VlNFj/47+b7JHZpq5HCOyFVZVVVFRWXirhExaWZI+IV3jktBOT/arEVeZiuXIxibhZve67JWKWJ"
+              + "VWK6I+NT/t8Ddj/3XX+carQSsiYMmVAPLXySQL0DxMESYAGxDFHv2+TThrh2kyRtWZALiLw4N5m6ZFLS9gSlyRTSuBEKOYZvi0saEk9OatycYpGYRR3Exa7d"
+              + "mkxbzSnXbjTJe28ANaQC5xLvEidpM5Ek8aQiDChEJE1i59ot7+K2qHNKqkpQaOrgnNM0TSEityukRXO7A3maVCkgd3qcGyEMLJa//YvfXbPo2KdS0morsYWI"
+              + "y3ZVZnBR6wqAffaaTF7f3VUrzgVzVzuRIyKF6nS/KYNsXEKniLyIKmXzAmFAYNLMl4YHiQergPOoEykgLhXv0glySQsqSahwbNRrkkxq2prgtD3B4hNWSVV9"
+              + "0yXpuG9M7oJPW6oS91WjysRlX/nC1uv/NHGwjH4uBeROEhmXPPxRi/VVn94yljCIqRMlkm5WsGah3E4PkaIWXJFNoO10bMitGZ9XLWXBWMlbMkiHIIielSmF"
+              + "sEAh4KJRA3OWMqGu7qDMBGSEr56+XpznVLhnmnXWQYXAxHA2xMrxm2/d9d6T7zOxfYfvfGcpICVur5fW4oc/Znm4eNVytjYgG0RKFAjIIAgCU6kPcljt46g6"
+              + "4ECBAwIxtkKmUucg6jOVcJDY9HkgcGCrNqiZsG++CYP+1AMiyo6InTGh4cCysVBj4DQfFEqAku3UhngwPBXtTnubvhVNGlQ1F0z0tHzLuqloV14GgHpRpWRx"
+              + "3UT2s69evOnKy7cdjNqjdNLvRCnp1qt+vgnApjvyEcaYzkFM4DAgW6myCULKmjJkRR4UhGyqNWsqUWAqUWBUGcYYDqPABLVKUKvXQWxTEXJEzFFfn633D1XC"
+              + "ygDCoCYCK4YjtWFkwv5BDqJBMUHkVNirGp91gxjgqDoAU+nzjEiVrBAxVwcG+37//dffdOXl24gOTuEoNciddNq7b592v5rZhVHnGlXwfwtjDMIwhMkYvIAx"
+              + "BGYiY8mGEU9s2ZykcXxwP+dyqf/fzW+fde7hnE9o5izzWXvR70VAtbzvpYCUuDOCSjN+p6oHnVNeokSJEiVKlChRokSJEiVKlChRokSJEiVKlCiBMlF49yep"
+              + "psd/Yf976HYlsHp6ys41au2OnB/dxbfnLq6n6B5fcrvXfRdfz57PYLoDy349g9s7r67Z7/t9D+519SuUze8Gcbk1TT/h8h7cAWrOAadBZtKljTHoGxkxCCNj"
+              + "anVrjOUeTl8xq1untywVr8yGJrdsarXHRztTjIZWHVoJB4ZCcalkI9WoGH8GNky719w45feTdFcbWWDqC5dWVbzm42and8yeOeLZ6ILp93UN/+wil5O13B7d"
+              + "1Z7YuC4pviMILNLUTU/B3Q9aBxuDeYceWeNKZFSyKTxZFxYCGcu+1XSja29uFfc8qNVpYMXqms5cbFkPLmKiXsIlOl2ve0fN5Zz55o6t7eauHb54BoMrV4eV"
+              + "gaGKTxPJGquoKjOZIGAV0bE1N025dmuPsoHqvPncv3xV3bfbXrUzTIJMEDKHIbe239ac3LLZzTUVa/jQI2tUqU7Pt1ev4pwQiFwc+/ENt7bvTEmzvad2SRWB"
+              + "tRaLHvrIJdGxJz7NLznyqW5w0UPSoDpPDEdg01OnUDygYiIxA1BSV+sbtEOXfOhRN3/rc1cABGMYwy9/z3+OL73/U4xrAmQ7n5EKYV6o0HNP6995w1+m9qmm"
+              + "gbL2Ukue+bKXNB9xyoVpa0qIs4rArM6pd6IUdc0ZV6J8lGE+76PTDV7gTYDlt/3xkhvf/dJneZ91xrr/qa8/dXz3zptv/c4Xf6u65yayt2Z2A4sXB8Ov+fjo"
+              + "9mA4DJC1SuVccJ0ylsjEBN5/yvzdGzc6AFj56Cc/IHnu266bajSFreEe0zafwNAzGp0JEM1af3VGPROgAo7qOPwvPzznT+f9878Vf7TiJW/5/NbVf3eyiZs5"
+              + "jyvrPC+iGKhVUf3s65Zu/M3PthRFZ0VXlOFVhw4NvP6CXTtigNXnneezSkoXVLFkbO01+MBLHza5c1cmeKqdwrWlf/+4lcFLz10/Fadg0bxXH2ChEvQN88hf"
+              + "fnT+H8993RvvTB29vUdMCBUsfcjDR/qecebHx5Yf98LdZJEkKcSl+YhvzQ4QdA9+alY6SsQQFVd3ZBfawBT2aRCEaJlqsCsxwmJF8/njBECExFowGbPfmtIF"
+              + "UbgtNSLeJhCKOmxa7Z0Dol0jldFZZMWMwo4QORHL84JqyMydfrzbb73hyv4zPnTj6iWHnbnzog9+ZnJyUouHvw/VjTQB68ZTtkQCZeJskrOKKjAQRtaaoHOy"
+              + "NqpF22AxpTYhz5HmnRu1m+lLXa89zSAv5iIilJA14QAZ7mYZx2R1Z8LCqXFgCovnJx5tVhPN6+uPegYHiwBE2PKna3ZHt1z3hd0rH/4SxA0HE4TFs5Vm3Pbz"
+              + "Dz9u3kP/4ajJ//729WADIBOiIAhQeczzz13rQrCXRKFWPYEY7EVlQZrw9isu+VBHoPSO9UDmu7/6TrDycc+4H73swztuXfCgF+5qtBPfmmxb33ZWvRjxYkhh"
+              + "kNVg254DsFAYUhgSWAhYBFG12oeu2XqBpI5Z2ajCwueHguERkILugI4ln0rAYAPJz0VgAFgSWFJYEhgSBMW5kmbnn/+OSTrnbSAIgoAlSXYXHUSICOPX/OLm"
+              + "yU+9cone7zHvX/TWL/1sweFHRio+q5y9fbtbGQRiYgNk50eaXS8zM5xT8Z3rTuM4tqogmr6fnN9bS8jOuzj/4nrzayiehUF2jUwCa8j01LioFwNhAy9GJb8X"
+              + "AEPZkEJFdDZtKCJIr/jme4YpYShgNbtfFkCFwFOxF3v8099trc1bMBlAFQse/HeLx5cc83w0pxLLCK1htoFho5pYY3je5j/8965rf7u1aN10R8F3a0GRKhYd"
+              + "feyAPOdNf92cWkdxM2HSEDCRkrFkDGc2Q76lqAiJCokKRAUiQipSTHxRJVERCcIg6o6mdOogqLikrMOgAPDUZSPsX5zGF9pAKRs+M7Nmg4pJNFCZnkqjAhVh"
+              + "USFVIREhJYGIMHXPF1EccfI/v7l23+OfThe+aqlvt7cPvuXrrWX/8OTVkGyQzd4jNN0al/JOvdox/hjFVJ1cIXgvCgZ0pq+B6Y6LKtk5qwph+vyzVqdeSEWI"
+              + "smdk2NiZ5Vf557DkpmYxr92LRxzH6cyasWLh7vjdFev6t934W5jAKtQV16XMoaZtmVzxwOcufvijlnZHtKonPvstY1oRQwqfD0IlInhi9EUBJ7/93pvjOO4I"
+              + "1N+cgBQXMvDk0966PZwPS+pgOMxqoH2ngQHUOycijgP2HHLKATsTsM8PxwGLCdlxyJ44EmOZ2Jie4ZudMWPFAuF8ClR2HuLc/m8hxtqZkYzewR0GzoSdc+yc"
+              + "c34dnoufh+xNGKZk2JPt75bVzb/72YX6kGdcQE9/zQXuP9794vYvvvqM6BWfWHPoS974TMpbe2b6Yc+yKFGFx4ytsXOCBPGaeOd64rB7KNLuFrwgOA45ew4B"
+              + "O7bsyebXY7Nr4ZAdhZHjkGGDysz9hLrnw/dIwxw+QL4JtJpN4Pc/OLsvJBY/PfdKoTCAjDpG7VHPfbsx2WJfeJ/71VurH3ymTxOAOVSVLHbgnaMgsvN3r7lq"
+              + "x29//BcUQ0XxN1aTXjiS85YtD1qrHnSmS9pi2IadvV6BbEIShMOaXUQJqLF7s2jW4UZzuWUSJiV4IscKFvVJPW5H6diubb1Srj27IXU5+ap0h2rpqMvG0a7w"
+              + "Wh6Twgg1m6bd2ObJhp15gJkWk46UEsQAzOISH9bCsDW2qWeR79oymXzpDfODp7zmq9XXfG7jxKdefZhfc92SwTM+tOWI5fe9YMcX337W6ObNrvDjepYzEQyU"
+              + "e7bkYh0ykCZp7P20iWWMIcKe1YmFcNTZuWrS2KHixACsxnSiiqwKgncEQD21iRoRTey6bfaYKHV9frZAmQ3CKApmjZvmN3fXr3949fDfP+/Wyeqy1UZd1s6S"
+              + "ADCFPm7J5Irjzlj4wIe+dcs1V+0efMxzT95UGbHGT7WVKCqCJF7g+is20t9e8oZs6tW++XP3vJNOmbdaWX7YSCsa7KO2T4gRTjcpFKj3LrChXb7ht59pfP/C"
+              + "c6Y2r5/QfCSAaieBRFCFeq+FudEmoo2jo66ITGTjyzKNopRHYGh6NAFyNX/no+GZcIj6dhRVo4W/+/opG/7z85fAhNnF9oy9ne4qkrlhAiLGeLstmu+aKoLl"
+              + "T3/pO1r1kZHRT7z2KdHTTj+l/5xvTzYufvuxUx86uVY57fxfzHvrN7dVLzrn6Nuuunxrr8jOkZjrGtWue9afW/As7xdNNIzC+dv+9PWJz/zLaUkqWYegIrCR"
+              + "h3rVi0IFEFUyhnY1GzKjjRDlj427txN0pvUyzWVpEDMmduyQkT/88LV9jz/r+62pqTYRoqLRiiFNdtu+aOlDHvfcoY23XNi6/xM+0G7HYonCzqYgIkI2nDe2"
+              + "fv3OX33/auQRN/wtdzWpLFi6pEkM1UQyNzx/yF7Fw/CyZMfm0S+9+9U7N252dzR5REQQIqszy7ELYZklNraPxidP2yzaZcBl/tXE1i23Te7cJXfG/FzzX198"
+              + "9+JXf+zKoTd96Q9jnzrrYenaP/2m9uL33+yu+/Hb9CvnPEb/4eRXRGddsOWQFR9+9LpvffaXqln+Q72AmGhWJyW/VBNQYNhQz4SfTlufrpuDbIEmzebo7tu2"
+              + "+rsmtaZ72nEqureMNwCMXv5fl81/5PN2rufB4UBSUWbOJ+yGSZIgOepRZ9/3tSuOuobqQ1Z9LsmUKW3VpBqZiK7+77Mndu4U5FbMncXdGsUKqtU+otlumHGm"
+              + "Ume+7ZZv7dy42RXZ9c6MihkHZvl3j5Oej+CY2QAh29EUZMz+X6f0TiLrzAPJHjbYWktE4CAEGTP3Mcd5gwjVIAjH//3Mhycb/vK1gbd/t20Ms1x45ohZfezL"
+              + "8OIPXo2rv/PF5Gtvv2/0lDN/cfgbPvrOvnmDJN51ZqzvMS2tiFOowtgwMoGlGdyQOXPFzMYyZ0yHvV4P89y0EuKuk5jRyIXmTkqrZrOGRjdtcva6n7wlikL2"
+              + "qknhlCsxG3XYEY0c8dfFJ7zeu1SK8dYEzdK0xOFge/fE2K++9727Mvl+N4d5QUW8Hd19kQkwNoBvTm2jzrOTniZn3Qdm+Xd3mJck9bM9kyxXp1Dv93sr8eJd"
+              + "MdcpS8wXJg4BzJn2V4WkCdT7uY/ZzjvPyi98wklnDLz8vG+3vveJD7f/6yMPD09+/4140JNOoYvedH9sv+W/+YwLRpHEye73/b+qW3bkMxe946vXLjr62H6o"
+              + "QJRIc2et53oLx3uWuL92vDPtTqNnupHAInkAZW/XU/TxncXp1q7PK9yjLvdN94VNMv7L73xtKN7tPLJcCnVbCuKk0Wo57t7wCFCipFLr49oNV7xz17q1Ce7C"
+              + "Pl53b6JQi4dCe6j1Ti7tdl3kuU2U7hnl1J3k7qSD8++X/TexyHfskU5P3O7NsDi94cOOrJowYHVOCr9J80Sej9t+dN2a9lwPq9Fqbr5t5fFPG3n9lzbyt993"
+              + "XOOjpw7VTjt/nS677zPdN975ZPen335j6PTzbm39+MsnTX3w1ONqJ/3LOYNnf3GCLn73ffTm391KUOlc+3QAK78lNEPgRQo/SmmmNUQdoelbujyoz59f8Uns"
+              + "p9sFEZG1RMw0unZNI21MzXpDqVBSXZ/f2VRo77SmInG444brm4ffevWH7eGPe5OmcULGhF3BH+72cYrn48B2KZpu6orvfv6ubkBv7+42hNnwZOnMFp9uKauQ"
+              + "vUjW/lxglvKgDi2F5prVun+yXWxP035o3t4zG7uWpcMXverc/9nRv/QY6xMBZ/M0SAVCFvPbu7e595y6bGLHNt87cEaLBx5Ke8JtRP+C+Seft2neby5+llz0"
+              + "huX6xDPPrbzqC430s69bNPre5/X3nfmJtX2rH/ii5pfe/Czasfa34YvefePSxppL1hmTkNMIzEwkmSx3Mvo0g7dkmGaGW7sT6LkQH/aKd31t09Jjn2t8ImBm"
+              + "AsEr4FSlv17nQ7/zgQfd+N2vXTdLhEiVAFWSmayDbBbK7Y/zzaKfHs0rvnP+0BGPfNMuENseieuNVRIAdZIEtb6wftNPPnTjn6+bvKsnX93dmXTSmW5y7muo"
+              + "KsCzh5eCSgVDixfz4MKFPLhgQXYsXMhDCxfy0OLFxlYqczRMo86a7t3n74iAsOhcvdyIsqgOgClTDXe6CNt8FVt9hO0uwvY0kp0uwripBxwGc5+EAARjLXx7"
+              + "NHZuy6NO/y6efOZH42+87/WNH3zmxIHXXbjNHHPiIyc+cNISbU/dVj/76wnt3Lgm+NbbVm7GvBN2BSMDKq49q/2ie+zQMiehgAERnwBAywTY5SrY7iuy3VWw"
+              + "zVWx01cx6irJbqkgqPVV56C5UvYIctuKejVLJ5Outzd+m7D92qt3DG247mJbiSxEk9kvLNsBvYKHpIWpy791fqf0Afeq3rzT9yvbjDX/N0FlRpiBGRDBEc87"
+              + "/WnxI076nI9bTSIupsqyik8q9Xo075KPP3nt979+bddTYKXcrNIZnCKlOywiNB0G6yIq+jzcn32uVXVMAiYVhWSTCkjgCQhVJdmLeWeqUVUyc4gts203Jtsb"
+              + "Vvzdy5eedcGJ8qW3HD9+/qnz66/42K7gyIde3PryO14anfjMS+2Lz1vrLrvg6cm5L1y64uR3nLftqMe9vjExkViIVTJc3F9m4j0IBAWZssvc1dzsYs0mWrUn"
+              + "J7eZxQyKxamC802CFWASj7EdO3bPutBzO5aEpNNVO8/ugwlhGNp94Y8TMZxziK/41tvmnXb8KTvjbJHqbFEyQcImtP2b/nDJ+muu3HpXJAbvUQ3STYTbs/ul"
+              + "QmdqkGJNDy1cts4uWLSOhletM/OXrbPzl601w0vW8fCK9XZkUbRw+fI9dnTtvaiOrJCCDNOdMbY6qY1OFntaQjSnl3A2qUAgKkrIKDJQmXVBdDJwxiKnsQgU"
+              + "xDZCu5FsrCw40r3mC6Ph8iOPaH/kxRFFtQW1139ph6y97qr0y2ev5ke+6Hv1k9513uSX33X2wp9+4inzB6qho4BJvStGR/vUtV1XJt1772k6M7S3fr2Ue+L5"
+              + "PRWw+JxOI6IudXObCwKwcs8Dz5+DyL4ZzaqZFtl29eUbBjb9+VKqRKGqd908iUJMvCoGQnD620venKZph950rxGQLqJUV46bMGfxWfEz7+IQXgL4thUn1qdi"
+              + "1YmBtK14sYG1e0iizsIC7lSs7f9lGiijZ45H70mqigRBAI76lwoCdlSxjkP2JmTPoRUO2JtoyIQVnqv0hkQyJ1u7nWwTWpfKtqnENZ/7zquiZ77+Q/GX3/oM"
+              + "94cfnVU549PbtW/Bosn3PjMMhobvO/K2b25o/eHyK2pfeO3yxdSYEFu1EG3nJpXrJghSXnZJc9hhPs8iirGR5wo7CiPhCgtX2JkKK9vIm5DJWrOXOXWAkOz5"
+              + "8bRfzh8RI0kSpFde8taBgOAld7A64k2AikMQhUO7b71qx5U/u+nu0B73gIlVEP2mbxMVWWdi8BzC7tIkUSZWEqY8GZRZOMpKxI2JifGZxi+jZ7R38Rdg1Zz7"
+              + "sd+JEKE9wgg5x0sUBLD3HrXda65ZXFtypBXnxOSLUCBCbAfTsZ23tZp+D6eg8GEl/45iwyicWlhYVvuAqT9+e+vQwoe4F3/wj/4/3/Ow5qa/Ht5/8vtuscvu"
+              + "+8ZdH3nlU/qf++qXD77pK5ONr7/3AfWv/cshK570mv/YtuD+T3DtOIFKKl0apKAyCroiS13DfYqZPdHYljXLWretR9xMBGx12pp0Na3YdmOiOWen+iIkq9NR"
+              + "RAIg3iFuNZN9bXBfLPRdV/7kLyOPPfW68frKB0JiBzK2WD6i7PoqxurVl76hOTV1l9BK7nEBIc69dFWQMkC5xas0x8aS/6DYhYg6sa4sPOmzBzkjIqI96rcY"
+              + "Y6a5oNzJm6YzOEaamQHMTCKCW8999RODMMgsKup9/7hz2hwb11lD0wBU0rSzfeTmTKa4fBJUomjdz3/y5e3fu+gHi172zvdVX/W5icmvvPPwXf/6jMrwaz97"
+              + "zfw3X/yCsc+89u+TW667vPb8t90gf/n5W5LP/ctTFj/2pFPHHvWyC2VsiqlrRy2oHj1MKc7qPjqD0gGs/fwH3x/VPvZv2nNe2bOYAtAYHZPZasxVIR3LgDJx"
+              + "pE5ITSD7k4vK79XU2LguGd3+e+pf9UB4luk0C8F74qqkcFvWrLk7C2Pt3T1CuWDVdpijNF3J5kU8zUYEocKO7eLy5BPFMmd8jjkB+funVwLd2TxnvoqmM+hF"
+              + "kqz45Nb4uLbuYEBZQZTVfmiHckn554sXUCXqn5qa0qmPvfGcQ5790u8Pv/yDtzR+8bUX7/63k48dPPmcdw3+y9faja++Y3XyxdcNhy94x/9WX/GRZzQuPPtR"
+              + "fbfd8j+LnnrGFRM0TTUhw6Y7fD4dCi88k2z9Js2GJs2G3oHyBkaX+0E90cs71jCCiOCZKrn3zwTT46NnkVAb3J2jHe5WAWE23UmErgWr8KlDWB9ake00DJDJ"
+              + "R+xplz+snaxzVxis17rNuDo0nZuSPNM9zbwlIiLmvdRXFMxfmSVh2cm85YuLOudGzJnWnzPu3p1xzivVu95LCqVsnhqUtJMr0k7mWFxhjq77zhd+u3jd9SPD"
+              + "Z5x7k1l5v+dPff3dzzE3/f6/qye/dy1d+/1XxJ99wyH2H1/5rpF3XhKPXvD6ZZs+eNrC1uSEdMp48xmFc7l+1B2G31vaW+dK7YIAD5AwlPPr6RRLAz3PYA7K"
+              + "i/ZO29WMKkCkvZq5oC/lVoPezTHYuw/t8bHdEJGMv9MdplLrW1MSL7/fSUuPuX9dxWcUB5dmARTvY1DmO3TyKIrOSMw928+gE1dSyvsK6HTZddpspCoCca6o"
+              + "y5px+D2EgzITEdPeTD4YTQVKChe32yqSU03cHIfv/Y4ZgkRMnNUT9/q5lNenk6rv/IwNtl571a7b/vUFizhpt/pe8amm37rmlvgLb1hojvmHT1aff87Xp775"
+              + "b2+b+M/zj5931qc2V/7+uc9w7ZZ2jebptWuL7y1+ITPa7Mx13K492l2vn5dQKcG1mnH2DNK9PAOdQyC187+OFqRiz6V774zCZNvGzREJN5ktgaHIC/AIbBiy"
+              + "ww4MrXzJe398yM+/+opk24atxIZZva8tX/1QSdMs8qLdZPM9g5RZwZR24rqZkOTvVoIngyXHnXB0dWBoDYWh1XwIYPccS7aWWru2N3bdelOroOorcz4Q0/dY"
+              + "7kTE3gvmHfWAh9O29euErS0I+qozmIOgYoomyBhqj+7MvqPDh8xzd0ode1077ZE4824LRSQexAZjt93mWue+8v8tfeFrTu4746M7/K//41kTH35Zrf6Ct31m"
+              + "5J2XxKP/fubIjg+dNrLqBWf/cexn/3HJxLYtrpv3QUW9jfqCBFTkR+50CEiJsmYVxAD5PB8DdqpYfOxDj2N1v6cgfwa9fCRlY2hq66aJsY3rkx6uCFMXh2Za"
+              + "xomBrEb97pWQu0dA8t24teHm0eHmjo27gkXLIC5nYObrk5lJRTYOHXFC3wve8+fQx1DnACjWeYVP2yCmsMNY6A6FzsoD6nBOUBBZDBseSwE89ezfs3iIZBmH"
+              + "zFfJbH8CgGo/lt5w2YW7/vWs07voF1nSTbpNNgYxh6kTbD7m6Z+qPPDpnxKvHbJl90MkInAexSNVSBhh4bqrLtn19lOf1ZUM1k6yrmuDVmg2bn2GpZMJCSOO"
+              + "Y6z90nlfWb7hxt8NnPT2G3jJkR8avfCNp9cfc9J/Dr/x4t2NSz/++HXnv3JlY/duKaI74r3rzFvvKfQrNp47Z0xIj7GTPwViMLGdSgW3nfjyH9tHvhQzd6cs"
+              + "8S5AvY6V1176nrHz//kdMynzygT2Heb2jGgo7n0apGjbMrFrtyz86y/eVfm7l3w+nRhtMnMt22VyO5KZkcZuIlO+nKVNFEzEGXdIu4h1BBJMZ7dn8c+nW9P0"
+              + "VlvvbDpXJC01X8ikAmUFCyWkSVhPMTVLnqK3QAnTun089iKJCkS78jDURfcuggUGBHXiUlv11OplS2iXw9UVfaDOvHKai9QHEDb9/Hs3jmy4sbbwlef9eORt"
+              + "/7lh/ILX3ndyy00rqie9e6NZfNjHx//9za8trkCcSzN/DvkMXe0hdvKd9HRJdZo0SYW45WYWMUZb3okUkS3Jmb8CqAEpEmM0HOBgr83biPLWSpp7mPdA0z2+"
+              + "GzMgAAg7v3/RRUvH16z3plIT55qsAjYEZlPULliGhoZgrSFrLVtjmDv06R6HPTObiGbrfkY9eSSiIqwsMEQ2YFjLZANjbGDYWgNrwdZArYVao733QqVwqAuB"
+              + "LkyfrIccG+Ig/9zAZJ9rDeev2Vpma7KiEWvhrSVYO0vnM826rmQPnAlg6rRSnZMlk2ssYoOdt9zYWv/OF5zobr76owP/fNFEsHDFIeOfOL2vP7TD1eEFtic3"
+              + "QDwdsdKu3mN3wTYsAKt6ECk42+TAXZrJEGXPNz8CA2uJbUBkLZM1DAsDs+c6KuqEuutxZlCG740+SNFlYmzzZle/6F0PPvSkt/9m48AhR3nnwCJtgjCRcp7n"
+              + "yIL0yj38d4X0MOQhENVZSQt5NxES6tRZ+jyE6bts+xks1kybCECyhw3OzCou60bCWV6m05UgKz3tiWiBdDq/I4VtX4SF8/PjPRlMJF7Q6SQi2YIiyjq8EN8O"
+              + "RTwzuRpTTb3lo288/5Bn/fU3wVNf/dto/iFvXHfBO188MT6hZCzUO0CznjBZpxJfWKJg5oISc6d8EGb1BBVWCJQEpNPs587+1jVxV7ijvYiQdbKZzUeHeFIV"
+              + "CITYC4SLsm2B5B7+vdVJz4SEsfmaq3fP2/ZPDzjkWa94VeuYx79nMhruazmB8x6Sh/aym2e64h86vTdpYXX6WsoBYE3Qy2axVeGIYRAKFdQNnaUNXV6E0mkl"
+              + "yCBo5G0FEoT1Xq5JELkgYlWpCZv8uU5XXhQpGs3rMaCZBuiYcr1qOtSgBgRRrecrwqjfmyqLdTWw7TZKagkMENjq7c1XL1qtKoB13/3SlUs23DC//9T3XLf8"
+              + "7E89rf3elz6q3c5arpooqiXELNbUBDbTHMRQpkjZQq3tu3O2SKUqts5OKdQ8FyUdG4B6J1hnjzrTD0wglUjIQqm43u7mX6Y/ZcsmCMMicEIKiJfIkUXFGHOv"
+              + "FZAiWUhZOWU6+om3f3Rk9Zc+PXjMw48ZOuToR/PI0uO1OrSCg8pgcSul0KsCwcxaANEkomroJnbt6iSSvMfA2KY/HDowvIjStvMg223XF00iCjNMdbpoiACQ"
+              + "aAJfiyrj22/t4p8inNyx7rB42w1pPNVmNpF0EUaIlTVTGqJ5HUpxmpy35MlNPoZCGOpI67Y2uvn67oIeGt2y9pD25uvT1lTCZKJi8Yj6JPS1SEd33jZblfec"
+              + "BWRssOWaq3ZPrj/pkMOfc/orba3PoNXyACCTY2MrJtbe1EySNnMQ5maQCODY1yI7vv2WO/Oc65Nb/3pYvPkYjZtOmEIoSY8pVDjYDM6jKUIMJoWoamJ9NQxG"
+              + "b7th5udWx7dcv2p40zHsXUKc7yIeWQcToXB0crwJ3H1z4Am4pxp05/v5jJb5tVoNHFiavXG17jEegQA0pxrq3TSptFKNEFYqed8nmqsmujfR1dWFhJgRt9qa"
+              + "tNudPwvCEJVqlbqbVHf+pqeDSadVyx4R3o4mzM3NJI41bk1/hw0CVGvVPcMOxCAmtCan1OWdGO9ok/DuZte1/n7qoib3/E3SjjVute7w861EFYSViLSnw8ue"
+              + "Zm2ns4pqj39JxGi3mprGveUflWoVYVShPa4p/47GxKTenVYW3fPd/rnTWRD3qtkNuPeNC7h7k8zlAJ2/2bkPe3QIpLuygOXunUuxP99xVy/w27ueO/N9d8W9"
+              + "0llMpbvznEuUKFGiRIkSJUqUKFGiRIkSJUqUKFGiRIkSJUqUKFGiRIkSJUqUKFGiRIkSJUqUKFGiRIkSJUqUKFGiRIkSJUqUKFGiRIkSJUqUKFGiRIkSJUqU"
+              + "KFGiRIkSJUqUKFGiRIkSJUqUKFGiRIkSJUqUKFGiRIkSJUqUKFHiwML/B/7nnUOqfddCAAAAAElFTkSuQmCC" },
         };
         static readonly Dictionary<string, Bitmap> cache = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
         public static Bitmap Logo(string brand)
@@ -18501,6 +18718,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (v.Contains("SHANGHAI") || n.Contains("ZHAOXIN") || n.Contains("KAIXIAN") || n.Contains("KAISHENG")) return "Zhaoxin";
             if (v.Contains("CENTAUR")) return n.Contains("VIA") ? "VIA" : "Zhaoxin";
             if (v.Contains("LOONGSON") || n.Contains("LOONGSON")) return "Loongson";
+            // Windows em ARM: Snapdragon X / 8cx e os Microsoft SQ (feitos pela Qualcomm)
+            if (v.Contains("QUALCOMM") || n.Contains("SNAPDRAGON") || n.Contains("QUALCOMM") || Regex.IsMatch(n, @"MICROSOFT SQ\d")) return "Qualcomm";
+            if (n.Contains("PHYTIUM")) return "Phytium";
+            if (n.Contains("KUNPENG") || n.Contains("HISILICON")) return "HiSilicon";
             return (vendorId ?? "").Trim();
         }
 
@@ -18519,6 +18740,21 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     case "1ED5": return "Moore Threads";
                     case "1D17": return "Zhaoxin";
                     case "6766": return "Glenfly";
+                    case "0731": return "Jingjia Micro";
+                    case "1EC8": return "Innosilicon";
+                    case "102B": return "Matrox";
+                    case "5333": return "S3 Graphics";
+                    case "1106": return "VIA";
+                    case "1A03": return "ASPEED";
+                    case "126F": return "Silicon Motion";
+                    case "1010": return "Imagination";
+                    case "17CB": case "5143": return "Qualcomm";
+                    case "1013": return "Cirrus Logic";
+                    case "15AD": return "VMware";
+                    case "80EE": return "VirtualBox";
+                    case "1414": return "Microsoft Hyper-V";
+                    case "1AB8": return "Parallels";
+                    case "1B36": case "1AF4": return "Red Hat (QEMU)";
                     case "0014": return "Loongson";
                 }
             }
@@ -18530,6 +18766,14 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (u.Contains("LISUAN") || u.Contains("7G10")) return "Lisuan Tech";
             if (u.Contains("ZHAOXIN")) return "Zhaoxin";
             if (u.Contains("GLENFLY") || u.Contains("ARISE")) return "Glenfly";
+            if (u.Contains("ADRENO") || u.Contains("QUALCOMM") || u.Contains("SNAPDRAGON")) return "Qualcomm";
+            if (u.Contains("JINGJIA") || Regex.IsMatch(u, @"\bJM\d{4}")) return "Jingjia Micro";
+            if (u.Contains("INNOSILICON") || u.Contains("FANTASY")) return "Innosilicon";
+            if (u.Contains("XIANGDIXIAN")) return "Xiangdixian";
+            if (u.Contains("MATROX")) return "Matrox";
+            if (u.Contains("ASPEED")) return "ASPEED";
+            if (u.Contains("S3 GRAPHICS") || u.Contains("CHROME 5") || u.Contains("CHROME 6")) return "S3 Graphics";
+            if (u.Contains("POWERVR") || u.Contains("IMAGINATION")) return "Imagination";
             if (u.Contains("LOONGSON")) return "Loongson";
             if (u.Contains("HYGON")) return "Hygon";
             return "";
@@ -25530,15 +25774,26 @@ float4 PF(FO i) : SV_Target { return i.c; }
     // ------------------------------------------------------------------
     static class MuCatalog
     {
-        public class Dev { public string Name = "", Id = "", Query = "", Cls = "", CurVer = "", CurProv = ""; public int Err; }
-        public class Cand { public Dev D; public string Guid = "", Title = "", Products = "", Version = "", Date = "", Url = "", Digest = ""; public long Size; }
+        public class Dev
+        {
+            public string Name = "", Id = "", Query = "", Cls = "", CurVer = "", CurProv = ""; public int Err, Same = 1; public DateTime CurDate = DateTime.MinValue;
+            // driver generico que vem com o Windows (ex.: placa de rede com driver de 2015): pode trocar pelo do fabricante
+            public bool Inbox { get { return CurProv.Length == 0 || CurProv.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) >= 0; } }
+        }
+        public class Cand { public Dev D; public string Guid = "", Title = "", Products = "", Version = "", Date = "", Url = "", Digest = ""; public long Size; public DateTime When = DateTime.MinValue; }
 
         const string Base = "https://www.catalog.update.microsoft.com/";
         static string Get(string url, string post, int ms)
         {
-            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
+            try { return Get1(url, post, ms); }
+            catch (WebException) { Th.Thread.Sleep(800); return Get1(url, post, ms); }   // 1 nova tentativa
+        }
+        static string Get1(string url, string post, int ms)
+        {
+            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; if (ServicePointManager.DefaultConnectionLimit < 8) ServicePointManager.DefaultConnectionLimit = 8; } catch (Exception) { }
             HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
-            rq.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BunoTunner"; rq.Timeout = ms; rq.ReadWriteTimeout = ms;
+            rq.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BunoTunner"; rq.Timeout = ms; rq.ReadWriteTimeout = ms; rq.KeepAlive = true;
+            rq.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
             if (post != null)
             {
                 rq.Method = "POST"; rq.ContentType = "application/x-www-form-urlencoded";
@@ -25586,11 +25841,11 @@ float4 PF(FO i) : SV_Target { return i.c; }
             Dictionary<string, string[]> drv = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT DeviceID, DriverVersion, DriverProviderName FROM Win32_PnPSignedDriver"))
-                    foreach (ManagementObject o in q.Get()) using (o) { string id = Convert.ToString(o["DeviceID"]); if (!string.IsNullOrEmpty(id)) drv[id] = new string[] { Convert.ToString(o["DriverVersion"]) ?? "", Convert.ToString(o["DriverProviderName"]) ?? "" }; }
+                using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT DeviceID, DriverVersion, DriverProviderName, DriverDate FROM Win32_PnPSignedDriver"))
+                    foreach (ManagementObject o in q.Get()) using (o) { string id = Convert.ToString(o["DeviceID"]); if (!string.IsNullOrEmpty(id)) drv[id] = new string[] { Convert.ToString(o["DriverVersion"]) ?? "", Convert.ToString(o["DriverProviderName"]) ?? "", Convert.ToString(o["DriverDate"]) ?? "" }; }
             }
             catch (Exception ex) { log("  (lista de drivers instalados falhou: " + ex.Message + ")"); }
-            List<Dev> l = new List<Dev>(); HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            List<Dev> l = new List<Dev>(); Dictionary<string, Dev> byChip = new Dictionary<string, Dev>(StringComparer.OrdinalIgnoreCase);
             try
             {
                 using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT Name, DeviceID, HardwareID, ConfigManagerErrorCode, PNPClass FROM Win32_PnPEntity"))
@@ -25606,9 +25861,21 @@ float4 PF(FO i) : SV_Target { return i.c; }
                             if (d.Query.Length < 6) continue;
                             // GPU NVIDIA / AMD / Intel: ficam com o site da fabricante e o Windows Update (pacotes de varios GB)
                             if (d.Cls == "Display" && Regex.IsMatch(d.Query, @"VEN_(10DE|1002|8086)")) continue;
-                            string[] dv; if (drv.TryGetValue(id, out dv)) { d.CurVer = dv[0]; d.CurProv = dv[1]; }
-                            if (!seen.Add(d.Query + "|" + d.CurVer)) continue;
-                            l.Add(d);
+                            string[] dv;
+                            if (drv.TryGetValue(id, out dv))
+                            {
+                                d.CurVer = dv[0]; d.CurProv = dv[1];
+                                if (dv[2].Length >= 8) { DateTime dt; if (DateTime.TryParseExact(dv[2].Substring(0, 8), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt)) d.CurDate = dt; }
+                            }
+                            // um chip = uma consulta (varias portas USB do mesmo controlador, por exemplo); fica o mais desatualizado
+                            Dev o2;
+                            if (byChip.TryGetValue(d.Query, out o2))
+                            {
+                                o2.Same++;
+                                if (d.Err != 0 && o2.Err == 0 || Ver(d.CurVer) < Ver(o2.CurVer)) { d.Same = o2.Same; l[l.IndexOf(o2)] = d; byChip[d.Query] = d; }
+                                continue;
+                            }
+                            byChip[d.Query] = d; l.Add(d);
                         }
             }
             catch (Exception ex) { log("  (lista de dispositivos falhou: " + ex.Message + ")"); }
@@ -25627,34 +25894,104 @@ float4 PF(FO i) : SV_Target { return i.c; }
             return modern;
         }
 
+        // ---- cache de 24 h das buscas (linhas ja lidas da tabela: guid, titulo, produtos, classe, data, versao, tamanho) ----
+        static Dictionary<string, KeyValuePair<DateTime, List<string[]>>> cache;
+        static readonly object ck = new object();
+        static string CachePath { get { string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BunoTunner"); Directory.CreateDirectory(d); return Path.Combine(d, "catalog_cache.txt"); } }
+        static void LoadCache()
+        {
+            if (cache != null) return;
+            cache = new Dictionary<string, KeyValuePair<DateTime, List<string[]>>>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                if (!File.Exists(CachePath)) return;
+                foreach (string ln in File.ReadAllLines(CachePath, Encoding.UTF8))
+                {
+                    string[] a = ln.Split('\t'); if (a.Length < 2) continue;
+                    long tk; if (!long.TryParse(a[1], out tk)) continue;
+                    DateTime when = new DateTime(tk, DateTimeKind.Utc); if ((DateTime.UtcNow - when).TotalHours > 24) continue;
+                    List<string[]> rows = new List<string[]>();
+                    if (a.Length > 2 && a[2].Length > 0) foreach (string r in a[2].Split('\u001E')) { string[] f = r.Split('\u001F'); if (f.Length >= 7) rows.Add(f); }
+                    cache[a[0]] = new KeyValuePair<DateTime, List<string[]>>(when, rows);
+                }
+            }
+            catch (Exception) { }
+        }
+        public static void SaveCache()
+        {
+            lock (ck)
+            {
+                if (cache == null) return;
+                try
+                {
+                    List<string> l = new List<string>();
+                    foreach (KeyValuePair<string, KeyValuePair<DateTime, List<string[]>>> e in cache)
+                    {
+                        if ((DateTime.UtcNow - e.Value.Key).TotalHours > 24) continue;
+                        List<string> rs = new List<string>(); foreach (string[] r in e.Value.Value) rs.Add(string.Join("\u001F", r));
+                        l.Add(e.Key + "\t" + e.Value.Key.Ticks + "\t" + string.Join("\u001E", rs.ToArray()));
+                    }
+                    File.WriteAllLines(CachePath, l.ToArray(), Encoding.UTF8);
+                }
+                catch (Exception) { }
+            }
+        }
+        public static bool Cached(string q) { lock (ck) { LoadCache(); return cache.ContainsKey(q); } }
+
+        static List<string[]> Rows(string q, out string err)
+        {
+            err = null;
+            lock (ck) { LoadCache(); KeyValuePair<DateTime, List<string[]>> hit; if (cache.TryGetValue(q, out hit)) return hit.Value; }
+            string html;
+            try { html = Get(Base + "Search.aspx?q=" + Uri.EscapeDataString(q), null, 15000); }
+            catch (Exception ex) { err = ex.Message; return null; }
+            List<string[]> rows = new List<string[]>();
+            int ti = html.IndexOf("ctl00_catalogBody_updateMatches", StringComparison.Ordinal);
+            if (ti >= 0)
+            {
+                int te = html.IndexOf("</table>", ti, StringComparison.Ordinal); if (te < 0) te = html.Length;
+                string table = html.Substring(ti, te - ti);
+                foreach (Match row in Regex.Matches(table, "<tr[^>]*>(.*?)</tr>", RegexOptions.Singleline))
+                {
+                    MatchCollection cells = Regex.Matches(row.Groups[1].Value, "<td[^>]*>(.*?)</td>", RegexOptions.Singleline);
+                    if (cells.Count < 8) continue;
+                    Match gid = Regex.Match(cells[7].Groups[1].Value, "id=\"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\"");
+                    if (!gid.Success) continue;
+                    MatchCollection sp = Regex.Matches(cells[6].Groups[1].Value, "<span[^>]*>(.*?)</span>", RegexOptions.Singleline);
+                    string size = sp.Count >= 2 ? Txt(sp[1].Groups[1].Value) : "0";
+                    rows.Add(new string[] { gid.Groups[1].Value, Txt(cells[1].Groups[1].Value), Txt(cells[2].Groups[1].Value), Txt(cells[3].Groups[1].Value), Txt(cells[4].Groups[1].Value), Txt(cells[5].Groups[1].Value), size });
+                }
+            }
+            else if (html.IndexOf("ctl00_catalogBody_noResultText", StringComparison.Ordinal) < 0) { err = "resposta inesperada do catálogo"; return null; }
+            lock (ck) cache[q] = new KeyValuePair<DateTime, List<string[]>>(DateTime.UtcNow, rows);
+            return rows;
+        }
+
         // procura no catalogo e devolve o pacote mais novo que serve (ou null)
         public static Cand Find(Dev d, out string err)
         {
-            err = null;
-            string html;
-            try { html = Get(Base + "Search.aspx?q=" + Uri.EscapeDataString(d.Query), null, 30000); }
-            catch (Exception ex) { err = ex.Message; return null; }
-            int ti = html.IndexOf("ctl00_catalogBody_updateMatches", StringComparison.Ordinal);
-            if (ti < 0) return null;   // sem resultados
-            int te = html.IndexOf("</table>", ti, StringComparison.Ordinal); if (te < 0) te = html.Length;
-            string table = html.Substring(ti, te - ti);
+            List<string[]> rows = Rows(d.Query, out err);
+            if (rows == null) return null;
             Cand best = null; Version bv = null; Version cur = Ver(d.CurVer);
-            foreach (Match row in Regex.Matches(table, "<tr[^>]*>(.*?)</tr>", RegexOptions.Singleline))
+            foreach (string[] r in rows)
             {
-                MatchCollection cells = Regex.Matches(row.Groups[1].Value, "<td[^>]*>(.*?)</td>", RegexOptions.Singleline);
-                if (cells.Count < 8) continue;
-                Match gid = Regex.Match(cells[7].Groups[1].Value, "id=\"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\"");
-                if (!gid.Success) continue;
-                Cand c = new Cand(); c.D = d; c.Guid = gid.Groups[1].Value;
-                c.Title = Txt(cells[1].Groups[1].Value); c.Products = Txt(cells[2].Groups[1].Value);
-                string cls = Txt(cells[3].Groups[1].Value); c.Date = Txt(cells[4].Groups[1].Value); c.Version = Txt(cells[5].Groups[1].Value);
-                MatchCollection sp = Regex.Matches(cells[6].Groups[1].Value, "<span[^>]*>(.*?)</span>", RegexOptions.Singleline);
-                if (sp.Count >= 2) long.TryParse(Txt(sp[1].Groups[1].Value), out c.Size);
+                Cand c = new Cand(); c.D = d; c.Guid = r[0];
+                c.Title = r[1]; c.Products = r[2];
+                string cls = r[3]; c.Date = r[4]; c.Version = r[5];
+                long.TryParse(r[6], out c.Size);
+                DateTime w; if (DateTime.TryParse(c.Date, CultureInfo.GetCultureInfo("en-US"), DateTimeStyles.None, out w)) c.When = w;
                 if (cls.IndexOf("Driver", StringComparison.OrdinalIgnoreCase) < 0) continue;
                 if (!OsOk(c.Title, c.Products)) continue;
                 if (c.Size > 1536L * 1048576L) continue;
                 Version v = Ver(c.Version);
                 if (v.Major == 0 && v.Minor == 0) { MatchCollection tv = Regex.Matches(c.Title, @"\d+\.\d+(\.\d+){0,2}"); if (tv.Count > 0) { v = Ver(tv[tv.Count - 1].Value); c.Version = tv[tv.Count - 1].Value; } }
+                if (d.Inbox && d.Err == 0)
+                {
+                    // driver generico do Windows: as versoes nao se comparam com as do fabricante; vale a data (mais novo que o instalado)
+                    if (d.CurDate != DateTime.MinValue && c.When != DateTime.MinValue && c.When <= d.CurDate) continue;
+                    if (best == null || c.When > best.When || (c.When == best.When && v > bv)) { best = c; bv = v; }
+                    continue;
+                }
                 if (d.CurVer.Length > 0 && v <= cur) continue;          // so mais novo que o instalado
                 if (bv == null || v > bv) { best = c; bv = v; }
             }
@@ -25731,21 +26068,31 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 // 3) extrai e procura o .inf que cita o ID deste dispositivo
                 string ex = Path.Combine(dir, "x"); Directory.CreateDirectory(ex);
                 Proc.Run(Sys("expand.exe"), "-F:* \"" + file + "\" \"" + ex + "\"", 300000, out pc);
-                string inf = null, infVer = "", infProv = "";
+                string inf = null, infVer = "", infProv = ""; DateTime infDate = DateTime.MinValue;
                 foreach (string f in Directory.GetFiles(ex, "*.inf", SearchOption.AllDirectories))
                 {
                     string txt; using (StreamReader sr = new StreamReader(f, Encoding.Default, true)) txt = sr.ReadToEnd();
                     if (txt.IndexOf(c.D.Query, StringComparison.OrdinalIgnoreCase) < 0) continue;
                     string[] lines = txt.Split('\n');
                     string dv = Ini(lines, "Version", "DriverVer"); int cm = dv.IndexOf(','); infVer = cm >= 0 ? dv.Substring(cm + 1).Trim() : dv;
+                    DateTime idt; if (DateTime.TryParseExact((cm >= 0 ? dv.Substring(0, cm) : dv).Trim(), new string[] { "MM/dd/yyyy", "M/d/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out idt)) infDate = idt;
                     infProv = Ini(lines, "Version", "Provider");
                     if (infProv.StartsWith("%") && infProv.EndsWith("%")) infProv = Ini(lines, "Strings", infProv.Trim('%'));
                     inf = f; break;
                 }
                 if (inf == null) return "pulado (o pacote não cita o ID " + c.D.Query + ")";
-                if (c.D.CurVer.Length > 0 && Ver(infVer) <= Ver(c.D.CurVer)) return "pulado (versão do pacote " + infVer + " não é mais nova que " + c.D.CurVer + ")";
-                if (c.D.Err == 0 && c.D.CurProv.Length > 0 && infProv.Length > 0 && !infProv.Equals(c.D.CurProv, StringComparison.OrdinalIgnoreCase))
-                    return "pulado (fabricante do driver diferente: instalado \"" + c.D.CurProv + "\", pacote \"" + infProv + "\")";
+                if (c.D.Err == 0 && c.D.Inbox && c.D.CurProv.Length > 0)
+                {
+                    // generico do Windows -> driver do fabricante: so se o pacote for mais novo (pela data do driver)
+                    if (c.D.CurDate != DateTime.MinValue && infDate != DateTime.MinValue && infDate <= c.D.CurDate)
+                        return "pulado (driver do pacote, de " + infDate.ToString("dd/MM/yyyy") + ", não é mais novo que o atual, de " + c.D.CurDate.ToString("dd/MM/yyyy") + ")";
+                }
+                else if (c.D.Err == 0)
+                {
+                    if (c.D.CurVer.Length > 0 && Ver(infVer) <= Ver(c.D.CurVer)) return "pulado (versão do pacote " + infVer + " não é mais nova que " + c.D.CurVer + ")";
+                    if (c.D.CurProv.Length > 0 && infProv.Length > 0 && !infProv.Equals(c.D.CurProv, StringComparison.OrdinalIgnoreCase))
+                        return "pulado (fabricante do driver diferente: instalado \"" + c.D.CurProv + "\", pacote \"" + infProv + "\")";
+                }
 
                 // 4) instala pelo pnputil (o Windows confere de novo o catalogo assinado do driver)
                 string o = Proc.Run(Sys("pnputil.exe"), "/add-driver \"" + inf + "\" /install", 600000, out pc);
@@ -25893,18 +26240,39 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 List<MuCatalog.Dev> devs = MuCatalog.Devices(L);
                 List<MuCatalog.Cand> cat = new List<MuCatalog.Cand>();
                 HashSet<string> wuTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach (Found f in list) wuTitles.Add(f.Title);
-                int asked = 0, fails = 0;
-                foreach (MuCatalog.Dev d in devs)
+                // 6 consultas ao mesmo tempo (mais que isso o site da Microsoft comeca a recusar); buscas das ultimas 24 h vem do cache
+                int asked = 0, fails = 0, fromCache = 0, next = -1; bool giveUp = false; object lk = new object();
+                int nDev = devs.Count;
+                foreach (MuCatalog.Dev d in devs) if (MuCatalog.Cached(d.Query)) fromCache++;
+                L("  " + nDev + " chip(s) para consultar" + (fromCache > 0 ? " (" + fromCache + " já no cache de 24 h)" : "") + ".");
+                Th.Thread[] ws = new Th.Thread[Math.Min(6, Math.Max(1, nDev))];
+                for (int w = 0; w < ws.Length; w++)
                 {
-                    if (asked >= 150) { L("  (limite de 150 consultas atingido)"); break; }
-                    asked++;
-                    if (asked % 10 == 0) L("  ... " + asked + " de " + Math.Min(150, devs.Count) + " dispositivos consultados");
-                    string e; MuCatalog.Cand c = MuCatalog.Find(d, out e);
-                    if (e != null) { if (++fails >= 5 && cat.Count == 0 && asked <= 6) { L("  Catálogo inacessível (" + e + "). Pulando esta etapa."); break; } continue; }
-                    if (c == null || wuTitles.Contains(c.Title)) continue;
-                    cat.Add(c);
-                    L("  " + d.Name + (d.Err != 0 ? " [com problema " + d.Err + "]" : "") + ": " + (d.CurVer.Length > 0 ? d.CurVer : "sem driver") + " -> " + c.Version + "  (" + c.Title + ")");
+                    ws[w] = new Th.Thread(delegate()
+                    {
+                        while (true)
+                        {
+                            int i = Th.Interlocked.Increment(ref next);
+                            if (i >= nDev || giveUp) return;
+                            MuCatalog.Dev d = devs[i];
+                            string e; MuCatalog.Cand c = null;
+                            try { c = MuCatalog.Find(d, out e); } catch (Exception ex) { e = ex.Message; }
+                            lock (lk)
+                            {
+                                asked++;
+                                if (asked % 20 == 0) L("  ... " + asked + " de " + nDev + " consultados");
+                                if (e != null) { fails++; if (fails >= 8 && cat.Count == 0 && fails * 2 > asked) { giveUp = true; L("  Catálogo inacessível (" + e + "). Pulando esta etapa."); } continue; }
+                                if (c == null || wuTitles.Contains(c.Title)) continue;
+                                cat.Add(c);
+                                L("  " + d.Name + (d.Same > 1 ? " (+" + (d.Same - 1) + " igual)" : "") + (d.Err != 0 ? " [com problema " + d.Err + "]" : "") + ": " + (d.CurVer.Length > 0 ? d.CurVer + (d.Inbox ? " (genérico do Windows)" : "") : "sem driver") + " -> " + c.Version + "  (" + c.Title + ")");
+                            }
+                        }
+                    });
+                    ws[w].IsBackground = true; ws[w].Start();
                 }
+                foreach (Th.Thread t in ws) t.Join();
+                MuCatalog.SaveCache();
+                cat.Sort(delegate(MuCatalog.Cand x, MuCatalog.Cand y) { return string.Compare(x.D.Name, y.D.Name, StringComparison.OrdinalIgnoreCase); });
                 L("  Catálogo: " + cat.Count + " driver(s) mais novo(s) em " + asked + " dispositivo(s) consultado(s).");
 
                 int total = list.Count + cat.Count;

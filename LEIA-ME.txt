@@ -832,3 +832,14 @@ Atualizar drivers - todos os dispositivos:
 - Alem do Windows Update e do site da fabricante (GPU/chipset), agora consulta o Catalogo do Microsoft Update pelo ID de hardware de CADA dispositivo do PC (rede, Wi-Fi, Bluetooth, USB, webcam, audio, chipset, GPUs e CPUs de qualquer marca, inclusive chinesas). Dispositivos sem driver ou com problema sao consultados primeiro.
 - Um driver do catalogo so e instalado se: o hash SHA-1 do arquivo bate com o informado pelo catalogo; a assinatura digital do pacote e valida e da Microsoft; o .inf cita o ID do dispositivo; a versao e mais nova que a instalada; e, se o dispositivo ja tem driver, o fabricante do driver e o mesmo. A instalacao e feita pelo pnputil (que confere a assinatura de novo).
 - Se o Windows Update estiver fora do ar, a busca segue pelo catalogo.
+
+v1.49.81 (TESTE)
+Atualizar drivers (Catalogo do Microsoft Update) mais rapido e mais completo:
+- 6 consultas ao mesmo tempo, conexao reaproveitada, tempo limite de 15 s com 1 nova tentativa.
+- Uma consulta por chip (ex.: varias portas USB do mesmo controlador viram uma busca so).
+- Cache de 24 h: "So verificar" e depois "Atualizar drivers" no mesmo dia nao repetem as buscas.
+- Sem o limite de 150 consultas: todos os dispositivos fisicos do PC sao consultados.
+- Drivers genericos que vem com o Windows (ex.: placa de rede com driver de 2015) agora sao trocados pelo driver do fabricante quando ele for mais novo (pela data do driver). Continua conferindo hash SHA-1, assinatura da Microsoft e o ID do dispositivo no .inf.
+GPUs e CPUs:
+- Logotipo da Glenfly (GPUs Arise) nas especificacoes da GPU.
+- Novas marcas reconhecidas: GPUs Jingjia Micro, Innosilicon, Xiangdixian, Matrox, ASPEED, S3 Graphics, VIA, Silicon Motion, Imagination (PowerVR), Qualcomm Adreno, Cirrus Logic e adaptadores de maquinas virtuais (VMware, VirtualBox, Hyper-V, Parallels, QEMU). CPUs Qualcomm Snapdragon / Microsoft SQ (Windows em ARM), Phytium e HiSilicon Kunpeng.
