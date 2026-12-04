@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.84.0")]
-[assembly: AssemblyFileVersion("1.49.84.0")]
-[assembly: AssemblyInformationalVersion("1.49.84")]
+[assembly: AssemblyVersion("1.49.85.0")]
+[assembly: AssemblyFileVersion("1.49.85.0")]
+[assembly: AssemblyInformationalVersion("1.49.85")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2125,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.84";
+        public const string Version = "v1.49.85";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -29235,7 +29235,87 @@ float4 PF(FO i) : SV_Target { return i.c; }
         static string Get(string url, string post, int ms)
         {
             try { return Get1(url, post, ms); }
-            catch (WebException) { Th.Thread.Sleep(800); return Get1(url, post, ms); }   // 1 nova tentativa
+            catch (WebException ex)
+            {
+                if (NetDown(ex)) WaitNet(120); else Th.Thread.Sleep(800);
+                return Get1(url, post, ms);   // 1 nova tentativa
+            }
+        }
+
+        // erro de rede "caiu" (DNS/conexao): acontece logo depois de instalar driver de rede, chipset ou PCIe, que reinicia o adaptador
+        static bool NetDown(WebException ex)
+        {
+            return ex.Status == WebExceptionStatus.NameResolutionFailure || ex.Status == WebExceptionStatus.ConnectFailure ||
+                   ex.Status == WebExceptionStatus.ConnectionClosed || ex.Status == WebExceptionStatus.ReceiveFailure || ex.Status == WebExceptionStatus.KeepAliveFailure || ex.Status == WebExceptionStatus.Timeout;
+        }
+        // espera a internet voltar (ate 'sec' segundos). true = voltou
+        public static bool WaitNet(int sec)
+        {
+            DateTime end = DateTime.UtcNow.AddSeconds(sec);
+            while (true)
+            {
+                try { if (Dns.GetHostAddresses("www.catalog.update.microsoft.com").Length > 0) return true; } catch (Exception) { }
+                if (DateTime.UtcNow > end) return false;
+                Th.Thread.Sleep(3000);
+            }
+        }
+
+        // download grande com progresso, continuacao de onde parou (Range) e espera a rede voltar se cair. Erro = excecao
+        public static void Download(string url, string file, Action<string> log)
+        {
+            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
+            long total = -1; int tries = 0; DateTime lastLog = DateTime.UtcNow; int lastPct = -1;
+            DateTime t0 = DateTime.UtcNow; long startBytes = File.Exists(file) ? new FileInfo(file).Length : 0;
+            while (true)
+            {
+                long have = File.Exists(file) ? new FileInfo(file).Length : 0;
+                try
+                {
+                    HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
+                    rq.UserAgent = "BunoTunner"; rq.Timeout = 30000; rq.ReadWriteTimeout = 60000;   // 60 s sem receber nada = conexao travada
+                    if (have > 0) rq.AddRange(have);
+                    using (HttpWebResponse rs = (HttpWebResponse)rq.GetResponse())
+                    {
+                        bool partial = rs.StatusCode == HttpStatusCode.PartialContent;
+                        if (have > 0 && !partial) have = 0;   // servidor nao continua: recomeca
+                        if (rs.ContentLength >= 0) total = have + rs.ContentLength;
+                        using (Stream src = rs.GetResponseStream())
+                        using (FileStream dst = new FileStream(file, have > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 20))
+                        {
+                            byte[] buf = new byte[1 << 20]; int n;
+                            while ((n = src.Read(buf, 0, buf.Length)) > 0)
+                            {
+                                dst.Write(buf, 0, n); have += n;
+                                if (log == null || total <= 0) continue;
+                                int pct = (int)(have * 100 / total);
+                                if ((pct / 10 != lastPct / 10 && pct < 100) || (DateTime.UtcNow - lastLog).TotalSeconds >= 30)
+                                {
+                                    double sec = Math.Max(1, (DateTime.UtcNow - t0).TotalSeconds), bps = (have - startBytes) / sec;
+                                    string eta = bps > 0 ? ", faltam ~" + Math.Max(1, (int)Math.Ceiling((total - have) / bps / 60)) + " min" : "";
+                                    log("      " + pct + "%  (" + (have / 1048576) + " de " + (total / 1048576) + " MB, " + (bps * 8 / 1e6).ToString("0.0") + " Mbps" + eta + ")");
+                                    lastPct = pct; lastLog = DateTime.UtcNow;
+                                }
+                            }
+                        }
+                    }
+                    if (total > 0 && have < total) throw new WebException("download incompleto", WebExceptionStatus.ReceiveFailure);
+                    return;
+                }
+                catch (WebException ex)
+                {
+                    HttpWebResponse er = ex.Response as HttpWebResponse;
+                    if (er != null && (int)er.StatusCode == 416) { try { File.Delete(file); } catch (Exception) { } }   // pedaco invalido: recomeca
+                    if (++tries > 5) throw;
+                    if (log != null) log("      conexão caiu (" + ex.Message + "); tentando continuar de onde parou...");
+                    if (!WaitNet(180)) throw;
+                }
+                catch (IOException)
+                {
+                    if (++tries > 5) throw;
+                    if (log != null) log("      conexão interrompida; tentando continuar de onde parou...");
+                    if (!WaitNet(180)) throw;
+                }
+            }
         }
         static string Get1(string url, string post, int ms)
         {
@@ -29450,9 +29530,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
 
         // pega a URL e o hash (SHA-1 em base64) do arquivo pelo dialogo de download do catalogo
-        static bool Links(Cand c, out string err)
+        public static bool Links(Cand c, out string err)
         {
             err = null;
+            if (!string.IsNullOrEmpty(c.Url)) return true;   // ja resolvido antes
             try
             {
                 string json = "[{\"size\":0,\"languages\":\"\",\"uidInfo\":\"" + c.Guid + "\",\"updateID\":\"" + c.Guid + "\"}]";
@@ -29494,10 +29575,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
 
         // baixa e confere SHA-1 (do catalogo e do nome do arquivo) e a assinatura digital da Microsoft. null = ok
-        public static string FetchVerified(string url, string digest, string file)
+        public static string FetchVerified(string url, string digest, string file, Action<string> log)
         {
-            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
-            using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner"; w.DownloadFile(url, file); }
+            Download(url, file, log);
+            if (log != null) log("      conferindo hash e assinatura...");
             byte[] hb;
             using (System.Security.Cryptography.SHA1 sh = System.Security.Cryptography.SHA1.Create()) using (FileStream fs = File.OpenRead(file)) hb = sh.ComputeHash(fs);
             string sha1 = BitConverter.ToString(hb).Replace("-", "").ToLowerInvariant(), b64 = Convert.ToBase64String(hb);
@@ -29540,7 +29621,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             try
             {
                 try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
-                using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner"; w.DownloadFile(c.Url, file); }
+                Download(c.Url, file, null);
 
                 // 1) hash SHA-1: tem que bater com o do catalogo (e com o que vem no nome do arquivo)
                 string sha1; byte[] hb;
@@ -29794,7 +29875,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 {
                     string file = Path.Combine(dir, Path.GetFileName(new Uri(mine[i][0]).AbsolutePath));
                     log("    baixando arquivo " + (i + 1) + "/" + mine.Count + ": " + Path.GetFileName(file));
-                    string bad = MuCatalog.FetchVerified(mine[i][0], mine[i][1], file);
+                    string bad = MuCatalog.FetchVerified(mine[i][0], mine[i][1], file, log);
                     if (bad != null) return "BLOQUEADO: " + Path.GetFileName(file) + " - " + bad;
                     log("      hash SHA-1 e assinatura da Microsoft conferidos");
                 }
@@ -29886,8 +29967,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 }
                 if (todo.Count == 0) return;
 
-                string rp = Ps("try { Checkpoint-Computer -Description 'BunoTunner - antes de atualizar o Windows' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; 'OK' } catch { 'FALHA: ' + $_.Exception.Message }");
-                log("  Ponto de restauração: " + rp.Trim());
+                string rp = Ps("try { $w=$null; Checkpoint-Computer -Description 'BunoTunner - antes de atualizar o Windows' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningAction SilentlyContinue -WarningVariable w; if ($w) { 'JA' } else { 'OK' } } catch { 'FALHA' }").Trim();
+                log("  Ponto de restauração: " + (rp.EndsWith("OK") ? "criado." : rp.EndsWith("JA") ? "já existe um das últimas 24 h (o Windows só cria um por dia); ele vale como ponto de volta." : "não foi possível criar (a Proteção do Sistema pode estar desligada)."));
                 bool anyReboot = false;
                 foreach (Pkg p in todo)
                 {
@@ -30142,6 +30223,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 if (cat.Count > 0)
                 {
                     L("7/7  Catálogo: baixando, conferindo hash SHA-1 + assinatura da Microsoft + ID do dispositivo, e instalando...");
+                    // links de todos antes de instalar o primeiro: instalar driver de rede, chipset ou PCIe derruba a internet por alguns segundos
+                    foreach (MuCatalog.Cand c in cat) { string le; MuCatalog.Links(c, out le); }
                     foreach (MuCatalog.Cand c in cat)
                     {
                         bool ok, rb;

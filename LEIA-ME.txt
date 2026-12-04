@@ -866,3 +866,10 @@ Limpar arquivos temporarios:
 - O tamanho agora aparece na unidade certa (B, KB, MB, GB, TB), em vez de sempre em MB.
 - Lixeira: conta so a lixeira do usuario atual (a unica que e esvaziada) e o valor liberado e a diferenca entre antes e depois de esvaziar. Antes somava tambem lixeiras de outras contas do PC, que nao sao apagadas, e podia mostrar mais do que foi liberado.
 - Corrigida a traducao para ingles do texto do quadro (aparecia em portugues com o app em ingles) e da mensagem da lixeira.
+
+v1.49.85 (TESTE)
+Atualizar drivers / Windows:
+- Download do Catalogo agora mostra o progresso (%, MB, velocidade e tempo restante). Antes a cumulativa de varios GB ficava sem nenhuma mensagem e parecia travada.
+- Se a internet cair no meio, espera voltar (ate 3 min) e continua de onde parou, em vez de comecar do zero; conexao parada por 60 s e refeita.
+- Os links de todos os drivers do Catalogo sao pegos ANTES de instalar o primeiro: instalar driver de chipset, PCIe ou Wi-Fi reinicia a rede por alguns segundos e os seguintes falhavam com "O nome remoto nao pode ser resolvido". Se ainda assim cair, espera a rede voltar e tenta de novo.
+- Ponto de restauracao do Windows: quando ja existe um das ultimas 24 h, mostra uma mensagem clara (antes vinha o aviso do Windows com acentos quebrados).
