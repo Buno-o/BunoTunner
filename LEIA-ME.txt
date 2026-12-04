@@ -860,3 +860,9 @@ Atualizacao do Windows 11 pelo Catalogo da Microsoft (dentro de "Atualizar drive
 - Antes de baixar: bloqueia se ha reinicializacao pendente ou pouco espaco no disco do Windows.
 - "Atualizar drivers" pergunta se quer instalar a atualizacao do Windows; se o Windows Update ainda nao ofereceu o pacote para este PC, avisa: "O Windows Update ainda nao liberou esta versao para este PC. Instalar mesmo assim?".
 - Cada arquivo tem o hash SHA-1 conferido com o do catalogo e a assinatura digital da Microsoft conferida; cria ponto de restauracao; os arquivos baixados (podem ter varios GB) sao apagados depois da instalacao.
+
+v1.49.84 (TESTE)
+Limpar arquivos temporarios:
+- O tamanho agora aparece na unidade certa (B, KB, MB, GB, TB), em vez de sempre em MB.
+- Lixeira: conta so a lixeira do usuario atual (a unica que e esvaziada) e o valor liberado e a diferenca entre antes e depois de esvaziar. Antes somava tambem lixeiras de outras contas do PC, que nao sao apagadas, e podia mostrar mais do que foi liberado.
+- Corrigida a traducao para ingles do texto do quadro (aparecia em portugues com o app em ingles) e da mensagem da lixeira.

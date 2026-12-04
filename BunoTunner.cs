@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.83.0")]
-[assembly: AssemblyFileVersion("1.49.83.0")]
-[assembly: AssemblyInformationalVersion("1.49.83")]
+[assembly: AssemblyVersion("1.49.84.0")]
+[assembly: AssemblyFileVersion("1.49.84.0")]
+[assembly: AssemblyInformationalVersion("1.49.84")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -217,9 +217,9 @@ namespace BunoTunner
             " O BitLocker foi suspenso só até a próxima reinicialização (volta sozinho) para o Windows não pedir a chave de recuperação.", " BitLocker was suspended only until the next restart (it comes back by itself) so Windows does not ask for the recovery key.",
             " ATENÇÃO: o BitLocker está ligado e não consegui suspendê-lo; tenha a chave de recuperação em mãos antes de reiniciar.", " WARNING: BitLocker is on and could not be suspended; have the recovery key at hand before restarting.",
             "O sensor da placa {0} lê {1} V, valor fora da faixa possível para a memória (0,9 a 2,1 V), então foi ignorado. Este é o valor nominal (SPD) do pente; confira a tensão real na BIOS.", "The board sensor {0} reads {1} V, a value outside the possible range for memory (0.9 to 2.1 V), so it was ignored. This is the module's nominal (SPD) value; check the real voltage in the BIOS.",
-            "Apaga C:\\Windows\\Temp, Prefetch e a pasta %temp% do usuário (itens em uso são ignorados). Nenhum documento pessoal é tocado.",
+            "Apaga C:\\Windows\\Temp, Prefetch e a pasta %temp% do usuário (itens em uso são ignorados). Nenhum documento pessoal é tocado.", "Deletes C:\\Windows\\Temp, Prefetch and the user %temp% folder (files in use are skipped). No personal documents are touched.",
             "Apaga C:\\Windows\\Temp, Prefetch e a pasta %temp% do usuário (itens em uso são ignorados) e, se você quiser, esvazia a lixeira. Nenhum documento pessoal é tocado.", "Deletes C:\\Windows\\Temp, Prefetch and the user %temp% folder (files in use are skipped) and, if you want, empties the Recycle Bin. No personal documents are touched.",
-            "Analisa todos os dispositivos e procura drivers mais novos no Windows Update e no Catálogo da Microsoft e, para a placa de vídeo (NVIDIA / AMD / Intel) e o chipset AMD, direto no site da fabricante. Antes de instalar, cria um ponto de restauração e confere a assinatura digital (e o hash SHA-256 no Windows Update); se algo estiver alterado, nada é instalado. Os instaladores da fabricante são baixados e abertos para você concluir; para Intel, abre o Assistente de Drivers da Intel.", "Scans every device and looks for newer drivers on Windows Update and the Microsoft Catalog and, for the graphics card (NVIDIA / AMD / Intel) and the AMD chipset, directly on the manufacturer's website. Before installing, it creates a restore point and checks the digital signature (and the SHA-256 hash on Windows Update); if anything was altered, nothing is installed. The manufacturer installers are downloaded and opened for you to finish; for Intel, it opens the Intel Driver & Support Assistant.", "Deletes C:\\Windows\\Temp, Prefetch and the user %temp% folder (files in use are skipped). No personal documents are touched.",
+            "Analisa todos os dispositivos e procura drivers mais novos no Windows Update e no Catálogo da Microsoft e, para a placa de vídeo (NVIDIA / AMD / Intel) e o chipset AMD, direto no site da fabricante. Antes de instalar, cria um ponto de restauração e confere a assinatura digital (e o hash SHA-256 no Windows Update); se algo estiver alterado, nada é instalado. Os instaladores da fabricante são baixados e abertos para você concluir; para Intel, abre o Assistente de Drivers da Intel.", "Scans every device and looks for newer drivers on Windows Update and the Microsoft Catalog and, for the graphics card (NVIDIA / AMD / Intel) and the AMD chipset, directly on the manufacturer's website. Before installing, it creates a restore point and checks the digital signature (and the SHA-256 hash on Windows Update); if anything was altered, nothing is installed. The manufacturer installers are downloaded and opened for you to finish; for Intel, it opens the Intel Driver & Support Assistant.",
             "Desativar compressão de memória", "Disable memory compression",
             "Executa Disable-MMAgent -mc: o Windows deixa de comprimir a RAM (usa um pouco menos de CPU, um pouco mais de RAM). Vale após reiniciar o PC.", "Runs Disable-MMAgent -mc: Windows stops compressing RAM (slightly less CPU, slightly more RAM used). Takes effect after a reboot.",
             "Menu de clique direito do Windows 10", "Windows 10 right-click menu",
@@ -659,6 +659,11 @@ namespace BunoTunner
             " CPUs marcados", " CPUs checked",
             " Copias do registro em BunoTunner_backup.", " Registry copies in BunoTunner_backup.",
             " MB liberados.", " MB freed.",
+            " liberados.", " freed.",
+            "  Lixeira esvaziada: ", "  Recycle Bin emptied: ",
+            " item(ns), ", " item(s), ",
+            " (já somados acima).", " (already included above).",
+            "  Não foi possível esvaziar a lixeira.", "  Could not empty the Recycle Bin.",
             " MB/s | 4K aleatório ", " MB/s | random 4K ",
             " MB/s | Leitura seq ", " MB/s | Seq. read ",
             " MHz     Memória: ", " MHz     Memory: ",
@@ -2120,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.83";
+        public const string Version = "v1.49.84";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -31490,6 +31495,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         static void BinCount(out long size, out long items)
         {
             size = 0; items = 0;
+            string me = ""; try { me = WindowsIdentity.GetCurrent().User.Value; } catch (Exception) { }
             foreach (DriveInfo d in DriveInfo.GetDrives())
             {
                 try
@@ -31499,6 +31505,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     if (!Directory.Exists(root)) continue;
                     foreach (string sid in Directory.GetDirectories(root))
                     {
+                        // so a lixeira deste usuario: e a unica que o SHEmptyRecycleBin esvazia (as de outras contas ficam)
+                        if (me.Length > 0 && !Path.GetFileName(sid).Equals(me, StringComparison.OrdinalIgnoreCase)) continue;
                         try
                         {
                             foreach (string e in Directory.GetFileSystemEntries(sid))
@@ -31544,17 +31552,25 @@ float4 PF(FO i) : SV_Target { return i.c; }
             {
                 try
                 {
-                    RbInfo ri = new RbInfo(); ri.cbSize = Marshal.SizeOf(typeof(RbInfo));
-                    long bsz = 0, bit = 0; if (SHQueryRecycleBin(null, ref ri) == 0) { bsz = ri.Size; bit = ri.Items; }
-                    long esz, eit; BinCount(out esz, out eit);   // contagem propria (pastas $Recycle.Bin): a API as vezes devolve 0
-                    if (esz > bsz) bsz = esz; if (eit > bit) bit = eit;
+                    // conta antes e depois de esvaziar: o liberado e a diferenca (o que realmente saiu da lixeira deste usuario)
+                    long bsz, bit; BinCount(out bsz, out bit);
+                    if (bsz == 0 && bit == 0) { RbInfo ri = new RbInfo(); ri.cbSize = Marshal.SizeOf(typeof(RbInfo)); if (SHQueryRecycleBin(null, ref ri) == 0) { bsz = ri.Size; bit = ri.Items; } }   // pasta inacessivel: usa a API
                     int hr = SHEmptyRecycleBin(IntPtr.Zero, null, 7);   // sem confirmacao, sem barra de progresso, sem som
-                    if (hr == 0 || hr == unchecked((int)0x8000FFFF) || bit == 0) { freed += bsz; files += (int)bit; binMsg = "  Lixeira esvaziada: " + bit + " item(ns), " + (bsz / 1048576.0).ToString("0.0") + " MB (já somados acima)."; }
+                    long asz, ait; BinCount(out asz, out ait);
+                    if (asz <= bsz && ait <= bit && (asz > 0 || ait > 0)) { bsz -= asz; bit -= ait; }
+                    if (hr == 0 || hr == unchecked((int)0x8000FFFF) || bit == 0) { freed += bsz; files += (int)bit; binMsg = "  Lixeira esvaziada: " + bit + " item(ns), " + FmtBytes(bsz) + " (já somados acima)."; }
                     else binMsg = "  Não foi possível esvaziar a lixeira.";
                 }
                 catch (Exception) { binMsg = "  Não foi possível esvaziar a lixeira."; }
             }
-            return "Concluído: " + files + " arquivo(s) apagado(s), " + (freed / 1048576.0).ToString("0.0") + " MB liberados." + binMsg;
+            return "Concluído: " + files + " arquivo(s) apagado(s), " + FmtBytes(freed) + " liberados." + binMsg;
+        }
+        // tamanho na unidade certa: B, KB, MB, GB, TB
+        static string FmtBytes(long b)
+        {
+            string[] u = { "B", "KB", "MB", "GB", "TB" }; double v = b; int i = 0;
+            while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
+            return (i == 0 ? v.ToString("0") : v.ToString(v >= 100 ? "0" : "0.0")) + " " + u[i];
         }
 
         // plano de energia "Desempenho Maximo": cria (powercfg -duplicatescheme) e ja ATIVA (powercfg -setactive)
