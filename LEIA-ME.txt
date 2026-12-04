@@ -850,3 +850,13 @@ v1.49.82 (TESTE)
   CPU: VIA, Qualcomm Snapdragon, Phytium, HiSilicon / Kunpeng.
 - A mesma marca pode ter logo de CPU e de GPU diferentes (Qualcomm: Snapdragon na CPU, Adreno na GPU; HiSilicon x Kunpeng; Imagination x PowerVR pelo nome do modelo).
 - Nessas marcas os sensores e as informacoes vem pela leitura generica do Windows (uso, VRAM e temperatura da GPU; temperatura da CPU pela zona termica ACPI). Overclock: nenhuma delas oferece uma interface publica no Windows, e o app avisa isso na pagina de OC.
+
+v1.49.83 (TESTE)
+Atualizacao do Windows 11 pelo Catalogo da Microsoft (dentro de "Atualizar drivers", sem botao novo):
+- "So verificar" mostra o Windows atual (versao, build, arquitetura x64/ARM64, edicao), a cumulativa mais recente do catalogo para essa versao (e se ja esta instalada) e se existe versao mais nova (ex.: 25H2 -> 26H2 pelo pacote de ativacao KB5121794).
+- Usa a cumulativa normal do mes; a "Previa" opcional so e informada, nao instalada.
+- Compatibilidade: so Windows 11; 24H2/25H2 podem ir para a versao nova por pacote; versoes antigas (23H2 ou anterior) precisam da instalacao completa; 26H1 nao vai para 26H2; LTSC e Server nao recebem nova versao.
+- Pre-requisitos: a nova versao so e oferecida com a cumulativa mais recente ja instalada (para o 26H2, build .9278 ou mais nova). Se faltar a cumulativa, ela e instalada primeiro; depois de reiniciar, rode de novo para a nova versao. Os pacotes "checkpoint" exigidos pela cumulativa sao baixados juntos e o DISM instala na ordem certa.
+- Antes de baixar: bloqueia se ha reinicializacao pendente ou pouco espaco no disco do Windows.
+- "Atualizar drivers" pergunta se quer instalar a atualizacao do Windows; se o Windows Update ainda nao ofereceu o pacote para este PC, avisa: "O Windows Update ainda nao liberou esta versao para este PC. Instalar mesmo assim?".
+- Cada arquivo tem o hash SHA-1 conferido com o do catalogo e a assinatura digital da Microsoft conferida; cria ponto de restauracao; os arquivos baixados (podem ter varios GB) sao apagados depois da instalacao.

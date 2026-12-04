@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.82.0")]
-[assembly: AssemblyFileVersion("1.49.82.0")]
-[assembly: AssemblyInformationalVersion("1.49.82")]
+[assembly: AssemblyVersion("1.49.83.0")]
+[assembly: AssemblyFileVersion("1.49.83.0")]
+[assembly: AssemblyInformationalVersion("1.49.83")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2120,7 +2120,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.82";
+        public const string Version = "v1.49.83";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -29238,6 +29238,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
             rq.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BunoTunner"; rq.Timeout = ms; rq.ReadWriteTimeout = ms; rq.KeepAlive = true;
             rq.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+            rq.Headers[HttpRequestHeader.AcceptLanguage] = "en-US,en;q=0.9";   // titulos em ingles: versao, KB e build sao lidos deles
             if (post != null)
             {
                 rq.Method = "POST"; rq.ContentType = "application/x-www-form-urlencoded";
@@ -29382,6 +29383,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
         public static bool Cached(string q) { lock (ck) { LoadCache(); return cache.ContainsKey(q); } }
 
+        public static List<string[]> Search(string q, out string err) { return Rows(q, out err); }
         static List<string[]> Rows(string q, out string err)
         {
             err = null;
@@ -29463,7 +29465,48 @@ float4 PF(FO i) : SV_Target { return i.c; }
             catch (Exception ex) { err = ex.Message; return false; }
         }
 
-        static string Sys(string exe) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem ? "System32" : "Sysnative", exe); }
+        // todos os arquivos de um update (a cumulativa pode exigir pacotes "checkpoint" junto): {url, digest}
+        public static List<string[]> Files(string guid, out string err)
+        {
+            err = null; List<string[]> l = new List<string[]>();
+            try
+            {
+                string json = "[{\"size\":0,\"languages\":\"\",\"uidInfo\":\"" + guid + "\",\"updateID\":\"" + guid + "\"}]";
+                string r = Get(Base + "DownloadDialog.aspx", "updateIDs=" + Uri.EscapeDataString(json), 30000).Replace("www.download.windowsupdate", "download.windowsupdate");
+                foreach (Match u in Regex.Matches(r, @"downloadInformation\[0\]\.files\[(\d+)\]\.url\s*=\s*'([^']*)'"))
+                {
+                    string url = u.Groups[2].Value;
+                    Match g = Regex.Match(r, @"downloadInformation\[0\]\.files\[" + u.Groups[1].Value + @"\]\.digest\s*=\s*'([^']*)'");
+                    Uri h; if (!Uri.TryCreate(url, UriKind.Absolute, out h) || (h.Scheme != "https" && h.Scheme != "http")) { err = "link inválido"; return new List<string[]>(); }
+                    if (!(h.Host.EndsWith(".windowsupdate.com", StringComparison.OrdinalIgnoreCase) || h.Host.EndsWith(".microsoft.com", StringComparison.OrdinalIgnoreCase))) { err = "link fora dos servidores da Microsoft"; return new List<string[]>(); }
+                    if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) url = "https://" + url.Substring(7);
+                    l.Add(new string[] { url, g.Success ? g.Groups[1].Value : "" });
+                }
+                if (l.Count == 0) err = "o catálogo não informou os arquivos";
+            }
+            catch (Exception ex) { err = ex.Message; }
+            return l;
+        }
+
+        // baixa e confere SHA-1 (do catalogo e do nome do arquivo) e a assinatura digital da Microsoft. null = ok
+        public static string FetchVerified(string url, string digest, string file)
+        {
+            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
+            using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner"; w.DownloadFile(url, file); }
+            byte[] hb;
+            using (System.Security.Cryptography.SHA1 sh = System.Security.Cryptography.SHA1.Create()) using (FileStream fs = File.OpenRead(file)) hb = sh.ComputeHash(fs);
+            string sha1 = BitConverter.ToString(hb).Replace("-", "").ToLowerInvariant(), b64 = Convert.ToBase64String(hb);
+            Match nm = Regex.Match(Path.GetFileName(file), "_([0-9a-fA-F]{40})\\.", RegexOptions.IgnoreCase);
+            bool dOk = digest.Length > 0 && digest == b64, nOk = nm.Success && nm.Groups[1].Value.ToLowerInvariant() == sha1;
+            if (!dOk && !nOk) return "hash SHA-1 diferente do informado pelo catálogo";
+            if ((digest.Length > 0 && !dOk) || (nm.Success && !nOk)) return "hash SHA-1 não confere";
+            int pc;
+            string sig = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"$s=Get-AuthenticodeSignature -LiteralPath '" + file.Replace("'", "''") + "'; $s.Status.ToString()+'|'+$s.SignerCertificate.Subject\"", 600000, out pc).Trim();
+            if (!sig.StartsWith("Valid|") || sig.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) < 0) return "assinatura inválida (" + (sig.Length > 80 ? sig.Substring(0, 80) : sig) + ")";
+            return null;
+        }
+
+        public static string Sys(string exe) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem ? "System32" : "Sysnative", exe); }
 
         static string Ini(string[] lines, string section, string key)
         {
@@ -29547,6 +29590,311 @@ float4 PF(FO i) : SV_Target { return i.c; }
             }
             catch (Exception exn) { return "FALHOU: " + exn.Message; }
             finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+    }
+
+    // ---- atualizacao do Windows 11 so pelo Catalogo do Microsoft Update (fica dentro de "Atualizar drivers") ----
+    static class WinUpd
+    {
+        class Pkg { public string Guid = "", Title = "", Kb = "", Dv = ""; public int Build, Ubr; public long Size; public DateTime When = DateTime.MinValue; public bool Preview, Enable; }
+        class Os { public int Build, Ubr; public string Dv = "", Edition = "", Name = "", Arch = "x64", Type = ""; }
+
+        static string S(object o) { return o == null ? "" : Convert.ToString(o, CultureInfo.InvariantCulture); }
+        static string Mb(long b) { return b <= 0 ? "?" : (b >= 1073741824L ? (b / 1073741824.0).ToString("0.0") + " GB" : (b / 1048576.0).ToString("0") + " MB"); }
+        // "25H2" -> numero comparavel (25*2+2)
+        static int DvNum(string dv) { Match m = Regex.Match(dv ?? "", @"(\d{2})H([12])", RegexOptions.IgnoreCase); return m.Success ? int.Parse(m.Groups[1].Value) * 2 + int.Parse(m.Groups[2].Value) : 0; }
+
+        static Os Detect()
+        {
+            Os o = new Os();
+            using (RegistryKey k = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64).OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+            {
+                if (k != null)
+                {
+                    int.TryParse(S(k.GetValue("CurrentBuild")), out o.Build);
+                    object u = k.GetValue("UBR"); if (u is int) o.Ubr = (int)u;
+                    o.Dv = S(k.GetValue("DisplayVersion")); if (o.Dv.Length == 0) o.Dv = S(k.GetValue("ReleaseId"));
+                    o.Edition = S(k.GetValue("EditionID")); o.Name = S(k.GetValue("ProductName")); o.Type = S(k.GetValue("InstallationType"));
+                }
+            }
+            string a = Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432"); if (string.IsNullOrEmpty(a)) a = Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE");
+            a = (a ?? "").ToUpperInvariant();
+            o.Arch = a == "ARM64" ? "arm64" : a == "X86" ? "x86" : "x64";
+            if (o.Build >= 22000 && o.Name.StartsWith("Windows 10", StringComparison.OrdinalIgnoreCase)) o.Name = "Windows 11" + o.Name.Substring(10);   // o registro ainda diz "Windows 10"
+            return o;
+        }
+
+        static bool ArchOk(string title, string arch)
+        {
+            string t = title.ToLowerInvariant();
+            bool hasX64 = t.Contains("x64"), hasArm = t.Contains("arm64");
+            if (!hasX64 && !hasArm) return true;   // titulo sem arquitetura: os arquivos sao filtrados pelo nome depois
+            return arch == "arm64" ? hasArm : hasX64;
+        }
+
+        static Pkg FromRow(string[] r)
+        {
+            Pkg p = new Pkg(); p.Guid = r[0]; p.Title = r[1];
+            DateTime w; if (DateTime.TryParse(r[4], CultureInfo.GetCultureInfo("en-US"), DateTimeStyles.None, out w)) p.When = w;
+            long.TryParse(r[6], out p.Size);
+            Match kb = Regex.Match(p.Title, @"\(?(KB\d{6,8})\)?", RegexOptions.IgnoreCase); if (kb.Success) p.Kb = kb.Groups[1].Value.ToUpperInvariant();
+            Match b = Regex.Match(p.Title, @"\((\d{5})\.(\d{1,6})\)"); if (b.Success) { p.Build = int.Parse(b.Groups[1].Value); p.Ubr = int.Parse(b.Groups[2].Value); }
+            Match dv = Regex.Match(p.Title, @"version\s+(\d{2}H[12])", RegexOptions.IgnoreCase); if (dv.Success) p.Dv = dv.Groups[1].Value.ToUpperInvariant();
+            p.Preview = p.Title.IndexOf("Preview", StringComparison.OrdinalIgnoreCase) >= 0;
+            return p;
+        }
+
+        static bool JunkTitle(string t)
+        {
+            foreach (string x in new string[] { ".NET", "Dynamic Update", "Hotpatch", "Server", "Safe OS", "Setup", "Servicing Stack", "Embedded", "Insider" })
+                if (t.IndexOf(x, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+
+        // cumulativa mais nova da versao atual (normal; a "Preview" opcional so entra se nao houver normal mais nova)
+        static void FindLcu(Os os, Action<string> log, out Pkg best, out Pkg preview)
+        {
+            best = null; preview = null;
+            DateTime now = DateTime.Now;
+            for (int back = 0; back < 5 && best == null; back++)
+            {
+                DateTime m = new DateTime(now.Year, now.Month, 1).AddMonths(-back);
+                string q = m.ToString("yyyy-MM") + " Cumulative Update Windows 11 version " + os.Dv + " " + os.Arch;
+                string err; List<string[]> rows = MuCatalog.Search(q, out err);
+                if (rows == null) { log("  (catálogo: " + err + ")"); return; }
+                foreach (string[] r in rows)
+                {
+                    Pkg p = FromRow(r);
+                    if (p.Title.IndexOf("Cumulative Update", StringComparison.OrdinalIgnoreCase) < 0 || JunkTitle(p.Title)) continue;
+                    if (!p.Title.StartsWith(m.ToString("yyyy-MM"))) continue;
+                    if (!string.Equals(p.Dv, os.Dv, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!ArchOk(p.Title, os.Arch)) continue;
+                    if (p.Preview) { if (preview == null || p.When > preview.When || p.Ubr > preview.Ubr) preview = p; continue; }
+                    if (best == null || p.Ubr > best.Ubr || (p.Ubr == best.Ubr && p.When > best.When)) best = p;
+                }
+            }
+            if (preview != null && best != null && (preview.Ubr <= best.Ubr || preview.When <= best.When)) preview = null;   // preview antiga: ja coberta pela normal
+        }
+
+        // pacote de ativacao ("enablement package") para uma versao mais nova, da mesma base (24H2/25H2 -> 26H2...)
+        static Pkg FindEnablement(Os os, Action<string> log)
+        {
+            Pkg best = null;
+            foreach (string q in new string[] { "Feature Update Windows 11 enablement package " + os.Arch, "Feature Update to Windows 11 version " + os.Arch, "KB5121794" })
+            {
+                string err; List<string[]> rows = MuCatalog.Search(q, out err);
+                if (rows == null) { log("  (catálogo: " + err + ")"); continue; }
+                foreach (string[] r in rows)
+                {
+                    Pkg p = FromRow(r);
+                    string t = p.Title;
+                    bool feat = t.IndexOf("Feature Update", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("Enablement", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (!feat || t.IndexOf("Cumulative", StringComparison.OrdinalIgnoreCase) >= 0 || JunkTitle(t)) continue;
+                    if (t.IndexOf("Windows 11", StringComparison.OrdinalIgnoreCase) < 0 || !ArchOk(t, os.Arch)) continue;
+                    if (p.Size > 64L * 1048576L) continue;          // pacote de ativacao e minusculo (KB); grande = instalacao completa, nao e por aqui
+                    if (DvNum(p.Dv) <= DvNum(os.Dv)) continue;
+                    p.Enable = true;
+                    if (best == null || DvNum(p.Dv) > DvNum(best.Dv) || (p.Dv == best.Dv && p.When > best.When)) best = p;
+                }
+            }
+            return best;
+        }
+
+        static string Ps(string script)
+        {
+            int c;
+            return Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"" + script.Replace("\"", "\\\"") + "\"", 180000, out c);
+        }
+
+        static bool KbInstalled(string kb)
+        {
+            if (kb.Length == 0) return false;
+            try
+            {
+                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT HotFixID FROM Win32_QuickFixEngineering WHERE HotFixID='" + kb.Replace("'", "") + "'"))
+                    foreach (ManagementBaseObject o in s.Get()) using (o) return true;
+            }
+            catch (Exception) { }
+            return false;
+        }
+
+        static bool RebootPending()
+        {
+            try
+            {
+                RegistryKey lm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+                foreach (string p in new string[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending", @"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired" })
+                    using (RegistryKey k = lm.OpenSubKey(p)) if (k != null) return true;
+            }
+            catch (Exception) { }
+            return false;
+        }
+
+        static long FreeSys()
+        {
+            try { return new DriveInfo(Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))).AvailableFreeSpace; }
+            catch (Exception) { return -1; }
+        }
+
+        // o Windows Update ja oferece este pacote para este PC? (null = nao deu para saber)
+        static object Gp(object o, string n) { return o.GetType().InvokeMember(n, BindingFlags.GetProperty, null, o, null); }
+        static object Cm(object o, string n, params object[] a) { return o.GetType().InvokeMember(n, BindingFlags.InvokeMethod | BindingFlags.GetProperty, null, o, a); }
+        static List<string> WuOffered(Action<string> log)
+        {
+            try
+            {
+                object ses = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.Session", true));
+                object sr = Cm(ses, "CreateUpdateSearcher");
+                object res = Cm(sr, "Search", "IsInstalled=0 and IsHidden=0 and Type='Software'");
+                object ups = Gp(res, "Updates"); int n = Convert.ToInt32(Gp(ups, "Count"));
+                List<string> l = new List<string>();
+                for (int i = 0; i < n; i++) l.Add(S(Gp(Cm(ups, "Item", i), "Title")));
+                return l;
+            }
+            catch (Exception ex) { log("  (consulta ao Windows Update falhou: " + ex.Message + ")"); return null; }
+        }
+        static bool Released(List<string> offered, Pkg p)
+        {
+            if (offered == null) return false;
+            foreach (string t in offered)
+            {
+                if (p.Kb.Length > 0 && t.IndexOf(p.Kb, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                if (p.Enable && p.Dv.Length > 0 && t.IndexOf("Windows 11", StringComparison.OrdinalIgnoreCase) >= 0 && t.IndexOf(p.Dv, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+            return false;
+        }
+
+        // baixa todos os arquivos do pacote (inclui os "checkpoint" exigidos), confere e instala pelo DISM; apaga os arquivos no fim
+        static string Install(Pkg p, Os os, Action<string> log, out bool reboot)
+        {
+            reboot = false;
+            string err; List<string[]> files = MuCatalog.Files(p.Guid, out err);
+            if (files.Count == 0) return "pulado (" + err + ")";
+            // titulo sem arquitetura: fica so com os arquivos da arquitetura deste PC
+            List<string[]> mine = new List<string[]>();
+            foreach (string[] f in files)
+            {
+                string fn = f[0].ToLowerInvariant();
+                bool x = fn.Contains("-x64") || fn.Contains("_x64") || fn.Contains("amd64"), a = fn.Contains("arm64");
+                if ((x || a) && (os.Arch == "arm64" ? !a : !x)) continue;
+                mine.Add(f);
+            }
+            if (mine.Count == 0) return "pulado (o catálogo não tem arquivo para " + os.Arch + ")";
+            string dir = Path.Combine(Path.GetTempPath(), "BunoTunner_win_" + (p.Kb.Length > 0 ? p.Kb : p.Guid.Substring(0, 8)));
+            try
+            {
+                try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (Exception) { }
+                Directory.CreateDirectory(dir);
+                for (int i = 0; i < mine.Count; i++)
+                {
+                    string file = Path.Combine(dir, Path.GetFileName(new Uri(mine[i][0]).AbsolutePath));
+                    log("    baixando arquivo " + (i + 1) + "/" + mine.Count + ": " + Path.GetFileName(file));
+                    string bad = MuCatalog.FetchVerified(mine[i][0], mine[i][1], file);
+                    if (bad != null) return "BLOQUEADO: " + Path.GetFileName(file) + " - " + bad;
+                    log("      hash SHA-1 e assinatura da Microsoft conferidos");
+                }
+                log("    instalando pelo DISM (pode levar de alguns minutos a mais de meia hora; não desligue o PC)...");
+                int pc;
+                string o = Proc.Run(MuCatalog.Sys("dism.exe"), "/Online /Add-Package /PackagePath:\"" + dir + "\" /Quiet /NoRestart", 3 * 3600 * 1000, out pc);
+                if (pc == 0) return "instalado";
+                if (pc == 3010) { reboot = true; return "instalado (reinicie o PC para concluir)"; }
+                if (pc == unchecked((int)0x800f081e)) return "não se aplica a este PC (0x800F081E)";
+                string last = ""; foreach (string ln in o.Split('\n')) if (ln.Trim().Length > 0) last = ln.Trim();
+                return "FALHOU (DISM 0x" + pc.ToString("X8") + "): " + last;
+            }
+            catch (Exception ex) { return "FALHOU: " + ex.Message; }
+            finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+
+        // install=false: so informa. ask(msg) = popup Sim/Nao.
+        public static void Run(bool install, Action<string> log, Func<string, bool> ask)
+        {
+            try
+            {
+                Os os = Detect();
+                log("Windows: " + os.Name + " " + os.Dv + "  (build " + os.Build + "." + os.Ubr + ", " + os.Arch + ", edição " + os.Edition + ")");
+                if (os.Build < 22000) { log("  Não é Windows 11: a atualização do Windows pelo catálogo é só para Windows 11."); return; }
+                if (os.Type.IndexOf("Server", StringComparison.OrdinalIgnoreCase) >= 0) { log("  Windows Server: não suportado aqui."); return; }
+                if (os.Arch == "x86") { log("  Arquitetura não suportada."); return; }
+                bool ltsc = os.Edition.EndsWith("S", StringComparison.Ordinal) && os.Edition.IndexOf("Enterprise", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool core26h1 = os.Build >= 28000;   // 26H1 (nucleo separado): nao vai para 26H2
+                bool platform24 = os.Build >= 26100 && os.Build < 28000;   // 24H2 / 25H2 / 26H2: mesma base, novas versoes chegam por pacote de ativacao
+
+                log("Procurando no Catálogo do Microsoft Update...");
+                Pkg lcu, prev; FindLcu(os, log, out lcu, out prev);
+                bool lcuNeeded = false;
+                if (lcu == null) log("  Cumulativa: nenhuma encontrada para " + os.Dv + " " + os.Arch + " nos últimos meses (versão sem suporte ou catálogo fora do ar).");
+                else
+                {
+                    bool have = (lcu.Build > 0 && lcu.Ubr > 0) ? os.Ubr >= lcu.Ubr : KbInstalled(lcu.Kb);
+                    if (!have && lcu.Kb.Length > 0 && KbInstalled(lcu.Kb)) have = true;
+                    log("  Cumulativa mais recente: " + lcu.Title + "  [" + Mb(lcu.Size) + "]" + (have ? " - já instalada" : " - FALTA"));
+                    lcuNeeded = !have;
+                }
+                if (prev != null) log("  (há também uma prévia opcional, não instalada por padrão: " + prev.Title + ")");
+
+                Pkg ekb = null; string ekbWhy = null;
+                if (core26h1) ekbWhy = "Windows 11 26H1 usa um núcleo separado (aparelhos ARM novos) e não pode ir para o 26H2 por pacote.";
+                else if (!platform24) ekbWhy = "versões anteriores ao 24H2 precisam da instalação completa do Windows 11 (Assistente de Instalação), não do catálogo.";
+                else if (ltsc) ekbWhy = "edição LTSC não recebe novas versões.";
+                else
+                {
+                    ekb = FindEnablement(os, log);
+                    if (ekb != null)
+                    {
+                        log("  Versão mais nova: Windows 11 " + ekb.Dv + " - " + ekb.Title + "  [" + Mb(ekb.Size) + "]");
+                        // pre-requisito: a cumulativa atual. Para o 26H2 a Microsoft exige build xxxxx.9278 (set/2026) ou mais nova
+                        int need = ekb.Dv == "26H2" ? 9278 : 0;
+                        if (lcuNeeded) ekbWhy = "pré-requisito: precisa da cumulativa mais recente instalada antes (será instalada agora; depois de reiniciar, rode de novo para ir ao " + ekb.Dv + ").";
+                        else if (os.Ubr < need) ekbWhy = "pré-requisito: build ." + need + " ou mais nova (atual ." + os.Ubr + ").";
+                    }
+                    else log("  Nenhuma versão mais nova que a " + os.Dv + " no catálogo.");
+                }
+                if (ekbWhy != null) { log("  Nova versão: " + ekbWhy); ekb = null; }
+
+                List<Pkg> todo = new List<Pkg>();
+                if (lcuNeeded) todo.Add(lcu);
+                if (ekb != null) todo.Add(ekb);
+                if (todo.Count == 0) { log("Windows atualizado (pelo catálogo)."); return; }
+                if (!install) { log("Use \"Atualizar drivers\" para instalar (você confirma antes)."); return; }
+
+                // ---- compatibilidade antes de baixar ----
+                if (RebootPending()) { log("  BLOQUEADO: há uma reinicialização pendente de outra atualização. Reinicie o PC e tente de novo."); return; }
+                long sz = 0; foreach (Pkg p in todo) sz += Math.Max(p.Size, 0);
+                long free = FreeSys(), needFree = sz * 2 + 3L * 1073741824L;
+                if (free >= 0 && free < needFree) { log("  BLOQUEADO: pouco espaço livre no disco do Windows (" + Mb(free) + "; precisa de uns " + Mb(needFree) + ")."); return; }
+
+                log("Conferindo no Windows Update o que já foi liberado para este PC...");
+                List<string> offered = WuOffered(log);
+
+                StringBuilder sb = new StringBuilder("Atualização do Windows pelo Catálogo da Microsoft:\n\n");
+                foreach (Pkg p in todo) sb.Append("• " + p.Title + "  (" + Mb(p.Size) + ")\n");
+                sb.Append("\nOs arquivos serão baixados, conferidos (hash SHA-1 do catálogo e assinatura digital da Microsoft) e instalados pelo DISM. Será criado um ponto de restauração antes e os arquivos baixados são apagados no fim. Vai ser preciso reiniciar o Windows.\n\nInstalar a atualização do Windows?");
+                if (!ask(sb.ToString())) { log("Atualização do Windows: cancelada pelo usuário."); return; }
+                for (int i = todo.Count - 1; i >= 0; i--)
+                {
+                    Pkg p = todo[i];
+                    if (Released(offered, p)) continue;
+                    if (!ask("O Windows Update ainda não liberou esta versão para este PC. Instalar mesmo assim?\n\n" + p.Title +
+                        (offered == null ? "\n\n(Não foi possível consultar o Windows Update.)" : "")))
+                    { log("  Pulado (não liberado pelo Windows Update): " + p.Title); todo.RemoveAt(i); }
+                }
+                if (todo.Count == 0) return;
+
+                string rp = Ps("try { Checkpoint-Computer -Description 'BunoTunner - antes de atualizar o Windows' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; 'OK' } catch { 'FALHA: ' + $_.Exception.Message }");
+                log("  Ponto de restauração: " + rp.Trim());
+                bool anyReboot = false;
+                foreach (Pkg p in todo)
+                {
+                    log("  " + p.Title);
+                    bool rb; string r = Install(p, os, log, out rb);
+                    log("    -> " + r); anyReboot |= rb;
+                    if (!r.StartsWith("instalado")) break;   // falhou a cumulativa: nao tenta o pacote que depende dela
+                }
+                if (anyReboot) log("Reinicie o PC para concluir a atualização do Windows.");
+            }
+            catch (Exception ex) { log("Atualização do Windows: erro - " + ex.Message); }
+            finally { MuCatalog.SaveCache(); }
         }
     }
 
@@ -31089,6 +31437,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                         },
                         delegate(string r)
                         {
+                            add("---- Windows (Catálogo da Microsoft) ----");
+                            WinUpd.Run(install, add, askVendor);
                             if (vend) runVendor(); else finish();
                         });
                 });
