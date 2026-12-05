@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.89.0")]
-[assembly: AssemblyFileVersion("1.49.89.0")]
-[assembly: AssemblyInformationalVersion("1.49.89")]
+[assembly: AssemblyVersion("1.49.90.0")]
+[assembly: AssemblyFileVersion("1.49.90.0")]
+[assembly: AssemblyInformationalVersion("1.49.90")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2125,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.89";
+        public const string Version = "v1.49.90";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -30191,7 +30191,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     rq.Accept = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8";
                     rq.Headers["Upgrade-Insecure-Requests"] = "1"; rq.Headers["Sec-Fetch-Dest"] = "document"; rq.Headers["Sec-Fetch-Mode"] = "navigate";
                     rq.Headers["Sec-Fetch-Site"] = "none"; rq.Headers["Sec-Fetch-User"] = "?1"; rq.Headers["Cache-Control"] = "max-age=0";
-                    using (WebResponse rs = rq.GetResponse()) using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8)) { string t = sr.ReadToEnd(); if (t.Length > 2000) return t; }
+                    using (WebResponse rs = rq.GetResponse()) using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8)) { string t = sr.ReadToEnd(); if (IntelVer(t) != null) return t; }   // pagina de verificacao anti-robo nao conta
                 }
                 catch (Exception ex) { err = ex.Message; }
             }
@@ -30199,18 +30199,42 @@ float4 PF(FO i) : SV_Target { return i.c; }
             {
                 int c;
                 string o = Proc.Run("curl.exe", "-sL --compressed --max-time 40 -A \"" + UA + "\" -H \"Accept-Language: en-US,en;q=0.9\" -H \"Upgrade-Insecure-Requests: 1\" \"" + url + "\"", 60000, out c);
-                if (o != null && o.Length > 2000 && o.IndexOf("DownloadVersion", StringComparison.OrdinalIgnoreCase) >= 0) return o;
+                if (o != null && IntelVer(o) != null) return o;
             }
             catch (Exception) { }
             try
             {
                 int c;
                 string o = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"[Net.ServicePointManager]::SecurityProtocol='Tls12,Tls13'; (Invoke-WebRequest -UseBasicParsing -UserAgent '" + UA + "' -Uri '" + url + "' -TimeoutSec 40).Content\"", 60000, out c);
-                if (o != null && o.Length > 2000 && o.IndexOf("DownloadVersion", StringComparison.OrdinalIgnoreCase) >= 0) return o;
+                if (o != null && IntelVer(o) != null) return o;
             }
             catch (Exception) { }
             log("Intel: o site recusou a consulta automática (" + err + "). Abra a página oficial para baixar.");
             return null;
+        }
+
+        // versao mais nova na pagina de download da Intel. A pagina mudou de formato varias vezes:
+        // "DownloadVersion", "x.y.z (Latest)", "Latest Version x.y.z <data>", "installs ... Driver x.y.z", "utility version x.y.z"
+        static string IntelVer(string h)
+        {
+            if (string.IsNullOrEmpty(h) || h.Length < 1500) return null;
+            const string V = "([0-9]+(?:\\.[0-9]+){2,3})";
+            Match v = Regex.Match(h, "DownloadVersion[^0-9]{0,40}" + V, RegexOptions.IgnoreCase);
+            if (v.Success) return v.Groups[1].Value;
+            // texto sem as tags, como aparece na tela
+            string t = WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(h, "<(script|style)[^>]*>.*?</\\1>", " ", RegexOptions.Singleline | RegexOptions.IgnoreCase), "<[^>]+>", " "));
+            t = Regex.Replace(t, "\\s+", " ");
+            string[] pats = {
+                V + " \\(Latest\\)",
+                "Latest Version " + V,
+                "Version " + V + " (?:January|February|March|April|May|June|July|August|September|October|November|December) [0-9]{1,2}, [0-9]{4}",
+                "installs Intel® [A-Za-z ®]*?Driver(?: version)? " + V,
+                "utility version " + V,
+                "\"version\"\\s*:\\s*\"" + V + "\""
+            };
+            foreach (string pt in pats) { v = Regex.Match(t, pt, RegexOptions.IgnoreCase); if (v.Success) return v.Groups[1].Value; }
+            v = Regex.Match(h, "\"(?:version|softwareVersion)\"\\s*:\\s*\"" + V + "\"", RegexOptions.IgnoreCase);
+            return v.Success ? v.Groups[1].Value : null;
         }
 
         static void IntelRead(string id, VItem it, Action<string> log)
@@ -30219,9 +30243,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
             it.Page = url; it.Referer = "https://www.intel.com/"; it.Pub = "Intel";
             string h = IntelHttp(url, log);
             if (h == null) { it.Page = url; return; }
-            Match v = Regex.Match(h, "DownloadVersion[^0-9]{0,40}([0-9]+(?:\\.[0-9]+){2,3})", RegexOptions.IgnoreCase);
-            if (!v.Success) v = Regex.Match(h, "([0-9]+(?:\\.[0-9]+){2,3})\\s*\\(Latest\\)", RegexOptions.IgnoreCase);
-            if (v.Success) it.Latest = v.Groups[1].Value;
+            it.Latest = IntelVer(h);
+            h = h.Replace("\\/", "/").Replace("\\u002F", "/");   // links dentro de JSON vem com a barra escapada
             foreach (Match m in Regex.Matches(h, "https?://downloadmirror\\.intel\\.com/[0-9]+(?:/[^\"'\\s<>]*)?\\.exe", RegexOptions.IgnoreCase))
             {
                 it.Url = m.Value.Replace("&amp;", "&");
