@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.86.0")]
-[assembly: AssemblyFileVersion("1.49.86.0")]
-[assembly: AssemblyInformationalVersion("1.49.86")]
+[assembly: AssemblyVersion("1.49.87.0")]
+[assembly: AssemblyFileVersion("1.49.87.0")]
+[assembly: AssemblyInformationalVersion("1.49.87")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2125,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.86";
+        public const string Version = "v1.49.87";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -29829,6 +29829,17 @@ float4 PF(FO i) : SV_Target { return i.c; }
             return false;
         }
 
+        // estado do pacote da cumulativa no Windows (InstallPending, Installed, Staged...). "" = nao achou
+        static string PkgState(int build, int ubr)
+        {
+            try
+            {
+                string o = Ps("try { (Get-WindowsPackage -Online -ErrorAction Stop | Where-Object { $_.PackageName -like '*RollupFix*~~" + build + "." + ubr + ".*' } | ForEach-Object { $_.PackageState.ToString() }) -join ',' } catch { '' }");
+                return (o ?? "").Trim();
+            }
+            catch (Exception) { return ""; }
+        }
+
         static bool RebootPending()
         {
             try
@@ -29937,9 +29948,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 if (lcu == null) log("  Cumulativa: nenhuma encontrada para " + os.Dv + " " + os.Arch + " nos últimos meses (versão sem suporte ou catálogo fora do ar).");
                 else
                 {
+                    // o build do Windows e a prova: o KB aparece como instalado assim que o DISM termina, mas so vale depois de reiniciar
                     bool have = (lcu.Build > 0 && lcu.Ubr > 0) ? os.Ubr >= lcu.Ubr : KbInstalled(lcu.Kb);
-                    if (!have && lcu.Kb.Length > 0 && KbInstalled(lcu.Kb)) have = true;
-                    log("  Cumulativa mais recente: " + lcu.Title + "  [" + Mb(lcu.Size) + "]" + (have ? " - já instalada" : " - FALTA"));
+                    string st = have || lcu.Ubr <= 0 ? "" : PkgState(lcu.Build > 0 ? lcu.Build : os.Build, lcu.Ubr);
+                    if (st.IndexOf("Pending", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        log("  Cumulativa mais recente: " + lcu.Title + "  [" + Mb(lcu.Size) + "] - já instalada, mas FALTA REINICIAR o PC para concluir (o build ainda é ." + os.Ubr + ").");
+                        log("Reinicie o PC (Iniciar > Energia > Atualizar e reiniciar, se aparecer) e depois rode de novo para conferir.");
+                        return;
+                    }
+                    log("  Cumulativa mais recente: " + lcu.Title + "  [" + Mb(lcu.Size) + "]" + (have ? " - já instalada" : " - FALTA (build atual ." + os.Ubr + ")"));
                     lcuNeeded = !have;
                 }
                 if (prev != null) log("  (há também uma prévia opcional, não instalada por padrão: " + prev.Title + ")");
@@ -31541,7 +31559,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                             {
                                 Invoke(new Action(delegate
                                 {
-                                    yes = Dlg.Show(this, "Estes drivers serão baixados, verificados (assinatura e hash SHA-256) e instalados:\n\n" + lst +
+                                    yes = Dlg.Show(pop != null && !pop.IsDisposed ? (IWin32Window)pop : this, "Estes drivers serão baixados, verificados (assinatura e hash SHA-256) e instalados:\n\n" + lst +
                                         "\nSerá criado um ponto de restauração antes. A tela pode piscar (driver de video) e pode ser preciso reiniciar o Windows.\n\nContinuar?",
                                         "BunoTunner - Otimizações", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) == DialogResult.OK;
                                 }));

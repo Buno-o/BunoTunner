@@ -878,3 +878,8 @@ v1.49.86 (TESTE)
 Atualizar drivers:
 - Drivers do Catalogo que ja foram baixados e recusados por um motivo que nao muda (o pacote nao cita o ID do dispositivo, e de outro fabricante, nao e mais novo, o Windows manteve o atual ou o catalogo nao da o link) ficam guardados e nao aparecem de novo para o mesmo dispositivo. Antes eles voltavam em toda verificacao (ex.: ELAN PTP, SMBus/Synaptics, Bluetooth Qualcomm, Thermal subsystem).
 - Ponto de restauracao da etapa de drivers: quando o Windows recusa por ja existir um das ultimas 24 h, agora diz isso (antes dizia "criado" sem ter criado).
+
+v1.49.87 (TESTE)
+Atualizar drivers / Windows:
+- A janela de confirmacao dos drivers ficava escondida atras da janela de andamento (que fica sempre por cima) e nao dava para clicar. Agora ela abre na frente.
+- Cumulativa do Windows: o app confiava na lista de KBs instalados, que ja mostra o KB logo depois do DISM, antes de reiniciar. Agora quem decide e o build do Windows: se o pacote esta instalado aguardando reinicio, avisa "FALTA REINICIAR o PC"; se nao esta, mostra FALTA e oferece instalar.
