@@ -873,3 +873,8 @@ Atualizar drivers / Windows:
 - Se a internet cair no meio, espera voltar (ate 3 min) e continua de onde parou, em vez de comecar do zero; conexao parada por 60 s e refeita.
 - Os links de todos os drivers do Catalogo sao pegos ANTES de instalar o primeiro: instalar driver de chipset, PCIe ou Wi-Fi reinicia a rede por alguns segundos e os seguintes falhavam com "O nome remoto nao pode ser resolvido". Se ainda assim cair, espera a rede voltar e tenta de novo.
 - Ponto de restauracao do Windows: quando ja existe um das ultimas 24 h, mostra uma mensagem clara (antes vinha o aviso do Windows com acentos quebrados).
+
+v1.49.86 (TESTE)
+Atualizar drivers:
+- Drivers do Catalogo que ja foram baixados e recusados por um motivo que nao muda (o pacote nao cita o ID do dispositivo, e de outro fabricante, nao e mais novo, o Windows manteve o atual ou o catalogo nao da o link) ficam guardados e nao aparecem de novo para o mesmo dispositivo. Antes eles voltavam em toda verificacao (ex.: ELAN PTP, SMBus/Synaptics, Bluetooth Qualcomm, Thermal subsystem).
+- Ponto de restauracao da etapa de drivers: quando o Windows recusa por ja existir um das ultimas 24 h, agora diz isso (antes dizia "criado" sem ter criado).

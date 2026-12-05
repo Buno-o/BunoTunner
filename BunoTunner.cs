@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.85.0")]
-[assembly: AssemblyFileVersion("1.49.85.0")]
-[assembly: AssemblyInformationalVersion("1.49.85")]
+[assembly: AssemblyVersion("1.49.86.0")]
+[assembly: AssemblyFileVersion("1.49.86.0")]
+[assembly: AssemblyInformationalVersion("1.49.86")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2125,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.85";
+        public const string Version = "v1.49.86";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -29608,8 +29608,33 @@ float4 PF(FO i) : SV_Target { return i.c; }
             return "";
         }
 
+        // pacotes do catalogo que ja foram baixados e recusados por um motivo que nao muda (nao cita o ID, outro fabricante,
+        // nao e mais novo, o Windows prefere o atual, sem link): nao aparecem de novo para o mesmo dispositivo
+        static string RefKey(Cand c) { return (c.D.Query + "|" + c.Guid).Replace(";", ""); }
+        public static bool Refused(Cand c)
+        {
+            string v = Settings.Get("drv.recusados", "");
+            return v.Length > 0 && (";" + v + ";").IndexOf(";" + RefKey(c) + ";", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        static void Refuse(Cand c)
+        {
+            if (Refused(c)) return;
+            List<string> l = new List<string>(Settings.Get("drv.recusados", "").Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
+            l.Add(RefKey(c));
+            while (l.Count > 300) l.RemoveAt(0);
+            Settings.Set("drv.recusados", string.Join(";", l.ToArray()));
+        }
+
         // baixa, confere e instala. Devolve a linha do resultado.
         public static string Install(Cand c, Action<string> log, out bool ok, out bool reboot)
+        {
+            string r = Install1(c, log, out ok, out reboot);
+            if (r.StartsWith("pulado (o pacote não cita") || r.StartsWith("pulado (fabricante") || r.StartsWith("pulado (driver do pacote") ||
+                r.StartsWith("pulado (versão do pacote") || r.StartsWith("pulado (o catálogo não informou o link") || r.StartsWith("adicionado, mas o Windows manteve"))
+                Refuse(c);
+            return r;
+        }
+        static string Install1(Cand c, Action<string> log, out bool ok, out bool reboot)
         {
             ok = false; reboot = false;
             string err;
@@ -30119,7 +30144,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 List<MuCatalog.Cand> cat = new List<MuCatalog.Cand>();
                 HashSet<string> wuTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach (Found f in list) wuTitles.Add(f.Title);
                 // 6 consultas ao mesmo tempo (mais que isso o site da Microsoft comeca a recusar); buscas das ultimas 24 h vem do cache
-                int asked = 0, fails = 0, fromCache = 0, next = -1; bool giveUp = false; object lk = new object();
+                int asked = 0, fails = 0, fromCache = 0, refusedN = 0, next = -1; bool giveUp = false; object lk = new object();
                 int nDev = devs.Count;
                 foreach (MuCatalog.Dev d in devs) if (MuCatalog.Cached(d.Query)) fromCache++;
                 L("  " + nDev + " chip(s) para consultar" + (fromCache > 0 ? " (" + fromCache + " já no cache de 24 h)" : "") + ".");
@@ -30141,6 +30166,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                                 if (asked % 20 == 0) L("  ... " + asked + " de " + nDev + " consultados");
                                 if (e != null) { fails++; if (fails >= 8 && cat.Count == 0 && fails * 2 > asked) { giveUp = true; L("  Catálogo inacessível (" + e + "). Pulando esta etapa."); } continue; }
                                 if (c == null || wuTitles.Contains(c.Title)) continue;
+                                if (MuCatalog.Refused(c)) { refusedN++; continue; }   // ja foi recusado antes (nao serve para este PC)
                                 cat.Add(c);
                                 L("  " + d.Name + (d.Same > 1 ? " (+" + (d.Same - 1) + " igual)" : "") + (d.Err != 0 ? " [com problema " + d.Err + "]" : "") + ": " + (d.CurVer.Length > 0 ? d.CurVer + (d.Inbox ? " (genérico do Windows)" : "") : "sem driver") + " -> " + c.Version + "  (" + c.Title + ")");
                             }
@@ -30151,7 +30177,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 foreach (Th.Thread t in ws) t.Join();
                 MuCatalog.SaveCache();
                 cat.Sort(delegate(MuCatalog.Cand x, MuCatalog.Cand y) { return string.Compare(x.D.Name, y.D.Name, StringComparison.OrdinalIgnoreCase); });
-                L("  Catálogo: " + cat.Count + " driver(s) mais novo(s) em " + asked + " dispositivo(s) consultado(s).");
+                L("  Catálogo: " + cat.Count + " driver(s) mais novo(s) em " + asked + " dispositivo(s) consultado(s)." + (refusedN > 0 ? " " + refusedN + " já recusado(s) antes (não servem para este PC) ficaram de fora." : ""));
 
                 int total = list.Count + cat.Count;
                 if (total == 0) { result = "Todos os drivers já estão na versão mais nova disponível no Windows Update e no Catálogo da Microsoft."; L(result); done(result); return; }
@@ -30163,8 +30189,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 if (!confirm(sb.ToString())) { result = "Cancelado pelo usuário. Nada foi instalado."; L(result); done(result); return; }
 
                 L("4/7  Criando ponto de restauração do sistema...");
-                string rp = Ps("try { Checkpoint-Computer -Description 'BunoTunner - antes de atualizar drivers' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; 'OK' } catch { 'FALHA: ' + $_.Exception.Message }", 180000);
-                L(rp.Contains("OK") ? "  Ponto de restauração criado." : "  Não foi possível criar o ponto de restauração (" + (rp.Length > 120 ? rp.Substring(0, 120) : rp) + "). Continuando.");
+                string rp = Ps("try { $w=$null; Checkpoint-Computer -Description 'BunoTunner - antes de atualizar drivers' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningAction SilentlyContinue -WarningVariable w; if ($w) { 'JA' } else { 'OK' } } catch { 'FALHA' }", 180000).Trim();
+                L(rp.EndsWith("OK") ? "  Ponto de restauração criado." : rp.EndsWith("JA") ? "  Já existe um ponto de restauração das últimas 24 h (o Windows só cria um por dia); ele vale como ponto de volta." : "  Não foi possível criar o ponto de restauração (a Proteção do Sistema pode estar desligada). Continuando.");
 
                 int good = 0, fail = 0; bool reboot = false;
                 if (list.Count > 0)
