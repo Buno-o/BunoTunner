@@ -883,3 +883,8 @@ v1.49.87 (TESTE)
 Atualizar drivers / Windows:
 - A janela de confirmacao dos drivers ficava escondida atras da janela de andamento (que fica sempre por cima) e nao dava para clicar. Agora ela abre na frente.
 - Cumulativa do Windows: o app confiava na lista de KBs instalados, que ja mostra o KB logo depois do DISM, antes de reiniciar. Agora quem decide e o build do Windows: se o pacote esta instalado aguardando reinicio, avisa "FALTA REINICIAR o PC"; se nao esta, mostra FALTA e oferece instalar.
+
+v1.49.88 (TESTE)
+Atualizacao do Windows:
+- Nova versao (25H2/26H2) nao era encontrada no 24H2: a busca dependia de palavras no titulo do catalogo, que nao segue um padrao fixo. Agora procura direto pelos KBs dos pacotes de ativacao (25H2 = KB5054156, 26H2 = KB5121794), com o build minimo de cada um como pre-requisito, e escolhe a versao mais nova disponivel. Se o pacote ainda nao estiver no catalogo, avisa que por enquanto so sai pelo Windows Update.
+- As buscas do Windows nao usam mais o cache de 24 h dos drivers (um resultado vazio guardado escondia um KB recem-publicado).

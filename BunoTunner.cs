@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.87.0")]
-[assembly: AssemblyFileVersion("1.49.87.0")]
-[assembly: AssemblyInformationalVersion("1.49.87")]
+[assembly: AssemblyVersion("1.49.88.0")]
+[assembly: AssemblyFileVersion("1.49.88.0")]
+[assembly: AssemblyInformationalVersion("1.49.88")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2125,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.87";
+        public const string Version = "v1.49.88";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -29468,11 +29468,13 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
         public static bool Cached(string q) { lock (ck) { LoadCache(); return cache.ContainsKey(q); } }
 
-        public static List<string[]> Search(string q, out string err) { return Rows(q, out err); }
-        static List<string[]> Rows(string q, out string err)
+        // busca do Windows sempre nova (sem o cache de 24 h dos drivers: um KB recem-publicado nao pode ficar escondido)
+        public static List<string[]> Search(string q, out string err) { return Rows(q, out err, true); }
+        static List<string[]> Rows(string q, out string err) { return Rows(q, out err, false); }
+        static List<string[]> Rows(string q, out string err, bool fresh)
         {
             err = null;
-            lock (ck) { LoadCache(); KeyValuePair<DateTime, List<string[]>> hit; if (cache.TryGetValue(q, out hit)) return hit.Value; }
+            if (!fresh) lock (ck) { LoadCache(); KeyValuePair<DateTime, List<string[]>> hit; if (cache.TryGetValue(q, out hit)) return hit.Value; }
             string html;
             try { html = Get(Base + "Search.aspx?q=" + Uri.EscapeDataString(q), null, 15000); }
             catch (Exception ex) { err = ex.Message; return null; }
@@ -29494,7 +29496,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 }
             }
             else if (html.IndexOf("ctl00_catalogBody_noResultText", StringComparison.Ordinal) < 0) { err = "resposta inesperada do catálogo"; return null; }
-            lock (ck) cache[q] = new KeyValuePair<DateTime, List<string[]>>(DateTime.UtcNow, rows);
+            lock (ck) { LoadCache(); cache[q] = new KeyValuePair<DateTime, List<string[]>>(DateTime.UtcNow, rows); }
             return rows;
         }
 
@@ -29707,7 +29709,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
     // ---- atualizacao do Windows 11 so pelo Catalogo do Microsoft Update (fica dentro de "Atualizar drivers") ----
     static class WinUpd
     {
-        class Pkg { public string Guid = "", Title = "", Kb = "", Dv = ""; public int Build, Ubr; public long Size; public DateTime When = DateTime.MinValue; public bool Preview, Enable; }
+        class Pkg { public string Guid = "", Title = "", Kb = "", Dv = ""; public int Build, Ubr, MinUbr; public long Size; public DateTime When = DateTime.MinValue; public bool Preview, Enable; }
         class Os { public int Build, Ubr; public string Dv = "", Edition = "", Name = "", Arch = "x64", Type = ""; }
 
         static string S(object o) { return o == null ? "" : Convert.ToString(o, CultureInfo.InvariantCulture); }
@@ -29788,22 +29790,52 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
 
         // pacote de ativacao ("enablement package") para uma versao mais nova, da mesma base (24H2/25H2 -> 26H2...)
+        // pacotes de ativacao conhecidos para a base 24H2 (build 26100/26200/26300): versao, KB, build minimo exigido (pre-requisito)
+        static readonly string[][] KnownEkb = { new string[] { "25H2", "KB5054156", "5074" }, new string[] { "26H2", "KB5121794", "9278" } };
+
+        static bool EkbRow(Pkg p, Os os)
+        {
+            string t = p.Title;
+            if (t.IndexOf("Cumulative", StringComparison.OrdinalIgnoreCase) >= 0 || JunkTitle(t)) return false;
+            if (!ArchOk(t, os.Arch)) return false;
+            if (p.Size > 64L * 1048576L) return false;   // pacote de ativacao e minusculo; grande = instalacao completa, nao e por aqui
+            return true;
+        }
+
+        // pacote de ativacao ("enablement package") para uma versao mais nova, da mesma base (24H2/25H2 -> 26H2...)
         static Pkg FindEnablement(Os os, Action<string> log)
         {
             Pkg best = null;
-            foreach (string q in new string[] { "Feature Update Windows 11 enablement package " + os.Arch, "Feature Update to Windows 11 version " + os.Arch, "KB5121794" })
+            // 1) pelos KBs conhecidos (busca exata: o titulo no catalogo nao segue um padrao fixo)
+            foreach (string[] k in KnownEkb)
             {
-                string err; List<string[]> rows = MuCatalog.Search(q, out err);
+                if (DvNum(k[0]) <= DvNum(os.Dv)) continue;
+                string err; List<string[]> rows = MuCatalog.Search(k[1], out err);
                 if (rows == null) { log("  (catálogo: " + err + ")"); continue; }
+                Pkg found = null;
                 foreach (string[] r in rows)
                 {
                     Pkg p = FromRow(r);
-                    string t = p.Title;
-                    bool feat = t.IndexOf("Feature Update", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("Enablement", StringComparison.OrdinalIgnoreCase) >= 0;
-                    if (!feat || t.IndexOf("Cumulative", StringComparison.OrdinalIgnoreCase) >= 0 || JunkTitle(t)) continue;
-                    if (t.IndexOf("Windows 11", StringComparison.OrdinalIgnoreCase) < 0 || !ArchOk(t, os.Arch)) continue;
-                    if (p.Size > 64L * 1048576L) continue;          // pacote de ativacao e minusculo (KB); grande = instalacao completa, nao e por aqui
-                    if (DvNum(p.Dv) <= DvNum(os.Dv)) continue;
+                    if (!EkbRow(p, os)) continue;
+                    if (p.Kb.Length > 0 && !p.Kb.Equals(k[1], StringComparison.OrdinalIgnoreCase)) continue;
+                    p.Dv = k[0]; p.Kb = k[1]; p.MinUbr = int.Parse(k[2]); p.Enable = true;
+                    if (found == null || p.When > found.When) found = p;
+                }
+                if (found == null) { log("  Windows 11 " + k[0] + " (" + k[1] + "): o pacote ainda não está no catálogo para " + os.Arch + " (por enquanto só pelo Windows Update)."); continue; }
+                if (best == null || DvNum(found.Dv) > DvNum(best.Dv)) best = found;
+            }
+            // 2) versoes futuras que o app ainda nao conhece
+            foreach (string q in new string[] { "Windows 11 enablement package", "Feature Update Windows 11 enablement" })
+            {
+                string err; List<string[]> rows = MuCatalog.Search(q, out err);
+                if (rows == null) continue;
+                foreach (string[] r in rows)
+                {
+                    Pkg p = FromRow(r);
+                    if (!EkbRow(p, os) || p.Title.IndexOf("Windows 11", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (DvNum(p.Dv) <= DvNum(os.Dv) || (best != null && DvNum(p.Dv) <= DvNum(best.Dv))) continue;
+                    bool known = false; foreach (string[] k in KnownEkb) if (k[0] == p.Dv) known = true;
+                    if (known) continue;
                     p.Enable = true;
                     if (best == null || DvNum(p.Dv) > DvNum(best.Dv) || (p.Dv == best.Dv && p.When > best.When)) best = p;
                 }
@@ -29973,7 +30005,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     {
                         log("  Versão mais nova: Windows 11 " + ekb.Dv + " - " + ekb.Title + "  [" + Mb(ekb.Size) + "]");
                         // pre-requisito: a cumulativa atual. Para o 26H2 a Microsoft exige build xxxxx.9278 (set/2026) ou mais nova
-                        int need = ekb.Dv == "26H2" ? 9278 : 0;
+                        int need = ekb.MinUbr;
                         if (lcuNeeded) ekbWhy = "pré-requisito: precisa da cumulativa mais recente instalada antes (será instalada agora; depois de reiniciar, rode de novo para ir ao " + ekb.Dv + ").";
                         else if (os.Ubr < need) ekbWhy = "pré-requisito: build ." + need + " ou mais nova (atual ." + os.Ubr + ").";
                     }
