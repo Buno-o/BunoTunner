@@ -897,3 +897,8 @@ v1.49.90 (TESTE)
 Site da fabricante (Intel):
 - Video integrado e chipset da Intel davam "a pagina nao trouxe a versao": o site da Intel mudou o formato. Agora a versao e lida de varios formatos ("Latest Version x.y.z <data>", "installs Intel Graphics Driver x.y.z", "utility version x.y.z", JSON da pagina e os formatos antigos), e links dentro de JSON (barra escapada) tambem sao achados.
 - Pagina de verificacao anti-robo da Intel nao e mais aceita como resposta: nesse caso tenta pelo curl.exe e pelo PowerShell do Windows.
+
+v1.49.91 (TESTE)
+Overlay - grafico de frametime:
+- O grafico agora mostra um ponto por QUADRO (ultimos ~3 s, ate 360 quadros), tirado direto dos eventos de Present do Windows (ETW, o mesmo metodo do PresentMon/CapFrameX), em vez de um ponto a cada atualizacao do overlay (100-500 ms). Engasgos e oscilacoes de frame pacing aparecem quadro a quadro, como no RivaTuner.
+- Com o grafico de frametime ligado e um jogo na frente, o overlay redesenha a cada 50 ms. Os outros valores continuam no intervalo normal.

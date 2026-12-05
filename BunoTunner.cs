@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.90.0")]
-[assembly: AssemblyFileVersion("1.49.90.0")]
-[assembly: AssemblyInformationalVersion("1.49.90")]
+[assembly: AssemblyVersion("1.49.91.0")]
+[assembly: AssemblyFileVersion("1.49.91.0")]
+[assembly: AssemblyInformationalVersion("1.49.91")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2125,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.90";
+        public const string Version = "v1.49.91";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -10791,6 +10791,28 @@ namespace BunoTunner
             return true;
         }
 
+        // frametime de CADA quadro (ms), do mais antigo ao mais novo, nos ultimos 'secs' segundos (no maximo 'max' quadros):
+        // e o que o grafico de frametime desenha, um ponto por quadro, como no RivaTuner
+        public static float[] GetFrames(uint pid, double secs, int max)
+        {
+            long now = Stopwatch.GetTimestamp(), hz = Stopwatch.Frequency; List<long> l = new List<long>();
+            lock (lk)
+            {
+                PidInfo pi; if (!pids.TryGetValue(pid, out pi)) return null;
+                Queue<long> q = null; long newest = 0;
+                if (pi.Last != 0 && now - pi.Last <= hz * 3) { q = pi.Q; newest = pi.Newest; }
+                else foreach (int id in KIds) { Kq kq; if (pi.K.TryGetValue(id, out kq) && now - kq.Last <= hz * 3) { q = kq.Q; newest = kq.Newest; break; } }
+                if (q == null) return null;
+                long cut = newest - (long)(hz * secs);
+                foreach (long t in q) if (t > cut) l.Add(t);
+            }
+            if (l.Count < 3) return null;
+            int st = Math.Max(0, l.Count - 1 - max);
+            float[] d = new float[l.Count - 1 - st];
+            for (int i = st; i < l.Count - 1; i++) d[i - st] = (float)((l[i + 1] - l[i]) * 1000.0 / hz);
+            return d;
+        }
+
         static string DetectApi(uint pid, bool d9prov, bool dkOnly)
         {
             string r = d9prov ? "DX9" : "DX11";
@@ -10860,7 +10882,7 @@ namespace BunoTunner
         public static event Action StateChanged;
         static OverlayForm win; static Timer tm; static Screen editScreen;
         static DateTime lastTry = DateTime.MinValue, fpsAt = DateTime.MinValue;
-        static uint fpsPid; static int fpsVal; static string fpsApi; static bool fpsGame;
+        static uint fpsPid, ftPid; static int fpsVal; static string fpsApi; static bool fpsGame;
         static List<Sn> cacheSrc; static int cacheCount = -1; static Dictionary<string, Sn> cache = new Dictionary<string, Sn>();
         static readonly uint myPid = (uint)Process.GetCurrentProcess().Id;
 
@@ -11107,7 +11129,8 @@ namespace BunoTunner
             if (!On && !Editing) { if (win != null && win.Visible) win.Hide(); if (FpsMon.Running) FpsMon.Stop(); return; }
             if (!FpsMon.Running && (DateTime.UtcNow - lastTry).TotalSeconds > 10) { lastTry = DateTime.UtcNow; FpsMon.Start(); }
             // sensores seguem o intervalo do menu Sensores; o FPS e recalculado a cada 500 ms
-            if (tm != null) tm.Interval = Math.Max(100, Math.Min(500, SensorHub.IntervalMs));
+            // grafico de frametime ligado num jogo: redesenha a cada 50 ms (o RivaTuner faz parecido); o resto continua no intervalo normal
+            if (tm != null) tm.Interval = Graphs.Contains("@FT") && fpsGame && !Editing ? 50 : Math.Max(100, Math.Min(500, SensorHub.IntervalMs));
             IntPtr fg = GetForegroundWindow(); uint pid = 0; GetWindowThreadProcessId(fg, out pid);
             if (pid != fpsPid || (DateTime.UtcNow - fpsAt).TotalMilliseconds >= 480)
             {
@@ -11116,6 +11139,7 @@ namespace BunoTunner
                 RenderHost rh = ownRender ? ((RenderForm)Control.FromHandle(fg)).Gl : null;
                 uint mpid = pid; ApiHost ahh = rh as ApiHost; if (ahh != null && ahh.ChildPid > 0) mpid = (uint)ahh.ChildPid;   // Vulkan/DX12: quem apresenta os quadros e o processo de render
                 fpsGame = (pid != myPid || ownRender) && pid != 0 && FpsMon.Get(mpid, out fpsVal, out fpsApi);
+                ftPid = mpid;
                 ftOk = fpsGame && FpsMon.GetFt(mpid, out ftCur, out ftAvg, out ftL1, out ftL01);
                 if (ownRender && fpsGame && rh != null) fpsApi = rh.ApiName;   // o proprio render sabe qual API usa (o processo tambem carrega D3D11 por causa da interface)
             }
@@ -11151,6 +11175,8 @@ namespace BunoTunner
                     List<float> hl; if (!hist.TryGetValue(k, out hl)) { hl = new List<float>(); hist[k] = hl; }
                     if (nv.HasValue && !Editing) { hl.Add(nv.Value); if (hl.Count > 90) hl.RemoveAt(0); }
                     r.Hist = hl.Count > 1 ? hl.ToArray() : new float[2];
+                    // frametime: um ponto por quadro vindo direto do ETW (ultimos ~3 s, ate 360 quadros), nao uma amostra por atualizacao
+                    if (k == "@FT" && ftOk && !Editing) { float[] fr = FpsMon.GetFrames(ftPid, 3.0, 360); if (fr != null && fr.Length > 1) r.Hist = fr; }
                 }
                 rows.Add(r);
             }
