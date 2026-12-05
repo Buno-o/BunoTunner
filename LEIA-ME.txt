@@ -888,3 +888,7 @@ v1.49.88 (TESTE)
 Atualizacao do Windows:
 - Nova versao (25H2/26H2) nao era encontrada no 24H2: a busca dependia de palavras no titulo do catalogo, que nao segue um padrao fixo. Agora procura direto pelos KBs dos pacotes de ativacao (25H2 = KB5054156, 26H2 = KB5121794), com o build minimo de cada um como pre-requisito, e escolhe a versao mais nova disponivel. Se o pacote ainda nao estiver no catalogo, avisa que por enquanto so sai pelo Windows Update.
 - As buscas do Windows nao usam mais o cache de 24 h dos drivers (um resultado vazio guardado escondia um KB recem-publicado).
+
+v1.49.89 (TESTE)
+- Removida por completo a atualizacao do Windows pelo Catalogo (v1.49.83 a v1.49.88). "Atualizar drivers" volta a cuidar so dos drivers.
+- Continuam as melhorias dos drivers: download com retomada se a rede cair, links pegos antes de instalar, drivers ja recusados nao voltam, confirmacao na frente da janela de andamento e mensagem correta do ponto de restauracao.
