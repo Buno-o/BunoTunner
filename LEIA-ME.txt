@@ -917,3 +917,6 @@ Overlay - frametime em tempo real e integracao com o RivaTuner (RTSS):
 - Linha do frametime redesenhada a cada atualizacao do monitor (60/144/240 Hz, sincronizada com a tela) e so a faixa do grafico e redesenhada (o resto do overlay fica guardado pronto).
 - RivaTuner Statistics Server: se estiver aberto (so instalado e aberto, sem configurar nada nele), FPS, frametime, 1% / 0,1% low e a linha do frametime vem dele, medidos dentro do jogo quadro a quadro. Aparece uma marca pequena "RTSS" ao lado de "Frametime". Fechado, volta sozinho para o metodo do proprio app. O tamanho e o visual do overlay nao mudam.
 - Tela cheia exclusiva (onde a janela do overlay nao aparece): com o RTSS aberto, o mesmo overlay (mesma ordem, sensores, nomes, cores e graficos) e desenhado pelo RTSS dentro do jogo. O atalho do overlay liga e desliga igual. O visual nesse modo segue o que o RTSS sabe desenhar (texto colorido e graficos).
+
+v1.49.94 (TESTE)
+- Overlay: sem o RTSS, a linha do frametime so preenchia parte do grafico com FPS baixo (pegava so os ultimos 6 s: a 25 FPS eram 150 dos 300 quadros, metade da largura). Agora guarda ate ~40 s e o grafico sempre mostra os ultimos 300 quadros, igual ao modo RTSS.

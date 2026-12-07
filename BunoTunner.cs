@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.93.0")]
-[assembly: AssemblyFileVersion("1.49.93.0")]
-[assembly: AssemblyInformationalVersion("1.49.93")]
+[assembly: AssemblyVersion("1.49.94.0")]
+[assembly: AssemblyFileVersion("1.49.94.0")]
+[assembly: AssemblyInformationalVersion("1.49.94")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2125,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.93";
+        public const string Version = "v1.49.94";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -10694,9 +10694,9 @@ namespace BunoTunner
                 }
                 if (n > 0 && st.Pos >= 0) st.LastNew = now; else if (st.Pos < 0) st.LastNew = 0;
                 st.Pos = pos; st.At = now;
-                // guarda ~12 s
+                // guarda ~40 s (o grafico precisa de 300 quadros mesmo com o jogo a menos de 10 FPS)
                 double sum = 0; int cut = 0;
-                for (int i = st.Ft.Count - 1; i >= 0; i--) { sum += st.Ft[i]; if (sum > 12000) { cut = i; break; } }
+                for (int i = st.Ft.Count - 1; i >= 0; i--) { sum += st.Ft[i]; if (sum > 40000) { cut = i; break; } }
                 if (cut > 0) st.Ft.RemoveRange(0, cut);
                 return st;
             }
@@ -10988,7 +10988,7 @@ namespace BunoTunner
                         PidInfo pk; if (!pids.TryGetValue(pid, out pk)) { pk = new PidInfo(); pids[pid] = pk; }
                         Kq kq; if (!pk.K.TryGetValue(id, out kq)) { kq = new Kq(); pk.K[id] = kq; }
                         Ins(kq.Q, ts); if (ts > kq.Newest) kq.Newest = ts; kq.Last = arrive;
-                        Trim(kq.Q, kq.Newest - Stopwatch.Frequency * 12);
+                        Trim(kq.Q, kq.Newest - Stopwatch.Frequency * 40);
                     }
                     return;
                 }
@@ -10996,7 +10996,7 @@ namespace BunoTunner
                 {
                     PidInfo pi; if (!pids.TryGetValue(pid, out pi)) { pi = new PidInfo(); pids[pid] = pi; }
                     Ins(pi.Q, ts); if (ts > pi.Newest) pi.Newest = ts; pi.Last = arrive; if (d9) pi.D9 = true;
-                    Trim(pi.Q, pi.Newest - Stopwatch.Frequency * 12);
+                    Trim(pi.Q, pi.Newest - Stopwatch.Frequency * 40);   // ~40 s: o grafico pega os ultimos 300 quadros mesmo com FPS baixo
                 }
             }
             catch (Exception) { }
@@ -11319,7 +11319,7 @@ namespace BunoTunner
         [DllImport("dwmapi.dll")] static extern int DwmFlush();
         static void FtFill(Row r)
         {
-            float[] fr = ftRtss ? Rtss.GetFrames(ftPid, FtSlots) : FpsMon.GetFrames(ftPid, 6.0, FtSlots);
+            float[] fr = ftRtss ? Rtss.GetFrames(ftPid, FtSlots) : FpsMon.GetFrames(ftPid, 40.0, FtSlots);   // ate 300 quadros (antes so 6 s: a 25 FPS enchia metade do grafico)
             if (fr == null || fr.Length < 2) return;
             float mx = 0, sum = 0; foreach (float v in fr) { if (v > mx) mx = v; sum += v; }
             float avg = sum / fr.Length, target = Math.Max(mx * 1.15f, avg * 2f);
