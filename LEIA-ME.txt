@@ -938,3 +938,27 @@ Afinidade de processos:
 - Presets automaticos para este processador ("Auto: P-cores", "Auto: V-Cache (fisicos)"...), que tambem podem ser usados nas regras automaticas. Nao sao salvos nem excluidos; salvar com o mesmo nome vira um preset seu.
 - Dica em cada CPU da grade: numero do nucleo, 1a/2a thread e tipo (P/E/LP E/V-Cache).
 - Layout reorganizado em quadros (Nucleos, Atalhos, Aplicar | Presets, Regras, Benchmark) e a aba agora rola na vertical.
+
+v1.50 (TESTE)
+Instalar aplicativos (repaginado):
+- Janela nova: busca, "Mostrar so os nao instalados", categorias a esquerda (com Marcados e Instalados), cartoes com logo, nome e descricao, selo "Instalado" e botao "Instalar (N)". O log fica recolhido em "Mostrar detalhes".
+- 112 aplicativos em 11 categorias (antes 24). Todos os IDs conferidos no repositorio oficial do winget.
+- 69 logos embutidos no .exe (nao dependem de internet). Os outros: icone do proprio programa (se instalado) ou baixados uma vez e guardados em %LOCALAPPDATA%\BunoTunner\icons.
+- Deteccao de instalados pelo registro do Windows e pelo winget.
+- CORRIGIDO: o ExitLag nao existe no winget (a instalacao falhava); agora abre a pagina oficial de download.
+Afinidade de processos (repaginada):
+- A pagina virou a lista de processos (com icones e colunas GPU, Prior. CPU e Prior. GPU) e o filtro "So apps com janela".
+- Duplo clique (ou "Configurar...") abre a janela do processo com abas:
+  - Nucleos: nucleos agrupados por tipo (P / E / LP E / V-Cache), as 2 threads do mesmo nucleo juntas, e so os atalhos que valem para o processador.
+  - Prioridades: CPU, memoria (RAM), disco (E/S), modo de eficiencia (EcoQoS) e aumento dinamico de prioridade.
+  - GPU: qual placa o programa usa (mesma opcao das Configuracoes de Graficos do Windows), prioridade na GPU e uso da GPU/VRAM do processo.
+  - "Aplicar sempre que abrir" cria a regra automatica na hora.
+- Botao direito: prioridade da CPU/GPU, aplicar preset, selecionar todos com o mesmo nome, criar regra, restaurar, abrir local do arquivo e encerrar processo (com confirmacao).
+- "Presets e regras...": presets guardam tudo (nucleos, CPU, RAM, disco, GPU, prioridade da GPU, EcoQoS, boost); presets antigos continuam valendo. Regras com liga/desliga e "ultima vez aplicada".
+- PCs com mais de 64 threads (varios grupos de processadores): todas as CPUs aparecem e sao aplicadas pelos "CPU Sets" do Windows.
+Memoria RAM (repaginada):
+- Botoes no topo (Ler novamente, Diagnostico, XFast RAM..., Otimizacoes...). Resumo, modulos e timings subiram.
+- Clear Memory, Resolucao do timer e Latencia foram para a janela "Otimizacoes..." (mesmas funcoes), com o novo botao "Limpar agora".
+- Linha no resumo com o estado das otimizacoes (Clear Memory automatico, timer ativo, atalho).
+Outros:
+- Barra lateral: corrigidos os dois risquinhos dos lados do botao de OC (era a linha separadora passando atras do botao; agora fica no vao entre Rede e Ventoinhas).

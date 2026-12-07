@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.96.0")]
-[assembly: AssemblyFileVersion("1.49.96.0")]
-[assembly: AssemblyInformationalVersion("1.49.96")]
+[assembly: AssemblyVersion("1.50.0.0")]
+[assembly: AssemblyFileVersion("1.50.0.0")]
+[assembly: AssemblyInformationalVersion("1.50")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -491,6 +491,223 @@ namespace BunoTunner
             "Travar clock da memória (MHz):  min", "Lock memory clock (MHz):  min",
             "Atualizar a cada:", "Update every:" };
         static readonly string[] Pairs2 = {
+            // v1.50: instalador, afinidade e RAM
+            "2ª thread", "2nd thread",
+            "A regra usa o preset selecionado na lista de cima.", "The rule uses the preset selected in the list above.",
+            "Abrir local do arquivo", "Open file location",
+            "Acesso remoto e rede", "Remote access and network",
+            "Aplicar as regras automaticamente (quando o processo abrir)", "Apply the rules automatically (when the process starts)",
+            "Aplicar preset", "Apply preset",
+            "Aplicar sempre que", "Apply every time",
+            "Aplicar também aos outros processos", "Also apply to the other processes",
+            "As mesmas funções que ficavam no topo da página Memória RAM.", "The same tools that used to be at the top of the RAM page.",
+            "Aumento dinâmico de prioridade", "Dynamic priority boost",
+            "Baixa", "Low",
+            "Categorias", "Categories",
+            "Clear Memory automático acima de", "Automatic Clear Memory above",
+            "Clique duas vezes num processo para configurar núcleos, prioridades e GPU. Clique com o botão direito para atalhos rápidos.", "Double-click a process to set cores, priorities and GPU. Right-click for quick shortcuts.",
+            "Codificar vídeo", "Video encode",
+            "Componentes do Windows", "Windows components",
+            "Comunicação", "Communication",
+            "Configurar processo", "Configure process",
+            "Configurar...", "Configure...",
+            "Configurar... (duplo clique)", "Configure... (double-click)",
+            "Criar regra para", "Create rule for",
+            "Cópia", "Copy",
+            "Decodificar vídeo", "Video decode",
+            "Deixar o Windows decidir", "Let Windows decide",
+            "Desenvolvimento e IA", "Development and AI",
+            "Duplicar", "Duplicate",
+            "Dê um nome ao preset.", "Give the preset a name.",
+            "Editar...", "Edit...",
+            "Encerrar", "End",
+            "Encerrar processo", "End process",
+            "Escritório", "Office",
+            "Hardware e testes", "Hardware and tests",
+            "Imagem e 3D", "Image and 3D",
+            "Instalados", "Installed",
+            "Instalação pelo winget da Microsoft (repositório oficial). Precisa de internet.", "Installed with Microsoft's winget (official repository). Internet required.",
+            "Jogos e launchers", "Games and launchers",
+            "Marcados", "Checked",
+            "Marcar visíveis", "Check visible",
+            "Marque pelo menos um CPU na aba Núcleos.", "Check at least one CPU on the Cores tab.",
+            "Memória de vídeo deste programa:", "Video memory of this program:",
+            "Mesma opção de Configurações › Sistema › Tela › Gráficos. Vale a partir da próxima vez que o programa abrir.", "Same option as Settings › System › Display › Graphics. Takes effect the next time the program starts.",
+            "Modo de eficiência (EcoQoS)", "Efficiency mode (EcoQoS)",
+            "Mostrar só os não instalados", "Show only not installed",
+            "Muito baixa", "Very low",
+            "Média", "Medium",
+            "Navegadores", "Browsers",
+            "Nome do preset (ex.: Jogo competitivo):", "Preset name (e.g. Competitive game):",
+            "Nome do preset:", "Preset name:",
+            "Nova regra...", "New rule...",
+            "Novo...", "New...",
+            "Não mudar", "Don't change",
+            "Núcleos", "Cores",
+            "O Windows dá um empurrão temporário quando a janela ou o processo acorda (padrão do Windows: ligado).", "Windows gives a temporary boost when the window or process wakes up (Windows default: on).",
+            "O que não estiver salvo nesse programa será perdido.", "Anything not saved in that program will be lost.",
+            "Ordem de leitura e gravação no SSD/HD. Baixa ou Muito baixa para downloads, backups e antivírus não atrapalharem o jogo.", "Order of reads and writes on the SSD/HDD. Low or Very low so downloads, backups and antivirus don't get in the way of the game.",
+            "Otimizações", "Optimizations",
+            "Otimizações...", "Optimizations...",
+            "Placa de vídeo usada por este programa", "Graphics card used by this program",
+            "Preset salvo:", "Preset saved:",
+            "Presets e regras...", "Presets and rules...",
+            "Presets e regras automáticas", "Presets and automatic rules",
+            "Prior. CPU", "CPU prio.",
+            "Prior. GPU", "GPU prio.",
+            "Prioridade da CPU", "CPU priority",
+            "Prioridade da GPU", "GPU priority",
+            "Prioridade de disco (E/S)", "Disk priority (I/O)",
+            "Prioridade de memória (RAM)", "Memory priority (RAM)",
+            "Prioridade na GPU", "GPU priority",
+            "Prioridades", "Priorities",
+            "Pronto. Marque os aplicativos e clique em Instalar.", "Ready. Check the applications and click Install.",
+            "Quando a RAM enche, o Windows tira primeiro da memória os programas de prioridade mais baixa. Baixa = este programa cede RAM antes dos outros.", "When RAM fills up, Windows first pages out the programs with lower priority. Low = this program gives up RAM before the others.",
+            "Quando dois programas usam a GPU ao mesmo tempo (ex.: jogo + OBS gravando), a GPU atende primeiro as tarefas do programa com prioridade maior.", "When two programs use the GPU at the same time (e.g. game + OBS recording), the GPU serves the higher-priority program first.",
+            "Quem o Windows atende primeiro quando a CPU está ocupada. \"Tempo real\" não é oferecido (pode travar o PC).", "Who Windows serves first when the CPU is busy. \"Realtime\" is not offered (it can freeze the PC).",
+            "Clocks mais baixos e de preferência nos E-cores — igual ao \"Modo de eficiência\" do Gerenciador de Tarefas. Para programas de fundo.", "Lower clocks, preferably on E-cores — same as Task Manager's \"Efficiency mode\". For background programs.",
+            "Regra criada para", "Rule created for",
+            "Regras automáticas ligadas", "Automatic rules on",
+            "Salvar", "Save",
+            "Salvar como preset...", "Save as preset...",
+            "Selecionar todos", "Select all",
+            "Selecione um processo na lista.", "Select a process in the list.",
+            "Site oficial", "Official site",
+            "Só apps com janela", "Only apps with a window",
+            "Tempo real", "Realtime",
+            "Uso da GPU agora", "GPU usage now",
+            "Utilitários", "Utilities",
+            "abrir (cria uma regra automática)", "starts (creates an automatic rule)",
+            "ativo", "active",
+            "compartilhada", "shared",
+            "dedicada", "dedicated",
+            "do sistema ignorado(s)", "system process(es) skipped",
+            "marcado(s)", "checked",
+            "nenhuma ativa", "none active",
+            "pelo site oficial", "via official site",
+            "processo(s) alterado(s)", "process(es) changed",
+            "processo(s) encerrado(s).", "process(es) ended.",
+            "processos", "processes",
+            "Áudio, vídeo e streaming", "Audio, video and streaming",
+            "Última vez aplicada", "Last applied",
+            "▸ Mostrar detalhes (log)", "▸ Show details (log)",
+            "▾ Esconder detalhes (log)", "▾ Hide details (log)",
+            "⚙ = automático (calculado para este processador)", "⚙ = automatic (calculated for this processor)",
+            "Mostra só os programas que têm janela aberta (esconde os serviços e processos de fundo do Windows).", "Shows only programs with an open window (hides Windows services and background processes).",
+            "Quando um processo com regra abrir, o preset dele é aplicado sozinho. As regras ficam em \"Presets e regras...\".", "When a process with a rule starts, its preset is applied automatically. Rules are in \"Presets and rules...\".",
+            "Limpar agora", "Clean now",
+            "Limpa agora, com as opções marcadas acima.", "Cleans now, with the options checked above.",
+            "Otimizações de memória", "Memory optimizations",
+            "Editar regra", "Edit rule",
+            "Alto desempenho", "High performance",
+            "Navegador com bloqueador de anúncios", "Browser with ad blocker",
+            "Navegador do Google", "Google's browser",
+            "Navegador da Mozilla", "Mozilla's browser",
+            "Navegador para gamers", "Browser for gamers",
+            "Navegador muito personalizável", "Highly customizable browser",
+            "Navegação anônima", "Anonymous browsing",
+            "Loja e biblioteca de jogos", "Game store and library",
+            "Loja da Epic (jogos grátis toda semana)", "Epic store (free games every week)",
+            "Jogos da EA (FC, Battlefield...)", "EA games (FC, Battlefield...)",
+            "Jogos da Ubisoft", "Ubisoft games",
+            "Jogos sem DRM da GOG", "DRM-free games from GOG",
+            "Jogos da Blizzard", "Blizzard games",
+            "Jogos do Prime Gaming", "Prime Gaming games",
+            "Junta todas as bibliotecas num lugar", "All your libraries in one place",
+            "Epic/GOG/Amazon em um launcher leve", "Epic/GOG/Amazon in a light launcher",
+            "Chat de voz e texto", "Voice and text chat",
+            "Mensagens", "Messaging",
+            "Reuniões por vídeo", "Video meetings",
+            "Reuniões e chat de trabalho", "Work meetings and chat",
+            "Voz para jogos (servidores)", "Voice for games (servers)",
+            "Mensagens criptografadas", "Encrypted messaging",
+            "Gravar e fazer live", "Record and stream",
+            "Live com alertas e temas", "Streaming with alerts and themes",
+            "Música", "Music",
+            "Toca qualquer vídeo", "Plays any video",
+            "Player leve e completo", "Light, full-featured player",
+            "Codecs de vídeo + MPC", "Video codecs + MPC",
+            "Editor de áudio", "Audio editor",
+            "Mixer de áudio virtual", "Virtual audio mixer",
+            "Converter/comprimir vídeos", "Convert/compress videos",
+            "Editor de vídeo fácil", "Easy video editor",
+            "Editor de vídeo gratuito", "Free video editor",
+            "Player de música", "Music player",
+            "Software do Elgato Stream Deck", "Elgato Stream Deck software",
+            "Celular como webcam", "Phone as a webcam",
+            "Editor de imagens", "Image editor",
+            "Pintura digital", "Digital painting",
+            "Desenho vetorial", "Vector drawing",
+            "Editor de imagens simples", "Simple image editor",
+            "Modelagem e animação 3D", "3D modeling and animation",
+            "Prints e gravação de tela", "Screenshots and screen recording",
+            "Última versão do GitHub", "Latest version from GitHub",
+            "Informações da CPU, placa-mãe e RAM", "CPU, motherboard and RAM info",
+            "Informações da placa de vídeo", "Graphics card info",
+            "Todos os sensores do PC", "Every sensor in the PC",
+            "Saúde do SSD/HD", "SSD/HDD health",
+            "Velocidade do SSD/HD", "SSD/HDD speed",
+            "OC da placa de vídeo", "Graphics card OC",
+            "Liga com o overlay do BunoTunner", "Works with BunoTunner's overlay",
+            "Teste de estabilidade", "Stability test",
+            "Estresse da placa de vídeo", "Graphics card stress test",
+            "Benchmark da CPU", "CPU benchmark",
+            "Remove driver de vídeo por completo", "Removes the video driver completely",
+            "Driver NVIDIA sem extras", "NVIDIA driver without extras",
+            "RGB de todas as marcas", "RGB for every brand",
+            "Efeitos RGB", "RGB effects",
+            "Periféricos Logitech G", "Logitech G peripherals",
+            "Periféricos e RGB Corsair", "Corsair peripherals and RGB",
+            "Periféricos SteelSeries", "SteelSeries peripherals",
+            "Coolers e RGB NZXT", "NZXT coolers and RGB",
+            "Compactador (zip, 7z, rar)", "Archiver (zip, 7z, rar)",
+            "Compactador RAR", "RAR archiver",
+            "7-Zip moderno (menu do Win 11)", "Modern 7-Zip (Win 11 menu)",
+            "Busca de arquivos instantânea", "Instant file search",
+            "Ferramentas extras da Microsoft", "Extra tools from Microsoft",
+            "Editor de texto", "Text editor",
+            "Desinstala e limpa restos", "Uninstalls and cleans leftovers",
+            "Desinstala vários de uma vez", "Uninstalls several at once",
+            "O que está ocupando o disco", "What is filling your disk",
+            "Tamanho das pastas", "Folder sizes",
+            "Pendrive de boot do Windows", "Windows boot USB drive",
+            "Pendrive com várias ISOs", "USB drive with several ISOs",
+            "Grava imagens em pendrive/SD", "Writes images to USB/SD",
+            "Atualiza todos os programas", "Updates all your programs",
+            "Terminal moderno", "Modern terminal",
+            "Gerenciador de tarefas avançado", "Advanced task manager",
+            "Tudo que inicia com o Windows", "Everything that starts with Windows",
+            "Antimalware", "Anti-malware",
+            "Gerenciador de senhas", "Password manager",
+            "Senhas offline", "Offline passwords",
+            "Torrent sem anúncios", "Ad-free torrent client",
+            "Texto, planilha e apresentação", "Documents, spreadsheets and slides",
+            "Compatível com Word/Excel", "Word/Excel compatible",
+            "Leitor de PDF da Adobe", "Adobe's PDF reader",
+            "Leitor de PDF leve", "Lightweight PDF reader",
+            "Notas em Markdown", "Markdown notes",
+            "Notas e organização", "Notes and organization",
+            "Sincroniza o Drive no PC", "Syncs Drive to your PC",
+            "Arquivos na nuvem", "Cloud files",
+            "Jogar/acessar o PC à distância", "Play/access your PC remotely",
+            "Acesso remoto", "Remote access",
+            "LAN virtual para jogar", "Virtual LAN for gaming",
+            "Rede privada entre seus PCs", "Private network between your PCs",
+            "LAN virtual", "Virtual LAN",
+            "DNS/VPN rápido da Cloudflare", "Fast DNS/VPN from Cloudflare",
+            "VPN gratuita", "Free VPN",
+            "Otimizador de rota (site oficial)", "Route optimizer (official site)",
+            "App do Claude", "Claude app",
+            "IA local", "Local AI",
+            "Editor de código", "Code editor",
+            "Controle de versão", "Version control",
+            "Git com interface", "Git with a UI",
+            "Linguagem Python", "Python language",
+            "JavaScript fora do navegador", "JavaScript outside the browser",
+            "Exigido por muitos jogos", "Required by many games",
+            "Exigido por vários programas", "Required by several programs",
+            "DLLs antigas do DirectX para jogos", "Legacy DirectX DLLs for games",
+            "Para Minecraft Java e outros", "For Minecraft Java and others",
             "Temp. GPU: ", "GPU Temp: ", "Mín: ", "Min: ", "Máx: ", "Max: ",
             "Drivers de GPU e Chipset direto da fabricante", "GPU and Chipset drivers straight from the manufacturer",
             "Consulta o site da NVIDIA / AMD / Intel e compara com o driver instalado. Se houver versão mais nova, baixa o instalador oficial, confere a assinatura digital e abre a instalação normal para você concluir. Para Intel, abre o Assistente de Drivers da Intel.", "Checks the NVIDIA / AMD / Intel website and compares with the installed driver. If a newer version exists, it downloads the official installer, checks its digital signature and opens the normal installation for you to finish. For Intel, it opens Intel's Driver & Support Assistant.",
@@ -2140,7 +2357,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.96";
+        public const string Version = "v1.50";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -2556,12 +2773,14 @@ namespace BunoTunner
                 Bubble(g, 6, 190, 18);
                 using (Pen edge = new Pen(Color.FromArgb(150, 110, 160, 210))) g.DrawLine(edge, Width - 1, 0, Width - 1, Height);
             }
-            if (Xp.Theme == 4) { Fx.HPipe(g, 6, Width - 6, 338, 7); Fx.VPipe(g, Width - 3, 0, Height, 5); }
+            // separador entre os botoes de informacao (CPU, GPU, RAM, Saude, Rede) e os de controle: no vao de 2 px entre
+            // Rede (y 212-259) e Ventoinhas (y 262). Antes ficava em y 338, atras do botao de OC, e sobravam dois risquinhos dos lados
+            if (Xp.Theme == 4) Fx.VPipe(g, Width - 3, 0, Height, 5);
             else using (Pen dark = new Pen(Xp.SepDark))
             using (Pen light = new Pen(Xp.SepLight))
             {
-                g.DrawLine(dark, 10, 338, Width - 10, 338);
-                g.DrawLine(light, 10, 339, Width - 10, 339);
+                g.DrawLine(dark, 10, 260, Width - 10, 260);
+                g.DrawLine(light, 10, 261, Width - 10, 261);
             }
             using (Font vf = new Font("Tahoma", 7f))
                 TextRenderer.DrawText(g, Xp.Version, vf, new Rectangle(0, Height - 24, Width, 16), Xp.PaneText,
@@ -27176,6 +27395,29 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
     }
 
+    // janela "Otimizacoes..." da pagina RAM: mostra o painel com Clear Memory, Resolucao do timer e Latencia (os controles sao da pagina)
+    class RamOptForm : XpForm
+    {
+        RamPage page; Panel host;
+        public RamOptForm(RamPage p, Panel h)
+        {
+            page = p; host = h;
+            Text = "Otimizações de memória"; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
+            Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
+            host.Location = new Point(8, 8); body.Controls.Add(host);
+            UI.Lbl(body, "As mesmas funções que ficavam no topo da página Memória RAM.", 8, host.Bottom + 12, Xp.Ui, Xp.Dim);
+            UI.Btn(body, "Fechar", host.Right - 86, host.Bottom + 8, 86, delegate { Close(); });
+            ClientSize = new Size(host.Width + 16 + 8, host.Bottom + 44 + TB);
+            // o painel volta para a pagina antes da janela ser descartada (nao pode ser destruido junto)
+            FormClosing += delegate { body.Controls.Remove(host); };
+        }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (page.HotkeyKey(keyData)) return true;
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+    }
+
     class RamPage : Panel
     {
         Label lblType, lblCap, lblSpeed, lblChan, lblVolt, lblRank, lblBw, lblSrc, lblLat;
@@ -27248,7 +27490,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         void BuildClean()
         {
             rtip.InitialDelay = 300; rtip.AutoPopDelay = 9000;
-            XpGroup g = new XpGroup(); g.Title = "Limpar memória (Clear Memory)"; g.SetBounds(0, 0, 322, 296);
+            XpGroup g = new XpGroup(); g.Title = "Limpar memória (Clear Memory)"; g.SetBounds(0, 0, 322, 328);
             lblMcMem = UI.Lbl(g, "-", 14, 22, Xp.UiBold, Xp.GroupText); lblMcMem.AutoSize = false; lblMcMem.AutoEllipsis = true; lblMcMem.SetBounds(14, 22, 300, 18);
             pbMc = new XpProgress(); pbMc.SetBounds(14, 45, 294, 11); g.Controls.Add(pbMc);
 
@@ -27289,7 +27531,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 o.CheckedChanged += delegate { Settings.Set(key, o.Checked ? "1" : "0"); };
                 rtip.SetToolTip(o, ops[i][3]);
             }
-            Controls.Add(g);
+            XpButton bNow = UI.Btn(g, "Limpar agora", 14, 292, 110, delegate { System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { MemClean.CleanSaved(); } catch (Exception) { } }); }); bNow.Height = 26;
+            rtip.SetToolTip(bNow, "Limpa agora, com as opções marcadas acima.");
+            optHost.Controls.Add(g);
             MemClean.Cleaned += delegate(string r)
             {
                 try
@@ -27301,7 +27545,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 }
                 catch (Exception) { }
             };
-            mcTm = new Timer(); mcTm.Interval = 1000; mcTm.Tick += delegate { if (Visible) { UpdateMc(); UpdateTr(); UpdateVolt(); } }; mcTm.Start();
+            mcTm = new Timer(); mcTm.Interval = 1000; mcTm.Tick += delegate { if (Visible) { UpdateMc(); UpdateTr(); UpdateVolt(); OptStatus(); } }; mcTm.Start();
             UpdateMc();
             ShowHk();
         }
@@ -27365,10 +27609,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
             Label la = UI.Lbl(g, "Aplicar automaticamente ao abrir o BunoTunner", 32, 70, Xp.Ui, Xp.GroupText); la.AutoSize = false; la.SetBounds(33, 64, 168, 30);
             la.Click += delegate { chkTrAuto.Checked = !chkTrAuto.Checked; };
             foreach (Control c in g.Controls) c.Top += 20;
-            Controls.Add(g); g.BringToFront();
+            optHost.Controls.Add(g); g.BringToFront();
             // canos decorativos no vao entre os blocos (nao passam por cima de nenhum texto)
-            PipeBar pv = new PipeBar(); pv.SetBounds(323, 4, 10, 288); Controls.Add(pv); pv.BringToFront();
-            PipeBar ph = new PipeBar(); ph.Horiz = true; ph.SetBounds(328, 133, 328, 9); Controls.Add(ph); ph.BringToFront();
+            PipeBar pv = new PipeBar(); pv.SetBounds(323, 4, 10, 320); optHost.Controls.Add(pv); pv.BringToFront();
+            PipeBar ph = new PipeBar(); ph.Horiz = true; ph.SetBounds(328, 133, 328, 9); optHost.Controls.Add(ph); ph.BringToFront();
             UpdateTr();
         }
 
@@ -27416,12 +27660,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
         bool reading, readOnce;
         Dictionary<string, string> tim = new Dictionary<string, string>();
 
+        // Clear Memory, Resolucao do timer e Latencia ficam neste painel, mostrado na janela "Otimizacoes..." (os campos e timers continuam aqui)
+        Panel optHost = new Panel();
+        Label lblOptSt;
         public RamPage()
         {
             Dock = DockStyle.Fill;
             AutoScroll = true;
+            optHost.SetBounds(0, 0, 656, 330); optHost.BackColor = Color.Transparent;
             BuildClean(); BuildTimerRes();
-            BuildLatency(); BuildSummary(); BuildMods(); BuildTimings(SpecBasic);
+            BuildLatency(); BuildBar(); BuildSummary(); BuildMods(); BuildTimings(SpecBasic);
             VisibleChanged += delegate { if (Visible && !readOnce) { readOnce = true; ReadAsync(); } };
         }
 
@@ -27439,7 +27687,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
         void BuildLatency()
         {
-            XpGroup g = new XpGroup(); g.Title = ""; g.SetBounds(334, 143, 322, 153);
+            XpGroup g = new XpGroup(); g.Title = ""; g.SetBounds(334, 143, 322, 185);
             Head(g, "Latência da memória (ns)", 15, 3, 292).ForeColor = Xp.GroupText;
             lblLatBig = UI.Lbl(g, "- ns", 24, 34, Xp.Big, Xp.GroupText);
             lblLatBig.Font = new Font(Xp.Big.FontFamily, 22f, FontStyle.Bold);
@@ -27451,7 +27699,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             // o grafico (ns x tamanho do bloco) saiu da tela (os dados medidos continuam sendo guardados)
             lblLatSteps = UI.Lbl(g, "", 19, 114, Xp.Ui, Xp.Dim); lblLatSteps.Visible = false;
             foreach (Control c in g.Controls) c.Top += 20;
-            Controls.Add(g); g.BringToFront();
+            optHost.Controls.Add(g); g.BringToFront();
         }
 
         void ToggleLat()
@@ -27557,21 +27805,57 @@ float4 PF(FO i) : SV_Target { return i.c; }
             return best;
         }
 
+        // barra no topo da pagina (nao precisa rolar ate o fim para achar os botoes)
+        void BuildBar()
+        {
+            UI.Btn(this, "Ler novamente", 0, 2, 110, delegate { ReadAsync(); });
+            UI.Btn(this, "Diagnóstico", 116, 2, 100, delegate
+            {
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    string d;
+                    try { d = MemRead.Diagnose(); } catch (Exception ex) { d = ex.ToString(); }
+                    try { BeginInvoke(new Action(delegate { try { Clipboard.SetText(d); } catch (Exception) { } Dlg.Show(this, d + "\n(copiado para a área de transferência)", "BunoTunner - diagnóstico dos timings"); })); } catch (Exception) { }
+                });
+            });
+            UI.Btn(this, "XFast RAM...", 222, 2, 110, delegate { new XFastRamForm().ShowDialog(FindForm()); });
+            XpButton bo = UI.Btn(this, "Otimizações...", 338, 2, 120, delegate { using (RamOptForm f = new RamOptForm(this, optHost)) f.ShowDialog(FindForm()); OptStatus(); });
+            bo.Font = Xp.UiBold;
+        }
+        // linha do resumo com o estado das otimizacoes (ficam na janela "Otimizacoes...")
+        public void OptStatus()
+        {
+            if (lblOptSt == null) return;
+            List<string> l = new List<string>();
+            if (MemClean.Opt("mc_auto", false)) l.Add(Lang.T("Clear Memory automático acima de") + " " + Settings.Get("mc_autopct", "85") + "%");
+            double mn, mx, cur;
+            if (TimerRes.Active && TimerRes.Query(out mn, out mx, out cur)) l.Add(Lang.T("Timer") + " " + cur.ToString("0.###") + " ms " + Lang.T("ativo"));
+            if (MemClean.Vk != 0) l.Add(Lang.T("Atalho") + ": " + MemClean.KeyName());
+            string t = Lang.T("Otimizações") + ": " + (l.Count == 0 ? Lang.T("nenhuma ativa") : string.Join("   •   ", l.ToArray()));
+            if (lblOptSt.Text != t) lblOptSt.Text = t;
+        }
+        // atalho do Clear Memory capturado com a janela "Otimizacoes..." aberta
+        public bool HotkeyKey(Keys keyData) { if (!hkCap) return false; Message m = new Message(); return ProcessCmdKey(ref m, keyData); }
+
         void BuildSummary()
         {
-            XpGroup g = new XpGroup(); g.Title = "Resumo da memória"; g.SetBounds(0, 380, 656, 124); grpSum = g;
+            XpGroup g = new XpGroup(); g.Title = "Resumo da memória"; g.SetBounds(0, 40, 656, 146); grpSum = g;
             lblType = Val(g, "Tipo:", 14, 24, 190); lblCap = Val(g, "Capacidade total:", 14, 46, 190); lblSpeed = Val(g, "Velocidade:", 14, 68, 190);
             lblChan = Val(g, "Canais:", 336, 24, 182); lblVolt = Val(g, "Voltagem:", 336, 46, 182); lblRank = Val(g, "Ranks / ECC:", 336, 68, 182);
             lblBw = UI.Lbl(g, "", 14, 94, Xp.Ui, Xp.Dim);
             lblBw.AutoSize = false; lblBw.AutoEllipsis = true; lblBw.SetBounds(14, 94, 630, 20);
+            RuleLine rl = new RuleLine(); rl.SetBounds(14, 116, 628, 2); g.Controls.Add(rl);
+            lblOptSt = UI.Lbl(g, "", 14, 122, Xp.Ui, Xp.Good); lblOptSt.AutoSize = false; lblOptSt.AutoEllipsis = true; lblOptSt.SetBounds(14, 122, 630, 16);
+            lblOptSt.Cursor = Cursors.Hand; lblOptSt.Click += delegate { using (RamOptForm f = new RamOptForm(this, optHost)) f.ShowDialog(FindForm()); OptStatus(); };
             Controls.Add(g);
+            OptStatus();
         }
 
         void BuildMods()
         {
             // a lista cresce/encolhe sozinha para mostrar TODOS os modulos (sem barra de rolagem) e o resto da pagina desce/sobe junto
             ((XpList)lvMod).AutoFit = true; ((XpList)lvMod).SelfLayout = true; ((XpList)lvMod).Fitted += delegate { Relayout(); };
-            lvMod.SetBounds(0, 306, 656, 640); lvMod.View = View.Details; lvMod.FullRowSelect = true; lvMod.GridLines = true;
+            lvMod.SetBounds(0, 196, 656, 640); lvMod.View = View.Details; lvMod.FullRowSelect = true; lvMod.GridLines = true;
             lvMod.BackColor = Xp.EditBg; lvMod.Font = Xp.Ui;
             lvMod.Columns.Add("Slot", 124); lvMod.Columns.Add("Cap.", 44); lvMod.Columns.Add("Fabricante", 114); lvMod.Columns.Add("Part number", 142);
             lvMod.Columns.Add("MT/s", 48); lvMod.Columns.Add("Volt (SPD)", 70); lvMod.Columns.Add("Tipo", 48); lvMod.Columns.Add("Ranks", 42); lvMod.ShowItemToolTips = true;
@@ -27608,29 +27892,17 @@ float4 PF(FO i) : SV_Target { return i.c; }
             lblLat.AutoSize = false; lblLat.AutoEllipsis = true; lblLat.SetBounds(14, y + 6, 630, 20);
             lblSrc = UI.Lbl(g, "Lendo os timings...", 14, y + 28, Xp.Ui, Xp.Dim);
             lblSrc.AutoSize = false; lblSrc.SetBounds(14, y + 28, 630, 36);
-            int by = y + 68;
-            UI.Btn(g, "Ler novamente", 14, by, 110, delegate { ReadAsync(); });
-            UI.Btn(g, "Diagnóstico", 130, by, 100, delegate
-            {
-                System.Threading.ThreadPool.QueueUserWorkItem(delegate
-                {
-                    string d;
-                    try { d = MemRead.Diagnose(); } catch (Exception ex) { d = ex.ToString(); }
-                    try { BeginInvoke(new Action(delegate { try { Clipboard.SetText(d); } catch (Exception) { } Dlg.Show(this, d + "\n(copiado para a área de transferência)", "BunoTunner - diagnóstico dos timings"); })); } catch (Exception) { }
-                });
-            });
-            UI.Btn(g, "XFast RAM...", 236, by, 130, delegate { new XFastRamForm().ShowDialog(FindForm()); });
-            g.SetBounds(0, 520, 656, by + 44);
+            g.SetBounds(0, 520, 656, y + 70);
             Controls.Add(g);
             Relayout();
         }
         XpGroup grpSum;
-        // empilha: lista de modulos -> resumo -> timings (respeita a rolagem da pagina)
+        // empilha: barra -> resumo -> lista de modulos -> timings (respeita a rolagem da pagina)
         void Relayout()
         {
             if (grpSum == null) return;
-            grpSum.Top = lvMod.Bottom + 10;
-            if (grpTim != null) grpTim.Top = grpSum.Bottom + 10;
+            lvMod.Top = grpSum.Bottom + 10;
+            if (grpTim != null) grpTim.Top = lvMod.Bottom + 10;
         }
 
         public void ReadAsync()
@@ -27757,104 +28029,584 @@ float4 PF(FO i) : SV_Target { return i.c; }
     }
 
     // ------------------------------------------------------------------
-    //  Afinidade de processos (quais nucleos cada programa pode usar)
+    //  Afinidade de processos: nucleos, prioridades de CPU / RAM / disco / GPU, GPU preferida, presets e regras
     // ------------------------------------------------------------------
-    // topologia dos nucleos (grupo 0 do Windows): qual CPU logico e de qual nucleo, tipo do nucleo (P / E / LP E nas Intel
-    // hibridas, pela "EfficiencyClass" do Windows e pelo L3) e qual CCD tem o V-Cache nos Ryzen X3D (L3 maior)
-    static class CoreTopo
+    // topologia de TODOS os processadores logicos (todos os grupos do Windows, inclusive PCs com mais de 64 threads):
+    // nucleo de cada CPU, tipo (P / E / LP E nas Intel hibridas, pela EfficiencyClass e pelo L3) e o CCD com V-Cache (Ryzen X3D)
+    static class CpuTopo
     {
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetLogicalProcessorInformationEx(int rel, IntPtr buf, ref uint len);
-        public class Core { public long Mask, First; public int Eff; }
-        public static readonly List<Core> Cores = new List<Core>();
-        public static bool Ok, Hybrid, X3D;
-        public static long Phys, PAll, PPhys, E, LpE, VAll, VPhys;
-        public static int VMB;
-        static bool built;
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetSystemCpuSetInformation(IntPtr info, uint len, out uint ret, IntPtr proc, uint flags);
+        public class Lp { public int Idx, Group, Num, Core, Eff; public uint SetId; public bool First, P, E, LpE, V; }
+        public class CoreI { public int Idx, Group, Eff; public long Mask; public List<Lp> Lps = new List<Lp>(); }
+        public static readonly List<Lp> Lps = new List<Lp>();
+        public static readonly List<CoreI> Cores = new List<CoreI>();
+        public static int Groups = 1, VMB;
+        public static bool Hybrid, X3D, HasSets, Ok;
+        public static int Count { get { return Lps.Count; } }
 
-        static int Bits(long m) { int c = 0; while (m != 0) { m &= m - 1; c++; } return c; }
+        static CpuTopo() { try { Build(); } catch (Exception) { } if (Lps.Count == 0) Fallback(); }
 
-        public static void Build(int n)
+        static void Fallback()
         {
-            if (built) return; built = true;
-            long all = n >= 63 ? long.MaxValue : (1L << n) - 1;
-            List<KeyValuePair<long, int>> l3 = new List<KeyValuePair<long, int>>();   // mascara, tamanho (bytes)
-            IntPtr buf = IntPtr.Zero;
+            Lps.Clear(); Cores.Clear(); Groups = 1;
+            int n = Math.Max(1, Math.Min(64, Environment.ProcessorCount));
+            for (int i = 0; i < n; i++) { Lp l = new Lp(); l.Idx = i; l.Num = i; l.Core = i; l.First = true; Lps.Add(l); CoreI c = new CoreI(); c.Idx = i; c.Mask = 1L << i; c.Lps.Add(l); Cores.Add(c); }
+        }
+
+        static void Build()
+        {
+            uint len = 0; GetLogicalProcessorInformationEx(0xFFFF, IntPtr.Zero, ref len);
+            if (len == 0 || len > 16 * 1024 * 1024) return;
+            IntPtr buf = Marshal.AllocHGlobal((int)len);
+            List<long[]> l3 = new List<long[]>();   // grupo, mascara, tamanho
+            SortedDictionary<int, long> act = new SortedDictionary<int, long>();
             try
             {
-                uint len = 0; GetLogicalProcessorInformationEx(0xFFFF, IntPtr.Zero, ref len);
-                if (len == 0 || len > 4 * 1024 * 1024) return;
-                buf = Marshal.AllocHGlobal((int)len);
                 if (!GetLogicalProcessorInformationEx(0xFFFF, buf, ref len)) return;
                 int off = 0;
                 while (off + 8 <= (int)len)
                 {
                     int rel = Marshal.ReadInt32(buf, off), sz = Marshal.ReadInt32(buf, off + 4);
                     if (sz <= 0) break;
-                    if (rel == 0)   // RelationProcessorCore
+                    if (rel == 0)   // nucleo
                     {
-                        Core c = new Core(); c.Eff = Marshal.ReadByte(buf, off + 9);
-                        int gc = Math.Max(1, (int)Marshal.ReadInt16(buf, off + 30));
+                        int eff = Marshal.ReadByte(buf, off + 9), gc = Math.Max(1, (int)Marshal.ReadInt16(buf, off + 30));
                         for (int i = 0; i < gc && 32 + 16 * i + 16 <= sz; i++)
-                            if (Marshal.ReadInt16(buf, off + 40 + 16 * i) == 0) c.Mask |= Marshal.ReadInt64(buf, off + 32 + 16 * i);
-                        c.Mask &= all;
-                        if (c.Mask != 0) { c.First = c.Mask & -c.Mask; Cores.Add(c); }
+                        {
+                            CoreI c = new CoreI(); c.Eff = eff; c.Mask = Marshal.ReadInt64(buf, off + 32 + 16 * i); c.Group = Marshal.ReadInt16(buf, off + 40 + 16 * i);
+                            if (c.Mask != 0) Cores.Add(c);
+                        }
                     }
-                    else if (rel == 2 && Marshal.ReadByte(buf, off + 8) == 3)   // RelationCache, nivel 3
+                    else if (rel == 2 && Marshal.ReadByte(buf, off + 8) == 3 && sz >= 56)   // cache L3
+                        l3.Add(new long[] { Marshal.ReadInt16(buf, off + 48), Marshal.ReadInt64(buf, off + 40), (uint)Marshal.ReadInt32(buf, off + 12) });
+                    else if (rel == 4)   // grupos
                     {
-                        int size = Marshal.ReadInt32(buf, off + 12);
-                        if (sz >= 56 && Marshal.ReadInt16(buf, off + 48) == 0) { long m = Marshal.ReadInt64(buf, off + 40) & all; if (m != 0) l3.Add(new KeyValuePair<long, int>(m, size)); }
+                        int ag = Marshal.ReadInt16(buf, off + 10);
+                        for (int g = 0; g < ag && 32 + 48 * g + 48 <= sz; g++) act[g] = Marshal.ReadInt64(buf, off + 32 + 48 * g + 40);
                     }
                     off += sz;
                 }
             }
-            catch (Exception) { return; }
-            finally { if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf); }
+            finally { Marshal.FreeHGlobal(buf); }
             if (Cores.Count == 0) return;
+            if (act.Count == 0) { long m = 0; foreach (CoreI c in Cores) if (c.Group == 0) m |= c.Mask; act[0] = m; }
+            Groups = act.Count;
+            // processadores logicos em ordem (grupo, numero)
+            Cores.Sort(delegate(CoreI a, CoreI b) { if (a.Group != b.Group) return a.Group.CompareTo(b.Group); return Low(a.Mask).CompareTo(Low(b.Mask)); });
+            for (int ci = 0; ci < Cores.Count; ci++) Cores[ci].Idx = ci;
+            foreach (KeyValuePair<int, long> g in act)
+                for (int b = 0; b < 64; b++)
+                {
+                    if (((g.Value >> b) & 1) == 0) continue;
+                    Lp l = new Lp(); l.Group = g.Key; l.Num = b; l.Idx = Lps.Count; l.Core = -1;
+                    foreach (CoreI c in Cores) if (c.Group == g.Key && ((c.Mask >> b) & 1) != 0) { l.Core = c.Idx; l.Eff = c.Eff; l.First = Low(c.Mask) == b; c.Lps.Add(l); break; }
+                    if (l.Core < 0) { l.First = true; }
+                    Lps.Add(l);
+                }
             Ok = true;
-            int max = 0, min = 255; foreach (Core c in Cores) { max = Math.Max(max, c.Eff); min = Math.Min(min, c.Eff); Phys |= c.First; }
+            int max = 0, min = 255; foreach (CoreI c in Cores) { max = Math.Max(max, c.Eff); min = Math.Min(min, c.Eff); }
             Hybrid = max != min;
             bool amd = (Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "").IndexOf("AuthenticAMD", StringComparison.OrdinalIgnoreCase) >= 0;
             if (Hybrid)
             {
-                foreach (Core c in Cores) if (c.Eff == max) { PAll |= c.Mask; PPhys |= c.First; }
-                // L3 dos P-cores: E-cores ligados a ele sao E-cores normais; os de fora (sem esse L3) sao os LP E-cores (notebooks)
-                long mainL3 = 0; foreach (KeyValuePair<long, int> k in l3) if ((k.Key & PAll) != 0) mainL3 |= k.Key;
-                foreach (Core c in Cores)
+                foreach (Lp l in Lps) l.P = l.Eff == max;
+                // L3 dos P-cores: E-cores ligados a ele sao normais; os de fora sao LP E-cores (notebooks Core Ultra). AMD (Zen 5c): todos E
+                foreach (Lp l in Lps)
                 {
-                    if (c.Eff == max) continue;
-                    // AMD com Zen 5c (ex.: Ryzen AI): os nucleos "c" tem L3 proprio mas nao sao LP; ficam como E-cores
-                    if (amd || mainL3 == 0 || (c.Mask & mainL3) != 0) E |= c.Mask; else LpE |= c.Mask;
+                    if (l.P) continue;
+                    bool main = amd;
+                    foreach (long[] k in l3) if (k[0] == l.Group && ((k[1] >> l.Num) & 1) != 0) foreach (Lp p in Lps) if (p.P && p.Group == l.Group && ((k[1] >> p.Num) & 1) != 0) { main = true; break; }
+                    if (l3.Count == 0) main = true;
+                    if (main) l.E = true; else l.LpE = true;
                 }
             }
-            // V-Cache: so AMD; o CCD com o L3 grande (64 MB ou mais, ex.: 96 MB). Com 1 CCD (7800X3D/9800X3D) sao todos os nucleos
-            int big = 0; foreach (KeyValuePair<long, int> k in l3) big = Math.Max(big, k.Value);
-            if (amd && big >= 64 * 1024 * 1024)
+            long big = 0; foreach (long[] k in l3) big = Math.Max(big, k[2]);
+            if (amd && big >= 64L * 1024 * 1024)
             {
-                foreach (KeyValuePair<long, int> k in l3) if (k.Value == big) VAll |= k.Key;
-                foreach (Core c in Cores) if ((c.Mask & VAll) != 0) VPhys |= c.First;
-                X3D = VAll != 0; VMB = big / (1024 * 1024);
+                foreach (long[] k in l3) if (k[2] == big) foreach (Lp l in Lps) if (l.Group == k[0] && ((k[1] >> l.Num) & 1) != 0) l.V = true;
+                foreach (Lp l in Lps) if (l.V) X3D = true;
+                VMB = (int)(big / (1024 * 1024));
             }
+            // IDs dos "CPU Sets" (para escolher CPUs de qualquer grupo; Windows 10+)
+            try
+            {
+                uint need; GetSystemCpuSetInformation(IntPtr.Zero, 0, out need, IntPtr.Zero, 0);
+                if (need > 0 && need < 16 * 1024 * 1024)
+                {
+                    IntPtr b2 = Marshal.AllocHGlobal((int)need);
+                    try
+                    {
+                        if (GetSystemCpuSetInformation(b2, need, out need, IntPtr.Zero, 0))
+                        {
+                            int o = 0;
+                            while (o + 20 <= (int)need)
+                            {
+                                int sz = Marshal.ReadInt32(b2, o); if (sz <= 0) break;
+                                if (Marshal.ReadInt32(b2, o + 4) == 0)
+                                {
+                                    uint id = (uint)Marshal.ReadInt32(b2, o + 8); int g = Marshal.ReadInt16(b2, o + 12), n = Marshal.ReadByte(b2, o + 14);
+                                    foreach (Lp l in Lps) if (l.Group == g && l.Num == n) { l.SetId = id; HasSets = true; }
+                                }
+                                o += sz;
+                            }
+                        }
+                    }
+                    finally { Marshal.FreeHGlobal(b2); }
+                }
+            }
+            catch (Exception) { }
         }
+        static int Low(long m) { for (int i = 0; i < 64; i++) if (((m >> i) & 1) != 0) return i; return 64; }
 
+        // ---- selecao de CPUs (bool por processador logico) e o texto salvo: mascaras hex por grupo, separadas por virgula ----
+        public static bool[] All() { bool[] s = new bool[Count]; for (int i = 0; i < s.Length; i++) s[i] = true; return s; }
+        public static bool[] Where(Func<Lp, bool> f) { bool[] s = new bool[Count]; foreach (Lp l in Lps) s[l.Idx] = f(l); return s; }
+        public static int Bits(bool[] s) { int c = 0; if (s != null) foreach (bool b in s) if (b) c++; return c; }
+        public static bool IsAll(bool[] s) { return s != null && Bits(s) == Count; }
+        public static bool Same(bool[] a, bool[] b) { if (a == null || b == null || a.Length != b.Length) return false; for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false; return true; }
+        public static string Enc(bool[] s)
+        {
+            if (s == null) return "";
+            long[] m = new long[Math.Max(1, Groups)];
+            foreach (Lp l in Lps) if (s[l.Idx] && l.Group < m.Length) m[l.Group] |= 1L << l.Num;
+            string[] t = new string[m.Length]; for (int i = 0; i < m.Length; i++) t[i] = m[i].ToString("X");
+            return string.Join(",", t);
+        }
+        public static bool[] Dec(string t)
+        {
+            if (string.IsNullOrEmpty(t)) return null;
+            string[] p = t.Split(','); bool[] s = new bool[Count];
+            for (int g = 0; g < p.Length; g++)
+            {
+                long m; if (!long.TryParse(p[g].Trim(), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out m)) continue;
+                foreach (Lp l in Lps) if (l.Group == g && ((m >> l.Num) & 1) != 0) s[l.Idx] = true;
+            }
+            return s;
+        }
+        public static bool[] FromMask(int group, long m) { bool[] s = new bool[Count]; foreach (Lp l in Lps) if (l.Group == group && ((m >> l.Num) & 1) != 0) s[l.Idx] = true; return s; }
+        public static string Ranges(bool[] s)
+        {
+            if (s == null) return "-";
+            if (IsAll(s)) return Lang.Pick("Todos", "All") + " (" + Count + ")";
+            StringBuilder sb = new StringBuilder(); int i = 0;
+            while (i < s.Length)
+            {
+                if (!s[i]) { i++; continue; }
+                int j = i; while (j + 1 < s.Length && s[j + 1]) j++;
+                if (sb.Length > 0) sb.Append(","); sb.Append(i == j ? i.ToString() : i + "-" + j); i = j + 1;
+            }
+            return sb.Length == 0 ? "-" : sb.ToString();
+        }
+        public static string Kind(Lp l)
+        {
+            string k = l.P ? "P-core" : l.E ? "E-core" : l.LpE ? "LP E-core" : "";
+            if (l.V) k = (k.Length > 0 ? k + ", " : "") + "V-Cache";
+            return k;
+        }
         public static string Info()
         {
-            if (!Ok) return Lang.Pick("Não foi possível ler a topologia dos núcleos.", "Could not read the core topology.");
+            if (!Ok) return Lang.Pick(Count + " processadores lógicos", Count + " logical processors");
             List<string> l = new List<string>();
             if (Hybrid)
             {
-                int pc = Bits(PPhys), pt = Bits(PAll), ec = 0, lc = 0;
-                foreach (Core c in Cores) { if ((c.Mask & E) != 0) ec++; if ((c.Mask & LpE) != 0) lc++; }
+                int pc = 0, pt = 0, ec = 0, lc = 0;
+                foreach (CoreI c in Cores) { if (c.Lps.Count == 0) continue; Lp f = c.Lps[0]; if (f.P) { pc++; pt += c.Lps.Count; } else if (f.E) ec++; else if (f.LpE) lc++; }
                 l.Add(pc + " P-cores" + (pt > pc ? " (" + pt + " threads)" : "") + ", " + ec + " E-cores" + (lc > 0 ? ", " + lc + " LP E-cores" : ""));
             }
-            if (X3D) l.Add(Lang.Pick("V-Cache: ", "V-Cache: ") + Bits(VPhys) + Lang.Pick(" núcleos", " cores") + (Bits(VAll) > Bits(VPhys) ? " (" + Bits(VAll) + " threads)" : "") + ", L3 " + VMB + " MB");
-            if (l.Count == 0) return Lang.Pick("Este processador não tem núcleos híbridos (P/E) nem V-Cache.", "This processor has no hybrid (P/E) cores nor V-Cache.");
-            return Lang.Pick("Detectado: ", "Detected: ") + string.Join(" | ", l.ToArray());
+            else l.Add(Cores.Count + Lang.Pick(" núcleos", " cores") + (Count > Cores.Count ? " / " + Count + " threads" : ""));
+            if (X3D) { int vc = 0; foreach (CoreI c in Cores) if (c.Lps.Count > 0 && c.Lps[0].V) vc++; l.Add("V-Cache: " + vc + Lang.Pick(" núcleos", " cores") + ", L3 " + VMB + " MB"); }
+            if (Groups > 1) l.Add(Groups + Lang.Pick(" grupos de processadores", " processor groups"));
+            return string.Join(" | ", l.ToArray());
         }
     }
 
-    class ProcRow { public int Pid; public string Name = "", Prio = "-"; public double Cpu; public long Mem, Mask = -1; }
-    class AffPreset { public string Name; public long Mask; public int Prio; public bool Auto; }
-    class AffRule { public string Proc, Preset; }
+    // leitura e ajuste das prioridades de um processo (CPU, memoria, disco, GPU, modo de eficiencia, aumento dinamico) e dos nucleos
+    static class ProcTune
+    {
+        [DllImport("kernel32.dll", SetLastError = true)] public static extern IntPtr OpenProcess(uint acc, bool inh, int pid);
+        [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder sb, ref int size);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetProcessInformation(IntPtr h, int cls, IntPtr info, int size);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetProcessInformation(IntPtr h, int cls, IntPtr info, int size);
+        [DllImport("ntdll.dll")] static extern int NtSetInformationProcess(IntPtr h, int cls, ref int info, int len);
+        [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr h, int cls, ref int info, int len, out int ret);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetProcessPriorityBoost(IntPtr h, bool disable);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetProcessPriorityBoost(IntPtr h, out bool disabled);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetPriorityClass(IntPtr h, uint cls);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern uint GetPriorityClass(IntPtr h);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetProcessAffinityMask(IntPtr h, UIntPtr mask);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetProcessAffinityMask(IntPtr h, out UIntPtr pm, out UIntPtr sm);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetProcessDefaultCpuSets(IntPtr h, uint[] ids, uint count);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetProcessDefaultCpuSets(IntPtr h, uint[] ids, uint count, out uint req);
+        [DllImport("gdi32.dll")] static extern int D3DKMTSetProcessSchedulingPriorityClass(IntPtr h, int cls);
+        [DllImport("gdi32.dll")] static extern int D3DKMTGetProcessSchedulingPriorityClass(IntPtr h, out int cls);
+        public const uint QLimited = 0x1000, Query = 0x400, SetInfo = 0x200;
+
+        // indices dos combos: CPU 1..5 = Ociosa..Alta; RAM 1..5 = Muito baixa..Normal; disco 1..3 = Muito baixa..Normal; GPU 1..5 = Ociosa..Alta (0 = manter)
+        static readonly uint[] CpuCls = { 0, 0x40, 0x4000, 0x20, 0x8000, 0x80 };
+        public static int CpuIdx(uint cls) { for (int i = 1; i < CpuCls.Length; i++) if (CpuCls[i] == cls) return i; return cls == 0x100 ? 6 : -1; }
+        public static readonly string[] PrioNames = { "Manter a atual", "Baixa", "Abaixo do normal", "Normal", "Acima do normal", "Alta" };
+        public static readonly string[] MemNames = { "Manter a atual", "Muito baixa", "Baixa", "Média", "Abaixo do normal", "Normal" };
+        public static readonly string[] IoNames = { "Manter a atual", "Muito baixa", "Baixa", "Normal" };
+        public static string PrioText(int idx) { return idx >= 1 && idx <= 5 ? PrioNames[idx] : idx == 6 ? "Tempo real" : "-"; }
+
+        public class St { public int Cpu = -1, Mem = -1, Io = -1, Gpu = -1, Eco = -1, Boost = -1; public bool[] Sel; public string Path = ""; }
+
+        public static string PathOf(int pid)
+        {
+            IntPtr h = OpenProcess(QLimited, false, pid); if (h == IntPtr.Zero) return "";
+            try { StringBuilder sb = new StringBuilder(1024); int n = sb.Capacity; return QueryFullProcessImageName(h, 0, sb, ref n) ? sb.ToString() : ""; }
+            finally { CloseHandle(h); }
+        }
+        // so o que a lista precisa (rapido): prioridade da CPU e da GPU e os nucleos
+        public static void Quick(int pid, St s)
+        {
+            IntPtr h = OpenProcess(QLimited, false, pid); if (h == IntPtr.Zero) return;
+            try
+            {
+                s.Cpu = CpuIdx(GetPriorityClass(h));
+                int g; if (D3DKMTGetProcessSchedulingPriorityClass(h, out g) >= 0 && g >= 0 && g <= 5) s.Gpu = g + 1;
+                s.Sel = ReadCpus(h);
+            }
+            catch (Exception) { }
+            finally { CloseHandle(h); }
+        }
+        public static St Read(int pid)
+        {
+            St s = new St(); Quick(pid, s); s.Path = PathOf(pid);
+            IntPtr h = OpenProcess(QLimited, false, pid); if (h == IntPtr.Zero) return s;
+            IntPtr b = Marshal.AllocHGlobal(16);
+            try
+            {
+                Marshal.WriteInt32(b, 0, 0);
+                if (GetProcessInformation(h, 0, b, 4)) s.Mem = Marshal.ReadInt32(b, 0);   // ProcessMemoryPriority (1..5)
+                Marshal.WriteInt32(b, 0, 1); Marshal.WriteInt32(b, 4, 0); Marshal.WriteInt32(b, 8, 0);
+                if (GetProcessInformation(h, 4, b, 12)) s.Eco = (Marshal.ReadInt32(b, 4) & 1) != 0 && (Marshal.ReadInt32(b, 8) & 1) != 0 ? 1 : 0;   // ProcessPowerThrottling
+                bool dis; if (GetProcessPriorityBoost(h, out dis)) s.Boost = dis ? 0 : 1;
+            }
+            catch (Exception) { }
+            finally { Marshal.FreeHGlobal(b); CloseHandle(h); }
+            IntPtr h2 = OpenProcess(Query, false, pid);
+            if (h2 != IntPtr.Zero) { try { int io = 0, r; if (NtQueryInformationProcess(h2, 33, ref io, 4, out r) >= 0 && io >= 0 && io <= 3) s.Io = io; } catch (Exception) { } finally { CloseHandle(h2); } }
+            return s;
+        }
+        static bool[] ReadCpus(IntPtr h)
+        {
+            if (CpuTopo.Groups > 1 && CpuTopo.HasSets)
+            {
+                uint req; uint[] ids = new uint[CpuTopo.Count];
+                if (GetProcessDefaultCpuSets(h, ids, (uint)ids.Length, out req) && req > 0)
+                {
+                    bool[] s = new bool[CpuTopo.Count];
+                    for (int i = 0; i < req && i < ids.Length; i++) foreach (CpuTopo.Lp l in CpuTopo.Lps) if (l.SetId == ids[i]) s[l.Idx] = true;
+                    return s;
+                }
+                if (req == 0) return CpuTopo.All();
+            }
+            UIntPtr pm, sm; if (!GetProcessAffinityMask(h, out pm, out sm)) return null;
+            return CpuTopo.FromMask(0, (long)pm.ToUInt64());
+        }
+
+        // aplica o que estiver definido no preset (valor 0 / -1 = manter). Devolve null ou o erro
+        public static string Apply(int pid, AffPreset p)
+        {
+            List<string> err = new List<string>();
+            IntPtr h = OpenProcess(SetInfo | QLimited | Query, false, pid);
+            if (h == IntPtr.Zero) h = OpenProcess(SetInfo | QLimited, false, pid);
+            if (h == IntPtr.Zero) return Lang.Pick("acesso negado", "access denied");
+            IntPtr b = Marshal.AllocHGlobal(16);
+            try
+            {
+                bool[] sel = CpuTopo.Dec(p.Sel);
+                if (sel != null && CpuTopo.Bits(sel) > 0 && !SetCpus(h, sel)) err.Add(Lang.Pick("núcleos", "cores"));
+                if (p.Prio >= 1 && p.Prio <= 5 && !SetPriorityClass(h, CpuCls[p.Prio])) err.Add("CPU");
+                if (p.Mem >= 1 && p.Mem <= 5) { Marshal.WriteInt32(b, 0, p.Mem); if (!SetProcessInformation(h, 0, b, 4)) err.Add("RAM"); }
+                if (p.Io >= 1 && p.Io <= 3) { int io = p.Io - 1; if (NtSetInformationProcess(h, 33, ref io, 4) < 0) err.Add(Lang.Pick("disco", "disk")); }
+                if (p.GPrio >= 1 && p.GPrio <= 5) { if (D3DKMTSetProcessSchedulingPriorityClass(h, p.GPrio - 1) < 0) err.Add("GPU"); }
+                if (p.Eco >= 0) { Marshal.WriteInt32(b, 0, 1); Marshal.WriteInt32(b, 4, p.Eco == 1 ? 1 : 0); Marshal.WriteInt32(b, 8, p.Eco == 1 ? 1 : 0); if (!SetProcessInformation(h, 4, b, 12)) err.Add("EcoQoS"); }
+                if (p.Boost >= 0 && !SetProcessPriorityBoost(h, p.Boost == 0)) err.Add("boost");
+            }
+            catch (Exception ex) { err.Add(ex.Message); }
+            finally { Marshal.FreeHGlobal(b); CloseHandle(h); }
+            if (p.GPref >= 0) { string path = PathOf(pid); if (path.Length > 0) GpuPref.Set(path, p.GPref); }
+            return err.Count == 0 ? null : Lang.Pick("falhou: ", "failed: ") + string.Join(", ", err.ToArray());
+        }
+        static bool SetCpus(IntPtr h, bool[] sel)
+        {
+            if (CpuTopo.Groups > 1 && CpuTopo.HasSets)
+            {
+                if (CpuTopo.IsAll(sel)) return SetProcessDefaultCpuSets(h, null, 0);
+                List<uint> ids = new List<uint>(); foreach (CpuTopo.Lp l in CpuTopo.Lps) if (sel[l.Idx]) ids.Add(l.SetId);
+                return SetProcessDefaultCpuSets(h, ids.ToArray(), (uint)ids.Count);
+            }
+            long m = 0; foreach (CpuTopo.Lp l in CpuTopo.Lps) if (l.Group == 0 && sel[l.Idx]) m |= 1L << l.Num;
+            return m != 0 && SetProcessAffinityMask(h, (UIntPtr)(ulong)m);
+        }
+        // padrao do Windows: todos os nucleos, prioridade normal, RAM normal, disco normal, GPU normal, sem modo de eficiencia, com boost
+        public static AffPreset Defaults()
+        {
+            AffPreset d = new AffPreset(); d.Name = "default"; d.Sel = CpuTopo.Enc(CpuTopo.All()); d.Prio = 3; d.Mem = 5; d.Io = 3; d.GPrio = 3; d.Eco = 0; d.Boost = 1; d.GPref = -1;
+            return d;
+        }
+    }
+
+    // GPU preferida por programa (a mesma opcao de Configuracoes > Sistema > Tela > Graficos)
+    static class GpuPref
+    {
+        const string Key = @"Software\Microsoft\DirectX\UserGpuPreferences";
+        public static int Get(string exe)
+        {
+            if (string.IsNullOrEmpty(exe)) return -1;
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key))
+                {
+                    string v = k == null ? null : k.GetValue(exe) as string;
+                    if (v == null) return 0;
+                    Match m = Regex.Match(v, "GpuPreference=(\\d)"); return m.Success ? int.Parse(m.Groups[1].Value) : 0;
+                }
+            }
+            catch (Exception) { return -1; }
+        }
+        public static void Set(string exe, int v)
+        {
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key))
+                {
+                    // o valor guarda outras opcoes do Windows tambem (ex.: SwapEffectUpgradeEnable, AutoHDREnable): so troca a GpuPreference
+                    string old = k.GetValue(exe) as string ?? "";
+                    string rest = Regex.Replace(old, "GpuPreference=\\d+;?", "");
+                    string nv = v <= 0 ? rest : "GpuPreference=" + v + ";" + rest;
+                    if (nv.Trim().Length == 0) { if (k.GetValue(exe) != null) k.DeleteValue(exe, false); }
+                    else k.SetValue(exe, nv);
+                }
+            }
+            catch (Exception) { }
+        }
+        // nomes das placas que o Windows usa para "economia de energia" (1) e "alto desempenho" (2)
+        [DllImport("dxgi.dll")] static extern int CreateDXGIFactory1(ref Guid riid, out IntPtr f);
+        delegate int DEnumPref(IntPtr s, uint i, int pref, ref Guid riid, out IntPtr a);
+        delegate int DDesc(IntPtr s, IntPtr d);
+        delegate uint DRel(IntPtr s);
+        static T F<T>(IntPtr o, int i) where T : class { return Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(o), i * IntPtr.Size), typeof(T)) as T; }
+        static string[] names;
+        public static string[] Names()
+        {
+            if (names != null) return names;
+            string[] r = { "", "", "" };
+            try
+            {
+                Guid g6 = new Guid("c1b6694f-ff09-44a9-b03c-77900a0a1d17"), ga = new Guid("29038f61-3839-4626-91fd-086879011a05"); IntPtr f;
+                if (CreateDXGIFactory1(ref g6, out f) >= 0)
+                {
+                    IntPtr d = Marshal.AllocHGlobal(512);
+                    try
+                    {
+                        for (int pref = 1; pref <= 2; pref++)
+                            for (uint i = 0; i < 8; i++)
+                            {
+                                IntPtr a; if (F<DEnumPref>(f, 29)(f, i, pref, ref ga, out a) < 0) break;
+                                try
+                                {
+                                    if (F<DDesc>(a, 10)(a, d) < 0) continue;
+                                    if ((Marshal.ReadInt32(d, 304) & 2) != 0) continue;   // software
+                                    r[pref] = (Marshal.PtrToStringUni(d) ?? "").Trim(); break;
+                                }
+                                finally { F<DRel>(a, 2)(a); }
+                            }
+                    }
+                    finally { Marshal.FreeHGlobal(d); F<DRel>(f, 2)(f); }
+                }
+            }
+            catch (Exception) { }
+            if (r[1].Length == 0 || r[2].Length == 0)
+            {
+                List<string> l = new List<string>(); foreach (WinGpu.Ad a in WinGpu.All) l.Add(a.Name);
+                if (r[1].Length == 0 && l.Count > 0) r[1] = l[0];
+                if (r[2].Length == 0 && l.Count > 0) r[2] = l[l.Count - 1];
+            }
+            return names = r;
+        }
+    }
+
+    // uso da GPU por processo (contadores "GPU Engine" e "GPU Process Memory", os mesmos do Gerenciador de Tarefas)
+    static class ProcGpu
+    {
+        static Dictionary<string, CounterSample> prev = new Dictionary<string, CounterSample>();
+        static readonly object lk = new object();
+        public class Use { public float Max; public Dictionary<string, float> Eng = new Dictionary<string, float>(); public long DedMB, ShMB; }
+        static bool off;
+        public static Dictionary<int, Use> Sample()
+        {
+            Dictionary<int, Use> r = new Dictionary<int, Use>();
+            if (off) return r;
+            lock (lk)
+            {
+                try
+                {
+                    InstanceDataCollectionCollection all = new PerformanceCounterCategory("GPU Engine").ReadCategory();
+                    InstanceDataCollection util = all["Utilization Percentage"];
+                    Dictionary<string, CounterSample> now = new Dictionary<string, CounterSample>();
+                    if (util != null)
+                        foreach (InstanceData d in util.Values)
+                        {
+                            string n = d.InstanceName; now[n] = d.Sample;
+                            CounterSample p; if (!prev.TryGetValue(n, out p)) continue;
+                            float v; try { v = CounterSample.Calculate(p, d.Sample); } catch (Exception) { continue; }
+                            Match m = Regex.Match(n, @"pid_(\d+)_.*engtype_(\w+)"); if (!m.Success) continue;
+                            int pid = int.Parse(m.Groups[1].Value); string et = m.Groups[2].Value;
+                            Use u; if (!r.TryGetValue(pid, out u)) { u = new Use(); r[pid] = u; }
+                            float c; u.Eng.TryGetValue(et, out c); u.Eng[et] = c + v;
+                        }
+                    prev = now;
+                    foreach (Use u in r.Values) foreach (float v in u.Eng.Values) u.Max = Math.Max(u.Max, Math.Min(100f, v));
+                }
+                catch (Exception) { off = true; }
+                try
+                {
+                    InstanceDataCollectionCollection mem = new PerformanceCounterCategory("GPU Process Memory").ReadCategory();
+                    foreach (string cn in new string[] { "Dedicated Usage", "Shared Usage" })
+                    {
+                        InstanceDataCollection c = mem[cn]; if (c == null) continue;
+                        foreach (InstanceData d in c.Values)
+                        {
+                            Match m = Regex.Match(d.InstanceName, @"pid_(\d+)_"); if (!m.Success) continue;
+                            int pid = int.Parse(m.Groups[1].Value); Use u; if (!r.TryGetValue(pid, out u)) { u = new Use(); r[pid] = u; }
+                            long mb = d.RawValue >> 20; if (cn[0] == 'D') u.DedMB += mb; else u.ShMB += mb;
+                        }
+                    }
+                }
+                catch (Exception) { }
+            }
+            return r;
+        }
+    }
+
+    class ProcRow { public int Pid; public string Name = "", Path = ""; public double Cpu, Gpu = -1; public long Mem; public ProcTune.St St = new ProcTune.St(); public bool Win; }
+    // preset: nucleos + prioridades. 0 / -1 = manter o que o processo ja tem
+    class AffPreset
+    {
+        public string Name, Sel = ""; public int Prio, Mem, Io, GPrio, GPref = -1, Eco = -1, Boost = -1; public bool Auto;
+        public AffPreset Clone() { return (AffPreset)MemberwiseClone(); }
+    }
+    class AffRule { public string Proc, Preset; public bool On = true; public DateTime Last = DateTime.MinValue; }
+
+    // presets e regras (salvos nas configuracoes) e a aplicacao automatica das regras
+    static class AffStore
+    {
+        public static readonly List<AffPreset> Presets = new List<AffPreset>();
+        public static readonly List<AffRule> Rules = new List<AffRule>();
+        public static readonly object Lk = new object();
+        static readonly HashSet<int> applied = new HashSet<int>();
+        public static bool RulesOn { get { return Settings.Get("aff.rulesOn", "0") == "1"; } set { Settings.Set("aff.rulesOn", value ? "1" : "0"); } }
+        static readonly string[] Blocked = { "system", "idle", "registry", "smss", "csrss", "wininit", "services", "lsass", "winlogon", "memory compression", "secure system" };
+        public static bool IsBlocked(string name) { return Array.IndexOf(Blocked, (name ?? "").ToLower()) >= 0; }
+        static bool loaded;
+
+        public static void Load()
+        {
+            lock (Lk)
+            {
+                loaded = true;
+                Presets.Clear(); Rules.Clear();
+                foreach (string e in Settings.Get("aff.presets", "").Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] p = e.Split(new string[] { "~=~" }, StringSplitOptions.None);
+                    if (p.Length < 3) continue;
+                    AffPreset a = new AffPreset(); a.Name = p[0]; a.Sel = p[1];
+                    int v; int.TryParse(p[2], out a.Prio);
+                    if (p.Length >= 9)
+                    {
+                        if (int.TryParse(p[3], out v)) a.Mem = v; if (int.TryParse(p[4], out v)) a.Io = v; if (int.TryParse(p[5], out v)) a.GPrio = v;
+                        if (int.TryParse(p[6], out v)) a.GPref = v; if (int.TryParse(p[7], out v)) a.Eco = v; if (int.TryParse(p[8], out v)) a.Boost = v;
+                    }
+                    Presets.Add(a);
+                }
+                // presets prontos para ESTE processador (nao sao salvos; nao podem ser excluidos)
+                List<KeyValuePair<string, bool[]>> au = new List<KeyValuePair<string, bool[]>>();
+                bool smt = false; foreach (CpuTopo.Lp l in CpuTopo.Lps) if (!l.First) smt = true;
+                if (CpuTopo.Ok && smt) au.Add(new KeyValuePair<string, bool[]>(Lang.Pick("Auto: Núcleos físicos", "Auto: Physical cores"), CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.First; })));
+                if (CpuTopo.Hybrid)
+                {
+                    au.Add(new KeyValuePair<string, bool[]>("Auto: P-cores", CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.P && l.First; })));
+                    bool pht = false; foreach (CpuTopo.Lp l in CpuTopo.Lps) if (l.P && !l.First) pht = true;
+                    if (pht) au.Add(new KeyValuePair<string, bool[]>("Auto: P-cores + HT", CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.P; })));
+                    au.Add(new KeyValuePair<string, bool[]>("Auto: E-cores", CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.E; })));
+                    au.Add(new KeyValuePair<string, bool[]>("Auto: LP E-cores", CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.LpE; })));
+                }
+                if (CpuTopo.X3D)
+                {
+                    au.Add(new KeyValuePair<string, bool[]>(Lang.Pick("Auto: V-Cache (físicos)", "Auto: V-Cache (physical)"), CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.V && l.First; })));
+                    au.Add(new KeyValuePair<string, bool[]>(Lang.Pick("Auto: V-Cache (físicos + threads)", "Auto: V-Cache (physical + threads)"), CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.V; })));
+                }
+                foreach (KeyValuePair<string, bool[]> k in au)
+                {
+                    if (CpuTopo.Bits(k.Value) == 0) continue;
+                    bool dup = false; foreach (AffPreset x in Presets) if (x.Name == k.Key) dup = true;
+                    if (dup) continue;
+                    AffPreset a = new AffPreset(); a.Name = k.Key; a.Sel = CpuTopo.Enc(k.Value); a.Auto = true; Presets.Add(a);
+                }
+                foreach (string e in Settings.Get("aff.rules", "").Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] p = e.Split(new string[] { "~=~" }, StringSplitOptions.None);
+                    if (p.Length >= 2) { AffRule r = new AffRule(); r.Proc = p[0]; r.Preset = p[1]; r.On = p.Length < 3 || p[2] != "0"; Rules.Add(r); }
+                }
+            }
+        }
+        public static void EnsureLoaded() { if (!loaded) Load(); }
+        public static void Save()
+        {
+            lock (Lk)
+            {
+                List<string> l = new List<string>();
+                foreach (AffPreset a in Presets) if (!a.Auto) l.Add(a.Name + "~=~" + a.Sel + "~=~" + a.Prio + "~=~" + a.Mem + "~=~" + a.Io + "~=~" + a.GPrio + "~=~" + a.GPref + "~=~" + a.Eco + "~=~" + a.Boost);
+                Settings.Set("aff.presets", string.Join("~|~", l.ToArray()));
+                List<string> r = new List<string>();
+                foreach (AffRule x in Rules) r.Add(x.Proc + "~=~" + x.Preset + "~=~" + (x.On ? "1" : "0"));
+                Settings.Set("aff.rules", string.Join("~|~", r.ToArray()));
+            }
+        }
+        public static AffPreset Find(string name) { lock (Lk) foreach (AffPreset a in Presets) if (a.Name == name) return a; return null; }
+        // nome do preset cujos nucleos batem com a selecao (para a coluna "Nucleos")
+        public static string NameOf(bool[] sel)
+        {
+            if (sel == null) return "-";
+            if (CpuTopo.IsAll(sel)) return CpuTopo.Ranges(sel);
+            lock (Lk) foreach (AffPreset a in Presets) if (CpuTopo.Same(CpuTopo.Dec(a.Sel), sel)) return a.Name;
+            return CpuTopo.Ranges(sel);
+        }
+        public static int ActiveRules() { int n = 0; lock (Lk) foreach (AffRule r in Rules) if (r.On) n++; return n; }
+        // chamada a cada atualizacao da lista de processos: aplica as regras nos processos que acabaram de abrir
+        public static string ApplyRules(List<ProcRow> rows)
+        {
+            if (!RulesOn) return null;
+            AffRule[] rs; lock (Lk) rs = Rules.ToArray();
+            if (rs.Length == 0) return null;
+            HashSet<int> alive = new HashSet<int>(); foreach (ProcRow r in rows) alive.Add(r.Pid);
+            string msg = null;
+            lock (applied)
+            {
+                applied.RemoveWhere(delegate(int pid) { return !alive.Contains(pid); });
+                foreach (ProcRow r in rows)
+                {
+                    if (applied.Contains(r.Pid) || IsBlocked(r.Name)) continue;
+                    foreach (AffRule rule in rs)
+                    {
+                        if (!rule.On) continue;
+                        string pn = rule.Proc.ToLower(); if (pn.EndsWith(".exe")) pn = pn.Substring(0, pn.Length - 4);
+                        if (pn != r.Name.ToLower()) continue;
+                        AffPreset a = Find(rule.Preset); if (a == null) continue;
+                        string e = ProcTune.Apply(r.Pid, a);
+                        rule.Last = DateTime.Now; applied.Add(r.Pid);
+                        msg = Lang.Pick("Regra aplicada: ", "Rule applied: ") + r.Name + " (PID " + r.Pid + ") -> " + a.Name + (e != null ? " (" + e + ")" : "");
+                    }
+                }
+            }
+            return msg;
+        }
+    }
 
     class ProcSorter : System.Collections.IComparer
     {
@@ -27868,24 +28620,82 @@ float4 PF(FO i) : SV_Target { return i.c; }
             {
                 case 1: r = p.Pid.CompareTo(q.Pid); break;
                 case 2: r = p.Cpu.CompareTo(q.Cpu); break;
-                case 3: r = p.Mem.CompareTo(q.Mem); break;
-                case 4: r = p.Mask.CompareTo(q.Mask); break;
-                case 5: r = string.Compare(p.Prio, q.Prio, StringComparison.OrdinalIgnoreCase); break;
+                case 3: r = p.Gpu.CompareTo(q.Gpu); break;
+                case 4: r = p.Mem.CompareTo(q.Mem); break;
+                case 5: r = string.Compare(((ListViewItem)x).SubItems[5].Text, ((ListViewItem)y).SubItems[5].Text, StringComparison.OrdinalIgnoreCase); break;
+                case 6: r = p.St.Cpu.CompareTo(q.St.Cpu); break;
+                case 7: r = p.St.Gpu.CompareTo(q.St.Gpu); break;
                 default: r = string.Compare(p.Name, q.Name, StringComparison.OrdinalIgnoreCase); break;
             }
+            if (r == 0) r = p.Pid.CompareTo(q.Pid);
             return asc ? r : -r;
+        }
+    }
+
+    // abas no estilo do tema (usadas na janela de configurar processo)
+    class XpTabStrip : Control
+    {
+        public string[] Tabs = new string[0]; int sel; public event EventHandler Changed;
+        public int Sel { get { return sel; } set { if (sel != value) { sel = value; Invalidate(); EventHandler h = Changed; if (h != null) h(this, EventArgs.Empty); } } }
+        public XpTabStrip() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true); BackColor = Color.Transparent; Height = 24; }
+        List<Rectangle> rs = new List<Rectangle>();
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; rs.Clear(); int x = 0;
+            for (int i = 0; i < Tabs.Length; i++)
+            {
+                string t = Lang.T(Tabs[i]); Font f = i == sel ? Xp.UiBold : Xp.Ui;
+                int w = TextRenderer.MeasureText(t, Xp.UiBold).Width + 22;
+                Rectangle r = new Rectangle(x, i == sel ? 0 : 3, w, Height - (i == sel ? 0 : 3));
+                rs.Add(r);
+                using (GraphicsPath gp = new GraphicsPath())
+                {
+                    gp.AddLine(r.Left, r.Bottom, r.Left, r.Top + 3); gp.AddArc(r.Left, r.Top, 6, 6, 180, 90); gp.AddArc(r.Right - 7, r.Top, 6, 6, 270, 90); gp.AddLine(r.Right - 1, r.Top + 3, r.Right - 1, r.Bottom);
+                    if (i == sel) using (SolidBrush b = new SolidBrush(Xp.EditBg)) g.FillPath(b, gp);
+                    else using (LinearGradientBrush lb = new LinearGradientBrush(r, Xp.BtnA, Xp.BtnB, 90f)) g.FillPath(lb, gp);
+                    using (Pen p = new Pen(Xp.TextBorder)) g.DrawPath(p, gp);
+                }
+                if (i == sel) using (Pen hp = new Pen(Xp.Hot, 2f)) g.DrawLine(hp, r.Left + 3, r.Top + 1, r.Right - 4, r.Top + 1);
+                TextRenderer.DrawText(g, t, f, r, Xp.Text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                x += w + 1;
+            }
+            using (Pen p = new Pen(Xp.TextBorder)) g.DrawLine(p, x, Height - 1, Width, Height - 1);
+        }
+        protected override void OnMouseDown(MouseEventArgs e) { for (int i = 0; i < rs.Count; i++) if (rs[i].Contains(e.Location)) Sel = i; base.OnMouseDown(e); }
+    }
+
+    // caixinha de um nucleo na grade (faixa colorida do tipo + uma caixinha por thread)
+    class CoreBox : Panel
+    {
+        public Color Kind = Color.Gray;
+        public CoreBox() { DoubleBuffered = true; }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (SolidBrush b = new SolidBrush(Xp.EditBg)) g.FillRectangle(b, r);
+            using (Pen p = new Pen(Kind)) g.DrawRectangle(p, r);
+            using (SolidBrush b = new SolidBrush(Kind)) g.FillRectangle(b, 0, 0, 4, Height);
         }
     }
 
     class AffinityPage : Panel
     {
-        static readonly ProcessPriorityClass[] PrioMap = { ProcessPriorityClass.Normal, ProcessPriorityClass.Idle, ProcessPriorityClass.BelowNormal, ProcessPriorityClass.Normal, ProcessPriorityClass.AboveNormal, ProcessPriorityClass.High };
-        static readonly string[] Blocked = { "system", "idle", "registry", "smss", "csrss", "wininit", "services", "lsass", "winlogon", "memory compression", "secure system" };
+        ListView lvP = new XpList(); ImageList ims = new ImageList();
+        XpText txFilter; XpOption chkPause, chkWin, chkRules; Label lblCount, lblMsg, lblInfo; XpButton bHw; bool hwBusy;
+        Dictionary<int, ListViewItem> pidItem = new Dictionary<int, ListViewItem>();
+        Dictionary<string, int> iconIdx = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        List<ProcRow> lastRows = new List<ProcRow>();
+        Dictionary<int, TimeSpan> prevCpu = new Dictionary<int, TimeSpan>(); DateTime prevT = DateTime.UtcNow;
+        bool busy; int sortCol; bool sortAsc = true;
+        Timer timer = new Timer();
+        LTip tip = new LTip();
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        delegate bool EnumProc(IntPtr h, IntPtr l);
 
-        int N;
-        ListView lvP = new XpList(), lvRules = new XpList();
-        XpText txFilter; XpOption chkPause, chkSame, chkRules; XpOption[] cpuBox;
-        ComboBox cbPrio, cbPre; Label lblCount, lblMsg; XpButton bHw; bool hwBusy;
         void HwStart()
         {
             if (hwBusy) return;
@@ -27894,262 +28704,205 @@ float4 PF(FO i) : SV_Target { return i.c; }
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 string r;
-                try { r = HwMin.Run(delegate(string t) { try { BeginInvoke(new Action(delegate { lblMsg.ForeColor = Xp.Good; lblMsg.Text = Lang.T(t); })); } catch (Exception) { } }); }
+                try { r = HwMin.Run(delegate(string t) { try { BeginInvoke(new Action(delegate { Msg(Lang.T(t), false); })); } catch (Exception) { } }); }
                 catch (Exception ex) { r = "Erro: " + ex.Message; }
                 try
                 {
                     BeginInvoke(new Action(delegate
                     {
-                        hwBusy = false; bHw.Enabled = true; lblMsg.ForeColor = Xp.Good; lblMsg.Text = Lang.T("Bloat Cleaner concluído.");
+                        hwBusy = false; bHw.Enabled = true; Msg(Lang.T("Bloat Cleaner concluído."), false);
                         Dlg.Show(this, r, "BunoTunner - Bloat Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }));
                 }
                 catch (Exception) { }
             });
         }
-        Dictionary<int, ListViewItem> pidItem = new Dictionary<int, ListViewItem>();
-        List<ProcRow> lastRows = new List<ProcRow>();
-        Dictionary<int, TimeSpan> prevCpu = new Dictionary<int, TimeSpan>(); DateTime prevT = DateTime.UtcNow;
-        List<AffPreset> presets = new List<AffPreset>(); List<AffRule> rules = new List<AffRule>();
-        HashSet<int> applied = new HashSet<int>();
-        object lk = new object();
-        volatile string pendingLog;
-        bool busy, loadingPre; int sortCol; bool sortAsc = true;
-        Timer timer = new Timer();
-        LTip tip = new LTip();
 
         public AffinityPage()
         {
             Size = new Size(676, 586); Dock = DockStyle.Fill;
-            AutoScroll = true;   // a pagina passou da altura da janela: rola na vertical
-            N = Math.Max(1, Math.Min(62, Environment.ProcessorCount));
-            CoreTopo.Build(N);
+            AffStore.EnsureLoaded();
             tip.InitialDelay = 300; tip.AutoPopDelay = 9000;
             UI.Lbl(this, "Filtrar:", 0, 6, Xp.UiBold);
-            txFilter = UI.Txt(this, 50, 2, 150, "");
+            txFilter = UI.Txt(this, 50, 2, 130, "");
             txFilter.Box.TextChanged += delegate { pidItem.Clear(); lvP.Items.Clear(); Fill(lastRows); };
-            UI.Btn(this, "Atualizar", 208, 1, 70, delegate { Refresh2(); });
-            UI.Btn(this, "Marcar mesmo nome", 284, 1, 130, delegate { MarkSameName(); });
-            UI.Btn(this, "Desmarcar", 420, 1, 80, delegate { foreach (ListViewItem it in lvP.Items) it.Checked = false; });
-            chkPause = UI.Opt(this, "Pausar atualização", 510, 4, 160, false);
+            UI.Btn(this, "Atualizar", 186, 1, 70, delegate { Refresh2(); });
+            chkPause = UI.Opt(this, "Pausar", 264, 4, 70, false);
+            chkWin = UI.Opt(this, "Só apps com janela", 336, 4, 140, false);
+            chkWin.Checked = Settings.Get("aff.onlyWin", "0") == "1";
+            chkWin.CheckedChanged += delegate { Settings.Set("aff.onlyWin", chkWin.Checked ? "1" : "0"); pidItem.Clear(); lvP.Items.Clear(); Fill(lastRows); };
+            tip.SetToolTip(chkWin, "Mostra só os programas que têm janela aberta (esconde os serviços e processos de fundo do Windows).");
+            UI.Btn(this, "Presets e regras...", 478, 1, 118, delegate { using (PresetsForm f = new PresetsForm()) f.ShowDialog(FindForm()); Refresh2(); });
+            bHw = UI.Btn(this, "Bloat Cleaner", 600, 1, 76, delegate { HwStart(); });
+            bHw.Red = true; bHw.Font = Xp.UiBold;
+            tip.SetToolTip(bHw, "Fecha todos os serviços e programas que não são essenciais (mantém o núcleo do Windows, a rede e o Explorer) para benchmarks. Nada é desativado de forma permanente: ao reiniciar o PC, tudo volta ao normal.");
+            Label hint = UI.Lbl(this, "Clique duas vezes num processo para configurar núcleos, prioridades e GPU. Clique com o botão direito para atalhos rápidos.", 0, 30, Xp.Ui, Xp.Dim);
+            hint.AutoSize = false; hint.SetBounds(0, 30, 676, 16);
 
-            lvP.SetBounds(0, 30, 658, 220); lvP.View = View.Details; lvP.CheckBoxes = true; lvP.FullRowSelect = true; lvP.GridLines = true;
+            lvP.SetBounds(0, 50, 676, 466); lvP.View = View.Details; lvP.FullRowSelect = true; lvP.GridLines = true;
             lvP.MultiSelect = true; lvP.HideSelection = false; lvP.BackColor = Xp.EditBg; lvP.Font = Xp.Ui;
-            lvP.Columns.Add("Processo", 170); lvP.Columns.Add("PID", 55); lvP.Columns.Add("CPU", 55); lvP.Columns.Add("Memória", 75);
-            lvP.Columns.Add("Afinidade (CPUs)", 170); lvP.Columns.Add("Prioridade", 110);
+            ims.ColorDepth = ColorDepth.Depth32Bit; ims.ImageSize = new Size(16, 16); lvP.SmallImageList = ims;
+            ims.Images.Add(AppIcons.Letter("?", 16));
+            lvP.Columns.Add("Processo", 150); lvP.Columns.Add("PID", 50); lvP.Columns.Add("CPU", 50); lvP.Columns.Add("GPU", 46); lvP.Columns.Add("Memória", 70);
+            lvP.Columns.Add("Núcleos", 116); lvP.Columns.Add("Prior. CPU", 92); lvP.Columns.Add("Prior. GPU", 82);
             UI.DoubleBuffer(lvP);
             lvP.ColumnClick += delegate(object o, ColumnClickEventArgs e)
             {
-                if (sortCol == e.Column) sortAsc = !sortAsc; else { sortCol = e.Column; sortAsc = e.Column == 0; }
+                if (sortCol == e.Column) sortAsc = !sortAsc; else { sortCol = e.Column; sortAsc = e.Column == 0 || e.Column == 5; }
                 lvP.ListViewItemSorter = new ProcSorter(sortCol, sortAsc); lvP.Sort();
             };
             lvP.ListViewItemSorter = new ProcSorter(0, true);
+            lvP.DoubleClick += delegate { Configure(); };
+            lvP.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Configure(); } };
             Controls.Add(lvP);
-            tip.SetToolTip(lvP, "Marque (caixinha) os processos que quer alterar. Sem nenhum marcado, vale a seleção com Ctrl/Shift.");
+            BuildMenu();
 
-            BuildCores(); BuildPresets(); BuildRules();
-            LoadPresets(); LoadRules();
+            UI.Btn(this, "Configurar...", 0, 522, 96, delegate { Configure(); });
+            UI.Btn(this, "Restaurar padrão", 102, 522, 120, delegate { Restore(Targets()); });
+            chkRules = UI.Opt(this, "", 232, 526, 230, false);
+            chkRules.Checked = AffStore.RulesOn;
+            chkRules.CheckedChanged += delegate { AffStore.RulesOn = chkRules.Checked; RulesText(); };
+            tip.SetToolTip(chkRules, "Quando um processo com regra abrir, o preset dele é aplicado sozinho. As regras ficam em \"Presets e regras...\".");
+            lblCount = UI.Lbl(this, "", 560, 527, Xp.Ui, Xp.Dim); lblCount.AutoSize = false; lblCount.SetBounds(560, 527, 116, 16); lblCount.TextAlign = ContentAlignment.TopRight;
+            RuleLine ln = new RuleLine(); ln.SetBounds(0, 551, 676, 2); Controls.Add(ln);
+            lblMsg = UI.Lbl(this, "", 0, 556, Xp.UiBold, Xp.Good); lblMsg.AutoSize = false; lblMsg.AutoEllipsis = true; lblMsg.SetBounds(0, 556, 676, 15);
+            lblInfo = UI.Lbl(this, "", 0, 571, Xp.Ui, Xp.Dim); lblInfo.AutoSize = false; lblInfo.AutoEllipsis = true; lblInfo.SetBounds(0, 571, 676, 15);
+            string[] gn = GpuPref.Names();
+            lblInfo.Text = "CPU: " + CpuTopo.Info() + (gn[1].Length > 0 && gn[2].Length > 0 && gn[1] != gn[2] ? "   |   GPU: " + gn[1] + " + " + gn[2] : gn[2].Length > 0 ? "   |   GPU: " + gn[2] : "");
+            RulesText();
             timer.Interval = 2500;
-            timer.Tick += delegate { if ((Visible && !chkPause.Checked) || chkRules.Checked) Refresh2(); };
+            timer.Tick += delegate { if ((Visible && !chkPause.Checked) || AffStore.RulesOn) Refresh2(); };
             timer.Start();
-            VisibleChanged += delegate { if (Visible) Refresh2(); };
+            VisibleChanged += delegate { if (Visible) { RulesText(); Refresh2(); } };
         }
 
         public void Shutdown() { timer.Stop(); }
-
-        // ---------- interface ----------
-        // layout em 2 colunas (cabe a barra de rolagem: 658 px de largura)
-        //   esquerda: Nucleos | Atalhos por tipo de nucleo | Aplicar      direita: Presets | Regras automaticas | Benchmark
-        const int ColL = 410, ColR = 418, ColRW = 240;
-        int yCores;
-        void BuildCores()
-        {
-            int y = 256;
-            // --- Nucleos (grade) ---
-            int rowsN = (N + 5) / 6, gh = Math.Min(rowsN * 22, 110);
-            XpGroup g = new XpGroup(); g.Title = "Núcleos (CPUs lógicos) que os processos marcados podem usar"; g.SetBounds(0, y, ColL, gh + 64);
-            Panel gp = new Panel(); gp.SetBounds(10, 22, 390, gh); gp.AutoScroll = true; g.Controls.Add(gp);
-            cpuBox = new XpOption[N];
-            for (int i = 0; i < N; i++)
-            {
-                XpOption o = new XpOption(); o.Text = "CPU " + i; o.SetBounds((i % 6) * 62, (i / 6) * 22, 60, 18); o.Checked = true;
-                o.CheckedChanged += delegate { UpdateCount(); };
-                gp.Controls.Add(o); cpuBox[i] = o;
-                if (CoreTopo.Ok) tip.SetToolTip(o, CoreKind(i));
-            }
-            int by = 22 + gh + 8;
-            UI.Btn(g, "Todos", 10, by, 60, delegate { SetMask((1L << N) - 1); });
-            UI.Btn(g, "Nenhum", 74, by, 60, delegate { SetMask(0); });
-            UI.Btn(g, "Inverter", 138, by, 60, delegate { SetMask(~GridMask() & ((1L << N) - 1)); });
-            lblCount = UI.Lbl(g, "", 208, by + 4, Xp.UiBold, Xp.GroupText);
-            Controls.Add(g);
-            y = g.Bottom + 6;
-
-            // --- Atalhos por tipo de nucleo ---
-            XpGroup t = new XpGroup(); t.Title = "Atalhos por tipo de núcleo"; t.SetBounds(0, y, ColL, 214);
-            int ty = 22;
-            UI.Lbl(t, "Geral", 10, ty, Xp.UiBold, Xp.GroupText);
-            XpButton bF = UI.Btn(t, "Físicos", 10, ty + 18, 94, delegate { SetMask(CoreTopo.Ok ? CoreTopo.Phys : PhysMask(0)); });
-            XpButton b2 = UI.Btn(t, "2a thread", 108, ty + 18, 94, delegate { SetMask(CoreTopo.Ok ? (((1L << N) - 1) & ~CoreTopo.Phys) : PhysMask(1)); });
-            UI.Btn(t, "1a metade", 206, ty + 18, 94, delegate { SetMask(((1L << (N / 2)) - 1)); });
-            UI.Btn(t, "2a metade", 304, ty + 18, 94, delegate { SetMask(((1L << N) - 1) & ~((1L << (N / 2)) - 1)); });
-            tip.SetToolTip(bF, "Só a 1ª thread de cada núcleo físico (sem Hyper-Threading/SMT).");
-            tip.SetToolTip(b2, "Só a 2ª thread de cada núcleo (as threads de Hyper-Threading/SMT).");
-            ty += 50;
-            UI.Lbl(t, "Intel híbrido (P / E / LP E)", 10, ty, Xp.UiBold, Xp.GroupText);
-            bool smtP = CoreTopo.PAll != CoreTopo.PPhys;
-            XpButton bP = UI.Btn(t, "P-cores", 10, ty + 18, 94, delegate { SetMask(CoreTopo.PPhys); });
-            XpButton bPh = UI.Btn(t, "P-cores + HT", 108, ty + 18, 94, delegate { SetMask(CoreTopo.PAll); });
-            XpButton bE = UI.Btn(t, "E-cores", 206, ty + 18, 94, delegate { SetMask(CoreTopo.E); });
-            XpButton bL = UI.Btn(t, "LP E-cores", 304, ty + 18, 94, delegate { SetMask(CoreTopo.LpE); });
-            bP.Enabled = CoreTopo.Hybrid; bPh.Enabled = CoreTopo.Hybrid && smtP; bE.Enabled = CoreTopo.Hybrid && CoreTopo.E != 0; bL.Enabled = CoreTopo.Hybrid && CoreTopo.LpE != 0;
-            tip.SetToolTip(bP, "Núcleos de desempenho, só a 1ª thread de cada (o melhor para a maioria dos jogos).");
-            tip.SetToolTip(bPh, "Núcleos de desempenho com as threads de Hyper-Threading.");
-            tip.SetToolTip(bE, "Núcleos de eficiência (bons para programas em segundo plano: navegador, Discord, gravação).");
-            tip.SetToolTip(bL, "Núcleos de eficiência de baixo consumo, fora do L3 principal (notebooks Intel Core Ultra). Os mais lentos: só para tarefas leves.");
-            ty += 50;
-            UI.Lbl(t, "AMD Ryzen X3D (V-Cache)", 10, ty, Xp.UiBold, Xp.GroupText);
-            XpButton bV = UI.Btn(t, "V-Cache (físicos)", 10, ty + 18, 142, delegate { SetMask(CoreTopo.VPhys); });
-            XpButton bVt = UI.Btn(t, "V-Cache (físicos + threads)", 156, ty + 18, 186, delegate { SetMask(CoreTopo.VAll); });
-            bV.Enabled = CoreTopo.X3D; bVt.Enabled = CoreTopo.X3D && CoreTopo.VAll != CoreTopo.VPhys;
-            tip.SetToolTip(bV, "Só os núcleos físicos do CCD com 3D V-Cache (1 thread por núcleo).");
-            tip.SetToolTip(bVt, "Todos os núcleos e threads (SMT) do CCD com 3D V-Cache.");
-            ty += 50;
-            Label inf = UI.Lbl(t, CoreTopo.Info(), 10, ty, Xp.Ui, Xp.Dim); inf.AutoSize = false; inf.SetBounds(10, ty, 390, 34);
-            Controls.Add(t);
-            y = t.Bottom + 6;
-
-            // --- Aplicar ---
-            XpGroup a = new XpGroup(); a.Title = "Aplicar"; a.SetBounds(0, y, ColL, 132);
-            UI.Lbl(a, "Prioridade:", 10, 26);
-            cbPrio = new ComboBox(); cbPrio.DropDownStyle = ComboBoxStyle.DropDownList; cbPrio.Font = Xp.Ui; cbPrio.SetBounds(84, 22, 170, 22);
-            cbPrio.Items.AddRange(new object[] { "Manter a atual", "Baixa (Idle)", "Abaixo do normal", "Normal", "Acima do normal", "Alta" });
-            cbPrio.SelectedIndex = 0; a.Controls.Add(cbPrio);
-            chkSame = UI.Opt(a, "Aplicar também a TODOS os processos com o mesmo nome", 10, 50, 390, false);
-            UI.Btn(a, "Aplicar aos marcados", 10, 76, 150, delegate { ApplyNow(false); }).Height = 26;
-            UI.Btn(a, "Restaurar padrão", 168, 76, 130, delegate { ApplyNow(true); }).Height = 26;
-            lblMsg = UI.Lbl(a, "", 10, 106, Xp.UiBold, Xp.Good);
-            lblMsg.AutoSize = false; lblMsg.SetBounds(10, 106, 390, 22);
-            tip.SetToolTip(chkSame, "Navegadores e jogos criam vários processos com o mesmo nome; isto altera todos de uma vez.");
-            Controls.Add(a);
-            yCores = a.Bottom;
-            UpdateCount();
-        }
-
-        void BuildPresets()
-        {
-            XpGroup g = new XpGroup(); g.Title = "Presets"; g.SetBounds(ColR, 256, ColRW, 150);
-            cbPre = new ComboBox(); cbPre.DropDownStyle = ComboBoxStyle.DropDownList; cbPre.Font = Xp.Ui; cbPre.SetBounds(10, 24, 220, 22); g.Controls.Add(cbPre);
-            cbPre.SelectedIndexChanged += delegate { PresetToGrid(); };
-            UI.Btn(g, "Salvar atual", 10, 54, 100, delegate { SavePreset(); });
-            UI.Btn(g, "Excluir", 116, 54, 70, delegate { DeletePreset(); });
-            Label h = UI.Lbl(g, "Escolha um preset para carregar núcleos e prioridade; depois clique em \"Aplicar aos marcados\". \"Salvar atual\" guarda o que está na grade.", 10, 84, Xp.Ui, Xp.Dim);
-            h.MaximumSize = new Size(222, 0);
-            Controls.Add(g);
-        }
-
-        void BuildRules()
-        {
-            XpGroup g = new XpGroup(); g.Title = "Regras automáticas"; g.SetBounds(ColR, 412, ColRW, 168);
-            chkRules = UI.Opt(g, "Aplicar regras automaticamente", 10, 22, 220, false);
-            ((XpList)lvRules).AutoFit = true; lvRules.SetBounds(10, 46, 220, 80); lvRules.View = View.Details; lvRules.FullRowSelect = true; lvRules.GridLines = true; lvRules.Font = Xp.Ui; lvRules.BackColor = Xp.EditBg;
-            lvRules.Columns.Add("Processo", 110); lvRules.Columns.Add("Preset", 100);
-            g.Controls.Add(lvRules);
-            UI.Btn(g, "Nova regra", 10, 132, 100, delegate { NewRule(); });
-            UI.Btn(g, "Remover", 116, 132, 80, delegate { RemoveRule(); });
-            chkRules.CheckedChanged += delegate { Settings.Set("aff.rulesOn", chkRules.Checked ? "1" : "0"); };
-            tip.SetToolTip(chkRules, "Quando o processo abrir, o preset é aplicado sozinho (ex.: jogo.exe -> núcleos físicos).");
-            Controls.Add(g);
-
-            // --- Benchmark (Bloat Cleaner) ---
-            XpGroup b = new XpGroup(); b.Title = "Benchmark"; b.SetBounds(ColR, g.Bottom + 6, ColRW, 64);
-            bHw = UI.Btn(b, "Bloat Cleaner", 10, 24, 150, delegate { HwStart(); });
-            bHw.Red = true; bHw.Height = 26; bHw.Font = Xp.UiBold;
-            tip.SetToolTip(bHw, "Fecha todos os serviços e programas que não são essenciais (mantém o núcleo do Windows, a rede e o Explorer) para benchmarks. Nada é desativado de forma permanente: ao reiniciar o PC, tudo volta ao normal.");
-            Controls.Add(b);
-            // espaco no fim da rolagem
-            Panel pad = new Panel(); pad.SetBounds(0, Math.Max(yCores, b.Bottom) + 4, 10, 6); pad.BackColor = Color.Transparent; Controls.Add(pad);
-        }
-
-        // texto da dica de cada CPU logico: tipo do nucleo e se e a 1a ou 2a thread
-        string CoreKind(int i)
-        {
-            long bit = 1L << i; string k = "";
-            if ((CoreTopo.PAll & bit) != 0) k = "P-core"; else if ((CoreTopo.E & bit) != 0) k = "E-core"; else if ((CoreTopo.LpE & bit) != 0) k = "LP E-core";
-            if ((CoreTopo.VAll & bit) != 0) k = (k.Length > 0 ? k + ", " : "") + "V-Cache";
-            int core = -1; for (int c = 0; c < CoreTopo.Cores.Count; c++) if ((CoreTopo.Cores[c].Mask & bit) != 0) core = c;
-            string th = core >= 0 ? ((CoreTopo.Cores[core].First & bit) != 0 ? Lang.Pick("1ª thread", "1st thread") : Lang.Pick("2ª thread", "2nd thread")) : "";
-            return "CPU " + i + (core >= 0 ? Lang.Pick(" - núcleo ", " - core ") + core : "") + (th.Length > 0 ? " (" + th + ")" : "") + (k.Length > 0 ? " - " + k : "");
-        }
-
-        // ---------- grade de nucleos ----------
-        long GridMask() { long m = 0; for (int i = 0; i < N; i++) if (cpuBox[i].Checked) m |= 1L << i; return m; }
-        void SetMask(long m) { for (int i = 0; i < N; i++) cpuBox[i].Checked = ((m >> i) & 1) != 0; UpdateCount(); }
-        long PhysMask(int off)
-        {
-            bool smt = CpuId.Threads > CpuId.Cores && CpuId.Cores > 0;
-            if (!smt) return off == 0 ? (1L << N) - 1 : 0;
-            long m = 0; for (int i = off; i < N; i += 2) m |= 1L << i;
-            return m;
-        }
-        void UpdateCount()
-        {
-            int c = 0; for (int i = 0; i < N; i++) if (cpuBox[i].Checked) c++;
-            int all = Bench.LogicalAll;
-            // o Windows aplica a afinidade de um processo dentro de 1 grupo de ate 64 processadores
-            lblCount.Text = c + Lang.Pick(" de ", " of ") + N + " CPUs marcados" + (all > N ? Lang.Pick(" (grupo 0 de " + all + ")", " (group 0 of " + all + ")") : "");
-        }
-
-        string MaskText(long mask)
-        {
-            if (mask == -1) return "(negado)";
-            long all = (1L << N) - 1;
-            if ((mask & all) == all) return "Todos (" + N + ")";
-            StringBuilder sb = new StringBuilder();
-            int i = 0;
-            while (i < N)
-            {
-                if (((mask >> i) & 1) != 0)
-                {
-                    int j = i;
-                    while (j + 1 < N && ((mask >> (j + 1)) & 1) != 0) j++;
-                    if (sb.Length > 0) sb.Append(",");
-                    sb.Append(i == j ? i.ToString() : i + "-" + j);
-                    i = j + 1;
-                }
-                else i++;
-            }
-            return sb.Length == 0 ? "-" : sb.ToString();
-        }
-
+        void RulesText() { chkRules.Text = Lang.T("Regras automáticas ligadas") + " (" + AffStore.ActiveRules() + ")"; chkRules.Invalidate(); }
         void Msg(string t, bool err) { lblMsg.ForeColor = err ? Xp.Bad : Xp.Good; lblMsg.Text = t; }
 
+        // ---------- menu do botao direito ----------
+        void BuildMenu()
+        {
+            ContextMenuStrip m = new ContextMenuStrip(); m.RenderMode = ToolStripRenderMode.System;
+            ToolStripMenuItem cfg = new ToolStripMenuItem("Configurar... (duplo clique)", null, delegate { Configure(); }); cfg.Font = new Font(m.Font, FontStyle.Bold);
+            m.Items.Add(cfg);
+            m.Items.Add(new ToolStripSeparator());
+            ToolStripMenuItem pc = new ToolStripMenuItem("Prioridade da CPU"), pg = new ToolStripMenuItem("Prioridade da GPU"), pp = new ToolStripMenuItem("Aplicar preset");
+            for (int i = 1; i <= 5; i++)
+            {
+                int k = i;
+                pc.DropDownItems.Add(new ToolStripMenuItem(ProcTune.PrioNames[i], null, delegate { AffPreset a = new AffPreset(); a.Prio = k; ApplyAll(a, Targets()); }));
+                pg.DropDownItems.Add(new ToolStripMenuItem(ProcTune.PrioNames[i], null, delegate { AffPreset a = new AffPreset(); a.GPrio = k; ApplyAll(a, Targets()); }));
+            }
+            m.Items.Add(pc); m.Items.Add(pg); m.Items.Add(pp);
+            m.Items.Add(new ToolStripSeparator());
+            ToolStripMenuItem same = new ToolStripMenuItem("", null, delegate { SelectSameName(); });
+            ToolStripMenuItem rule = new ToolStripMenuItem("", null, delegate { Configure(true); });
+            m.Items.Add(same); m.Items.Add(rule);
+            m.Items.Add(new ToolStripMenuItem("Restaurar padrão", null, delegate { Restore(Targets()); }));
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(new ToolStripMenuItem("Abrir local do arquivo", null, delegate
+            {
+                List<ProcRow> t = Sel(); if (t.Count == 0) return;
+                string p = t[0].Path.Length > 0 ? t[0].Path : ProcTune.PathOf(t[0].Pid);
+                if (p.Length > 0) try { Process.Start("explorer.exe", "/select,\"" + p + "\""); } catch (Exception) { }
+            }));
+            m.Items.Add(new ToolStripMenuItem("Encerrar processo", null, delegate { Kill(); }));
+            m.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e)
+            {
+                List<ProcRow> t = Sel(); if (t.Count == 0) { e.Cancel = true; return; }
+                string n = t[0].Name; int c = 0; foreach (ProcRow r in lastRows) if (string.Equals(r.Name, n, StringComparison.OrdinalIgnoreCase)) c++;
+                same.Text = Lang.T("Selecionar todos") + " \"" + n + "\" (" + c + ")"; same.Enabled = c > 1;
+                rule.Text = Lang.T("Criar regra para") + " " + n + ".exe...";
+                foreach (ToolStripMenuItem x in new ToolStripMenuItem[] { pc, pg })
+                    for (int i = 0; i < x.DropDownItems.Count; i++) ((ToolStripMenuItem)x.DropDownItems[i]).Checked = (x == pc ? t[0].St.Cpu : t[0].St.Gpu) == i + 1;
+                pp.DropDownItems.Clear();
+                lock (AffStore.Lk) foreach (AffPreset a in AffStore.Presets) { AffPreset k = a; pp.DropDownItems.Add(new ToolStripMenuItem(a.Name, null, delegate { ApplyAll(k, Targets()); })); }
+                Lang.Menu(m);
+            };
+            lvP.ContextMenuStrip = m;
+        }
+        void SelectSameName()
+        {
+            List<ProcRow> t = Sel(); if (t.Count == 0) return;
+            string n = t[0].Name;
+            foreach (ListViewItem it in lvP.Items) it.Selected = string.Equals(((ProcRow)it.Tag).Name, n, StringComparison.OrdinalIgnoreCase);
+        }
+        void Kill()
+        {
+            List<ProcRow> t = Sel(); if (t.Count == 0) return;
+            string names = t.Count == 1 ? t[0].Name + " (PID " + t[0].Pid + ")" : t.Count + " " + Lang.T("processos");
+            if (Dlg.Show(this, Lang.T("Encerrar") + " " + names + "?\n\n" + Lang.T("O que não estiver salvo nesse programa será perdido."), "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            int ok = 0;
+            foreach (ProcRow r in t) { if (AffStore.IsBlocked(r.Name)) continue; try { using (Process p = Process.GetProcessById(r.Pid)) { p.Kill(); ok++; } } catch (Exception) { } }
+            Msg(ok + " " + Lang.T("processo(s) encerrado(s)."), ok == 0); Refresh2();
+        }
+
+        List<ProcRow> Sel() { List<ProcRow> l = new List<ProcRow>(); foreach (ListViewItem it in lvP.SelectedItems) l.Add((ProcRow)it.Tag); return l; }
+        List<ProcRow> Targets() { return Sel(); }
+        void Configure() { Configure(false); }
+        void Configure(bool rule)
+        {
+            List<ProcRow> t = Sel();
+            if (t.Count == 0) { Msg(Lang.T("Selecione um processo na lista."), true); return; }
+            using (ProcConfigForm f = new ProcConfigForm(t, lastRows, null, rule))
+                if (f.ShowDialog(FindForm()) == DialogResult.OK && f.Result != null) Msg(f.Result, f.ResultErr);
+            RulesText(); Refresh2();
+        }
+        void ApplyAll(AffPreset a, List<ProcRow> t)
+        {
+            if (t.Count == 0) { Msg(Lang.T("Selecione um processo na lista."), true); return; }
+            int ok = 0, skip = 0, fail = 0; string err = "";
+            foreach (ProcRow r in t)
+            {
+                if (AffStore.IsBlocked(r.Name)) { skip++; continue; }
+                string e = ProcTune.Apply(r.Pid, a);
+                if (e == null) ok++; else { fail++; if (err.Length == 0) err = r.Name + ": " + e; }
+            }
+            Msg(ok + " " + Lang.T("processo(s) alterado(s)") + (skip > 0 ? ", " + skip + " " + Lang.T("do sistema ignorado(s)") : "") + (fail > 0 ? ", " + fail + " " + Lang.T("com falha") + " (" + err + ")" : "") + ".", ok == 0);
+            Refresh2();
+        }
+        void Restore(List<ProcRow> t) { ApplyAll(ProcTune.Defaults(), t); }
+
         // ---------- lista de processos ----------
-        void Refresh2()
+        public void Refresh2()
         {
             if (busy) return;
             busy = true;
+            bool vis = Visible;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                try { Collect(); } catch (Exception) { }
+                try { Collect(vis); } catch (Exception) { }
                 finally { busy = false; }
             });
         }
 
-        void Collect()
+        void Collect(bool vis)
         {
             List<ProcRow> rows = new List<ProcRow>();
             DateTime now = DateTime.UtcNow;
             double wall = (now - prevT).TotalSeconds; if (wall <= 0.2) wall = 1;
             Dictionary<int, TimeSpan> cur = new Dictionary<int, TimeSpan>();
+            HashSet<uint> win = new HashSet<uint>();
+            if (vis)
+                try
+                {
+                    EnumWindows(delegate(IntPtr h, IntPtr l)
+                    {
+                        if (IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero && GetWindowTextLength(h) > 0) { uint p; GetWindowThreadProcessId(h, out p); win.Add(p); }
+                        return true;
+                    }, IntPtr.Zero);
+                }
+                catch (Exception) { }
+            Dictionary<int, ProcGpu.Use> gpu = vis ? ProcGpu.Sample() : new Dictionary<int, ProcGpu.Use>();
             foreach (Process p in Process.GetProcesses())
             {
                 try
                 {
-                    ProcRow r = new ProcRow(); r.Pid = p.Id; r.Name = p.ProcessName;
+                    ProcRow r = new ProcRow(); r.Pid = p.Id; r.Name = p.ProcessName; r.Win = win.Contains((uint)p.Id);
                     try { r.Mem = p.WorkingSet64; } catch (Exception) { }
-                    try { r.Mask = (long)p.ProcessorAffinity; } catch (Exception) { r.Mask = -1; }
-                    try { r.Prio = p.PriorityClass.ToString(); } catch (Exception) { r.Prio = "-"; }
+                    if (vis) ProcTune.Quick(r.Pid, r.St);
+                    ProcGpu.Use u; if (gpu.TryGetValue(r.Pid, out u)) r.Gpu = u.Max; else if (gpu.Count > 0) r.Gpu = 0;
                     try
                     {
                         TimeSpan t = p.TotalProcessorTime; cur[r.Pid] = t; TimeSpan pt;
@@ -28162,11 +28915,22 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 finally { p.Dispose(); }
             }
             prevCpu = cur; prevT = now;
-            if (chkRulesOn) ApplyRules(rows);
-            if (Visible) { try { BeginInvoke(new Action(delegate { Fill(rows); })); } catch (Exception) { } }
+            string rm = AffStore.ApplyRules(rows);
+            // icones dos programas (uma vez por caminho)
+            Dictionary<string, Bitmap> newIcons = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+            if (vis)
+                foreach (ProcRow r in rows)
+                {
+                    if (iconIdx.ContainsKey(r.Name) || newIcons.ContainsKey(r.Name)) continue;
+                    r.Path = ProcTune.PathOf(r.Pid);
+                    Bitmap b = null;
+                    try { if (r.Path.Length > 0) using (Icon ic = Icon.ExtractAssociatedIcon(r.Path)) if (ic != null) using (Bitmap bb = ic.ToBitmap()) b = AppIcons.Scale(bb, 16); } catch (Exception) { }
+                    newIcons[r.Name] = b ?? AppIcons.Letter(r.Name.Length > 0 ? r.Name : "?", 16);
+                }
+            if (vis) { try { BeginInvoke(new Action(delegate { foreach (KeyValuePair<string, Bitmap> kv in newIcons) if (!iconIdx.ContainsKey(kv.Key)) { ims.Images.Add(kv.Value); iconIdx[kv.Key] = ims.Images.Count - 1; } Fill(rows); if (rm != null) Msg(rm, false); })); } catch (Exception) { } }
         }
-        bool chkRulesOn { get { return Settings.Get("aff.rulesOn", "0") == "1"; } }
 
+        static string Pct(double v) { return v < 0 ? "-" : v.ToString(v < 10 ? "0.0" : "0") + "%"; }
         void Fill(List<ProcRow> rows)
         {
             lastRows = rows;
@@ -28176,13 +28940,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
             foreach (ProcRow r in rows)
             {
                 if (f.Length > 0 && r.Name.ToLower().IndexOf(f) < 0) continue;
+                if (chkWin.Checked && !r.Win) continue;
                 alive.Add(r.Pid);
-                string[] t = { r.Name, r.Pid.ToString(), r.Cpu.ToString("0.0") + "%", (r.Mem >> 20) + " MB", Lang.T(MaskText(r.Mask)), Lang.T(r.Prio) };
+                string[] t = { r.Name, r.Pid.ToString(), Pct(r.Cpu), Pct(r.Gpu), (r.Mem >> 20).ToString("N0") + " MB", Lang.T(AffStore.NameOf(r.St.Sel)), Lang.T(ProcTune.PrioText(r.St.Cpu)), Lang.T(ProcTune.PrioText(r.St.Gpu)) };
+                int ii; if (!iconIdx.TryGetValue(r.Name, out ii)) ii = 0;
                 ListViewItem it;
-                if (!pidItem.TryGetValue(r.Pid, out it)) { it = new ListViewItem(t); it.Tag = r; pidItem[r.Pid] = it; lvP.Items.Add(it); }
+                if (!pidItem.TryGetValue(r.Pid, out it)) { it = new ListViewItem(t, ii); it.Tag = r; pidItem[r.Pid] = it; lvP.Items.Add(it); }
                 else
                 {
-                    it.Tag = r;
+                    ProcRow old = (ProcRow)it.Tag; if (r.Path.Length == 0) r.Path = old.Path;
+                    it.Tag = r; if (it.ImageIndex != ii) it.ImageIndex = ii;
                     for (int i = 0; i < t.Length; i++) if (it.SubItems[i].Text != t[i]) it.SubItems[i].Text = t[i];
                 }
             }
@@ -28191,210 +28958,473 @@ float4 PF(FO i) : SV_Target { return i.c; }
             foreach (int pid in gone) { lvP.Items.Remove(pidItem[pid]); pidItem.Remove(pid); }
             lvP.EndUpdate();
             lvP.Sort();
-            string log = pendingLog;
-            if (log != null) { pendingLog = null; Msg(log, false); }
+            lblCount.Text = lvP.Items.Count + " " + Lang.T("processos");
         }
+    }
 
-        void MarkSameName()
+    // janela do duplo clique: nucleos, prioridades e GPU de um processo (ou de um preset, no modo de edicao de preset)
+    class ProcConfigForm : XpForm
+    {
+        List<ProcRow> targets, all; AffPreset editing; public string Result; public bool ResultErr;
+        XpOption chkSame, chkRule; XpOption[] cpu; Label lblCnt; XpText txName;
+        ComboBox cbCpu, cbMem, cbIo, cbGpu; XpOption chkEco, chkBoost; XpOption[] rbPref; XpProgress[] bars; Label[] barTxt; Label lblVram;
+        Panel[] pages; Timer tm = new Timer(); string exe = ""; LTip tip = new LTip();
+        static readonly string[] Eng = { "3D", "Copy", "VideoEncode", "VideoDecode" };
+        static readonly string[] EngName = { "3D", "Cópia", "Codificar vídeo", "Decodificar vídeo" };
+
+        public ProcConfigForm(List<ProcRow> t, List<ProcRow> allRows, AffPreset preset, bool ruleOn)
         {
-            HashSet<string> names = new HashSet<string>();
-            foreach (ListViewItem it in lvP.SelectedItems) names.Add(((ProcRow)it.Tag).Name.ToLower());
-            foreach (ListViewItem it in lvP.CheckedItems) names.Add(((ProcRow)it.Tag).Name.ToLower());
-            foreach (ListViewItem it in lvP.Items) if (names.Contains(((ProcRow)it.Tag).Name.ToLower())) it.Checked = true;
-        }
-
-        // ---------- aplicar ----------
-        static bool IsBlocked(string name) { return Array.IndexOf(Blocked, name.ToLower()) >= 0; }
-
-        static bool ApplyTo(int pid, long mask, int prioIdx, out string err)
-        {
-            err = null;
-            try
+            targets = t ?? new List<ProcRow>(); all = allRows ?? new List<ProcRow>(); editing = preset;
+            bool pm = editing != null;
+            ProcRow p0 = targets.Count > 0 ? targets[0] : null;
+            ProcTune.St st = p0 != null ? ProcTune.Read(p0.Pid) : new ProcTune.St();
+            exe = st.Path;
+            Text = pm ? Lang.T("Preset") + " — " + (editing.Name ?? "") : Lang.T("Configurar processo") + " — " + (targets.Count == 1 ? p0.Name + ".exe" : targets.Count + " " + Lang.T("processos"));
+            Size = new Size(640, 610); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
+            Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
+            tip.InitialDelay = 300; tip.AutoPopDelay = 9000;
+            int y = 6;
+            if (pm)
             {
-                using (Process p = Process.GetProcessById(pid))
-                {
-                    p.ProcessorAffinity = (IntPtr)mask;
-                    if (prioIdx > 0) p.PriorityClass = PrioMap[prioIdx];
-                }
-                return true;
+                UI.Lbl(body, "Nome do preset:", 8, y + 4, Xp.UiBold);
+                txName = UI.Txt(body, 116, y, 300, editing.Name ?? ""); y += 32;
             }
-            catch (Exception ex) { err = ex.Message; return false; }
+            else
+            {
+                PictureBox pic = new PictureBox(); pic.SetBounds(8, y, 32, 32); pic.SizeMode = PictureBoxSizeMode.Zoom; pic.BackColor = Color.Transparent;
+                try { if (exe.Length > 0) using (Icon ic = Icon.ExtractAssociatedIcon(exe)) pic.Image = ic.ToBitmap(); } catch (Exception) { }
+                if (pic.Image == null) pic.Image = AppIcons.Letter(p0.Name.Length > 0 ? p0.Name : "?", 32);
+                body.Controls.Add(pic);
+                Label n = UI.Lbl(body, p0.Name + ".exe", 48, y, new Font(Xp.UiBold.FontFamily, Xp.UiBold.Size + 2f, FontStyle.Bold));
+                UI.Lbl(body, "PID " + p0.Pid + (targets.Count > 1 ? "  (+" + (targets.Count - 1) + ")" : ""), n.Right + 8, y + 3, Xp.Ui, Xp.Dim);
+                Label path = UI.Lbl(body, exe, 48, y + 19, Xp.Ui, Xp.Dim); path.AutoSize = false; path.AutoEllipsis = true; path.SetBounds(48, y + 19, 420, 15);
+                Label use = UI.Lbl(body, "CPU " + p0.Cpu.ToString("0.0") + "%  ·  GPU " + (p0.Gpu < 0 ? "-" : p0.Gpu.ToString("0") + "%") + "\nRAM " + (p0.Mem >> 20).ToString("N0") + " MB", 470, y, Xp.Ui, Xp.Text);
+                use.AutoSize = false; use.SetBounds(470, y, 150, 32); use.TextAlign = ContentAlignment.TopRight;
+                y += 40;
+                int same = 0; foreach (ProcRow r in all) if (string.Equals(r.Name, p0.Name, StringComparison.OrdinalIgnoreCase)) same++;
+                chkSame = UI.Opt(body, Lang.T("Aplicar também aos outros processos") + " \"" + p0.Name + "\" (" + same + ")", 8, y, 500, false);
+                chkSame.Checked = same > 1; chkSame.Enabled = same > 1; y += 24;
+            }
+            XpTabStrip tabs = new XpTabStrip(); tabs.Tabs = new string[] { "Núcleos", "Prioridades", "GPU" }; tabs.SetBounds(8, y, 608, 24); body.Controls.Add(tabs); y += 24;
+            pages = new Panel[3];
+            for (int i = 0; i < 3; i++)
+            {
+                Panel pg = new Panel(); pg.SetBounds(8, y, 608, 372); pg.BackColor = Xp.EditBg; pg.BorderStyle = BorderStyle.FixedSingle; pg.AutoScroll = i == 0; pg.Visible = i == 0;
+                body.Controls.Add(pg); pages[i] = pg;
+            }
+            tabs.Changed += delegate { for (int i = 0; i < 3; i++) pages[i].Visible = i == tabs.Sel; };
+            y += 378;
+            BuildCores(pages[0], pm ? (CpuTopo.Dec(editing.Sel) ?? CpuTopo.All()) : (st.Sel ?? CpuTopo.All()));
+            BuildPrio(pages[1], pm ? editing : null, st);
+            BuildGpu(pages[2], pm ? editing : null, st, p0);
+            if (!pm)
+            {
+                chkRule = UI.Opt(body, Lang.T("Aplicar sempre que") + " " + p0.Name + ".exe " + Lang.T("abrir (cria uma regra automática)"), 8, y, 560, false);
+                chkRule.Checked = ruleOn; y += 26;
+                UI.Btn(body, "Salvar como preset...", 8, y, 140, delegate { SaveAsPreset(); });
+                UI.Btn(body, "Restaurar padrão", 154, y, 120, delegate { Restore(); });
+                UI.Btn(body, "Aplicar", 438, y, 86, delegate { Apply(); });
+                UI.Btn(body, "Fechar", 530, y, 86, delegate { Close(); });
+            }
+            else
+            {
+                UI.Btn(body, "Salvar", 438, y, 86, delegate { SavePreset(); });
+                UI.Btn(body, "Cancelar", 530, y, 86, delegate { Close(); });
+            }
+            Height = y + 30 + TB + 12;
+            if (!pm) { tm.Interval = 1500; tm.Tick += delegate { GpuTick(); }; tm.Start(); GpuTick(); }
+            FormClosed += delegate { tm.Stop(); };
         }
 
-        List<ProcRow> Targets()
+        // ---------- aba Nucleos ----------
+        void BuildCores(Panel pg, bool[] sel)
         {
-            List<ProcRow> l = new List<ProcRow>();
-            if (lvP.CheckedItems.Count > 0) foreach (ListViewItem it in lvP.CheckedItems) l.Add((ProcRow)it.Tag);
-            else foreach (ListViewItem it in lvP.SelectedItems) l.Add((ProcRow)it.Tag);
-            if (chkSame.Checked)
+            cpu = new XpOption[CpuTopo.Count];
+            int y = 8;
+            Func<CpuTopo.CoreI, string> kindOf = delegate(CpuTopo.CoreI c)
             {
-                HashSet<string> names = new HashSet<string>(); HashSet<int> have = new HashSet<int>();
-                foreach (ProcRow r in l) { names.Add(r.Name.ToLower()); have.Add(r.Pid); }
-                foreach (ProcRow r in lastRows) if (names.Contains(r.Name.ToLower()) && have.Add(r.Pid)) l.Add(r);
+                CpuTopo.Lp f = c.Lps.Count > 0 ? c.Lps[0] : null; if (f == null) return "";
+                if (CpuTopo.Hybrid) return f.P ? "P" : f.E ? "E" : "LP";
+                if (CpuTopo.X3D) return f.V ? "V" : "N";
+                return "N";
+            };
+            string[] order = CpuTopo.Hybrid ? new string[] { "P", "E", "LP" } : CpuTopo.X3D ? new string[] { "V", "N" } : new string[] { "N" };
+            for (int grp = 0; grp < CpuTopo.Groups; grp++)
+                foreach (string k in order)
+                {
+                    List<CpuTopo.CoreI> cs = new List<CpuTopo.CoreI>();
+                    foreach (CpuTopo.CoreI c in CpuTopo.Cores) if (c.Group == grp && c.Lps.Count > 0 && kindOf(c) == k) cs.Add(c);
+                    if (cs.Count == 0) continue;
+                    Color col = k == "P" ? Color.FromArgb(47, 111, 214) : k == "E" ? Color.FromArgb(46, 154, 72) : k == "LP" ? Color.FromArgb(130, 130, 130) : k == "V" ? Color.FromArgb(140, 70, 200) : Xp.GroupText;
+                    bool smt = false; foreach (CpuTopo.CoreI c in cs) if (c.Lps.Count > 1) smt = true;
+                    string title = k == "P" ? "P-cores" : k == "E" ? "E-cores" : k == "LP" ? "LP E-cores" : k == "V" ? Lang.Pick("CCD com 3D V-Cache", "3D V-Cache CCD") : (CpuTopo.X3D ? Lang.Pick("Outro CCD", "Other CCD") : Lang.Pick("Núcleos", "Cores"));
+                    string sub = k == "P" ? Lang.Pick("desempenho", "performance") : k == "E" ? Lang.Pick("eficiência", "efficiency") : k == "LP" ? Lang.Pick("baixo consumo, fora do L3 principal", "low power, outside the main L3") : k == "V" ? "L3 " + CpuTopo.VMB + " MB" : "";
+                    sub += (sub.Length > 0 ? ", " : "") + (smt ? Lang.Pick("2 threads por núcleo", "2 threads per core") : Lang.Pick("1 thread por núcleo", "1 thread per core"));
+                    if (CpuTopo.Groups > 1) title = Lang.Pick("Grupo ", "Group ") + grp + " — " + title;
+                    Label h = UI.Lbl(pg, title, 8, y, Xp.UiBold, col);
+                    UI.Lbl(pg, "— " + sub, h.Right + 4, y, Xp.Ui, Xp.Dim);
+                    y += 20;
+                    int x = 8, rowH = 0;
+                    foreach (CpuTopo.CoreI c in cs)
+                    {
+                        int bh = 18 + c.Lps.Count * 20;
+                        if (x + 92 > 590) { x = 8; y += rowH + 6; rowH = 0; }
+                        CoreBox b = new CoreBox(); b.Kind = col; b.SetBounds(x, y, 90, bh); pg.Controls.Add(b);
+                        UI.Lbl(b, (k == "P" ? "P-core " : k == "E" ? "E-core " : k == "LP" ? "LP E " : Lang.Pick("Núcleo ", "Core ")) + c.Idx, 8, 2, Xp.Ui, Xp.Dim);
+                        for (int i = 0; i < c.Lps.Count; i++)
+                        {
+                            CpuTopo.Lp l = c.Lps[i];
+                            XpOption o = UI.Opt(b, "CPU " + l.Idx, 8, 18 + i * 20, 78, false); o.BackColor = Xp.EditBg;
+                            o.Checked = sel != null && l.Idx < sel.Length && sel[l.Idx];
+                            o.CheckedChanged += delegate { Count(); };
+                            tip.SetToolTip(o, "CPU " + l.Idx + (CpuTopo.Groups > 1 ? " (" + Lang.Pick("grupo ", "group ") + l.Group + ", " + l.Num + ")" : "") + " - " + (l.First ? Lang.Pick("1ª thread", "1st thread") : Lang.Pick("2ª thread", "2nd thread")) + (CpuTopo.Kind(l).Length > 0 ? " - " + CpuTopo.Kind(l) : ""));
+                            cpu[l.Idx] = o;
+                        }
+                        x += 96; rowH = Math.Max(rowH, bh);
+                    }
+                    y += rowH + 10;
+                }
+            for (int i = 0; i < cpu.Length; i++) if (cpu[i] == null) { cpu[i] = new XpOption(); cpu[i].Checked = sel == null || sel[i]; }
+            // atalhos: so os que valem para este processador
+            List<KeyValuePair<string, Func<CpuTopo.Lp, bool>>> sc = new List<KeyValuePair<string, Func<CpuTopo.Lp, bool>>>();
+            sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("Todos", delegate(CpuTopo.Lp l) { return true; }));
+            sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("Nenhum", delegate(CpuTopo.Lp l) { return false; }));
+            sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("Inverter", null));
+            bool anySmt = false; foreach (CpuTopo.Lp l in CpuTopo.Lps) if (!l.First) anySmt = true;
+            if (anySmt)
+            {
+                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("Físicos", delegate(CpuTopo.Lp l) { return l.First; }));
+                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("2ª thread", delegate(CpuTopo.Lp l) { return !l.First; }));
+            }
+            if (CpuTopo.Hybrid)
+            {
+                bool pht = false, lp = false; foreach (CpuTopo.Lp l in CpuTopo.Lps) { if (l.P && !l.First) pht = true; if (l.LpE) lp = true; }
+                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("P-cores", delegate(CpuTopo.Lp l) { return l.P && l.First; }));
+                if (pht) sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("P-cores + HT", delegate(CpuTopo.Lp l) { return l.P; }));
+                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("E-cores", delegate(CpuTopo.Lp l) { return l.E; }));
+                if (lp) sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("LP E-cores", delegate(CpuTopo.Lp l) { return l.LpE; }));
+            }
+            if (CpuTopo.X3D)
+            {
+                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("V-Cache (físicos)", delegate(CpuTopo.Lp l) { return l.V && l.First; }));
+                if (anySmt) sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("V-Cache (físicos + threads)", delegate(CpuTopo.Lp l) { return l.V; }));
+            }
+            int bx = 8;
+            foreach (KeyValuePair<string, Func<CpuTopo.Lp, bool>> s in sc)
+            {
+                Func<CpuTopo.Lp, bool> f = s.Value;
+                int w = TextRenderer.MeasureText(Lang.T(s.Key), Xp.Ui).Width + 18;
+                if (bx + w > 590) { bx = 8; y += 28; }
+                UI.Btn(pg, s.Key, bx, y, w, delegate
+                {
+                    foreach (CpuTopo.Lp l in CpuTopo.Lps) cpu[l.Idx].Checked = f == null ? !cpu[l.Idx].Checked : f(l);
+                    Count();
+                });
+                bx += w + 4;
+            }
+            y += 32;
+            lblCnt = UI.Lbl(pg, "", 8, y, Xp.UiBold, Xp.GroupText);
+            Label pad = UI.Lbl(pg, " ", 8, y + 18); pad.Height = 6;
+            Count();
+        }
+        bool[] CpuSel() { bool[] s = new bool[cpu.Length]; for (int i = 0; i < s.Length; i++) s[i] = cpu[i].Checked; return s; }
+        void Count() { if (lblCnt != null) lblCnt.Text = CpuTopo.Bits(CpuSel()) + Lang.Pick(" de ", " of ") + CpuTopo.Count + Lang.Pick(" CPUs marcados", " CPUs checked"); }
+
+        // ---------- aba Prioridades ----------
+        ComboBox Combo(Panel pg, string[] items, int x, int y)
+        {
+            ComboBox c = new ComboBox(); c.DropDownStyle = ComboBoxStyle.DropDownList; c.Font = Xp.Ui; c.SetBounds(x, y, 180, 22);
+            foreach (string s in items) c.Items.Add(Lang.T(s));
+            pg.Controls.Add(c); return c;
+        }
+        Label Desc(Panel pg, string t, int x, int y, int w, int h) { Label l = UI.Lbl(pg, t, x, y, Xp.Ui, Xp.Dim); l.AutoSize = false; l.SetBounds(x, y, w, h); return l; }
+        void BuildPrio(Panel pg, AffPreset p, ProcTune.St st)
+        {
+            int y = 12;
+            UI.Lbl(pg, "Prioridade da CPU", 10, y + 3, Xp.UiBold);
+            cbCpu = Combo(pg, ProcTune.PrioNames, 210, y);
+            Desc(pg, "Quem o Windows atende primeiro quando a CPU está ocupada. \"Tempo real\" não é oferecido (pode travar o PC).", 210, y + 26, 380, 30);
+            y += 66;
+            UI.Lbl(pg, "Prioridade de memória (RAM)", 10, y + 3, Xp.UiBold);
+            cbMem = Combo(pg, ProcTune.MemNames, 210, y);
+            Desc(pg, "Quando a RAM enche, o Windows tira primeiro da memória os programas de prioridade mais baixa. Baixa = este programa cede RAM antes dos outros.", 210, y + 26, 380, 30);
+            y += 66;
+            UI.Lbl(pg, "Prioridade de disco (E/S)", 10, y + 3, Xp.UiBold);
+            cbIo = Combo(pg, ProcTune.IoNames, 210, y);
+            Desc(pg, "Ordem de leitura e gravação no SSD/HD. Baixa ou Muito baixa para downloads, backups e antivírus não atrapalharem o jogo.", 210, y + 26, 380, 30);
+            y += 70;
+            chkEco = UI.Opt(pg, "Modo de eficiência (EcoQoS)", 10, y, 300, false); chkEco.Font = Xp.UiBold;
+            Desc(pg, "Clocks mais baixos e de preferência nos E-cores — igual ao \"Modo de eficiência\" do Gerenciador de Tarefas. Para programas de fundo.", 28, y + 20, 560, 30);
+            y += 56;
+            chkBoost = UI.Opt(pg, "Aumento dinâmico de prioridade", 10, y, 300, false); chkBoost.Font = Xp.UiBold;
+            Desc(pg, "O Windows dá um empurrão temporário quando a janela ou o processo acorda (padrão do Windows: ligado).", 28, y + 20, 560, 30);
+            if (p != null) { cbCpu.SelectedIndex = Clamp(p.Prio, 5); cbMem.SelectedIndex = Clamp(p.Mem, 5); cbIo.SelectedIndex = Clamp(p.Io, 3); chkEco.Checked = p.Eco == 1; chkBoost.Checked = p.Boost != 0; }
+            else
+            {
+                cbCpu.SelectedIndex = st.Cpu >= 1 && st.Cpu <= 5 ? st.Cpu : 0;
+                cbMem.SelectedIndex = st.Mem >= 1 && st.Mem <= 5 ? st.Mem : 0;
+                cbIo.SelectedIndex = st.Io >= 0 && st.Io <= 2 ? st.Io + 1 : 0;
+                chkEco.Checked = st.Eco == 1; chkBoost.Checked = st.Boost != 0;
+            }
+        }
+        static int Clamp(int v, int max) { return v < 0 ? 0 : v > max ? 0 : v; }
+
+        // ---------- aba GPU ----------
+        void BuildGpu(Panel pg, AffPreset p, ProcTune.St st, ProcRow p0)
+        {
+            string[] gn = GpuPref.Names();
+            int y = 10;
+            UI.Lbl(pg, "Placa de vídeo usada por este programa", 10, y, Xp.UiBold, Xp.GroupText); y += 22;
+            rbPref = new XpOption[4];
+            string[] opts = { "Deixar o Windows decidir", Lang.Pick("Economia de energia", "Power saving") + (gn[1].Length > 0 ? " — " + gn[1] : ""), Lang.Pick("Alto desempenho", "High performance") + (gn[2].Length > 0 ? " — " + gn[2] : ""), "Não mudar" };
+            for (int i = 0; i < 4; i++)
+            {
+                if (i == 3 && p == null) continue;
+                rbPref[i] = UI.Opt(pg, opts[i], 18, y, 560, true); y += 22;
+            }
+            int cur = p != null ? p.GPref : GpuPref.Get(exe);
+            if (cur < 0) cur = p != null ? 3 : 0;
+            if (cur > 3 || rbPref[cur] == null) cur = 0;
+            rbPref[cur].Checked = true;
+            Desc(pg, "Mesma opção de Configurações › Sistema › Tela › Gráficos. Vale a partir da próxima vez que o programa abrir.", 18, y + 2, 570, 30);
+            y += 40;
+            UI.Lbl(pg, "Prioridade na GPU", 10, y, Xp.UiBold, Xp.GroupText); y += 22;
+            cbGpu = Combo(pg, ProcTune.PrioNames, 18, y);
+            cbGpu.SelectedIndex = p != null ? Clamp(p.GPrio, 5) : (st.Gpu >= 1 && st.Gpu <= 5 ? st.Gpu : 0);
+            Desc(pg, "Quando dois programas usam a GPU ao mesmo tempo (ex.: jogo + OBS gravando), a GPU atende primeiro as tarefas do programa com prioridade maior.", 18, y + 28, 570, 30);
+            y += 68;
+            if (p0 == null) return;
+            UI.Lbl(pg, "Uso da GPU agora", 10, y, Xp.UiBold, Xp.GroupText); y += 22;
+            bars = new XpProgress[4]; barTxt = new Label[4];
+            for (int i = 0; i < 4; i++)
+            {
+                UI.Lbl(pg, EngName[i], 18, y);
+                bars[i] = new XpProgress(); bars[i].SetBounds(150, y + 2, 380, 12); pg.Controls.Add(bars[i]);
+                barTxt[i] = UI.Lbl(pg, "0%", 540, y); y += 20;
+            }
+            lblVram = UI.Lbl(pg, "", 18, y + 4, Xp.Ui, Xp.Text);
+        }
+        void GpuTick()
+        {
+            if (bars == null || targets.Count == 0) return;
+            HashSet<int> pids = new HashSet<int>(); foreach (ProcRow r in targets) pids.Add(r.Pid);
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                Dictionary<int, ProcGpu.Use> u = ProcGpu.Sample();
+                float[] v = new float[4]; long ded = 0, sh = 0;
+                foreach (KeyValuePair<int, ProcGpu.Use> kv in u)
+                {
+                    if (!pids.Contains(kv.Key)) continue;
+                    for (int i = 0; i < 4; i++) { float x; if (kv.Value.Eng.TryGetValue(Eng[i], out x)) v[i] += x; }
+                    ded += kv.Value.DedMB; sh += kv.Value.ShMB;
+                }
+                try
+                {
+                    BeginInvoke(new Action(delegate
+                    {
+                        if (IsDisposed) return;
+                        for (int i = 0; i < 4; i++) { bars[i].Value = (int)Math.Round(Math.Min(100, v[i])); barTxt[i].Text = Math.Round(Math.Min(100, v[i])) + "%"; }
+                        lblVram.Text = Lang.T("Memória de vídeo deste programa:") + " " + (ded >= 1024 ? (ded / 1024.0).ToString("0.0") + " GB" : ded + " MB") + " " + Lang.T("dedicada") + " · " + sh + " MB " + Lang.T("compartilhada");
+                    }));
+                }
+                catch (Exception) { }
+            });
+        }
+
+        // ---------- aplicar / salvar ----------
+        AffPreset FromUi()
+        {
+            AffPreset a = new AffPreset();
+            bool[] s = CpuSel(); a.Sel = CpuTopo.Bits(s) > 0 ? CpuTopo.Enc(s) : "";
+            a.Prio = cbCpu.SelectedIndex; a.Mem = cbMem.SelectedIndex; a.Io = cbIo.SelectedIndex; a.GPrio = cbGpu.SelectedIndex;
+            a.Eco = chkEco.Checked ? 1 : 0; a.Boost = chkBoost.Checked ? 1 : 0;
+            a.GPref = -1; for (int i = 0; i < 3; i++) if (rbPref[i] != null && rbPref[i].Checked) a.GPref = i;
+            return a;
+        }
+        List<ProcRow> AllTargets()
+        {
+            List<ProcRow> l = new List<ProcRow>(targets);
+            if (chkSame != null && chkSame.Checked)
+            {
+                HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase); HashSet<int> have = new HashSet<int>();
+                foreach (ProcRow r in targets) { names.Add(r.Name); have.Add(r.Pid); }
+                foreach (ProcRow r in all) if (names.Contains(r.Name) && have.Add(r.Pid)) l.Add(r);
             }
             return l;
         }
-
-        void ApplyNow(bool restore)
+        void Run(AffPreset a)
         {
-            long mask = restore ? (1L << N) - 1 : GridMask();
-            int prio = restore ? 3 : cbPrio.SelectedIndex;
-            if (mask == 0) { Msg("Marque pelo menos um CPU na grade.", true); return; }
-            List<ProcRow> t = Targets();
-            if (t.Count == 0) { Msg("Marque (caixinha) ou selecione pelo menos um processo na lista.", true); return; }
+            if (CpuTopo.Bits(CpuSel()) == 0) { Dlg.Show(this, "Marque pelo menos um CPU na aba Núcleos.", "BunoTunner"); return; }
             int ok = 0, skip = 0, fail = 0; string err = "";
-            foreach (ProcRow r in t)
+            foreach (ProcRow r in AllTargets())
             {
-                if (IsBlocked(r.Name)) { skip++; continue; }
-                string e;
-                if (ApplyTo(r.Pid, mask, prio, out e)) ok++; else { fail++; if (err.Length == 0) err = r.Name + ": " + e; }
+                if (AffStore.IsBlocked(r.Name)) { skip++; continue; }
+                string e = ProcTune.Apply(r.Pid, a);
+                if (e == null) ok++; else { fail++; if (err.Length == 0) err = r.Name + ": " + e; }
             }
-            Msg(ok + " processo(s) alterado(s)" + (skip > 0 ? ", " + skip + " do sistema ignorado(s)" : "") + (fail > 0 ? ", " + fail + " falhou (" + err + ")" : "") + ".", ok == 0);
-            Refresh2();
+            Result = ok + " " + Lang.T("processo(s) alterado(s)") + (skip > 0 ? ", " + skip + " " + Lang.T("do sistema ignorado(s)") : "") + (fail > 0 ? ", " + fail + " " + Lang.T("com falha") + " (" + err + ")" : "") + ".";
+            ResultErr = ok == 0;
         }
-
-        // ---------- presets ----------
-        void LoadPresets()
+        void Apply()
         {
-            presets.Clear();
-            foreach (string e in Settings.Get("aff.presets", "").Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries))
+            AffPreset a = FromUi();
+            Run(a);
+            if (chkRule != null && chkRule.Checked && targets.Count > 0)
             {
-                string[] p = e.Split(new string[] { "~=~" }, StringSplitOptions.None);
-                long m; int pr;
-                if (p.Length == 3 && long.TryParse(p[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out m) && int.TryParse(p[2], out pr))
-                { AffPreset a = new AffPreset(); a.Name = p[0]; a.Mask = m; a.Prio = pr; presets.Add(a); }
+                string pn = targets[0].Name + ".exe", nm = Lang.Pick("Regra: ", "Rule: ") + targets[0].Name;
+                lock (AffStore.Lk)
+                {
+                    AffPreset ex = null; foreach (AffPreset x in AffStore.Presets) if (x.Name == nm) ex = x;
+                    if (ex == null) { ex = new AffPreset(); AffStore.Presets.Add(ex); }
+                    AffPreset c = a.Clone(); c.Name = nm; c.Auto = false; AffStore.Presets[AffStore.Presets.IndexOf(ex)] = c;
+                    AffRule rr = null; foreach (AffRule r in AffStore.Rules) if (string.Equals(r.Proc, pn, StringComparison.OrdinalIgnoreCase)) rr = r;
+                    if (rr == null) { rr = new AffRule(); rr.Proc = pn; AffStore.Rules.Add(rr); }
+                    rr.Preset = nm; rr.On = true;
+                }
+                AffStore.Save(); AffStore.RulesOn = true;
+                Result += " " + Lang.T("Regra criada para") + " " + pn + ".";
             }
-            // presets prontos, calculados para ESTE processador (nao sao salvos; nao podem ser excluidos)
-            long all = (1L << N) - 1;
-            List<KeyValuePair<string, long>> au = new List<KeyValuePair<string, long>>();
-            if (CoreTopo.Ok && CoreTopo.Phys != all) au.Add(new KeyValuePair<string, long>(Lang.Pick("Auto: Núcleos físicos", "Auto: Physical cores"), CoreTopo.Phys));
-            if (CoreTopo.Hybrid)
-            {
-                au.Add(new KeyValuePair<string, long>("Auto: P-cores", CoreTopo.PPhys));
-                if (CoreTopo.PAll != CoreTopo.PPhys) au.Add(new KeyValuePair<string, long>("Auto: P-cores + HT", CoreTopo.PAll));
-                if (CoreTopo.E != 0) au.Add(new KeyValuePair<string, long>("Auto: E-cores", CoreTopo.E));
-                if (CoreTopo.LpE != 0) au.Add(new KeyValuePair<string, long>("Auto: LP E-cores", CoreTopo.LpE));
-            }
-            if (CoreTopo.X3D)
-            {
-                au.Add(new KeyValuePair<string, long>(Lang.Pick("Auto: V-Cache (físicos)", "Auto: V-Cache (physical)"), CoreTopo.VPhys));
-                if (CoreTopo.VAll != CoreTopo.VPhys) au.Add(new KeyValuePair<string, long>(Lang.Pick("Auto: V-Cache (físicos + threads)", "Auto: V-Cache (physical + threads)"), CoreTopo.VAll));
-            }
-            foreach (KeyValuePair<string, long> k in au)
-            {
-                bool dup = false; foreach (AffPreset x in presets) if (x.Name == k.Key) dup = true;
-                if (!dup && k.Value != 0) { AffPreset a = new AffPreset(); a.Name = k.Key; a.Mask = k.Value; a.Prio = 0; a.Auto = true; presets.Add(a); }
-            }
-            RefreshPresetCombo(null);
+            DialogResult = DialogResult.OK; Close();
         }
-        void SavePresets()
+        void Restore()
         {
-            List<string> l = new List<string>();
-            foreach (AffPreset a in presets) if (!a.Auto) l.Add(a.Name + "~=~" + a.Mask.ToString("X") + "~=~" + a.Prio);
-            Settings.Set("aff.presets", string.Join("~|~", l.ToArray()));
+            Run(ProcTune.Defaults());
+            DialogResult = DialogResult.OK; Close();
         }
-        void RefreshPresetCombo(string select)
+        void SaveAsPreset()
         {
-            loadingPre = true;
-            cbPre.Items.Clear();
-            foreach (AffPreset a in presets) cbPre.Items.Add(a.Name);
-            if (select != null) cbPre.SelectedItem = select;
-            loadingPre = false;
-        }
-        void PresetToGrid()
-        {
-            if (loadingPre || cbPre.SelectedItem == null) return;
-            foreach (AffPreset a in presets)
-                if (a.Name == (string)cbPre.SelectedItem) { SetMask(a.Mask); cbPrio.SelectedIndex = Math.Max(0, Math.Min(5, a.Prio)); }
+            string n = PromptForm.Ask(this, "Preset", "Nome do preset (ex.: Jogo competitivo):", targets.Count > 0 ? targets[0].Name : "");
+            if (string.IsNullOrEmpty(n)) return;
+            AffPreset a = FromUi(); a.Name = n.Trim();
+            lock (AffStore.Lk)
+            {
+                int i = -1; for (int k = 0; k < AffStore.Presets.Count; k++) if (AffStore.Presets[k].Name == a.Name) i = k;
+                if (i >= 0) AffStore.Presets[i] = a; else AffStore.Presets.Add(a);
+            }
+            AffStore.Save();
+            Dlg.Show(this, Lang.T("Preset salvo:") + " " + a.Name, "BunoTunner");
         }
         void SavePreset()
         {
-            long m = GridMask();
-            if (m == 0) { Msg("Marque pelo menos um CPU antes de salvar.", true); return; }
-            string n = PromptForm.Ask(FindForm(), "Preset", "Nome do preset (ex.: Jogo - núcleos físicos):", cbPre.Text);
-            if (string.IsNullOrEmpty(n)) return;
-            AffPreset ex = null; foreach (AffPreset a in presets) if (a.Name == n) ex = a;
-            if (ex == null) { ex = new AffPreset(); ex.Name = n; presets.Add(ex); }
-            ex.Mask = m; ex.Prio = cbPrio.SelectedIndex; ex.Auto = false;   // salvar com o nome de um automatico vira um preset seu
-            SavePresets(); RefreshPresetCombo(n);
-            Msg("Preset \"" + n + "\" salvo.", false);
-        }
-        void DeletePreset()
-        {
-            if (cbPre.SelectedItem == null) return;
-            string n = (string)cbPre.SelectedItem;
-            foreach (AffPreset a in presets) if (a.Name == n && a.Auto) { Msg("Presets automáticos não podem ser excluídos.", true); return; }
-            presets.RemoveAll(delegate(AffPreset a) { return a.Name == n; });
-            SavePresets(); RefreshPresetCombo(null);
-        }
-
-        // ---------- regras automaticas ----------
-        void LoadRules()
-        {
-            lock (lk)
+            string n = txName.Text.Trim();
+            if (n.Length == 0) { Dlg.Show(this, "Dê um nome ao preset.", "BunoTunner"); return; }
+            if (CpuTopo.Bits(CpuSel()) == 0) { Dlg.Show(this, "Marque pelo menos um CPU na aba Núcleos.", "BunoTunner"); return; }
+            AffPreset a = FromUi(); a.Name = n;
+            if (rbPref[3] != null && rbPref[3].Checked) a.GPref = -1;
+            lock (AffStore.Lk)
             {
-                rules.Clear();
-                foreach (string e in Settings.Get("aff.rules", "").Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries))
-                {
-                    string[] p = e.Split(new string[] { "~=~" }, StringSplitOptions.None);
-                    if (p.Length == 2) { AffRule r = new AffRule(); r.Proc = p[0]; r.Preset = p[1]; rules.Add(r); }
-                }
+                int i = AffStore.Presets.IndexOf(editing);
+                if (i < 0 || editing.Auto) { i = -1; for (int k = 0; k < AffStore.Presets.Count; k++) if (AffStore.Presets[k].Name == n && !AffStore.Presets[k].Auto) i = k; }
+                if (i >= 0) { string old = AffStore.Presets[i].Name; AffStore.Presets[i] = a; if (old != n) foreach (AffRule r in AffStore.Rules) if (r.Preset == old) r.Preset = n; }
+                else AffStore.Presets.Add(a);
             }
-            chkRules.Checked = chkRulesOn;
-            ShowRules();
+            AffStore.Save();
+            DialogResult = DialogResult.OK; Close();
         }
-        void ShowRules()
+    }
+
+    // presets (com tudo: nucleos, CPU, RAM, disco, GPU) e regras automaticas
+    class PresetsForm : XpForm
+    {
+        ListView lvPre = new XpList(), lvRule = new XpList(); XpOption chkOn;
+        public PresetsForm()
         {
-            lvRules.Items.Clear();
-            lock (lk) foreach (AffRule r in rules) lvRules.Items.Add(new ListViewItem(new string[] { r.Proc, r.Preset }));
+            Text = "Presets e regras automáticas"; Size = new Size(680, 560); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
+            Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
+            XpGroup g1 = new XpGroup(); g1.Title = "Presets"; g1.SetBounds(8, 6, 648, 250); body.Controls.Add(g1);
+            lvPre.SetBounds(10, 22, 628, 180); lvPre.View = View.Details; lvPre.FullRowSelect = true; lvPre.GridLines = true; lvPre.MultiSelect = false; lvPre.HideSelection = false; lvPre.BackColor = Xp.EditBg; lvPre.Font = Xp.Ui;
+            lvPre.Columns.Add("Nome", 170); lvPre.Columns.Add("Núcleos", 110); lvPre.Columns.Add("CPU", 70); lvPre.Columns.Add("RAM", 70); lvPre.Columns.Add("Disco", 70); lvPre.Columns.Add("GPU", 66); lvPre.Columns.Add("Prior. GPU", 70);
+            lvPre.DoubleClick += delegate { Edit(); };
+            g1.Controls.Add(lvPre);
+            UI.Btn(g1, "Novo...", 10, 210, 70, delegate { New(); });
+            UI.Btn(g1, "Editar...", 84, 210, 70, delegate { Edit(); });
+            UI.Btn(g1, "Duplicar", 158, 210, 70, delegate { Dup(); });
+            UI.Btn(g1, "Excluir", 232, 210, 70, delegate { Del(); });
+            UI.Lbl(g1, "⚙ = automático (calculado para este processador)", 310, 215, Xp.Ui, Xp.Dim);
+            XpGroup g2 = new XpGroup(); g2.Title = "Regras automáticas"; g2.SetBounds(8, 264, 648, 214); body.Controls.Add(g2);
+            chkOn = UI.Opt(g2, "Aplicar as regras automaticamente (quando o processo abrir)", 10, 22, 500, false);
+            chkOn.Checked = AffStore.RulesOn; chkOn.CheckedChanged += delegate { AffStore.RulesOn = chkOn.Checked; };
+            lvRule.SetBounds(10, 46, 628, 128); lvRule.View = View.Details; lvRule.FullRowSelect = true; lvRule.GridLines = true; lvRule.CheckBoxes = true; lvRule.MultiSelect = false; lvRule.HideSelection = false; lvRule.BackColor = Xp.EditBg; lvRule.Font = Xp.Ui;
+            lvRule.Columns.Add("Processo", 200); lvRule.Columns.Add("Preset", 220); lvRule.Columns.Add("Última vez aplicada", 180);
+            lvRule.ItemChecked += delegate(object o, ItemCheckedEventArgs e) { AffRule r = e.Item.Tag as AffRule; if (r != null && r.On != e.Item.Checked) { r.On = e.Item.Checked; AffStore.Save(); } };
+            g2.Controls.Add(lvRule);
+            UI.Btn(g2, "Nova regra...", 10, 180, 96, delegate { NewRule(); });
+            UI.Btn(g2, "Editar...", 110, 180, 70, delegate { EditRule(); });
+            UI.Btn(g2, "Remover", 184, 180, 70, delegate { DelRule(); });
+            UI.Lbl(g2, "A regra usa o preset selecionado na lista de cima.", 262, 185, Xp.Ui, Xp.Dim);
+            UI.Btn(body, "Fechar", 570, 486, 86, delegate { Close(); });
+            Height = 486 + 30 + TB + 12;
+            ShowAll();
         }
-        void SaveRules()
+        static string Lv(string[] names, int i) { return i >= 1 && i < names.Length ? Lang.T(names[i]) : "—"; }
+        void ShowAll()
         {
-            List<string> l = new List<string>();
-            lock (lk) foreach (AffRule r in rules) l.Add(r.Proc + "~=~" + r.Preset);
-            Settings.Set("aff.rules", string.Join("~|~", l.ToArray()));
+            string sel = lvPre.SelectedItems.Count > 0 ? ((AffPreset)lvPre.SelectedItems[0].Tag).Name : null;
+            lvPre.BeginUpdate(); lvPre.Items.Clear();
+            lock (AffStore.Lk)
+                foreach (AffPreset a in AffStore.Presets)
+                {
+                    string gp = a.GPref == 0 ? Lang.Pick("Windows decide", "Windows decides") : a.GPref == 1 ? Lang.Pick("Economia", "Power saving") : a.GPref == 2 ? Lang.Pick("Alto desemp.", "High perf.") : "—";
+                    ListViewItem it = new ListViewItem(new string[] { (a.Auto ? "⚙ " : "") + a.Name, CpuTopo.Ranges(CpuTopo.Dec(a.Sel)), Lv(ProcTune.PrioNames, a.Prio), Lv(ProcTune.MemNames, a.Mem), Lv(ProcTune.IoNames, a.Io), gp, Lv(ProcTune.PrioNames, a.GPrio) });
+                    it.Tag = a; lvPre.Items.Add(it); if (a.Name == sel) it.Selected = true;
+                }
+            lvPre.EndUpdate();
+            lvRule.BeginUpdate(); lvRule.Items.Clear();
+            lock (AffStore.Lk)
+                foreach (AffRule r in AffStore.Rules)
+                {
+                    ListViewItem it = new ListViewItem(new string[] { r.Proc, r.Preset, r.Last == DateTime.MinValue ? "—" : r.Last.ToString("dd/MM HH:mm") });
+                    it.Tag = r; it.Checked = r.On; lvRule.Items.Add(it);
+                }
+            lvRule.EndUpdate();
+        }
+        AffPreset SelPre() { return lvPre.SelectedItems.Count > 0 ? (AffPreset)lvPre.SelectedItems[0].Tag : null; }
+        void Open(AffPreset a)
+        {
+            using (ProcConfigForm f = new ProcConfigForm(null, null, a, false)) f.ShowDialog(this);
+            ShowAll();
+        }
+        void New() { AffPreset a = new AffPreset(); a.Name = Lang.Pick("Novo preset", "New preset"); a.Sel = CpuTopo.Enc(CpuTopo.All()); a.GPref = -1; Open(a); }
+        void Edit() { AffPreset a = SelPre(); if (a == null) return; if (a.Auto) { a = a.Clone(); a.Auto = false; a.Name = a.Name.Replace("Auto: ", ""); } Open(a); }
+        void Dup()
+        {
+            AffPreset a = SelPre(); if (a == null) return;
+            AffPreset c = a.Clone(); c.Auto = false; c.Name = a.Name.Replace("Auto: ", "") + Lang.Pick(" (cópia)", " (copy)");
+            lock (AffStore.Lk) AffStore.Presets.Add(c);
+            AffStore.Save(); ShowAll();
+        }
+        void Del()
+        {
+            AffPreset a = SelPre(); if (a == null) return;
+            if (a.Auto) { Dlg.Show(this, "Presets automáticos não podem ser excluídos.", "BunoTunner"); return; }
+            lock (AffStore.Lk) AffStore.Presets.Remove(a);
+            AffStore.Save(); ShowAll();
         }
         void NewRule()
         {
-            if (cbPre.SelectedItem == null) { Msg("Escolha (ou salve) um preset antes de criar a regra.", true); return; }
-            string def = lvP.SelectedItems.Count > 0 ? ((ProcRow)lvP.SelectedItems[0].Tag).Name + ".exe" : "";
-            string n = PromptForm.Ask(FindForm(), "Nova regra", "Nome do processo (ex.: game.exe). Preset: " + cbPre.SelectedItem, def);
+            AffPreset a = SelPre();
+            if (a == null) { Dlg.Show(this, "Escolha (ou salve) um preset antes de criar a regra.", "BunoTunner"); return; }
+            string n = PromptForm.Ask(this, "Nova regra", Lang.T("Nome do processo (ex.: game.exe). Preset: ") + a.Name, "");
             if (string.IsNullOrEmpty(n)) return;
-            AffRule r = new AffRule(); r.Proc = n.Trim(); r.Preset = (string)cbPre.SelectedItem;
-            lock (lk) rules.Add(r);
-            SaveRules(); ShowRules();
+            AffRule r = new AffRule(); r.Proc = n.Trim(); r.Preset = a.Name;
+            lock (AffStore.Lk) AffStore.Rules.Add(r);
+            AffStore.Save(); ShowAll();
         }
-        void RemoveRule()
+        void EditRule()
         {
-            if (lvRules.SelectedItems.Count == 0) return;
-            int i = lvRules.SelectedIndices[0];
-            lock (lk) if (i < rules.Count) rules.RemoveAt(i);
-            SaveRules(); ShowRules();
+            if (lvRule.SelectedItems.Count == 0) return;
+            AffRule r = (AffRule)lvRule.SelectedItems[0].Tag;
+            string n = PromptForm.Ask(this, "Editar regra", Lang.T("Nome do processo (ex.: game.exe). Preset: ") + (SelPre() != null ? SelPre().Name : r.Preset), r.Proc);
+            if (string.IsNullOrEmpty(n)) return;
+            r.Proc = n.Trim(); if (SelPre() != null) r.Preset = SelPre().Name;
+            AffStore.Save(); ShowAll();
         }
-        void ApplyRules(List<ProcRow> rows)
+        void DelRule()
         {
-            AffRule[] rs; AffPreset[] ps;
-            lock (lk) { rs = rules.ToArray(); ps = presets.ToArray(); }
-            if (rs.Length == 0) return;
-            HashSet<int> alive = new HashSet<int>();
-            foreach (ProcRow r in rows) alive.Add(r.Pid);
-            applied.RemoveWhere(delegate(int pid) { return !alive.Contains(pid); });
-            foreach (ProcRow r in rows)
-            {
-                if (applied.Contains(r.Pid) || IsBlocked(r.Name)) continue;
-                foreach (AffRule rule in rs)
-                {
-                    string pn = rule.Proc.ToLower(); if (pn.EndsWith(".exe")) pn = pn.Substring(0, pn.Length - 4);
-                    if (pn != r.Name.ToLower()) continue;
-                    foreach (AffPreset a in ps)
-                        if (a.Name == rule.Preset)
-                        {
-                            string e;
-                            if (ApplyTo(r.Pid, a.Mask & ((1L << N) - 1), a.Prio, out e)) pendingLog = "Regra aplicada: " + r.Name + " (PID " + r.Pid + ") -> " + a.Name;
-                            applied.Add(r.Pid);
-                        }
-                }
-            }
+            if (lvRule.SelectedItems.Count == 0) return;
+            AffRule r = (AffRule)lvRule.SelectedItems[0].Tag;
+            lock (AffStore.Lk) AffStore.Rules.Remove(r);
+            AffStore.Save(); ShowAll();
         }
     }
 
@@ -31156,37 +32186,128 @@ float4 PF(FO i) : SV_Target { return i.c; }
     {
         public class App
         {
-            public string Name, Id, Site;
-            public App(string n, string id, string site) { Name = n; Id = id; Site = site; }
+            public string Name, Id, Cat, Desc, Site, Match;
+            public App(string n, string id, string cat, string desc, string site, string match) { Name = n; Id = id; Cat = cat; Desc = desc; Site = site; Match = match; }
         }
-        // Id "@artcraft" = MSI da ultima versao no GitHub; os demais sao ids do winget (repositorio oficial, fonte "winget")
+        public static readonly string[] Cats = { "Navegadores", "Jogos e launchers", "Comunicação", "Áudio, vídeo e streaming", "Imagem e 3D", "Hardware e testes", "Utilitários", "Escritório", "Acesso remoto e rede", "Desenvolvimento e IA", "Componentes do Windows" };
+        // Id "@artcraft" = MSI da ultima versao no GitHub; "@exitlag" = nao esta no winget: abre o site oficial;
+        // os demais sao ids do winget (repositorio oficial, fonte "winget"), conferidos no microsoft/winget-pkgs
         public static readonly App[] Apps = {
-            new App("7-Zip", "7zip.7zip", "7-zip.org"),
-            new App("ArtCraft Launcher", "@artcraft", "getartcraft.com"),
-            new App("Audacity", "Audacity.Audacity", "audacityteam.org"),
-            new App("Brave", "Brave.Brave", "brave.com"),
-            new App("Chrome", "Google.Chrome", "google.com/chrome"),
-            new App("Claude Desktop", "Anthropic.Claude", "claude.ai"),
-            new App("Discord", "Discord.Discord", "discord.com"),
-            new App("Epic Games", "EpicGames.EpicGamesLauncher", "epicgames.com"),
-            new App("Everything", "voidtools.Everything", "voidtools.com"),
-            new App("ExitLag", "ExitLag.ExitLag", "exitlag.com"),
-            new App("Firefox", "Mozilla.Firefox", "mozilla.org/firefox"),
-            new App("Iriun Webcam", "Iriun.IriunWebcam", "iriun.com"),
-            new App("Logitech G HUB", "Logitech.GHUB", "logitechg.com"),
-            new App("OBS Studio", "OBSProject.OBSStudio", "obsproject.com"),
-            new App("Ollama", "Ollama.Ollama", "ollama.com"),
-            new App("Opera GX", "Opera.OperaGX", "opera.com/gx"),
-            new App("Parsec", "Parsec.Parsec", "parsec.app"),
-            new App("Radmin VPN", "Famatech.RadminVPN", "radmin-vpn.com"),
-            new App("Spotify", "Spotify.Spotify", "spotify.com"),
-            new App("Steam", "Valve.Steam", "steampowered.com"),
-            new App("Stream Deck", "Elgato.StreamDeck", "elgato.com"),
-            new App("VLC Media Player", "VideoLAN.VLC", "videolan.org"),
-            new App("VoiceMeeter Potato", "VB-Audio.Voicemeeter.Potato", "vb-audio.com"),
-            new App("WinRAR", "RARLab.WinRAR", "win-rar.com")
+            new App("Brave", "Brave.Brave", "Navegadores", "Navegador com bloqueador de anúncios", "", "^Brave"),
+            new App("Chrome", "Google.Chrome", "Navegadores", "Navegador do Google", "", "^Google Chrome"),
+            new App("Firefox", "Mozilla.Firefox", "Navegadores", "Navegador da Mozilla", "", "^Mozilla Firefox"),
+            new App("Opera GX", "Opera.OperaGX", "Navegadores", "Navegador para gamers", "", "Opera GX"),
+            new App("Vivaldi", "Vivaldi.Vivaldi", "Navegadores", "Navegador muito personalizável", "", "^Vivaldi"),
+            new App("Tor Browser", "TorProject.TorBrowser", "Navegadores", "Navegação anônima", "", "Tor Browser"),
+            new App("Steam", "Valve.Steam", "Jogos e launchers", "Loja e biblioteca de jogos", "", "^Steam$"),
+            new App("Epic Games", "EpicGames.EpicGamesLauncher", "Jogos e launchers", "Loja da Epic (jogos grátis toda semana)", "", "Epic Games Launcher"),
+            new App("EA app", "ElectronicArts.EADesktop", "Jogos e launchers", "Jogos da EA (FC, Battlefield...)", "", "^EA app"),
+            new App("Ubisoft Connect", "Ubisoft.Connect", "Jogos e launchers", "Jogos da Ubisoft", "", "Ubisoft Connect"),
+            new App("GOG Galaxy", "GOG.Galaxy", "Jogos e launchers", "Jogos sem DRM da GOG", "", "GOG GALAXY"),
+            new App("Battle.net", "Blizzard.BattleNet", "Jogos e launchers", "Jogos da Blizzard", "", "Battle\\.net"),
+            new App("Rockstar Launcher", "RockstarGames.Launcher", "Jogos e launchers", "GTA V, Red Dead...", "", "Rockstar Games Launcher"),
+            new App("Amazon Games", "Amazon.Games", "Jogos e launchers", "Jogos do Prime Gaming", "gaming.amazon.com", "Amazon Games"),
+            new App("Playnite", "Playnite.Playnite", "Jogos e launchers", "Junta todas as bibliotecas num lugar", "playnite.link", "^Playnite"),
+            new App("Heroic", "HeroicGamesLauncher.HeroicGamesLauncher", "Jogos e launchers", "Epic/GOG/Amazon em um launcher leve", "", "^Heroic"),
+            new App("Discord", "Discord.Discord", "Comunicação", "Chat de voz e texto", "", "^Discord"),
+            new App("Telegram", "Telegram.TelegramDesktop", "Comunicação", "Mensagens", "", "Telegram Desktop"),
+            new App("Zoom", "Zoom.Zoom", "Comunicação", "Reuniões por vídeo", "", "^Zoom"),
+            new App("Microsoft Teams", "Microsoft.Teams", "Comunicação", "Reuniões e chat de trabalho", "", "Microsoft Teams"),
+            new App("TeamSpeak", "TeamSpeakSystems.TeamSpeakClient", "Comunicação", "Voz para jogos (servidores)", "", "TeamSpeak"),
+            new App("Signal", "OpenWhisperSystems.Signal", "Comunicação", "Mensagens criptografadas", "", "^Signal"),
+            new App("OBS Studio", "OBSProject.OBSStudio", "Áudio, vídeo e streaming", "Gravar e fazer live", "", "^OBS Studio"),
+            new App("Streamlabs", "Streamlabs.Streamlabs", "Áudio, vídeo e streaming", "Live com alertas e temas", "", "Streamlabs"),
+            new App("Spotify", "Spotify.Spotify", "Áudio, vídeo e streaming", "Música", "", "^Spotify"),
+            new App("VLC Media Player", "VideoLAN.VLC", "Áudio, vídeo e streaming", "Toca qualquer vídeo", "", "VLC media player"),
+            new App("PotPlayer", "Daum.PotPlayer", "Áudio, vídeo e streaming", "Player leve e completo", "potplayer.tv", "PotPlayer"),
+            new App("K-Lite Codec Pack", "CodecGuide.K-LiteCodecPack.Standard", "Áudio, vídeo e streaming", "Codecs de vídeo + MPC", "codecguide.com", "K-Lite Codec Pack"),
+            new App("Audacity", "Audacity.Audacity", "Áudio, vídeo e streaming", "Editor de áudio", "", "^Audacity"),
+            new App("VoiceMeeter Potato", "VB-Audio.Voicemeeter.Potato", "Áudio, vídeo e streaming", "Mixer de áudio virtual", "vb-audio.com", "Voicemeeter.*Potato|VoiceMeeter Potato"),
+            new App("HandBrake", "HandBrake.HandBrake", "Áudio, vídeo e streaming", "Converter/comprimir vídeos", "handbrake.fr", "^HandBrake"),
+            new App("CapCut", "ByteDance.CapCut", "Áudio, vídeo e streaming", "Editor de vídeo fácil", "capcut.com", "^CapCut"),
+            new App("Kdenlive", "KDE.Kdenlive", "Áudio, vídeo e streaming", "Editor de vídeo gratuito", "", "Kdenlive"),
+            new App("foobar2000", "PeterPawlowski.foobar2000", "Áudio, vídeo e streaming", "Player de música", "", "foobar2000"),
+            new App("Stream Deck", "Elgato.StreamDeck", "Áudio, vídeo e streaming", "Software do Elgato Stream Deck", "", "Stream Deck"),
+            new App("Iriun Webcam", "Iriun.IriunWebcam", "Áudio, vídeo e streaming", "Celular como webcam", "iriun.com", "Iriun"),
+            new App("GIMP", "GIMP.GIMP.3", "Imagem e 3D", "Editor de imagens", "", "^GIMP"),
+            new App("Krita", "KDE.Krita", "Imagem e 3D", "Pintura digital", "", "^Krita"),
+            new App("Inkscape", "Inkscape.Inkscape", "Imagem e 3D", "Desenho vetorial", "", "^Inkscape"),
+            new App("Paint.NET", "dotPDN.PaintDotNet", "Imagem e 3D", "Editor de imagens simples", "getpaint.net", "paint\\.net"),
+            new App("Blender", "BlenderFoundation.Blender", "Imagem e 3D", "Modelagem e animação 3D", "", "^Blender"),
+            new App("ShareX", "ShareX.ShareX", "Imagem e 3D", "Prints e gravação de tela", "", "^ShareX"),
+            new App("ArtCraft Launcher", "@artcraft", "Imagem e 3D", "Última versão do GitHub", "getartcraft.com", "ArtCraft"),
+            new App("CPU-Z", "CPUID.CPU-Z", "Hardware e testes", "Informações da CPU, placa-mãe e RAM", "cpuid.com", "CPU-Z"),
+            new App("GPU-Z", "TechPowerUp.GPU-Z", "Hardware e testes", "Informações da placa de vídeo", "techpowerup.com", "GPU-Z"),
+            new App("HWiNFO", "REALiX.HWiNFO", "Hardware e testes", "Todos os sensores do PC", "hwinfo.com", "HWiNFO"),
+            new App("CrystalDiskInfo", "CrystalDewWorld.CrystalDiskInfo", "Hardware e testes", "Saúde do SSD/HD", "crystalmark.info", "CrystalDiskInfo"),
+            new App("CrystalDiskMark", "CrystalDewWorld.CrystalDiskMark", "Hardware e testes", "Velocidade do SSD/HD", "crystalmark.info", "CrystalDiskMark"),
+            new App("MSI Afterburner", "Guru3D.Afterburner", "Hardware e testes", "OC da placa de vídeo", "", "MSI Afterburner"),
+            new App("RivaTuner (RTSS)", "Guru3D.RTSS", "Hardware e testes", "Liga com o overlay do BunoTunner", "guru3d.com", "RivaTuner Statistics Server"),
+            new App("OCCT", "OCBase.OCCT.Personal", "Hardware e testes", "Teste de estabilidade", "ocbase.com", "^OCCT"),
+            new App("FurMark 2", "Geeks3D.FurMark.2", "Hardware e testes", "Estresse da placa de vídeo", "geeks3d.com", "FurMark"),
+            new App("Cinebench R23", "Maxon.CinebenchR23", "Hardware e testes", "Benchmark da CPU", "maxon.net", "Cinebench"),
+            new App("DDU", "Wagnardsoft.DisplayDriverUninstaller", "Hardware e testes", "Remove driver de vídeo por completo", "wagnardsoft.com", ""),
+            new App("NVCleanstall", "TechPowerUp.NVCleanstall", "Hardware e testes", "Driver NVIDIA sem extras", "techpowerup.com", "NVCleanstall"),
+            new App("OpenRGB", "OpenRGB.OpenRGB", "Hardware e testes", "RGB de todas as marcas", "openrgb.org", "OpenRGB"),
+            new App("SignalRGB", "WhirlwindFX.SignalRgb", "Hardware e testes", "Efeitos RGB", "signalrgb.com", "SignalRGB"),
+            new App("Logitech G HUB", "Logitech.GHUB", "Hardware e testes", "Periféricos Logitech G", "logitechg.com", "Logitech G HUB"),
+            new App("Corsair iCUE", "Corsair.iCUE.5", "Hardware e testes", "Periféricos e RGB Corsair", "", "iCUE"),
+            new App("SteelSeries GG", "SteelSeries.GG", "Hardware e testes", "Periféricos SteelSeries", "", "SteelSeries GG"),
+            new App("NZXT CAM", "NZXT.CAM", "Hardware e testes", "Coolers e RGB NZXT", "", "NZXT CAM"),
+            new App("7-Zip", "7zip.7zip", "Utilitários", "Compactador (zip, 7z, rar)", "", "^7-Zip"),
+            new App("WinRAR", "RARLab.WinRAR", "Utilitários", "Compactador RAR", "win-rar.com", "^WinRAR"),
+            new App("NanaZip", "M2Team.NanaZip", "Utilitários", "7-Zip moderno (menu do Win 11)", "apps.microsoft.com", ""),
+            new App("Everything", "voidtools.Everything", "Utilitários", "Busca de arquivos instantânea", "voidtools.com", "^Everything"),
+            new App("PowerToys", "Microsoft.PowerToys", "Utilitários", "Ferramentas extras da Microsoft", "learn.microsoft.com/windows/powertoys", "PowerToys"),
+            new App("Notepad++", "Notepad++.Notepad++", "Utilitários", "Editor de texto", "", "Notepad\\+\\+"),
+            new App("Revo Uninstaller", "RevoUninstaller.RevoUninstaller", "Utilitários", "Desinstala e limpa restos", "revouninstaller.com", "Revo Uninstaller"),
+            new App("Bulk Crap Uninstaller", "Klocman.BulkCrapUninstaller", "Utilitários", "Desinstala vários de uma vez", "bcuninstaller.com", "BCUninstaller|Bulk Crap Uninstaller"),
+            new App("WizTree", "AntibodySoftware.WizTree", "Utilitários", "O que está ocupando o disco", "diskanalyzer.com", "WizTree"),
+            new App("TreeSize Free", "JAMSoftware.TreeSize.Free", "Utilitários", "Tamanho das pastas", "jam-software.com", "TreeSize"),
+            new App("Rufus", "Rufus.Rufus", "Utilitários", "Pendrive de boot do Windows", "rufus.ie", ""),
+            new App("Ventoy", "Ventoy.Ventoy", "Utilitários", "Pendrive com várias ISOs", "ventoy.net", ""),
+            new App("balenaEtcher", "Balena.Etcher", "Utilitários", "Grava imagens em pendrive/SD", "", "balenaEtcher"),
+            new App("UniGetUI", "MartiCliment.UniGetUI", "Utilitários", "Atualiza todos os programas", "marticliment.com", "UniGetUI|WingetUI"),
+            new App("Windows Terminal", "Microsoft.WindowsTerminal", "Utilitários", "Terminal moderno", "", ""),
+            new App("Process Explorer", "Microsoft.Sysinternals.ProcessExplorer", "Utilitários", "Gerenciador de tarefas avançado", "learn.microsoft.com/sysinternals", ""),
+            new App("Autoruns", "Microsoft.Sysinternals.Autoruns", "Utilitários", "Tudo que inicia com o Windows", "learn.microsoft.com/sysinternals", ""),
+            new App("Malwarebytes", "Malwarebytes.Malwarebytes", "Utilitários", "Antimalware", "", "Malwarebytes"),
+            new App("Bitwarden", "Bitwarden.Bitwarden", "Utilitários", "Gerenciador de senhas", "", "^Bitwarden"),
+            new App("KeePassXC", "KeePassXCTeam.KeePassXC", "Utilitários", "Senhas offline", "", "KeePassXC"),
+            new App("qBittorrent", "qBittorrent.qBittorrent", "Utilitários", "Torrent sem anúncios", "", "qBittorrent"),
+            new App("LibreOffice", "TheDocumentFoundation.LibreOffice", "Escritório", "Texto, planilha e apresentação", "", "^LibreOffice"),
+            new App("ONLYOFFICE", "ONLYOFFICE.DesktopEditors", "Escritório", "Compatível com Word/Excel", "", "ONLYOFFICE"),
+            new App("Acrobat Reader", "Adobe.Acrobat.Reader.64-bit", "Escritório", "Leitor de PDF da Adobe", "", "Adobe Acrobat"),
+            new App("Sumatra PDF", "SumatraPDF.SumatraPDF", "Escritório", "Leitor de PDF leve", "sumatrapdfreader.org", "SumatraPDF"),
+            new App("Thunderbird", "Mozilla.Thunderbird", "Escritório", "E-mail", "", "Mozilla Thunderbird"),
+            new App("Obsidian", "Obsidian.Obsidian", "Escritório", "Notas em Markdown", "", "^Obsidian"),
+            new App("Notion", "Notion.Notion", "Escritório", "Notas e organização", "", "^Notion"),
+            new App("Google Drive", "Google.GoogleDrive", "Escritório", "Sincroniza o Drive no PC", "", "Google Drive"),
+            new App("Dropbox", "Dropbox.Dropbox", "Escritório", "Arquivos na nuvem", "", "^Dropbox"),
+            new App("Parsec", "Parsec.Parsec", "Acesso remoto e rede", "Jogar/acessar o PC à distância", "parsec.app", "^Parsec"),
+            new App("AnyDesk", "AnyDesk.AnyDesk", "Acesso remoto e rede", "Acesso remoto", "", "AnyDesk"),
+            new App("TeamViewer", "TeamViewer.TeamViewer", "Acesso remoto e rede", "Acesso remoto", "", "TeamViewer"),
+            new App("Radmin VPN", "Famatech.RadminVPN", "Acesso remoto e rede", "LAN virtual para jogar", "radmin-vpn.com", "Radmin VPN"),
+            new App("Tailscale", "Tailscale.Tailscale", "Acesso remoto e rede", "Rede privada entre seus PCs", "", "Tailscale"),
+            new App("ZeroTier", "ZeroTier.ZeroTierOne", "Acesso remoto e rede", "LAN virtual", "", "ZeroTier"),
+            new App("WireGuard", "WireGuard.WireGuard", "Acesso remoto e rede", "VPN", "", "WireGuard"),
+            new App("Cloudflare WARP", "Cloudflare.Warp", "Acesso remoto e rede", "DNS/VPN rápido da Cloudflare", "", "Cloudflare WARP"),
+            new App("Proton VPN", "Proton.ProtonVPN", "Acesso remoto e rede", "VPN gratuita", "", "Proton ?VPN"),
+            new App("ExitLag", "@exitlag", "Acesso remoto e rede", "Otimizador de rota (site oficial)", "exitlag.com", "ExitLag"),
+            new App("Claude", "Anthropic.Claude", "Desenvolvimento e IA", "App do Claude", "", "^Claude"),
+            new App("Ollama", "Ollama.Ollama", "Desenvolvimento e IA", "IA local", "", "^Ollama"),
+            new App("VS Code", "Microsoft.VisualStudioCode", "Desenvolvimento e IA", "Editor de código", "", "Microsoft Visual Studio Code"),
+            new App("Git", "Git.Git", "Desenvolvimento e IA", "Controle de versão", "", "^Git( version|$)"),
+            new App("GitHub Desktop", "GitHub.GitHubDesktop", "Desenvolvimento e IA", "Git com interface", "", "GitHub Desktop"),
+            new App("Python 3.13", "Python.Python.3.13", "Desenvolvimento e IA", "Linguagem Python", "", "^Python 3\\.13"),
+            new App("Node.js LTS", "OpenJS.NodeJS.LTS", "Desenvolvimento e IA", "JavaScript fora do navegador", "", "^Node\\.js"),
+            new App("Visual C++ 2015-2022", "Microsoft.VCRedist.2015+.x64", "Componentes do Windows", "Exigido por muitos jogos", "visualstudio.microsoft.com", "Visual C\\+\\+ (2015-20\\d\\d|v14) Redistributable \\(x64\\)"),
+            new App(".NET Desktop Runtime 8", "Microsoft.DotNet.DesktopRuntime.8", "Componentes do Windows", "Exigido por vários programas", "", "Desktop Runtime - 8\\."),
+            new App("DirectX (runtime)", "Microsoft.DirectX", "Componentes do Windows", "DLLs antigas do DirectX para jogos", "microsoft.com", ""),
+            new App("Java (Temurin 21)", "EclipseAdoptium.Temurin.21.JRE", "Componentes do Windows", "Para Minecraft Java e outros", "", "Temurin.*21"),
         };
         static string wg = "winget.exe";
+        public static string Wg(string args, int ms, out int c) { return XFastRam.Run2(wg, args, ms, out c); }
 
         static void Tls() { try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { } }
 
@@ -31287,6 +32408,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public static string Check(App a)
         {
             if (a.Id == "@artcraft") { string err; return ArtUrl(out err) != null ? null : "ArtCraft: " + err; }
+            if (a.Id == "@exitlag") return null;
             int c; string o = XFastRam.Run2(wg, "show --id " + a.Id + " --exact --source winget --accept-source-agreements --disable-interactivity", 120000, out c);
             return c == 0 ? null : "não encontrado no winget" + (o.Length > 0 ? " (" + Last(o) + ")" : "");
         }
@@ -31295,6 +32417,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public static string[] Install(App a)
         {
             int c;
+            if (a.Id == "@exitlag")
+            {
+                // o ExitLag nao esta no winget: abre a pagina oficial de download
+                try { Process.Start("https://www.exitlag.com/download"); } catch (Exception ex) { return new string[] { "erro", ex.Message }; }
+                return new string[] { "site", "a página oficial de download foi aberta no navegador; instale por lá" };
+            }
             if (a.Id == "@artcraft")
             {
                 string err; string url = ArtUrl(out err);
@@ -31313,112 +32441,503 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
     }
 
-    class AppInstallForm : XpForm
+    // ---------- deteccao de programas instalados (registro + "winget export") e logos ----------
+    static class AppDetect
     {
-        XpOption[] chk; PictureBox[] pic; AppInstaller.App[] apps; XpButton bInst, bCancel, bAll, bNone; Label lblSt; ProgressBar pb; TextBox log; bool busy;
-        [DllImport("user32.dll")] static extern IntPtr GetSystemMenu(IntPtr h, bool revert);
-        [DllImport("user32.dll")] static extern bool EnableMenuItem(IntPtr m, uint id, uint flags);
-
-        public AppInstallForm()
+        public static readonly object Lk = new object();
+        static List<KeyValuePair<string, string>> reg;   // DisplayName, DisplayIcon
+        static HashSet<string> wgIds;
+        public static void LoadRegistry()
         {
-            Text = "Instalar aplicativos"; Size = new Size(610, 700); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
-            Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
-            Label info = UI.Lbl(body, "Marque os aplicativos que quer instalar e clique em Instalar. O BunoTunner baixa e instala tudo sozinho (usando o winget da Microsoft; o ArtCraft Launcher vem do GitHub, sempre na versão mais recente). Precisa de internet.", 8, 6);
-            info.AutoSize = false; info.SetBounds(8, 6, 586, 34);
-            bAll = UI.Btn(body, "Marcar todos", 8, 44, 110, delegate { foreach (XpOption o in chk) o.Checked = true; });
-            bNone = UI.Btn(body, "Desmarcar todos", 124, 44, 120, delegate { foreach (XpOption o in chk) o.Checked = false; });
-            apps = (AppInstaller.App[])AppInstaller.Apps.Clone();
-            Array.Sort(apps, delegate(AppInstaller.App x, AppInstaller.App y) { return string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase); });
-            chk = new XpOption[apps.Length]; pic = new PictureBox[apps.Length];
-            int per = (apps.Length + 1) / 2;
-            for (int i = 0; i < apps.Length; i++)
-            {
-                int col = i / per, row = i % per, x = 8 + col * 300, y = 78 + row * 30;
-                PictureBox pb0 = new PictureBox(); pb0.SetBounds(x, y - 3, 24, 24); pb0.SizeMode = PictureBoxSizeMode.Normal; pb0.BackColor = Color.Transparent; pb0.Image = Fallback(apps[i].Name);
-                body.Controls.Add(pb0); pic[i] = pb0;
-                chk[i] = UI.Opt(body, apps[i].Name, x + 34, y, 244, false);
-            }
-            lblSt = UI.Lbl(body, "", 8, 446, Xp.UiBold, Xp.GroupText); lblSt.AutoSize = false; lblSt.SetBounds(8, 446, 586, 18);
-            pb = new ProgressBar(); pb.SetBounds(8, 468, 586, 18); body.Controls.Add(pb);
-            log = new TextBox(); log.Multiline = true; log.ReadOnly = true; log.ScrollBars = ScrollBars.Vertical; log.SetBounds(8, 494, 586, 128);
-            log.Font = new Font("Consolas", 8.5f); log.BackColor = Xp.EditBg; log.ForeColor = Xp.Text; body.Controls.Add(log);
-            bInst = UI.Btn(body, "Instalar", 386, 632, 100, delegate { Go(); });
-            bCancel = UI.Btn(body, "Cancelar", 494, 632, 100, delegate { Close(); });
-            FormClosing += delegate(object o, FormClosingEventArgs e) { if (busy) e.Cancel = true; };
-            Shown += delegate { LoadIcons(); };
+            List<KeyValuePair<string, string>> l = new List<KeyValuePair<string, string>>();
+            string sub = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+            foreach (RegistryHive hv in new RegistryHive[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
+                foreach (RegistryView vw in new RegistryView[] { RegistryView.Registry64, RegistryView.Registry32 })
+                {
+                    try
+                    {
+                        using (RegistryKey b = RegistryKey.OpenBaseKey(hv, vw))
+                        using (RegistryKey k = b.OpenSubKey(sub))
+                        {
+                            if (k == null) continue;
+                            foreach (string n in k.GetSubKeyNames())
+                                try
+                                {
+                                    using (RegistryKey e = k.OpenSubKey(n))
+                                    {
+                                        string dn = e == null ? null : e.GetValue("DisplayName") as string;
+                                        if (string.IsNullOrEmpty(dn)) continue;
+                                        if ((e.GetValue("SystemComponent") as int?) == 1 && dn.IndexOf("Visual C++", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                                        l.Add(new KeyValuePair<string, string>(dn, e.GetValue("DisplayIcon") as string ?? ""));
+                                    }
+                                }
+                                catch (Exception) { }
+                        }
+                    }
+                    catch (Exception) { }
+                }
+            lock (Lk) reg = l;
         }
-        protected override void OnMinimizeClick() { if (!busy) base.OnMinimizeClick(); }
-
-        static Bitmap Fallback(string name)
+        // pacotes que o winget reconhece como instalados (IDs exatos). Pode levar alguns segundos: roda em segundo plano
+        public static void LoadWinget()
         {
-            Bitmap b = new Bitmap(24, 24);
-            using (Graphics g = Graphics.FromImage(b))
+            if (!AppInstaller.FindWinget()) return;
+            string f = Path.Combine(Path.GetTempPath(), "BunoTunner-winget-export.json");
+            try
             {
-                g.SmoothingMode = SmoothingMode.AntiAlias; int h = 0; foreach (char ch in name) h = h * 31 + ch;
-                Color c = Color.FromArgb(70 + Math.Abs(h) % 120, 70 + Math.Abs(h / 7) % 120, 70 + Math.Abs(h / 13) % 120);
-                using (SolidBrush sb = new SolidBrush(c)) g.FillEllipse(sb, 0, 0, 23, 23);
-                TextRenderer.DrawText(g, name.Substring(0, 1).ToUpperInvariant(), Xp.UiBold, new Rectangle(0, 0, 24, 24), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                int c; AppInstaller.Wg("export -o \"" + f + "\" --accept-source-agreements --disable-interactivity", 90000, out c);
+                if (!File.Exists(f)) return;
+                HashSet<string> s = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (Match m in Regex.Matches(File.ReadAllText(f), "\"PackageIdentifier\"\\s*:\\s*\"([^\"]+)\"")) s.Add(m.Groups[1].Value);
+                lock (Lk) wgIds = s;
             }
-            return b;
+            catch (Exception) { }
+            finally { try { File.Delete(f); } catch (Exception) { } }
         }
-        // logos: baixa o icone de varias fontes (maior resolucao primeiro) e fica com o maior; reduz com qualidade para 24x24.
-        // Enquanto isso (ou se nada for achado) vale a bolinha com a inicial.
-        static Bitmap DecodeIcon(byte[] data)
+        // instalado? (devolve o caminho do icone do programa, se o registro tiver)
+        public static bool Installed(AppInstaller.App a, out string icon)
+        {
+            icon = null;
+            lock (Lk)
+            {
+                if (wgIds != null && !a.Id.StartsWith("@") && wgIds.Contains(a.Id)) { FindIcon(a, out icon); return true; }
+                return FindIcon(a, out icon);
+            }
+        }
+        static bool FindIcon(AppInstaller.App a, out string icon)
+        {
+            icon = null;
+            if (reg == null || string.IsNullOrEmpty(a.Match)) return false;
+            try
+            {
+                Regex rx = new Regex(a.Match, RegexOptions.IgnoreCase);
+                foreach (KeyValuePair<string, string> kv in reg)
+                    if (rx.IsMatch(kv.Key)) { icon = kv.Value; return true; }
+            }
+            catch (Exception) { }
+            return false;
+        }
+    }
+
+    static class AppIcons
+    {
+        // logos embutidos (PNG 32x32), de pacotes de icones de uso livre (Simple Icons / Iconify Logos, CC0)
+        static readonly string[] Data = {
+            "Brave", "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",
+            "Chrome", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFA0lEQVR42tVXa2gUVxT+zp2ZfWR33cQYo3m4G91QlaSGRkN0NVkFlVrbBlQUGkrB0lK11BZb2lKKpQjagtBICCrtn0h9oPioSIWKaJVWTYwYTaBWm6d5bNZEs5vNZnfm9Idm3STuJKYppRfmz5xv5nz3nPOdcy/wHy8aK5ABqdWds4ZBS8DkBNgBgvOJsYGJGgjcSOBf0y/fOkqANiEEmhfOnQxI70BgE0CZY2TbCEK5NSD2J9240TNuAk0Lc0tIoBIg63jCy4yHEuHN9Ms3Tz0XAXa5jK1TTbuZxKYJSTTju4yeyCdUVzcw3CQ/C98y1XwMRK9MYKV90JIopQNYN9wkRoR9Ue5HE+o8SoLWNi/KeV83BS3uFwsZuARA+pdUF5EiXJh2pbZ6BIGUco/16kHfVZlpzqibsdrCxrx8Rcl0gAwMhO6z2lMbQLAtBDXIkDiBBJuh0QBr6INKAY6gDyr1kVlrS1p3by3NR9+QGrCo2Hxgjjn0Vl1/XMfCZo/YN2+VLStWKzAYhkaSQ1at/ZBVu7dDhfpwMILGJ09SDDYv7J9SCnTtexqBI3MNWe3TmiTm1JPHfc2Twhihd+O8l9QpO8ukSIINP14JYu+FABp9KgDAkSzhPY8F6wvMMHA31FulEX5UJevI87bB05kTJeDc4ykREMcBIL8t1LH7Qm/q0JBbtOmHTguflIjS/d24dT/yzB/nZsio3JiEFKMXkWuFGtQ+ETecGi9RlnovicdSECsH31dPN6b+mSjVx2ITt2wT2qTJWFPxIK5zAKhtiWBNxQNE5FSIrC+FbiFJtPypDJmXx9o+X2zLYkYYAITdrllefg0navpxt1Mdtczvdqo4UdMPMW09IEyskwbXUwJEs2KNHVbZdM6h1AOAye0RkGQcqw6OWWvHrwcBkQBKXhG31RNj5jMb0eDatcCaoymyX8mYAQCo0wn98HWn8zGWErL1YC5dAgOKJCrzk72sqf+g7+iVAZtGQ+AHp5rVGvEDAOamyWN2mz31MZaDDXrni/YoAWaOi9zBN8NQI9hQYB4zgQ0FZoAHwN2/aDpjuD2mCHEuHvC3UItysu4sXs8zwe0yjOrc7TLg1XkmqO0HgXC30JmQ1VECxHxe76fbf9/HvmA3KkrtyM2In4qcNBkVpXb4Aq3QGr9h/YGi/RTthCnlHqtVFY1EmBwPX5ieh4pVX8EkW3G0Kohz9SFUNYQBAPOdCpbONmL9AjMC4Udou70N2YGTeu6DclGnjQhqVKdZZcu+IMLXel8lmxOxbeFGlMxeDoNQhqpGDeNo/c84XLOPjzmuRQBWdBSwUyn2fjZkHE/53m2z9Rn+INC00fKcZJrE89NyyWFPR1gNo7W3A1VttdzT30tHXA2N8xL8Dp3PvbKl0zk4jod0qpnlnsWs0UUC0XhUX2Dx91fOajDp7FwD8TKlqOtCdCTEmrvPNDQlrcqSCFQ8npPn4ex73RbBFp3+v9VQ3HVEt1X95Tu/nYGLz+v+jeSuRymymhJfdVxu8HjLRu+V26H1JoRWM/jUWJ1bhIpPp3dIcfcNfCwXe7c898Vk5p6lHzLoWxrlkLors7mpJOnhjJFJ4WYB3iIXd50a99Usrbwo06jJ74LxNhFSh9tnGfr9Z164YwKRHOP4ugDKpCLvASKoE3I5xd58xRmyryWwmwDnk4up43T2nZpsU0gloBZCuyohdJaK/F78X9bf0k3SmQpKq0YAAAAASUVORK5CYII=",
+            "Firefox", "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",
+            "Opera GX", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFlElEQVR42s2Xf2zUdxnHX+/vtbvCiL07Vkth2TCD9o4tTkPmwhYUM1wCbr0vNWQ6SFzmNhMLiNU/9oc6f2agU9RFhGSRJWZxSZ2jdYtLjNKYsekf+IcgvSJsshXXqXdXlBZoe9+3f5Syu94V2maJfv/8PN/P87yfH5/neT/wP/402x8NKrZuupNYtMXWbZKbbDUhW+ZtxCDmsAheSuTqXhbdpXcFgJevaxiONz7iQF3AjcajoFdlDwkNRTgQZCzdJPw+UJ3tM6BvpHLDPxV9E/MGUEyHD0SwW7gJ+FmAnmnMvXlIHBkHGGlrX3pR6jT6GHC9oBkRlIXtNTl6KDnQe2jOAPKZ8JuCL9v8hgnvXHyy5/hlvas2Lxouje2x9CDideA5OzoJeiMwS5FuMaxBrJm84CeTubNdtaJRV8t4IR3uBx4BvpPKHXxU4CnZcDpcXYzGupFGpOijyf7e38/kxNmV2dtLMb6CtL2YSTS7n08JIq4S9icKmdDFtuyOKlmm/cP5dPZ8PhPuMavrK4t0dX0hk93o6zcvqLrXFn6+kAldSGf3XdF4IZP9XCETOp8J99TyJp/Ons+nw1/MfH/TLYV02JdPZ++o4dhjl0DcX7MG3Hz3tcXkwtPA0WTu4F3lofLydQ3FBYljmPPJc/Uf0mD3+ZlADK8IbyrVcTSQtyT7e56flto+Q2vKUZsGev8DvFOxxeTCHYjFnnDn9DwVGhKPAjc4KH3ySsYBEicPnhL+lq0DI5mOlso3He2QaBlW8LWpo2Ayf5tj4C7s/eXVPuW9cCf2vsXHf/WX2TSXZG7wu8DYBUePl5+nBnr/jPm5cedUrQSTlT2+Fum6WIkDVblraOxAui6Y0A9n316PjCN3S9zvVZsXVcgcPYsULy4aW18WAXfYvNX4154/1lB3D/bRxMmDp+bU461uoL5QGt9YkaJY/CXjUZn28hpYLeibwZ07DIfmOmQSF4b/ACCxtkLd8e4x4JVIurUcQIvx0Ay6lgbm1Jyn3N/6LmDyFpka0tOCpndSIN4r+EfVIGq++1qgPkJD85y1b8pumn4cwGnjxWURkGsqWDBWAlAQBfOxb1OyVF91HjniUnsPJoF6yNKSmmHERUVB8zzJxg2CfJUg0DKkM+U18JbsGYzotOWVc/Z++boGRBN2rd7Rghkse4b6k9FHZojjYais5Nl8w/H3rJmMQvDqdGZlczv42GUAMaIXJVqKK8MPVIfRv0N6fzHTceOcIiDdhylpdKy3ch5k10i0xNAzlwE09p/pMx4hxtaq9xzEX8D+l13aNmvjKzbEke4DdyfeeLFY+QL0CZsTidzBI2VFeGScyN833nZu1cYl0xuHYS+w/d/pTa2zAVCoj++2HTREpS+Vn4+0tS+N5M8G9q6KYQSg8fj3EKMXfc23pytMnbtmF/D3CaIDVzWeyW6U2R6IBxaeeOFMueyitE9wIjHQ83QVgNRr3WdldQkeLLS1b6mIwmD3ecNWYHU+E/5gxsJrDe/CPG6V7pzOBYrp7FeR7rXZVk7xqj1oy+7Kp8PRQmt2bTWrae8opLNRMR0+UUXJlq9rKLa1t3vFhng1wc1+oZAJnU+HX7wqKzaokAmfkvm07K7kQM+PKgGGWy3vFTotRZ1XJKWt995WCoLHkD6uyE8lB3oenhUtN6iYzj6J1Gn4rdDOVP/zx6bk51ZtXDIW1e8GbUF+nYjnLJ+apOVehoKby2m5zdOpXP1DtbalKy4m+Uz4GeyvC5aCnsXRj1MDvYen5KOt9yy7ENR1GtaDlwk1I2JlKsbBO1P9PXvnv5qt2BAv1sUfttghWGl8HCsnecjWP8sa1gct1gstxOTB+z0R+8nik78cfFeW06mlJMIdwK2gmxHLL7Gbty8Nl1dkfp3IDb98tZ3w/+b7L7zJeMu2FuYTAAAAAElFTkSuQmCC",
+            "Vivaldi", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFiUlEQVR42s2XXWxTZRjHf8/b063rNtpBM+oKDBOJrnFzYCIbhnCjhA9JDDcSNFzoZELMskQNJITtBvTCxDBFLiQGg0owhBtCwkeQcSEp28UCEoa4ABs6cXVswD46up7zetGup11PxzQafZPm9D3nfZ/n/3w/D/zHS5xeDj3/vE/c7i0a6gSeBkaBEFCJiHtGilpPAr3Ab6k3v2qRSJlSh+XixZEZAWhQ9+vrP9HQKOD5JyXVWseUyD5fJLJLQDsCGK6rO4hIw7+s9c/LIpF3cwAM19e/CXw5K7v5fLiqqlDBIGrOHKxoFLOvD/PGDbCsxxOwrC1lHR1fpwHompriYa+3X0R8MzJeuxb3K6/gra0FyXUfHYvx6Nw5JtraYHx8JlJR/4MHC6W7O64AHhYVbZiJuVlZiXHgAL7du/EuXerIHECKivBs2EDp0aO4ampmAlA+7POtBlAApsiqfCcTq1cz75tvKKmtnbWRXYEApfv3Y6xZM9OxF9MAgGcdJV+6lMDu3eBy/XVXMwxKWlpQq5xlE63DmQAW55yorKTs44//HvOMVdLail60yAGBLMoEMC9HgOZmlNcLQP+hQ1xvamL4woXHMkwMDhL99ltGLl0CQHk8FDY3OyUGP4CRCoWspKOrqylZvjyZFdvbudPWhgAPIxGePXyY4qqqPNwT/LR5M4nBQUSEyj178K9di7eujlh1Na6rVzNPF9kakGy39jQ2pv/HBwYQkeQvkaB379680sejUcx791AiCBDv67Md8+WXpx93Z5rANs2cORQtW5bez3vpJVweD5JKGrFr17jf3u4IoKCigoJgEAGUYeBfvz79rXjFCkZN09ZyqqbkAFCVldkwAwEWNDaiICmZCP2ffpo34xVXVaFECGzaRMHChTadigomn3gCy/YBY1YAAIJvvEFhKJSULKXawePHHQE86u3F8Psp37o155s7FGIspQURKXAEoBOJ3IgxDELbt6dtq0S4u28f41euZJ17cOoUk729zN++HVVcnEvHNIlbFgmtAVzpKMgCcPu2o2Rz161j8MgRYtevJwvIxAS33nqLkhdeoCgcJvbjj8S6uihasgT/xo15o0REiFkWpUpZtga0Ttdn89atvF6+YMcO2xdSTjne2cnQV18R6+pCiRD84IO8zBO3byOABcS1TmSGoe2ek5OM/fCDIw1vdTVl69enzTAFYmpfumpVVgRlrvFIBD0yYoeoZdkAdLKNSq/YwYN5tRBsakKlwlKJ2BpxuSh///2898bOnMkCjUg8DUAgq3gbPT2MdXQ415hAgPKGBptY6jn3tdcwgkHnBNXdTez8+SyNpfrMtAnuT7800daGlaepmPv66xSEQqgUMcPvZ+7bbzv3gqOjDO7ciZhmpvQAQ5kmuJtT03t7+f299yAje6XDye2m4sMPcc+fj1FWxvyWFlRJiSOAe62tWAMD07pfjUBfpgl+crpcePky/bt2gR0k9rdwmMUnT/Lk2bN4V650aCZMhlpbmch06OySczUNQGn9vWNnI4Jub+dOQwPxnp5Z9wCJX34hum0b46dPTy/BGVjkgt2UhsMlwz7fH06zgAaGEgm01vhefZXSdevwPPccqJwkyuTNm4weO8bYiRNJ04kkmU497XV3QWfnQgEzrZOh+vqPBHY6STRhWYynio8ALp8PTziMUVGBKi3FjEZJ3LzJ5M8/z0pDbpHmYEdHW9ZcoEEN19XtF5FtTpcemmaykmmdDj2ZNtmISGZSddyL1p+FOjub8s6GD5Yv32Qq9YVAaZZdtWbMNLOY/8Uh9L6h1DvBS5e+e+xwqp96qvBhIFCroUanhlMN5SOW9YzW+kmXSGiqo5nybm1ZjzT0a7grSbHHNVwTuGG5XFcWj4x0SXd3nP/b+hONSuysATVcIwAAAABJRU5ErkJggg==",
+            "Tor Browser", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADuUlEQVR42u1WbWxTVRh+zr3t2tvS0rIP7NhXtyWbmwxFzGYTsCo4V5egmxp+aPzhFyOgMRrjdMjclpgYiUESnXyIH4nxIyQQIrNTwyKioGyuji6zdSsMcaytq929bem9t/f4Ywy7RpMWluiPPr9O3tzzvs953+c89wBZZJHFfwyymMkeO2gv4jguAAC7HX3xdPaoAKDjrr1WMHJpWowVynf3bxlMjm07Wm+UZP0aJBizJMarFTb8RrqkVQBASMJFKDGk1zOCzvVv3dr51ZaT8yEprm8ByFaAJtQ5kQ27HYPRzAgAhkxaLbOMaX79xBF7HhJkL6UkIGriq3odp2YzycVc49jXjR/zt1KABaNsOuA4Hsg0gQoAKMBn0gVCEAaA5uY7i++wrn3ug57PRoZPu0ev5gRzBCi7il4WIaOQFhBsS/6IAm5C8YzCUIkolO92zonQ6fxmrGPHs5XO/T+7AHcVgOC/FWpvejdfnRC3A9gIghIK+ku3s61aBQA9/Y/7APgAoKOxV8tgIQFC6bdd/W1fJsdKSy2r625c+V5VVTlW1lXLM3/YX+dj0UfGgj94Uot3Nr6zOqHEvwAh+X+fipSnrQEKkuwXZMUKy84HN93X9/EnvTdEIjGsa62+vqFsfW3RsuJTdZaGFxcUr/k0RwH9kCCpeOoIMoG1ouRAV9fz97e0OvR+fxAGwxJYigt0cq5r1KbbUPNbaOLlPy/NGCZDnnYAkEtmmhmKmmu6BQSUAkBZWfG9Pd0vNNXX36R/c9d+mM1LkZOjhsBHUGsrzJUSIorM5Zq11satFmPF3ZeN67Z/SHmYADsyvoYNtpvbmu65vcDpHMBTTz8KRVEQjcZQWLgc11UuXR4QfqcAUJFfu8TMmTbPkSf6lDTixSB5oKt/86sZa6CgIK/yxInTeOjhVoTDs1AUCp2OQyQag0rFIiZHr5iQVq2zzu2lqf8bYc/gk9JVGVFunlkwm4yQJBksy4LjtIjHRWi1GpwZGYMC+VLS2JRFd0LfxDmvRqvBqNsDjtNiejoIUZQgihKGhkagYXRXLJqP82OLTmB4yNPucrlDvBCB1+uDIAgwmYyYnLwA/1QoUWgs1QDAyNSPHk/A9driExge9p78fvAlr2c8OHDsO8yGeZw9ex59n38NJsqFVKwa40G3b+DXI7sA/JS2FSeDTRCBsjTF+yk/v96356O37XbbcZttTc8rnTttF6eml/kmLig1ebdED/vfPzQZnNgeEv1nkl485xcKmp7LvgOzyOJ/hb8AG+5uZcSRPLkAAAAASUVORK5CYII=",
+            "Steam", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEv0lEQVR42tVXa2wUVRT+vjuzLcuUWmlnZ2YFCQgmJERN1OCjIBJSCQi+lYjGEA2PGIlGAzHxFyFICFFj+CNIBCSgvKLGBxiiVtqICiiEaILiD407M9tlTWBpS7dzjz9Yl23plt3axHj/zb3nzvfdc8+55zvAfzxYqeEYIJ53nFlKYRYFtwqYJJEQQCDoIMQH2C69vTv8TObYsBFoaGhoiMdrV0CwnKRVyU9F8JMA64Ig2A4gGjIB13UfUZBNIK8akn9FTgvlWd9PHyhnosoR8zznVUXsGjI4AJDXQfhx0nEWlDMxBppMus5mks8NS5CRCuTDVl1dJpfLfX9FAknXXQXy+eq9Lb0EtgL8CECrEBcITLxEBHNGWdapc+fPnywbA0nbboZpHKoeHJ/25POLz5w582fpvOfZ0yDGuyTGFUhGWtAchuHhf2zMPmRMtWEIgfaeH4QLxwC1nuO8TOI2IXKAfOb76e2JRGKqofgNyfEkDQOyBsDMyzzgeYknCbWtSnA/FYQTbNs2Y6Y6BsEPGtxD6kaCSwU44vvhM67r3qWIr4r7It2cSqfb+3iAwmWVP0vFXRsBdJtKrdaC/UEQLi9Z3Ox57gnHcaYGQdDque7PJCYDgBh8EUB7MQ1t254I8vZq4SORowBAhRkA3+q3nAdkIykthRO2X3I7544B4kUChsH7hpBhFwyj5zgACCha68syihqRgjIu4qO7ZKlGO05LkYCCmlJ98OGlVOqv3wEAWlpNpZb2s4gJuRRRdLDwPbnPdoWpJTEgNqoJAJEvU0FYzJherdfGDPVj0nV2anC1iEwwFFZB8G2qo6PNcZzxAszohzC26IFUEM7TgnsF8qGIyOAHR6dQLSqd6+joyOUjfZMIflWUA4p4RSCvpYJgEQDTIDaR7HtFwrEDFqNk8uprRWqWQPA0SecyAloW+2G4qRJH1dfXj7as+E6CLQMcpM33g2mD+T3muu79CrJMQFeAd5TWv6TS6Q8GA21sbLympsaYB1F3EDK/bDET2ZUKwscqvvimpqbra0zzcaE+4fvpfQPZeF7iAQi3kKy/cgzLG74fvqAqJZDJZE5FInspfNTznB39lmuTbmIDofZVAl5I0e+KMZAcPXqs1MbWIB+9Xomc8lx3jxbZHYbh+7ZtT4qZajfAG6vIonx3T74pm82evZgF2ewfAMcxZh5Nek6b5yUeGkSsQIBPDMo0z2u6OWYax6sCvzg+z2azZ/soIpHozYJz7iTUHs91f3McZ2YZHTdFyNMiag4KT2o1Q4PrB9QDnuu2kpheUuePdHZ1tVjx+GoNbOns7DxtWfFlECzovtDTHK+t+RrkDdU9oDjk+8H0ATUhVX4JgK4SFXPLyJEjnhJynQIWWdbIHSLsyfdGLSNG1KyvGlwkiiK9sqwkO3euK1NnWSHJ+SWU7wFFCbhXaX1YKKNMpdb0sam0eAsWBun0/ivKctdNrFVUK4ezAxLoJb6f3liRKs7lzh+ss6wUgdno/4YPRawKnvCD9NaqGxPbtieZhvF2aWBW25hEgsVhGH7xr3pDz7NnU9QKkHdXiHwcGmtTYbgLgB6W5hQAEonEBKXwoAJnAxgnZLJwwelCc9oWiWwLw/Ak/i/jb+WL5Sg9LUdpAAAAAElFTkSuQmCC",
+            "Epic Games", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD7klEQVR42tVXXWgcVRT+vjvbLSQGrRGaYNE+aJJimp3taumDqOlDQaNFUKGBWikS8EFUREvRomJfRGolPtQHTaVvwWKhStWXYBX6JGRmN21NGmylprgPWSOkbkh25n4+OCPDtvujSaoeGObec8+958w53znnDvAvE5MT13UHALxBMgfAWUlFkkRyPAzDA4VC4euYb6rk3iG5daWVAwBJAsg5jnMwyTdVQh03wOsbaxogyay29mod1R5QQvCK53mMH0lbJX0az40xrdbaJwCUATzleR4BlACMhmG42fM8BkGwSdLHtXRcDwPXUF9fX6/rum8BGIo3u677SKVS2ZbP508AGEnKLywsPA/gUjabfTmdTs/Ozs6+ACCsdX5DAxzH2UzyTZJDkuKsGTDGHIw89XNSfnJysmSMuQ/Ae0EQPDwzM7MgqdSUAQkFMWqrY8bEO9UINyRNdbondTTCgCJeUdK3ks4CiNcVj0naOgbsd133NMlbamEg1SgEnueNARjLZDKPGmN2R+wLAKajcUud7T0ke+qdn2oGhMaYJwF0xTzf94ejtVaSOwGcq5FyFwD8AmAbybXLBeFgHD/XdV9yXfe04zjnAWyps/2Q7/sPkSw25YE/yzWvAWHMS4Cpi+SDf6PoLAuEYWI9BpxtENYrkq4aY36MznKWA8JRAKO9vb19qVTqQKPQua6b9X3/ewBtEU42kLy9qXaczWZnAbRHVs8DOJywfL2kBwAcJzkA4N6Et44DOE9yH4DfAXwoKfbSsyQ3JNSUPM+7rdZ9oETy1lVuRr/6vt/edBasNpl6nQrAUUn9knZH1v9krd0uaQ7AeBiGOyUtWWufA/CZpMcl9QMYBDAmqd9au+efdsPLi4uLr5J8G8CdESaOVCqVHyQdBTBXKBS+krQrn8+PSJpxHOcMgNckvW6tPUay3Rgz2LQHqmiNMaZVUhgEwQiA8aWlpZF0Or3FWnskwswOY8zFTCazJxHj7wBMkNwLYGOlUtkL4HLNQpecdHZ27kvU9jZjzDoAwyS7SPYYY1pJDjmOU5LULmktgE9IzpFcb62dIzkt6VJUer9xHGcTgKcTKb9QLBbf/c9mQXnV/wPI+XoY+PIGXEpP1cRAsVg81dHR4ZNcB+CuFVZ8EsB+3/ffr1mKq/BwN4AXATxD8qbokGlJn0s6WSgUzsRNKZfLrQmC4P7orjgAoCeSvwrgWBiGhycmJi427AXXo+7u7raWlpahyJg7El/0G8kTAG6WtINkW7KGABgul8sfTU1NzTf9b9gIP9ls9rHIkO01ZMYAfOB53heJ+yNWyoC/KJPJ3EPyFZK7Im+MSjqUz+fP4f9GfwC0i+Ld/7k/5AAAAABJRU5ErkJggg==",
+            "EA app", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABlElEQVR42u3WMUhVYRQH8J+ESqIYNQU5VINDENXQohXllINzDrW3hE06RxQNQeAmtURLk9JWUBCCQmBIbREKtRRIbSJS77Uc4fB49713n+DS/cMH95zvnO+ce/7nnu9SoUKF/x09bfZHcbzEeZ/wCwPY3m9yR/Ab9Q7XN/SH7yKu7DeBpyWC13E9/KZC3sDhbik4gRclkl3HDAbxJdH2CHMH2VPzDVX5gzMHFfwCak2oWWvV7D1NGu9chwHreB/Ph/ARZ0N+hasYCvkunnRy6GKJpnuc/GaTfgvHcDvptqOvWuJGieBf0Rd+J7GT9m6l6q4m/et2FNzBUVzCtdDV8DCaKWMpOh/eJvt3mIh5MBeDbLrhJV+2qsIwfhSUuRluJtudqAbcK6jcVsQoxEIy/t5mkAzHgXv2s6E/hd0W9D0romAcy0l+ExwWYTzKDZ9xHn8xiYtNkp1J8uWGWPqwWXL07q1azIB2eJ58NtK9AR50Gbze6fcdVfiZ/O5nCsbQ2+UE/FDi6j2NkXjexUr1R1ShQoV/gm+q+TKgdPUAAAAASUVORK5CYII=",
+            "Ubisoft Connect", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADJ0lEQVR42tWXW0hWQRCAv+olTQMtBDNNoyhEguyGdBXrIQm7WqFk2VNGWpSgUQ+SEUX0IkQE0Q0RRCoqghIqwyKiJC3oomgYJiZFZcgfRPy9zIFhmXP4fxWigeXszm1nZ2dn5sA/hnFR8ObJWA0sUvg+4DPQATQD94DvY2XgBGAvMAiEIxy/gctAxmg9kA40Aosd/ANgQIz6AYwHlgG5ho46YP9ITr5W3Oid6iVQCsQHyEwFyoRXe+QFkBrN5occBcdHcIAtQKfS0QckRyK42dk8T/BxQAFwAmgC7gDngAPAAh9dk4CrSle74HwhAxhWAoXASuBaBIHXDWzz0XtK8dUHGdCsGC/JsDZ7ArTI3bq028BkQ3e94lllbR4DtAWc8CZQAiQYXjvmPNO3QKLDFy9xEAbe+HlgtrHxcyAtgthJABocL7lQougrLCXVzuaNijYNqASuywlDwHvhKVZ8tUq+wtjji9DqLAP0+33kY7nfGAT2Cf9TwX2Tq9VwVmif3M2THIXpgq+KIgWH5ZlmqvV6Iz94tCRNyFeEJsEVOsrPR2jEUeCZktGQqvhyNKFMEbYCscBXhcsHXsv8pxSomSKbJvXBMuahcdUerUQjKxRhOrBHrSslav3c6oGVF7oMviGhlWtkkRKKk2j3TjtR0m4Y6A14ijsMA9qNfOPRtiOlFCmvHsQC2TK/C/wC5su6K8CAIQPnGpyi5v3aAM2YCcyQeY9qTDS/XwV04b6z1gmoWyvsBt7JfJ1i+iNfjzYnoPJtMPA3nHWBfDusXFBj3KFXvdYoXJGPEbWO7EWjYQkJrdpSkGIY0K/ojxX+iFS1XGAncMGR6zWq4kkV2El+93jaMMJzbTLwKoJE9AGY5ejNUfSaoKqWaHTAPaoXjAHOKFfqEQKuAFMcnZkqqX2UZx4Iyw3ltwy+pZLAyqWJtRrWhfLP4OnJjrSprDCMaDCqmx/EAIcd+dJoO9tiw4gB4KBP2+U9xyrn1CFg40h/zZZIhGc5+GEpNL0S1VkSeHMdvjZgtwTvqGCTT7HxG61SQcf05xRgHrBLnlWyamQGJWe0yEvo5H+Bv5ucdbeWCqlkAAAAAElFTkSuQmCC",
+            "GOG Galaxy", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD+klEQVR42s1XTWhcVRg9576XTJPUpKKEChYtiFrBNvPaVVyUIqUUF+LGRUHcCRIIiPmfSKY682bmJUWsLl24kLa4sOrCgs2moJuWZkbrTxe2/i3UIKYxIU1eZu5xMTPJzOQl6aZJ3upx38y95zvfuefcC2zzw+pL8omz7bHdS979XlCUwrld+eTPvf+tAPC9YEBW7QZm8n4DsLKEwTGIvycKAx+iAuCTrabejweXAMCUedHCVgMQdGcVwDY+bgQyZrsmjjaOl8hfRvN9vwFA5lAmDroddb2F7iQKAwUASMUnHnOk/Y1zDBX6rhBURf82EoAfD06TfKtx3EjTya53n4qZoidpEhTrtpMg3wuOhovuDwbFqzLobJwjEx8fQx5vb8gAwcNlWeB9UP9WaHmZ5IEmLT8uCw8GlHQJxNXK926SxwUcaWouzoHolPQTiIq4+TCBHlHdm7agXKzCRH6wtzqQjudKQD1yWfmj3w59DQCprmw3yeOQTNVaCJ4bmRpIrTDrBa8RrGFNZkeIMAqAJen4T/sP1bRFjT9yjLNrtf+MlV/Kwio7HvbWMSZJUM0864hQwDIBB63uP74XQNBpCMUatYUAIeqy7wWNfw9JEwIWBHp8L+gBgHBqwSFJQbUZwEgABvxA0p4a8/4VxKMr9Cy7F01z6QUIsQaPXwSbPw2nZv9u8lo/prCv+m0MY/IVCKwrVJEAhvP9kwDqMiHdlUuxop/R79/8A8CJDRs7hVfqaMGC24QWtyEFoxlIx3NfkjwZGZ004WaiSsVzRwx5LdJ+hcV72YbfQWhdu7puj+T7ftzU40uYg4MrkYonzza2oOJ+uY+2evul47nzkQy8c3B8v3Htq/XFc3EkP5D1D515Uk7x1JqqrcmPFvo/Hz843ll08bqFZTQ9upnID13YcBsaRymCpxronwWQlVPKEnxpbXtsmHwm+UDo2j6C/QTXK/wLABc21gDVISE0Rbt3+MbwTEMF7SDvGtpHhq4PzZapDD4j+WLMibVZsJyQNAdUKu2j4VeyGkkUBjN+PJi/VycEgHDN4gBIEtBCdfEKqj8BQMsyRDkhw5LzF0zZ60lM126jHZcFbvR+524/nntPxEzltLGUKAxmJAnAg2kvl6wxlOcAgE20tvaQYGlhABC2poV20yygcAsEQPZyNaDnAGRA3iLwPICxhgCZXrqxNNvstVQNDkakAEirEayaOF7XCcOZu4OxPW0X645jskUAWObCG7FS2/k1oJ3S7SSS1i+dmSDtORRm5/Fs7BrpHnND3ayseBJFzuw4I9oxB5K2bbgVttRogNd9L0jT8vIWXc1OgPqm7nKaPZztUMmJb0XtS/OxqerldNuf/wE9Qaaz5VAkbwAAAABJRU5ErkJggg==",
+            "Battle.net", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAE90lEQVR42tWXW2xUVRSG//+caaWVVEKRWwRipAk2klguaYWZOjMFCVVEQW4mEIMPGiMmRgFBpHsaCC9KSBSNYtQQIlEjEm5GLp1mZiggICEoCA9CuBVRQC6hlM7Zvw9M6bROb4ASz9M5OSt7fXuttf+1NnCXH3bUsKxy+3BYb6yFs+d6DuLb5/ov/2cA4Uh8LoAlTNlLSoJcbpV8s9qEkv8qQMgkyh1qY6Z/kjZd7JP7zN6XhjXcKoDTrgHtslbpyfJutXVrYNTuOo8trcnpNEDQ1AwCWNC0ZVwFEBdwIS2GT5Uxvqg9gJzLyRc6DeAg6U8LeL11OWRbRaA0/2H//VZ4UUCqEDkvFIk92do6hebnbIBFnU+B2KNp8/wy+o7/MAB8M5le1AQ+s3KHCNgPABQ+DZpo10zL9HDPDSCUl+mfr80KddT9Zp2KP5VVJgKyHh0n60K9m/wTDfXHqhYGi8oiiQdBFrvylQDY2nId13OLRJzvMECwIu53HT0B4LmmgtP7EEA6kDxkJwnQh3Bl4hSAQxSOCNo9qiLef2skcLx5mDXGQsfaPoYSw5WJqZDeAjkYwGkASQIDUjn4UMAlEL0g5YPsRWEwiNwMuTsqcA2llR683xy4JwB3SpUZuTkjQNBEu7nwrRdwnNB3V5C9eZcpuRQyickO9RUAWKIkujCwq+UCo02irwc+QtjxIiYS6NVCK06S6POXcvP2mmFXM6aAyCq/Cmf8DjOiWZ4EHgR048MyP1MItxj/6VS0NkN6NRyJBUjOBzgmpRUPAEA3Xv0ksDg2O/52aW2HlTBooj4XvnoQDqTp20zpqo4qXNAkSlzoIxCPpuuIBadFjX9dh45htQklRexOmRZ0RmLr85z9oPIlXUnbbq5Du6YskpjSYSkWUn2AtrgzADmXvIUA+4GYI3F2WtBdyX4RNDUD2wUYbRJ9JXd9SgeGd7h1m1ghiDcgHLHyVlQZ/7tAU0Mj2cVlclGbAEET9VnaDTndex4CdAJE9zITK2zPebHZmQdiLYEsC85ubNdWXNfCdFSbAIRvJsCia+d/nwiLD24Egc+36d3IuRfXVwMsgLChWbFR5R3vBUYOiTkpFRtZ34UrBNQRmgGp1ZMTZnwZyXJARz0kp6ci2TUciS0FOL55bWFlqwAhxscReCiVsFhiXuACgFUA+4UjNaFM3S5sYqsJzgJU78md4Mj3cjgSX+fQd5bg6y2cb7nYO3duqwAEJza+e+LhGznMqhRQR1rTolZ69Mb5KMmpEKyVM8OBgnSwhMA4Ajlpjk9BrLRKTmicojKnQBrdlCMv+4YmlJwEEAEQCJnE043jmgvfLyRHQLAWnOY4qCX0XsphHaB9FlhuoVFV8vffZvwV1SZ0pVUlLDY787qy4WIa9YKqisBiABj68Z6s+87UHSBkIe4AMTNl0yBoWrSi9NvbHkoDi2N9spM8nQZQB+kVgmdElFCYBKIwvdlYOM9WG/+eWxlK/zEPuA3eH4J7jWSXFGEOyM9v0jZD1j5m3zO6en7xuTs2FaeEY207+nxW0mYJBQ3etZ63cy/IWIQW3iwJv2bwXCtxVnb33v2rEBgL8nufx01B82PvO38xkVhWuT0oYaiA457rHYh5pYdhaBtNJn0t99zBxDwAU5I+Wx5b8PiJf+1u2M79YaDD5GsCfohWlG68azfdoKkZFDSJYfg/PX8D9f4W9vNGFi0AAAAASUVORK5CYII=",
+            "Rockstar Launcher", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADh0lEQVR42s1X328UVRg9Z+YuLZZqK7szqElDjCDGvlSwlajBHyEm2rLskhg14QFNfCQh9VEICSG8iD7wB5j4K9KEmS2iEo1BjIKkDTwIIU3xBcvDLk2bQiJbZu79fCD2x85suzNbgzeZl2/vzJx7vnPOfAvc58XaggxhtVbObZB2Q08QuQHgAiwZsvM3h0hIcwCGnee14a9pTiOCs6qrvJ1bEDR6j1VbMBp9qekktpnrufeT3BMBIGRvMz014FtJ9quYWl8Mt7tUseItKp18+OlQq88J9tSw8HhqBuSb9iyA9bWb7MydXyJ075i6ogR7omBhUgPQ+oGtMaef4MDtyTpd1zFCuJaeATEx/ef5OoqnJvbF+OrL1DYMPecHkNtrrQXKzzU0E2CRRPfispxTOysvJMkCVQPn2ThrAdy2ZHoIqgBKKqy8mzSI1LwA127SITtSpM8N25YB5m9eSmPbOQ3owO5NmT6PaW39Jt/m1jUFAIz6n5ADqlDmv5fNoIuCD2OUtFoH1itNAZCYADIiI4ves3PqL7tYPgxIKYLByLpal4S+s7shAHIGrQSeiQhk1d0LsawLlu23HnbfA/B2YyKcdnpAcvEJZJz9M9MJDH1n/pPe+ZAWHAAYNsSAIfti7DdS94NDtEXNINW5PMmogyLyKQRtcgaty7cA6I0R4O91DytRAKT1IACIt/Ypgv2qs3JEKGOYcTcsL0KRCAOWseoyIJine4HougFA0z4GyF6+jCqFY9qYTYkmooayx3O2auAsyMyC6i0AXwB4VBUqBQDQvjMogteEOBdl0Yyq4uQplSp7ipXzoe+8CYhHwQeG5uKcqmX2jzkWGX4fQrUvaF0PgDdIHLI6J083PdFq3xkMfWdKPLd7Sca+Q0vguUcCz70qw9ktS45kSZZdqBwVwTEN/CTDuSdiX17KvahnncugZFRnuYf5ydEVn+0D3xkNS+5A3d88p9jwUJpckNmNANbY+fKpeJXzmkD+TjKUJtMBrf0kPyIhciL7iKb9MYB2e1V1N/tnpgVm3AI2Aji94gyI37Eegldt6uPad/aHtH8E8DVoPtNBy4iccJ+jcFzIJ/8TBjRaBkGMhcYasQRfqdbyZr6O2Xv/sHIXQ8Fxgn9CpGNFg+ietdbkdLVtApCTtoT7uGtqIrJnFBl93fkE5A5VKHetqPLDkvtO4Gdfamiv5+bxf13/ACj1ZNUSZHPdAAAAAElFTkSuQmCC",
+            "Heroic", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD0klEQVR42tWXTUxcVRTHf+dRPgoaKxWqLKqBDaEx0QgtbgyJUjMzIdZFG20x0bggsR0aaowaE9PEtBtNNDNUw6IhkU2VjQFhhJpqYhpKG+NKaizRVC3YQsG2FOow8/4umJYRZ+5MCdV4d++de8/93fNx7znwHw9bzaLgEd2Pz4sm1gMI5iigZ3Cv/X5HAYJRPSwImLg0fzfHvn7JbgA0dauk9BrPyahEfB5rt7E1BQhFFJLHQxJnY2E74YTsVDOixsSvA+02sGqAnZ+qaP4iz/hig3kMD+6z8/8Ai6rVh59jYTuZAeRBkjTjMVu2if7eXRbPGyAUVatEMvEnfcOv2fVMc5qO6K5Sn3PAVNkmHu3dZclM87a/q7KCYnaY8Ab3W09Ocz/9vh4IRhTLwy3vhaJSKCoFI2rPI36GW7p038r/3sofQ1e4CGx2KXuyUxuBjltmNA4hWQ5fV/VPMpMTgIPmA1OBiCqyKSstZAFLWysSmCnb/Ke6dI/gj5TuHABLtKc84/FsCvvbbF7i6q39jUnX6YvjNAKnM8kyA3iM+rA1R/5cSPtyAkg0IM7kD1DIN55odO6vZQCDCedcoyFZcBsA/W02LaPKeSr4Le2EkzmSoG5or43nDZAaYy1R1WYFSHeBIwaao6qS+Cmb3HMccdQ3tmVdmO4CB0ChT4Mss/ndAB6jkiMQ0ywgRwzIo8H8VQDMxjmDIxMSthwDXjK7BTyoX/RWATBywBZM2GNdKsyY24llC8TjziyoOR62idt3wZKZv61YpD6TqG8/lyQSwFy2Byv0oaolvndt4QYQo162ODCTwYTT/4vUmyMAcwIkPEZR9kzAuIDjDjCPBl9ugHUu4dA0Z0MbqVt+qOSFyvlYxi8GYyyloh+KqlWwBdg8eJkXbj46Eg3eOg6v3gUHzRdcTj2/hMrZgbHH4E2gBzifuoZ7DN4w2B28l5absGZsGHjFZldtgVSOj5T4NAIDBT4nEx5TZowLxjCmTUhwFLEFqEkUMQIQKKdWuAMwLwAPTmNEgp0617fPfgQq06scGYnBsAX/VoZ9pEpvkW7BsTz0u8fMIseBYvMZDXbqiRXmqUZUr+gZHilM8B1GXTKxBgAjB2whDltljJvPV6GoXk4TXzWYSytmd5LklMSCL7YNddjkmjUmTd0qKZ3jqMFuxAcDM7y6vYz11wrwRzq4EejkHQ/eEsTiRTz/ZZtduSOtWSii14HDwInrBTwLUObziSCAODQY5m1XfbgmvWEgqoCJXozplJIKH/bEwvbZv9KcArREVZuELwx8D4L9YfuB/+P4Cyj3kq1Eu324AAAAAElFTkSuQmCC",
+            "Discord", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADI0lEQVR42u2XTWhUVxTHf+e+vKipM+NXqV+IErUo4kbpJv2YRRGkUFpxnBE0kI8JpSBoF5Vs2lF3BTd2UcjEaIvQibPQrlyWLlQU3bkISBDUiAsVZiYmmsm7pwvzMZl5b97YJm7M3d3D/57zv+f8z3n3weJ635eEAeJxbVq7vbjHWvnUoHsKy6Id136V137Y/cd0SWy8+DvKLQ+uU4zezefF+08Ekj2vWtHyMcG2g6yctqvSaVX/cj1W22ZWAXgez4EXjpFvgPMVbp6pcsHi/pbvX/agYQLJdOGUID/NZ6oVPT2Yjf0cSiDRVdhqRIZEcOaVgOIZw64/+6JDlXZTDXSMnJ3v4AAiONbSX22fQyDVXYoDXy+Y4oW2VLr4bSABFdu70G2n6Pe+GjjQ83Kda70RkfDW/J9aULHOxtzAB0/mZMC1tnOhg0+VQTA2XVsCsR3vavopmpxDIPXd+GZBWuucuITjbsFzNqBcquN7AM/ZgONuAb1cJws7Eh2lDwGaANSbaAvMvuqdXH/saIWhPZkurhXkyyrkjVw22jW9yWT08NBI6SPgC18SRtuAq1MlkM+CL28Gqo4qVgZ9oNnKTSYjFpV8kF9j+HymBKLsDk6XTtYadcKHqudT63Kdbvh4VoTCyjr13+dTw69qcdIYbqb/dc2sBpQVIoHIg6l04cyYF/0lVsZOLC3+CHLIB3ckmS7db361/GzBxbQ4pd6QqbpmZhCluovjCEtDmqcIeJWfZv/U6gsRmkCiYf5y2VjsTQbADZ9AYQ6n0y6rGpsF0lKhAR1/528x1dFZAiqPApQ6oUqnwlXAvoV7C1wBuhQmA3L1eEaEjhtps+XSOYQjVSpuVjiBSkaMptVKXNFPgFYRVleRfQ4MC3Lb8/jHGOIYzchUjCrsH44bOV7zIkqmC/tFpR9hfVU/j9qysy1/cfnTRq6f6BnbZHRyuCa48tgaab/cF/nb9z0wmI1d80xkpyq9ij6c7TD5odHgAPm+lofAuYoLDFvLyTEb2VkZPPRZfrh7dLeK3ZvLRgfeVmOJhDrOilKnWrk5eD5yb/EPaHEFrX8BkEMi81QQRLoAAAAASUVORK5CYII=",
+            "Telegram", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEg0lEQVR42tWXXWxUVRDHf3N3S78ogdJWKgVKKaVFQo2AD/qEEQQ1EpFAwBia2Bcg1q/wYtSID/hUfTCamBi+oliwBqNp8AOTSoiGiApGoLKtoDQUWkq7FtJ0d+8ZH+7u3bt7d/uBNcb7Mpk7Z2b+Z2bOnDnwH38ykcVLWvuWG2NtBu5DpFzRMseI9KL0IJxA5OC5DTN+njQAy97TnOGZA0+rMc+JyCJVEIEx6DkMzWVlxQfaV0rstgHUHurbbIm8qTDLq6BjGEzIRbmswrPnN5YcybbeyiaoO9T7siVyUFUd56qOcY2bj/Ok8V45whxV/aTucN/OCUWgrqXvXYRtk1lsirzdsamkacwI1Lb0vYCwzdmJujvKTMcvR80ziw/1No0agbqP+h5RSz9HVZLZnFSqluqqc5tnfeOLwNIDVwvVMvsxRuKI+ReoGHifwxrwAYgEacLoTE8BuQWmafw/lFfWxq5t9wFQMTucYknLJfHqNkk+m/zOAouGRQW0ryvl41XF2fUtXkr4DQLUtPSsQJmtakDEReynfnluEFZX5LKpuoDlpVPcegqMpm901sIPu+8OPVlxOhhvGE8kw2UQxO0mqprGO/L5UwM0Li5i7dw8CoL+09x903ZPQSZ9EWsN4ABAzYqUTqaKSGa+bnoOTy0qZH1VgXuEogaO/jnMY5X5LoA/hmLO6c9iD7jfTQFQ4SwSUiiCouQGhEfn5bOlZipLinNSdvr9tRHe+CnMi/XTUv5fGoqCxmsg3a4IxmilC0CNlru58hRYab7QuHga66sKKcpJDXM4ouz+cZCvLw9z4MFSH7CucMxfsB4qUOGNgJW4xhLhqioKcuThO8gL+PN7rHuYV08OICLsfaDE5xwgNBhJOnN7kXjTEXSPoaq5mmgWiRxdvhnjrdNhzlyPEI33kt5hm+dP9LP92+sERGhdU0Z9yRSf84iBS0OxuL2UduzaV+hxUYhwVdUscHJkEBEitmFfxxB7z/9FjiXUTM8hFI4SsZX8oEXLQ2WUFwQyXjxd4Si2MWm5N2lUr3gioKeyXygQNcrZGxEitsPPyBVK8wNZb74LnvBnoyqccgFYqp+Rtmg0/sotmy1f9NAxEM0IIDQYZSx7lq2fugDK58w7jhBODhXGW60u75X/0h9hXdsVPvhtyAegMxwZQ1+vX7g49zsXQPtKiaG6O9m5EsqpfLpcVdl1sp8d7b0MjhgXwNn+kdH11bzOa2JS5oHKvRfzghadoLNvZ+KZkWvx+IIiBkZsjnTdHG1o7OzMm1/LRrF9A8mC/ZfWgt0miDi3mKeKJ4c3oqwMNVQdzziSdW2tPIrKTk0bMFPTArcrR2nyOs84E3Y1VDUL2uwqkVYTpDqZgLy5s6HqnXG/C6r3hzYYZZ8ghYzzNZKJinDLFhoubl3YOqF3QefWha2IdY8acyxxj7tDxXh5+BKoz+Z83G/D6j0d61QCryi6LB5VZ4PJoT+d/wGLXb831LRN6uO0ek+o1Ki9WsS612CWilj1qMYEflWRM4KeHLFjX3U33nWD/8v3N2yAgL79n/1RAAAAAElFTkSuQmCC",
+            "Zoom", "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",
+            "Microsoft Teams", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEEElEQVR42u1XXWgcVRT+zsxmN5s0ach2k7YWSqAoQdFWk1ZECKj4h4mCBpuo+KAYUcE++WBNSKWk+KjQl+CrxrSC2FgU/9pgtYloLTFpoQ+xmBhokjYFE7M7u3M+H2Z2ZvavzW7TJ70w3L33nnu/c77zc+8C//Um5W7s71+qs4zU+yLSRrBBIBdBfrzQGH9vsEdSN1WBtw/MPwaRD0WwNW+R+E1EnjvYu+n8Ws4Klcnb3oLgztouQO8DkKVAe+d4k1nB+pkNoYlfB1s8hozSqacBQee1ZJT+ekfX2J1P7R07Z4YwDcov2/62l57sGn+5bAWSuHyrQKLXYWinDyAfQKQ54PNqIQ53dI01lqVABLELyeTySjK5jMxHMjcOzgZ+7yygYNig2ezFQPdLP7xD5UOAeIepuvvdcQZj4sJJkAnLTierqRZqasPYsuUOVEY3BgGOe/jChEA25upg0054ClDZR6ICIMhsUJIeuG9pJcxQJUhicX4S8YbbfIPJH8MaP+xPyHcQdGcThMVkOPq7rwBR4RweZCAzzgb3552xrVwG1QRwkcDwYmN8YLBHNANm2RX7IiFrByC73YOuUI2nvx66a8WrA8++OErHWmfTtluqUFtTkccAQEydvwpVnx0IukeOPDhUbkELBakGBKpEV2cTWu+OFdzQ+cJJ2DY9BtKJuZ433jp3e21NPJ2RSSSs7ZZlNQHA/NyVcctOr+aek6Z57IvhljMhn1bf2o+Gp3Hs+Axi9RHse70Z33w/h9FTl0ASlqWevCqRSi21mSJtwZIarQwjWhmGG19tf80t5BliSvpVAJu9Shj07Z8zKyCJrZuddJ9fSGBicsmV04A84apSlGIzZBYpFdLouSCXAS/g8rIh+AHMBMMNtLwY8FOQ3l2lpGM5AWWmJ0DkF6HyFMhEejYDth1gRumC0gNX6g2/BwpkQcDHGQACtjef3a8rA6Rm+ThjoTenBJHdrxsDWZa5Pp6dXcHD7V8CCNCew4CsBwO2rY7/1bHUDzD1mQhkQiYWSLrXacmXKghe8l9E5FVbta6gj126nZjIV8ow0tesA3a66NoJT4E02Q1yD1SdwhLoFQDsy4+nU0utbqIEsiWFqg0KkeIMWKlUIesTTJv9a36UPto+2BoJ68951UwMhCNV2N50P8KR6oJ7p/+Yw+pqIjg1K5DnPxvaPVrSq7jnzdNjAtmTOx+N1qGqOlbMz5NTU9MHBPIAwXqB8ZW9YhwZGWn5p+RXcaxhx2tQ/iSQyBqDLEmar3z+yb2nAXxaTG7N4TuwP36GlEdALq8BfNWA8cShvtjp68mWlD+H+uKjqkYr6URwQXDihAHjnoO9m769qX/Net+d36UwnqFoh0AioBylqUcH9jecxf+thPYvcbjEzzz4UOwAAAAASUVORK5CYII=",
+            "TeamSpeak", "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",
+            "Signal", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAE90lEQVR42sVXXWwUVRg9351ld7ttd2flT4hBiPogiZoQo+zUCmmUAL4YgwloCPIgCIJGsVsaQDdChHZbIiUoNiZohIiJYjTwYhAqyG6hkIAKkQRj+SmphrYzpbt2tzv3+FCobUH+shvmaZL55n7nO9+5594PuMuP3E7w1Ep7itJiQLETgj0kJ1xZ5qxLzDaUjHbFyBypKTmRNwDTY/Rk0/Z8QioFeBhgQyZgVvvSdnRwnDdgbsik7DoReZ3kKUDVJIuD2xETfaP11c0AZFPdK0H5GETShUQSteE3nQ64rhh7tUYTFb4TmPVNMelNxsPLXFHlAnVEwEYr7VTfMQNW1F4FoMgbCK2zbdt/vM28bE10nqdgLsDZAgkMjifQAfC0QO3IBIKfubbtNU2zN5t2Vmuiuzlu1t4iA5RI1P4UwGpSTjbFpLdohJplTXROQ/C1AHOGJ79SyUiBWAC3+NJOq98nM5pi0kvKSRGstSq7Gm6JAStqNwJYqLU85S8JnsiknG9FMPNOFE6iMVkcWmL1XH4Sog8S3JqMh5fdkAFN/qUpbzefDR7NpJ1dd5ocAESwKJJ2vvGWlLZosBKCzv9lYPJSloSK7Upfsbm+KSa9kWjXZoEsy8tmJ7cn4uH502P0Z1J2tZMy46c+kp4hACJRZw3INch5J9HITVFKf59Pw3GBGTrn/d3jyZ4BEEvWmusHtYAi0EsgsiV5oahdlG7It+Mpsq5lY+A8wEaAS4e0oKyyu5yiD7ja85hC3wOiZFchbJciMxXZQaAFWlmJumBSAYBL7QO443BdyS8QebFgxq/1S4dqzaMAdrrK9Q+0gDQuZmxz4RXlzizgyVMBAHYgtEDgaR8AYCj3J6/ZvbKsKj0BQLhw+eW+sihLzXR3tdDdN9gHwgJ00HWDhT5+SWcMgC4RjLrGiHKa2UIDyBqgJjjcCbsIjHSv41T5rR5kZ+i8QI8icWkAgKuNaVk7uOFYffASifaCaUDYfqxR+rKOuY5iVAwAUIY7zmfa2/qFwr2Fo0D2AIA35HxO5O4dAKBFZQB5OVLV8wiJXYUDgC/LovbjIpinxMgMADhcVJog2Qbm5me7zd0g/ihA8uOJutB+DS4g2ZasKU3+J8KYaEA1CrDcF+wJQ2RjfnNDA1w4daV9v0Beg8gWQDhkG2rRBwH4IbnxBCfmWX6xRDx83O8320l+gL7Qh1e/eK6+GKLGUrM92Wr+ak1yyvNYf0Oy1lxrRbtimbStkvHwuze8kkXeYpF4nMsQGHmofGOiNrQi8o69WBS2AtiZqDXnDY7oZyBGZaXtC9AqSuk5D4FBIAuwGUQTIL8BWCSCZ26x6nOgvJqIh36wos4bADeBPPh3r/nKdW/FVsp+FJBxriGtgpzjghW+QCiUrA1PU+L9BDn5MRk3n4UrT4D4CuC5a12OZwFscynPJQLmpB6GDk2P0Q9yrCbqvcVmxZnNkhn+n6dfpWoaqP+h1m0QeUjI8U0x2W9Vdh0g+srhQWek0nmfOXyRrDfnAsCDy+kbXWxPBgAD0vrzhnBXfwude6yUsxiCWG8Km5rj5qqbDiZWtGsFIHWD6rmY+NOcEJnovEBRGVA/rYSLACklsB59obUywq4awkCfWSMjnPcAVN3OaCaD5oE5mjLOVWpfS03pyeGBk2P0lqbtMgWVgkKnaO4ePJzS4CzRasztDqd3/fkXGUNRpQMmx5wAAAAASUVORK5CYII=",
+            "OBS Studio", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFGElEQVR42tVXWYwUVRQ9p6pnGFYBhWmBhFEgGdquqtdMgkE0kaAfhuiHQY0LiIJgiBoYtw+XD6NGRRSMTiRiAtFB0ASiIYofgEYSwCVdXdW0GNmMwzLDEmQzTHfX8YNhZoBBu4TE+D6r7n3vvHOXdy7wHy/GsfVS3kRavFfk9QSGgBgCABAOAmgTtDUCm8Mwu/myAairq6sZOGDgowDnARgp6CTELYD2A9x7xkojACZJTADQR9IuEgtPnDrx4Y4dO07/awBuOjPTsvCapMEAl1Fa2R61by4UCid6sm9oaKgqnS5NomXdL2kaiIMU5vuhvyI2AM/JvEbiWUFrQT2ZOJ5oLfYrNgRBsKESatPpcWMTjBaDvBXQc37gv1pxWIxjlhk3I+OaVwCgYVhDH8/NfALAiptjxjWLjJuR52Te6cnAPv+DcU0TyFlRhFm50H8TAIbWJV+Aog2tba2FuFl+oPXAumRt8hTJ52uH1lqtba3f4G9ob+x+87MgPcccHj16dK9LKTfPzSw1bkZe2nugxxxwHGeQBfs3gpv8MDsFgADAXGcmwuanfpAdfoklb3tOZhOgEcVy+6hCodCO7jG1kJhPsqak4uNnD+/4MUbC4MvQc8pl4XGSIxKJXjO7tgeQSqWqAc0D1JTP53d29xJEEjWO4ziXiiCfz/4oYBWhp88BUG1X30Kyf1nljy5IY3F3B0OPVBxvx5tjHHNXfX39lRf8jKKPCV5jUsZ0AhAwVcKBMAx/Ot/+0NFDWyUdB/SY42Ru++fDM42k9T7IT3tV9W4xafNGXV1dTSejljYCKMrmnZ0ACI4DtL6nDVtaWv5UxNkkP7KpJpM2U3rsgtc2XOE55i1Qc4RoIaBXCa0VOe2K/gP9dDo9CgCCIDgpaBOI8QCQ6GBgsIQ9F7tVsC27EsDKjj4x13PMEgJfQvgDFkYKmFpSOSVGM4IgaDzP3TKOud22Es2u694RBEEbwF8A3dTFAHGVReyvJL5+4DeVVXoZZBMsbjzzRrChWG6fGATBdz24RH7of84iplHWix2JvZPgiK4ckEqRaFeezfnfI2B6Z1yj6KFCoXDgb4H/7P9K4NtUKpW0gCJ0pgdZHe1oP4mr45RUEGTXS1gvYXtuW+7ritgL/c9s2+6DCMMF7OsKgbCPxLC4dS1qHaCv4viEYbgbxHBCLV0MCD8ImhwXgCX8RmBnbODAZBDfdwIok2sIDnddd1ycjSKyt6DqOD4mbSaQrC2rvLoTQBhmtwjaS9kPxWNANxK8IdbtLT4sadfZpnf2MZKARYDmmrFmTCUbZUZnhgicBnJKT7qip+U4jkNgJomF57wFAHDkyKH3SBxGgosrEKu2emM5iRpF0RwA5UoIs5F4V9De9lL70gsU0bFjx0rJocmjIBtrh9byYsrF1Ju62mHJL0hOiIAHg9BvrkyQeItI3i3w0Xw+zF1UlHqOeZ3kM4qi6bl8rrm+vn5QTaLGAVAFCzdDvAfUGp7iG9kd2YMVJZ5r5gF8u2Jx6jlmyRkh6T0PAK7r9vVS3njXdfvGFaWe673ZIfMWxJXlL5F4QdIaFtHob/f3xDm5uyxXhKdy+ezC2IOJccwMkAsADAT0AcVV2TC76WJJl0qlqqtYNYm2dV/HYLIPkZ7I5XOrL2k0G9Bv0GzLQiOAkRCOCdoCoA1gCxhVQUyCvJrABAC9Jf0icUGQzy4HULq8w6nN6QLHdRtOBeCghP2ANpfFFfl89kf8X9ZfUcUfxzVUKJgAAAAASUVORK5CYII=",
+            "Streamlabs", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACzklEQVR42u2XT0gUcRTHP29Wbf+IpJQV/QGJQNTdDTuUHYLqEBh0kIiICDpE5SECDxEG/gypa5dQKIqgUx06SNGhDhEVBGm7a4dOQUmUYQfNWZV1Xgfd3WkdGTd361DvNDP7W76f977z+7038K+HLHeh0ZEq0nOthGreGmmY/iMARt+vwZ7pROlEWLfw+AvhQLOR5u+lAKjwFtYK0iNXsKfPg1QWYK4X22kDHpalAn12anNGnfsgOz3/odzriUSPioiWHMDo8Gq1rSFBGgrWvRHRqxqKPTAiTilfwl8tsAN3BXLiqoxboid7IvHBcu2CHICZShwCDrp+S1QhB7ojsa/l3IauCshFl8+TVNDRHYzmxHvskS2CcxiHHcDGInVmQZMi8lzD0UG3jQJg0sk9ODxzwZw1kehA9q53Knla4RoQLEHSrxA9YsLxUQALgDk9k89ex+rCwds5a+zELoWBEokDtOFwJ3szDyCuLWfJrXOybcZlx/XSn7+yz9ipjjwAuiEvKC+yl5dnklGQ1rK8faon8gAq/aAZ4Abhlke5NQ6xMm6AltwuMNWxLqBrMaSuLaJfFVkB6lwWLGGVY4XK14c16AuwTC+/gfYr+sEjyxToTVDbg8DyBXDQOR95B1m13UTinRKuaZqHyakPmepYzETipyxL2j3IA74AFqo+2Y+bSONngIUhJeXKMJG9qg7Wvv6tCmQXFWOsV6edIKNLdWKLvxbqLANAfXq/FExUWuWyJ5B/nqnyblArrYBQ25tO7AcwM8lGFVpdx+1eo4n6+TnDPr44N5lYciYsrpDyxPxIvCNDkyDuU2sTNqNmKvkR2OoBP+pfActyltlcmr0nbKn0FJ+Pl/4AqhNlakRjhLXPFyAg8ljRqRKrpyXAMSPxMV+AS+HoJ7GkHWWyROLDaGB3Tyj+tKhPM6OJeqatphV0vtlQqDJ1QRon+R8F8RNiKfK6RfiSfgAAAABJRU5ErkJggg==",
+            "Spotify", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEoElEQVR42tVXXWxTZRh+nq9dVzZgImyT2Z4NZGMtYxhCNCGiWeKFU69MdqEEWkhYNPEHDSRLZsLijYIxxhAJIj/tcGiCgRBBY0zQG9EELgyZPZ1sbva0bCuKYBDWv+/1Atp1Px0wthDP3Tl5z3mf7znP8z7fB9zni3dTbPRseEIythdBrJi8Qro1pCvm6fxpxgDU9Pud+gZeBrAVRPUdfvd3Df1h1F72KWp3J6YNwB32b4bIToKLpkewxAXYanmCnxeqUAXpDvl2UnBg+s0BgBUEj7jDvvY7Z0BAd9h/iIBvJsWmBR9FvYGtt2XAbfr3zHRzAFDEG4bp75iSAbfpf4vAB7NpO029IVrf+dkEAAv6WsvmJhIxkqWz63wZjGSu16DhaBIA7NnH85LJN5HXXETSIL8ncFooIYEM6PnO3otV+64DwIMX1s+fK8WLRPRCajwESIMAtRB6QVlD0FZAdovd9tLNFrB3lAFpLTLMZBzEA1mUQtsaq/7gxemssabf70wluFaJfhbCV0iUjJ8TEU/gkRwAV9j/jBJ8k7f645Y3+MJY5lqLjFCiTiuWA4DW+qqyIx6tiwyDP6QLgans3VDhSNp2ANJK0p6nhVXR+s7zBADD9O8DsGXUidAC7CJECKwUgQfkEhaeG1dFECclKuDJRLG9K750/3B+QZW5aa0d8mMOAGRH1BN85xYiWZ1vCAKKQFv2GW+fGGUkygDWEmgqTqTfd4d830KpT6zl1V+BHVoVpeJI2fP9/1hOhAJUFugxAuCMUE5ryBmbzTacBC4NLbt2uaK/bJEjka4gZDGARoANAFYTWElAgWyGSLPbHLAY8n8hKXlp3Lxz5TRgmP4bAJxjCkR+ZWlqXaT6yN93I8CHL6x3qUzR8xRsB7C0sBtxJeINLMhykhoPgMQ/EePIFQBAd4vDbXc2iqhqCiuhZAFF/SnUg8ygL+INhkAIAMRqu6IA9qK75aDLVtKmBO0gHRPdKCrHgNv09RCsmyxWBXINwIrCvgZEcB3EWSFO0SbHrNpgX46RkO85G3lykpfMiDfozaKIFfj2UoKNUzW/xVYJgaeUYBfT7DVM32lXz8bmm2LjvAKvxUYnofAciKbJVkbilIZ0U/E8tVgZe3o4tiw5WNnnXGjXtiqKXqy0zRBIHQQtJNwAm5Rmk2H6C0uAODsKQMkJCLdPjDB5NVIfPJS9dVktc9RISVVV2PE4lFwuciA8sKTzlzxhbXOFNz2pRL8N8umptwr6WN4o7lBGuH8QYMW4srBAjlO4SiiNvGWdsWKWvyDoA/Bditw/5AkMAICrZ2Oz0urrAg74I+IN1IxJQ8P0twF4955yDiIQHhrRaHcWSynT7J00koHXo57A7jEAyrtb5s5RpdZoIM1WGmMoov+tzsZxbrZfajh6TYD22T4HaKW3Z5tP2JJZ3sAegXw8i/078ndDU2xKfQcIbrovm1IQYnmCmzXw3sz8chEI2iZrPvsHE8FQRunXYvWdX97T0Sw9gi0U2UbSuMNV/wZyp7XccRjcl5qZw6mAbtO3DsBGEo+KoBxE+c1gY1yAQQA/Q2W6rPrD5/B/uf4DxT/nmrZVHjgAAAAASUVORK5CYII=",
+            "VLC Media Player", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACBklEQVR42u2XzUtUYRTGf2e0sZBclJFimEZtAom+iXIjbRRqpoj8A6K2QVA6rWZR3lvt2vUvtGvTIoiW1bQRgwTpC5IGcpWhaDDztJiIYfLq+77dkQTP6nLv4Zxzn/O8zzkvbFRTzF3FSDFSxJ3QOBaUvEgHbcxhZGsv+EmGThvjh2+sTFDZWxn5k7z2G1kq5ENChRUgLq6A5aWQUK2BrXuGmAWOYLxDlKnyhE3btHUQn6ua4GDi9wlOKeJa04RIEbMYPYj3GNOIGWAbRj8wAOxBfLECvakXoJhDwKSjuhy2W26+PkJ0zkOocukroTjv7Ft1L8CpBbpPF1XKXoxtYbfd5Fs6CCwyj3jqmHoBccUluTsCj2mxy1QUMYoxgtjb4LKMMYXxEvHcxvme3tl/xBYVA6fmvyCgiONAO+Kr3WYmULh6EfuABSvwxpkDijiLUcJ4gTEQDh+nf8coKWLIh4Sjdc/X9ZA279wPaMe4kRAzuQAJg7pzbAyyyCvFnPGAPkeFt8Cxujh5Jw7oHicQrxMgLWNMAtPAR8QHYDvQB+zHOIA4itGRwLiTNkZp9ZVMXFiFst1ANzCcSGFbU6JLa3EgR9Pm+d9ybg3s78P41Nylgn4r8HllBAJXa8+LQD65BT4TL6U2WN06tZMMc6HXNQ+rsMQOKzLfiMCudUheG9RZuv6bRfcXFASQxaSWx60AAAAASUVORK5CYII=",
+            "Audacity", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD6ElEQVR42u3XSYyURRQH8F/1bIBIAsMOAoMkGENYW0QSDaDxoMQIMcBNPRjuhkTxoB6Nk5h48mSIRhPUqFExKmgILsDQ3SCbHkRRZJNFRWEYZuny8BVMA93DCBo98F3qq/e9eu9f/7dUfVx//uMnXP3SnSPpGp+9NxxkxrF/GcDOkXQ/TLybeAdhyCUKp4ibCZ/hFfIn/iEAO8fT2UpYhhza8T1xP2F/phNbMJkwGYOIPYTX8ST5I9cQocIKih0UI4U2Cg8Q+wAdA6WlFLanNe2Ull+t85WZkWKZ0lPEXP/XxjqKT2dri5HSo383wVoonM12X7jv6hks3k/xHMUzWSj7v/u1afePX3uhFVcnW2v6mYRtzeSOEn5jzmhC+RoBNBBPEhppaGbGmcqvVeKaW0iox1tXdr55YN9JCfkuwjtoovOuy7xVIWViGr+pbXRPYzY2TqRUf/FuqxL9dXq5uR8ADE9je5ZEse5yla58MjyJhsYKR9Mv1ttYn0r3dBKMuQKAYmvWPC6U08uUKmj7rikbe+b3NqD6pqxLQpx7sb3BCwgvVQBcTfG5GgAKK7Gqd14OhECuQuf3SewaSrw1CSZzppHuB9N8epUwhEven6D0yCUA9g5D6yXkRGKknBJx9yhMoDyCMCUpTaSpnvKSxMA4cmPZNrqyK1VpVC+wZ3AFgLPLCTfWTrr9A+ialiVo90hM6WWgsxFzKU7ATcQx5JalRB1Uw+BQzi6pDMGyvkvp5DjicOIkwogsmYqD0nwsYRhxagYwjiYuo2MquSF9GH0IzpdQS7WGnoYBhHsp12VZX/45C2WYg2ZCPlMNi7OduQW3YzHxVPUQgKkVDMRRtYHmZuFFwjgsIqSDJd6TxnTaxfPyVamRPYsFfdwExlcwELprt+nyIkID8TFCc0Z/PJixAuYl9ZRDoTnJG4lLCb/UODF7Khk4XDsEUs2Hc9iYycMa4m04kHQOEb9Kyz5Nsm+zW1LNEByoABAKfVD1K45hLfE1HCZ+guPEj9PtaBfhA+IPhNbk9BnC830k4bZKAG9f/r18vkJeTQ6/wAnidk63Efal+SYcJbcVBeJPxBID3iPurtHuEd6oADD7feKOGrHaSO5N6vYSOsi9y8JubMgAhM8JRxnahrYs88MGpnWis8buvyS/vpKBnqx5xD8v7oTnE3TOOnqO0b2VsC6T131E7jh1m4gf0tJBfRvdp4jr++iEJ6hfUeUsmLMvuwtcYCKiC+lWmz/FvD+YfTybzywRtjPrR/JbUkfdwfyzDNyc/heOoLvXXtyCO5l56ArX8q1DuGEgXeVeh9fyAwN17Uw7ff1f8H/3/AUtK0gKt+DBlQAAAABJRU5ErkJggg==",
+            "Kdenlive", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACdUlEQVR42u1Vz0tUURT+zn0Ps4UupG0LCfoXUlqIGwnU+fHS2cS0r1UIIcHMNOkIViBBi/6F6uFM76ktEkLaRJCYtDC0VW6CwCFbpON792sx/pia8cd700wtPMt77j3nu+d85zvAqf1jk2DXKVbafQuRS7XdfJcfj3YFiagC4qVQJQGWamQvlX3BTAV9MJ0bXCPlblV6qNR0bnCt4QAAwPy09RDkUkXpl8yVn1NhYoUCYNsJXyBJkD4BTyBJ2074TWdwPO3OWGnHqSeGWR3UGQEkcvjY8NuG0Z5cyPZuASxx93w4+7zF91ufEfhcNNruLGR7vVAAROQigJ6jJrcDm48BvKk89fzWbhHEBECHv9k9nJ0bsrP9XxvCAXpilsFCRHa1hDAqfnHZ0/7HeNrtaQwAJXIChTsnwtfxjDsaqAVUxhQ9/fToxnkfytMH7idUZLWwihJg0kq7Xd42r7sPoj+OBVDI9q8CWD2ZjouCkACgoZQ6wPPnxZh5Rpbjqdn+Qm5gpe4WhNw6nSL+opWaGaqqgJVxGYgDYF9hLDofHISchdC2Ms4TQ23fsrOJUqgKiC6XnaDe44GC1gEi3PD0mXzdLfhtDDWNgM876x9DioR6Tyxqn1f2OZAfi0jTyEg8KhpttxfGy1JtNi8xv0NwLT8enTtSB/Yslnp5AfDP1/LteLI8NzlQJKhxovnh+5KSq7P3Il+OFaIDgu3cFJGRWr6WFt0HYL5SiKikJiFIThWN9tHDtqPZyJJrqsSLXORVoF3wd3JjUWvGnYnB9dDbUEQxiBBR6TUAGwTuF422Lmcitt5wYltpt2BlnHw9MZq3jE7tf7Vfic7/yfKAfrsAAAAASUVORK5CYII=",
+            "foobar2000", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACAklEQVR42tWXQUgUYRTHf7OuKemWZgYmdZEOBR0kpIOCHbxlywYdhA5bsEkHL12iaxdBIRAWOogdIqSDFwUlrA5166JBQWJ220B3KaJ22UCh7fIGHsO3u7PzzSj74MHM+3/z/v/vzfe9mQ+azO4AiRp4AkhHKeAT8LAG/kjGRGJXgQpQAOIG/JhgFWAoCgHPJHkFuGvAMwqfD5u8Aygpgm3AUbgjMRcvyTOh2X2V3PVxhacMeCZMAZsGgs/AG/EvBvxDWORXDMn9+uV6yWM+BNyzED9pO/t24I9FBX5JjsAVuFmn89WzLiBpU4FVi9m7vmwjoAA8lutR4KMPwg1gWJ6ZBnJByU9IwhEVawGyNcifeF7rNYkHakrnVFKvPTWQZw3j5gQ7G0RADPgrbbXfg7UBe4o8B7R6xpwHykDRZg0sCcGaYcfMKAHTBvHrgi3aCBhSJK9kXbg2obBbKn4SeK2wQdtmtKCS7UjCM2qGboV6pW1/U/EXYXwLOoHvAfZ/XqoRio1VIXkHvK+CJQnZnnsIisAl8bIH873wnAYEdANfgdNy/0C22j8p96zE88BF+RCFbmmZ4RYwAOyLX1CL73ojCZ0AIt4CP4DjwA2JrQAHIuZ21IeTPuB3lVV/6rBOSGmDgNRhH9P0v8LLozgnuq8iD/QETRK3ELALTEk/+Emz2n8Yheb7CSL/JQAAAABJRU5ErkJggg==",
+            "Stream Deck", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEf0lEQVR42tVXXYhVVRT+1r7XGGfOOWtdNKMQLMVMkpTALBJJEx/6Y4gKrAw0SSJQMR+iwJLqwYce+kEyUBE1eggFI8moZDBogsR+JTUrimYGpdz7eO84XM89q5dzLrvjzJ07oxFtOA9n/6z1rW+vvw38x4PGsjkMw1mlUulxAItV9VoimgKgpKq/Azitqr3GmB5r7REA6ZUCQMz8MICNRDS/Tax9qrrTObcFwPlxAxCRu1R1GxHdOB56VXVAVZ+M4/jgmAFEUfQoEe0iorI3PQhgH4B9SZKcLJVKfc65iyIyU1WnA5gJYGURsKo+l7HR3mDmp0VE84+ZzzLzRgBd7ZwXkW5m7vdliMgbbSmPougeZk69gz0iIuO4gVBEdhUMac1CEASzReS8d2gPgNLlhJmIbCgw0d1qc49vOYAJw+yZJyKLxwKCmfd6cs8xcyVfMz71ABZlv+eTJHkIwEWPnSnMvAPAMQCfich+Zp7eDgDn3BoAv+U2ENHaSwAYY573zmyuVqtnfSHlcnkTEa30proBnIii6DUA4SgYqgDWelGxDkDQBCAioqp3ZOvWWvtmi9hWVf0KAIiobIzZwMw/R1H0TCt/sdYeAPBD/t/V1TW9CUBVlxFRzsYHAOotrEmdc7elafoEgL4MyGRjzFvM/B0z3z0S9jRNtwJ4HcCMWq32bRMAES1sSk/TQ+0kuTiOd1trZwLYDOBCJmc2EX0iIvtFZFrxUBzHW621651z5/7hA6o6tZkaifpHoH64rDlorX2pXq/PALBHVTX3D1X9kZlfAdDZypKc9us8AH+ONdYHBwf7rbUrAMxX1S8zOR1E9IKInIiiaPloANSztDzepOOcO+qcuz1N0+Ve2E01xrzLzL0iMnckAP0egGuGrVpE2iJ9L/CFx3H8nrV2Vpqmm7ICBiJaAOBrZn47DMPJRQADnqJpY2hQJjHzNmNMbyZ8exAEV2fLQ3Ecv5wkyQ2qutOTv6ZUKv0iIqt8AEe9Dcva0G2YeY0x5hQRPZXnh+G6oGq1esY5twrArQCO54k1zztlAEiS5MMJE5ppf1nmuYMjKReRowDmedf2aaPRWF+tVr9vkYiOiYgP8OMmA7VabUBVv8gWOpl5/TBhGGcMUa5cVU81Go0HnHNLWynPCtISAHNyYpxzh4r3eb9XseIgCKYU/TCKohUi8gcz/xVF0dqcwTZGBzOf9vqCV0cqx0c8EJ8PV44BdIZhOGmM5XiHJ9f5UVBsSOYw8wUP6d5/oSFZOVpo3VdoyQ5XKhUeh27DzFsKLdlHxU2XWFev1092dHScIaJ7s6nrVXX1xIkTk6GhoW8AJKNpDoJgUWdn5wEietCb7nHOdRcrLbW4t0cA7Caiq7zpGoD3G43GPlX9qVwu91lrbcbcTUS01BizGsDcQgTtd849llfNth8mYRguNMa8Q0Szx+kCNVVd55zbfllvw6yTfVZV78zywGgvogaA7UmSvFir1Qau2OO0Uqmwqi5J03QhEd1CRDeraoWIBrL34HFVPWaMOWit/RX/h/E3mBL4bJfccZ4AAAAASUVORK5CYII=",
+            "GIMP", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEWUlEQVR42u2Xa2xUVRDHf3N2izRQVKhpKrGRAEZKFBPhA2qUECPxESNoRIyPGAJGwEL37tJWhD3bxlDae5dCLCEBEyEG8MEHjQ+iUcEg4iMhBLRGUQlRkIjUFCiv3TN+6G7dhba2QoofON9mzr3z/8+cmTNz4PK6xCt0KUAbbeStKZNuS3249YsW09/gvvUSgjwMjAPoVwJ+wpsBLMmII3tFwLde8UUKewXKhhzV8F4RUNGZfsKb/1+Bm+2cwb71NguyIs8uFPeKgKiMR2kKEpHpffK4MTrIT3heO4U/AdPOswtFAOFe2CoHUJVNvvVuAYKoDY5093GDrbxHkIfkhJsOMlS6tzuoTwQygbtXVWb51tuC8KUiP6NudAhdH7HLjwKEDaedw4EM/Re7xXkEgkRkehpSolwXLnCvVy5qOuRbLwv+gcE9kQVptJWPi8paQUFkaiSePApQX191pTuTao/aYF5D7YKNxoW295BdxzNHAb71/HQo/UrV4qaW+nhFWVjC28wQLXdtZgro6kJOjZprVx33rTdNRFudaqmoKVOjBbF4si6T5fWicvTswII1BafPNgu6QeFZkAe6hIffYzYoNRlh9oA0JwHCUtAOcn36mDyFMAL4eq5ddXylfX4IUOfFk58KZqyK2x8qUh+goS42WpAqFdlfU1Pfqmi7wgpEtvYQgYOdRyBQlMK82WgjWxVul476u1/RvcBhgDMyYCJKuW+9b4FyQZojkeQmgFA6PUYRQNf5NvIiyE0dFaStHfouqgs5kFOG+psg4wWJCkzM6EoFSgVKANTID3lVAfuSycpCAIdpyzgyMAveoaeshyTc1UlAYXMXDL9SmAxMaLZzBscW+78o+lqG3B5BStwx8yjACQbvBD10zhlvkm7Ov2NftucQCC0F/Stn+7CirYKUgZScpPCNpK0cGrPJJ9Oh1I2ILAOdj+oLS5dWX22tPWVwdwDLFX0fpcqIfg/c2n0C+p90VgFAUBsZ5xxTRaXdiTpRqRZh2Dm/7gZGgAzp1Ki2GKFBcJ+1cdXBItM2xjnmCjKzh/DHozaozSOQ03w2ADMuvP3oIYVXBZmVvXQy3v8Ys8ENWfm8XpDSs9WKtl+EBlhIyKxRk58HatLP5MrnEahOrDxghAcvyHc4aIzeiXN3i9Od/1SFPr1wSdPnPRIA8OLJj0V0cva67Bu4vi0wLrJk+R6n4fcUTWQiOnWhTa7voit2v5bVLRgTSodqgUfyQJQ/EX0ZKBIYpcI3BnZoSPZpWh8TZbbCjtQVAypqaupbAZpeml+yYNGKw30i0Nli62IjJZ2uAGYIck328lLYl2PqWoHROTR3IVIVjQcf+bXeBJxuA95VZKDAO1EbrO01gfzRKnozuEmC3KXosJyLSxX9VWG3YLbErL83dzjhhKsSZHGOqeeiNlgt0G/TcDHwR47qu6gNxvbbVBy1wRERnaeqLZk8Gn7JXkOBjdzXaL2Nl9+F/4v1N5uMyNbKIqGAAAAAAElFTkSuQmCC",
+            "Krita", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEbElEQVR42u2XW2xUVRSGv3+m3AooBkHlgQRBEVREULQdUBCRBFEinQ4qiUKIDyqJBuXRqEQTohAJBkSMEA0SM1MgCF4K4WLotAWCGIQGI2KMVVoEC0GgF+b8PsBo6cy0HXzU9XbOXnudb9a/1t5r4L9uAogkfNDmYKiQZyumqqGjTeN3uKDlJCMDMwgzICQKA1EvUxs2+3fF9HteAMVxL5F4ATiGeDEZVTyb870Jjw+Z14EiiS65gtrstYifvYr3DkzW2Q4BsFWcYJXELADDlpSYuzuqHwAicQ+0WCqYlk96DcctFlSVsBzJuQEuQoQiZawGnrr0KwLgY4XYScAKRPcrFtp81gAza2L6s+1S6B8UBckos4CPLj4SEtQ0diNhWGzT/C8q7dE+UDlmvfvmzkDa4g5HxCbgULJU89Ovx5b5xsCsFEy88kSwq2kQE/fdpZbMDKQtplQK3nKIywqxIqqjlaV6MBBzgTNX2HLjuv3E+9klaP3SvKyALUVx3952rSqqZQ1mAOZtg68AYnYk7kk5JShe57sVsCddxSFRVBHV0axtuc6RcIoyxPV5SlFZWapI9gwEvNGKrn8QUF683v2zBaouUbIxzCjD4TyzUHxPmW/KABgedy/BQ5c5iyFKsXVEuXtmC7avRMdSpgRoygeiAKZmAPQJMyyH/4jep9kwfoezngW7Y6rBvJKXDEEWAMzQdvI2qfkEm3NlorEHyzB1eTDcmgkQcEsH2k3sdZrqMXEParvWtZGHDWs7DSF6ZwBIXNvhPnFbARwqTvi10ZtceOmuGCqzRmKeYa2hssM4vvjtUJtb7IRNfScgeghe7XaeU5G4DxtWStReWpsHHAIShv3ttGJdZgagTqIQs7BTWRRdEEMl7rPpi6m4FP1MMsqMylKNsnkzx/ZjGQCpMPuB3gF8ZVOWV2+LqxFjMVsrY3opff2eggWG41n8v8kAqE5RjWkQzOjajycwa/NqLbMHeCBdGwA1MTULvszi/nlmF8SUQnwh8UzTSYYkY5oZmOk2Rzo4W6tTMCEVpgThbo3MaaN3S5vnc/U92Z71KL5g3gEKFFy8tapi2tC1H8MwjwMJm69tthuWGp53iDHJmIqqS7Vzd4lqDasFC0av8w3paUtmXJsOWHZkipqyzwNAccLLBM8FML+qVIvykWHsZl8TnOM7YG9lTI9F4p6B+LSVTL829eDmfY/oXE6AEeXu2fs0ScQdgZhTFdWqfCCK4n4yBIstnpbZ2Gqcu5AKMb66RMl254EDk3X2QpipmLqQ+bA44Q/Gxd2vswABfG/RJChvPUtazG798ZwZ+FuKDR5MC5skhtmct1gR6sqi5DT9lmtPZKMHuJnlrSdomxaJ2clSfdLxTNjGhsfdq49Ykw5oE0jsNWyz+BHzsyEVNoMRkzHTEeFWJf9LANGqmPa0P5Z3rOv9giUSIzt5JvwhWNilH+/unKDG9v+Y5FNgZb5TAVMQE4CBmOuA7oJ6Qy3wrUJsri9kW7rV/rf27C85VMtUF2o4qgAAAABJRU5ErkJggg==",
+            "Inkscape", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACB0lEQVR42tXXTYhNYRgH8F9YkPHRaDILdK2UFAtZCAsWSlEK2ZimWCiLEcUsLERqfExWShakLKxohIXxNRbyEfLRGEZI2fmcRlOisXlOna657plz596bp/6dc96v//99n+d93+dQZxufs99k7A2sxADe10rAXNxHA05jCJ1oRne1V2w2PmBPUfl0PEVHNcln4R0OlKhvxMt/1FdkzXiLfWXaNaEf7WNN3o8do2y/ayzIm9CHk0Xlh6Ku2CaiJdz1GW2VkvdiGIuLAnEY61NlM+O5KOo6cTnet+chn4EXMcAwrmN/oCfKjkXbVnyPADyV6pPG1tGQN+JZiYHSeJ6aZRZsyUI+LSN5HvzGhnLkj6pEnuAX1pUScK/K5Gn8JeJoDckTLEgLGKyDgFswLgR8rEMqMC/9MSfc8KOGK7BtJFWTsCputJ4qET/G8ixLNAU3Uh0v4U5O0uSanp/VPwfxtWiQbziO1XFUb8RZvCpB+glHsHC0wbE2w4xuYifWlDi8BkNkbluCcxVuz9cj+HppVv8nNhWb0VWBkBUx1tVU2bWEYEIZAQM4HyjgMDblzLwv4EG8f8nauSX8fSUy3zMZZ92HixGwcALL8sRCshMeYncG4t6iTCmxLtzNI6CQCpo2PCkjoFCLM7whLpKRBHTX6iJpLHHwtNfq53QoMqifeBO7oxW3/W/2B0yiiy0Q6D/zAAAAAElFTkSuQmCC",
+            "Blender", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD7UlEQVR42u2XbWxTZRTHf6ftbbc1Y5vbXfFtDt8YhoAuS4hMEb+gaLIwYeJEJ8ZP08wgsM6FL9MPCusGidNE/bAMEwY6nAYSNDORFGJMVOZoBA1uZgJD2wJjm5SNtX380G7edt3cS7NowvPl3vs859z//57nPP9zLtwY//fhq2HVn69z52z9TXMCd9KEwm0K0+XdTum8E0CxNnqXLibavU4aVRnmeSNgCvKIgu/GngW2+hZxzFfNwnkhkLOHvtw0ioF3DSRWKsHjrWHldN4hSUtGJxuUokUEe3QqqBS1DhcNMyagyjD78nEJFCqwClgVaCJoKKxK0AQ0BVZRaEoiVyTB/isOi7BJr2do2gR81byDUJXE09ptFtZl7+LU9HJACCVZLu4OKn7wOnlqTjnQv4XMUY2PEdYY562Ln8C2dB0phRVgsUE4xEjXfoZ/auf6qc8BNWYaRvFMrou2GRPw1rAcxSGBvH/iZ2FB+T5sy56e1O/6mQ4GPiqF0QCG5FztcPHNtAn4nWwKQ7OA1Ti/4NkD2JZvBKDt65O0ftVJ9/mLOG5K5/EVBbyyvphUm8bob26ufLDamJg9up17pY7wlARUHRZ/gEbg1fg1Lf9hMiuPAfBmcwf7Ojon+C/Jd9D6xnOk2TQGW8sZOXnAuFyWW8/BSYVoqBbdH+BoInCAlKLNAPT+0Z8QHODnXi+fHvVE7Aufj/04FakdCQlc2s6D14J4gIcmI2jJXQKAp+fClNvX9WtfjP148gmrEhLwOnk5JBxHYvT8LwXeWH2JZHaGPWVquc6wx9gbXnBzDAFVhc3npEXgvRhFU/SYQ6wQxVmjf7AvEvbiZYsouCM3IXiqTaNibVHE/tz3cfgMjBMY3EaOP5VvgRfirDq0UYqyGzkN9BqXAu4GCA5jMZto2lrK4jw9xjU7I42GqhJu1TNAhQm4XfFbcBrAAjBs4n3ggTjwnbqdHVJHGEAJhwXKxhXlyu8MtVeSXtZMniOLQ/Uv0X3+IpcGA6RaNZbetRCTRA7Z1S93EOw7ER+gI+M64HNyGciKhiYgis1GtYoeSasvwFkBR4wK3rOG9I17MaVPbAFU4DJDn1Uy4vkkPvwBm4nbMnfSLwDeaioQdgOdFuG1REVjzE6EvRP0PDULa8GTaLfcj9lxHyH/GYIXfmTklyOoq/6JpUbYpu9i96z6AV81BxHWz6GNc+suHpVogZhxR6QPUA58MUvw4+ZhSsRQnWZMQD5kVE+jBEUt0aP077gMA2/rQR7LbmIwaS1Z/xYygxovhoUNQoIeUHECoU1ZaHG8FStkSe8JVRU2v53bVQiHKYQ/R3FO9nDtxq/bf378DcDPS+aJThUeAAAAAElFTkSuQmCC",
+            "ShareX", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEgElEQVR42s2XW2yUVRSFv/V3KjC2A0ii3KmALaCBBzCSIJWLRoVEHlBjvEZiSHz18qAddIRSNQrhRRMTH5BoQnwAa6ISASMIiSSAikQotlBSw0WiaQeKtJ2Z5cNM2+l0ZjoNJPq//Wefnb322Wuvsw/8x5+KGefEfFMidHllgO9Fng9Mw5poiAOnkY8L7bV0VvZaYIHNdEG7oVmosSehbS2xyj+HByDmoCbUsRZpnWDi0Hm4E+uccVjSpIEmui3ea78p8vbFV9U5JIDZGzsn2D3bkWqHe5y22wU/G9VKBANtnEgGwX3Nr1deKghg5ob2GSHpAGL8dRXW3mm0Ki+IRGRhc0zx3rW+DVUxjwmJvdcdHDBaJbxz0HGL2aHy+EfZa30ARpR3bEKadkOYLQLQIpsDecxPVG/oWNH7EwK4Y8Pl2SK1Jk8q3ZYPZmoVGBIyNuoE7pKYUaS/xgu+z2cKAqLA130cmLUx3gB+bWBsDoKvCS3Pf8w+Jusn4ymSlhUg5RnB30jzB/uXzWuqqziWLoFTD2URJQVuBRYUCp5GrrmI50AVoFewrwwuhW43as4PLnV/PwekqZmsu8BnQVWCEcWJhsH7ELuTBHsNS9P+pSqga/s4YBwWQtCCNGcI3/NYm7sSwaetsYoL2Yaa+vgbyO/mROopoIAz+wBkVGwcUo2Ktjf1neFIwx8v6Z989qbqyk2zTsWfRdyZ5dWdV3Dlquw2PIyQoKxg8JReaIqOXlcoOACPK2lUN9CxX3Ry1ruyOOAdQqOLZL4lCHSolNo2RSONhnOZ30OI+QU4dLEPgKxbi5z7fvBcK7loGFL4ZQb4dsHiApuOZ5XAS4rI6n5Jy2wWlBxfOmL8BRT1+S4LgOYWyH4P4tEMa1cTc6gUAGXoR9BRiacKbOlJSW19AIxvK5D9KcGsDMix1eXxB0oBkEr5HsH6IhpyKYAns4WokOhU5txc7xc7hcmbPaq6Pr5RgT8uEjyJHcZpcoYyqnQR0mqYoxa5bTmnJhR/swnWZS9Wxa6MHxlKPc3V+MvFrvO0enJU0t04nUhGCdUmmJrHoyxXQySi1Q3xIySCMypLPiZ7sZVcPNR8me42vrJYmQHTkd2GPwznvg9Sqc8IkosEk5BqNXTwv2z/YrGyd6/g934SWrsL6PVY4448E0c4EB8Yj3FKa3p7Os91HDd8jv2rpHnZQE3wTf9MaKumIf5bP+P7ayZ7B9LqIoNoXGJ7ykGT5JnAdPAEUJegHVgClOcoaypBeVVLNNwWymRk1cffQd6acwKyVIEdlxTJP34pAqwN5FKfGwi2tETDbQNmwpPRyCfYe/JsfhBp1416Cdk0XQlHooOGUoBridAzttvydMMjNo3XPy37dKDQ0uwbdQCA1ljFBZWNqM0FITFS8DB4X77Rq8To3yZVtvBE3c3nh3yaTY513FJRznqbF3MfF+l5Ud3GU4RGlRC5FYK3TtZFtg77cVpdf3WS6HleYgUw3Wa0xGngcFJ8WGZmGC/H6h3Rx2W9B3fJwbaTiYpGYkrwf/3+BYSl1sAEbme7AAAAAElFTkSuQmCC",
+            "MSI Afterburner", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADWElEQVR42t3XW4hWZRQG4GfrjM2U0mCn0QkrtRQSLTuASUZIoN5EUF1IBpUZEkkRRFhBRCAkdWGHizCHRsPCqFSCsovOjUjFoF6EVxYDFYpU4zhqjquLvcTNMMffmaB++Pg/Nnsdvvdd6/3W5v/wC+bWajvuHAMXwVScCBb+6wkUBO7EctQFzwbnjdDHqFCwEkvwHe7CtziOE3ij4M+x4H168FCwO4gB1rbgmVqcjwuuiD4IBZOC5cHGYE9weJDg1bUvWB9DUR5MDGbk/t1gXrAomBC8EnQPEagn2BplUZ5B4GSwP22nDef084NVwWvBjmBW8ETQm067gw3BsmBSBbGGTPa3SkIbgseCG4N5w4W/LrndF3QEdwSH0uGbwZzg5kHslwZtwepgRfBhsCm4Z6R1cFnS8Gsl+N3BlmHYXhs05X5xsCV4uJZibMvg7QlvV7AwBmjfoCV4JBOo61O8/drUDZHDpdnLL+EFpci8j86gFaeUSjgOXdiPj9CL0xWx6RqxEmbLtKInnd+GejRjd+6npuB8hd8xG9egp6gkULMSBjvwF85PhevGZizFXnyNjnx9Ei7CT5nw4YLOmhMIGpUSuharMR3fYB2mJNyNFZOugh+iTPYk1mAOVhUlVSO+jK5OmA9hYj7rwO15ylk4ij1JwY/5zqJEojGRWFLrbfg3DuKCDAQP4tOErq3g+4JjBaeLsluKROm+LMSDuDXYFTwfjI+RXIDZem8F7/XR9SuDm4KGfmyWBWuDD7Jl64OLU9RW1KIFr+YFFMHe4Iu8jJoGsWkIFsRZ6mRST9cykKzDH9lu7bgE9ytngIEq+3hBe3GWOlkTnVFSOmIUJgePBu8EtySnDwRTgu3BtODy7ICBfGyreSQrOILPcIPyVjuqHER7lXXwFJoLjg0QfLbSxzlNQOuD1koxbsqa+Dm4N3gxWBlM6Mf2uWByzQgEF6Yabq48vg6f5JqJnQUbi1KEqrbX47Byxqiv9fTj878+OT+Dwowh7JqzbVtGcxhdnNBHsLO/MTxozCI9Enw5amN5nuRxfIyXMT/h/RwH8gpekHK8HVuTmlOjdfrxlf3M4PXglz6D6YEo5fftsf4eXJMDbEvQFDyZEl1XmY4axjKBKhpzg6v+k1/W/wAWD7vyFOqa+wAAAABJRU5ErkJggg==",
+            "Corsair iCUE", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEbklEQVR42uVXXWgcVRT+vjuzu832J5u0aTEzOzOZTYpWFB+sP6C0UNCC1MZ/RdCHghRREAVRCpWqYB8EwYov9kUf1JoiCKVaS7GCaFtrW6G0Yjab2d1JSPqTakNtNtm5x4ekybaZNklNK+h9Guaec893vnv+LvBfWL5lLb1aXTUbADQTzb7j7s41N2f/FQBBGOwFuQhm4pjvuo/MRNeYrWvIZOoTJNsJPt5Qn+GZP//Ye90YAABG0a7xb+IN3/U+A2DOGoBWtKb8rPuy53lz4vYLYdgpwIlxEMCTOcfbPpWNaQPII18hedrQctSzvLsAwLfttlzWa5+QkoMX04K1Odd9c9augCXzcwAZZciPvuNtLoRhJ4j1vuNtBmBAcztECpdobWjJZu+97JkzznnX3Upw3ajD+vZI1CJD4RsRHGB1+NGu3t6eFsdZp6jeBbAAAETQWSgFNwGIpmSgFa2pnOO8att244V/TU1N8yaSHodq8D8RlIPdAAZJ3AEzcThnuSu6S6WPMHS+TSCfjgVlWy7rrZnWFeSRr0RaHUgqo7PFdV8AoFKpVL3vul/mlixZDOgDApQAQMj7AGgR7BsL/4ViYI/vOBu7+vtPFYrFpyONdhERIVZOOwbGCsspBW7xHXdbGIY9BBskNec3IZcVioEnotcA0tPa2LgAwE8TKUiSapPvuN96npcJysFXAN8CJTmjIKTI92NB0u44ToMIdpFsUFQf51xv57DWhwvF4gP5gYGzWk8AqAGyytDyg2VZtlZ4R1f5yZQAWmz71gspNkZrBaRpCh8S6F9qRFenDPNYznGeAwCYOBLvBW9OGeaviLAi6An2TZkFtm3XpQyzXyC7EUWvFcKw23Xd5YZIeljrwynDPH3pASJ4fag6/H5dInnucmyKSCSQp7pLpY4rMhCG4XmBdBB8GMo47jvelkSlki+USnvCMBwQoC/mrpy01nOvWD9Ig+A23/FemjIGROS7cSVivU6mghbX3TC6icHJ9jk3UnWNUxYxkiTe87Pu81cGEKn8JYppBb4NwCQkHUuxId70yym2eLa38rIAqqyW4/Qsy6oX4IZJxoEzirht2vZJZSjZblnWwlgASqm/4hSTSNokY9JWDwByz8x6NxcmjcTGWABG1VgcSzMlEx/iapDk/TOeH4hn4hmgbo6RH1QKd8f3U2kDkJjxBCOSiAWgTSyLyfUAxLMxGXMewOqrmqCI3xE3MlG4dnKTFhK8MeacFASuQI4CPAjBfpHqITUyEnT195+o7bCSrbaLkrUUPAbSBPD1pEroeV7G0HJyTKDW1WrtPxF0kvJFVOUOJHAkCIKh6Xru2d6dSsnOEdG3lMvl3osMGSIvTjI+ypcpgp8BvSMidxRLxUP/YITf7zjO8nK53HsRA01NTfPm16VLJBtqXD8uGh+okUpHvq/v5LV4VY17Oz+d3kSwQYAhinREET8Meor7rvWzzgQA33FWUfCgiLyizg1uzQ8MnL1e78oLDFS6SsWlo5X1f7b+BmQCrHJpcdHOAAAAAElFTkSuQmCC",
+            "SteelSeries GG", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD3ElEQVR42s2XW2wUZRTHf2dmi62ES2uI4SIkggghJHKJogZ2UyOBaNqZhT5o1MTggyYE8RL7AjUxkoiKwYj6xpMhIWt32kIrDxTbGggYSUOiUbyQGG3qvRgwVHZ3jg87rLNfpzu7lqjf2znzneuc8z/ng//4yFQV6GZuoJ4DCG3AIDm2yRF+qVbemnII9exEeAKYBbRQx2u1iFvXIYerDM69/64DYMfQtTugLk9qmp/U5aymWV25CPANWmtxIDFBn8MahHeD9M4BuhUWCeWGNEU9N5HEZ7mhokkdHqKODyXDD7VnwOJ2g7OAB5hVMtzKLZrmHRr5FeUYwkqjJhqxOESBUXXpU4c7anNAOY7yTYhzWHoZC37Ns1h8ATyFcGMVBboZi2FNs1dTE7M9KQ5oCzNI8CjwrWTp1TZs8hxEeGwKxXoSm02S4XJNQKRt2BTIAG6FQhwDvgIWIMyroO40Ns2S4Ur1bVhg/yTGPwNaUW4WjybxuEs85pNnJtCM0h8hs44Cr1edAU2zARiMiPhtPHaYnRHRzu0Ir0TI3yceJ+IzoHRE8A6Kx/awcd3CMnVIqcOasug89gK7IzS/GpsBdViMxdcG+wK/sUIGGA8ytBplD8Km0J1T+HRIV/EXKAguJxHuNnQlJcuQVaGFkhHc9pLxLdyG0m8YB7gHi6PqcGcQoeLzfISu5jIkVJckkESC36JsNAQuY9NTonzeQ5g96YwUDmmKZTJAXro5pS6jCHPNoZUIUrkbeCkGIT6XDFeD6FehxQiDM4TPiwjbEB4J5BfTRAo4HtCnjW5aFC7C5+I3Dy6FWnOO8W2HdDFAgu1lfJ9bQ9SIITM/7MBoFbDaGKIuGsrWBwbNXeBS6M50Q98ffzuQx0EZjBmlS0t4/h3DUFQQwNlbmkZReo1J81GIWmE4PVJyQHo4Lx4p8bAki0gWAZ4xHJjO7GJnyFlykRhRfvZJlu+D2TIPKasZgE8rA1GeDyJm59MhkHkDeJkoNFTexKY9tCPtjLDgxUOxy5kJniuOeHSH7iwFXIQGlHHgqHjF6ILo15JgCGgI6bjIGHNlgPG4WbAVyBjsHPCwZHk/tnFaWY/NkWBjDgexSzz2xGegCKMnEFIRnw/wJx3XlhVjhDdQ4AWUXYixiCg/kmDJtb0gfh94kIXUcW4S1LuC0omENihlIbAVYUbkfZ+UdPFxTS8jbWEtNv0IM6ewEV1FcKWTvprfBdLDJ8AG4MI/ND6CsM40XtPDRDzOkWMlsA/4vUoxH9hPnuXSyfB1e5xqG9PI4SA8jnA/YAco+jPCCMp5hDMofeLxJf/n8xcdJTIbkQsqNgAAAABJRU5ErkJggg==",
+            "NZXT CAM", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABUElEQVR42u2UvyuFURjHP4ToZjERkgULWcig3E1d/4CUlKJkMBhMEsMtZVOySAblP7AY3Mhi8yOLxcRg4irqXq/l++r0OC9/gOdbp+c83/f5nvf7PuecFxwOh8Px31GjeKq4CxwB3cC+uHFgCShE9HvAA7ChfBG4BdaBMeAKOAZWMt6fTyeJRhnoBPoDLicziRlloEX6c3EXwKjmFWAQmI1o04E1kGixgSBvCuragHfxawHfBbyJT2PalVZ9aVF8VXk+ZuBD8TDDwI64Z6DZtHMh0NwADeb5dNCZb9SaolXFqcg56QDmNS8Cr0b7+cu6WdyPDgwD22ZLcqo5UP4E1Bt9uwyFuk1TMxPrQMxAI3BvDPRp7+whSm/KifJrYDnY66G/DNQplhRfdMgmgS1xFWACOIsYvwNGtE4puIa9QA8wB1yq9lE1Vf/7ORwOhyPEF1lQccbAl63aAAAAAElFTkSuQmCC",
+            "7-Zip", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABo0lEQVR42u3WP0hVYRgG8J91+6PuRjlJEIZDQ4M0RAnR1Bg0aEsljS0hBQU5CQ5RLS5BQVO0RAStKTi0aIM1hFsRIQmCglBRLe+FDznfuZdzL+hwHjich/P9eZ/zfu9z3kONGjV2GT1xf1Bh7RssdUvIvwrXZDcC79vtI9gpYCaOJXed7LaARsFRtIszGOwg9lHcbGSKMocjCb+DtQ4E3EgD5t78I0bxC31YxokYG8Cjgiw8x0/cxhxe4h16Y/wHpnARTxslCrdxJYLDkyR4U/woju9Y9x4HcQ5v49lZ9CdzDjfHylwwhy/Bh3GtoF7GMYb78ew3XmUyuh2iV3G6HRs+S/i9TH18wGIIgbv4lNnvQLhoE39zLmhiFSvB+3G5ROityNA8HrZw3Ofgr1sJWE74BRzKzBvEdLzVRBs2XsQfzGKkTMBKwsdKNnwc7riKb21Y7xI2go+U1cB6wodabAgvkh5xvWDfnlwjzGXgGM4nDshhISyX4jv2R018Teb1RvoLv7pVuuFAh21gck90w+YRTFdYeyo+PFWxVf8P1qixJ/AfcUNflVDMdA8AAAAASUVORK5CYII=",
+            "Notepad++", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFPElEQVR42u2XbYzU1RXGf+f+Z3YXbReESHdmdhe0JSEabS3EVv1A/FAb41s0gfhBBWSZWQLuzm7Uhg/qpElNjXFfWLbsDAtq5UODSoxtWkk/CKnBGDW+oAKRd/Y/i+AKuwTK7Oz/Pv3ALqWEl20sNDGeb/fcc+7z5Jzn3pwL39v/2ex/dVBXMT9zRMGUwWTfuznL+ctKoCPMLwPuErxn2DQfd79rndqw87IQaO9fNZ3ILW+pzWQAVgysq/YnT7ziXKzhhzV2bLB/OIu32RifCyVlyrcmGz8Yy3ffloDzsflxFzw7tm6a8tCQc3555EdWDobDf8Wz62hqxoPZVPqZyiujJ52s/cz82HhAcsq5SWGiGWyB4IiZAskOOufXePna5mRm35nxTYnGLzrDnre8WdCSyrw65h8uxSskNncU8/XZZGb/uAi8EK6tC8Lys2butepk7BcLbeFJgM4DPTO8d0+BfgbQGa6+z5yONiXSmwEQ+wncVadbFRYeZ8TPNmN/5K1qXBVoO9A72TTymkkPNdcu/vLMvea6xi+BR9rD/Ma88vETRT1BpM+BUwScq8YTH4uviMfXlcv+zxB11aUm7RqXBpz5gjmeHgU7t4qNzcf73S/jqrxvMNW/ZMzv0U2Gbu0o5usBlk5deNAT1Qk+mWfzootWoKuYnzniOdGSTG+8SJfWOfm1uPKinOUGANqPvDjJjg/fYU4rvGxNR1/+LUMfe7EqwG4f1zXsCAvdPoi90Frz6O6L6aTtUO9PrOxXYXyKtA2xzDm3qDm5+MPRd2ItWDIwZR9LZrb/R5UvcG79eMABWqc27BxMFn+NtM2gylv8njFwgAnGMtCEs8HP24K2/sL1eG0E6Dq8JumHo+nNqfSWc8Wu1/qgb2CgptWWhEDvuWJK3t0IqshpfUXO5g1flIDzzAkqYhu6D3X/oFwaec47XmkPC+8ELnZ/U+LRw6fb1JefWywenRWYbQJCgM7i6lkezXTeH5S52RJzIgSVeuBs8PNqoD0sPNaSSne19xVaCdhGpOlmdr+gFtgK2jaafpvBdombzekf8nadwVWCIzgdcsbLVlPa0mRNpfPetLMdeeXjQH1b2HOPGdfIYjvApeSsYOJ9Qx8Ah3Fuk5P/vUSNxdQkuQ+p1CKM7Zh2O/Qnj9OFwE9XoDNc/YxMn8nrOoO7MBsS2mIiLiNt2EfAu4K5Jg1hvC2siPGNiflmekmeOzEbEVxh0k45IhOHZCqaXKPQFpn+4hT8FFQ5Ylr/eDLztRt9NA5MSOhNw1KY7QE5RARuh4mto8nTMP4G9pGghEiY5w7Ej7zsbhzvm9MfDQZlpM3b1YgEWD3oBgj+XnWF3wW6V7AswJafFqHB1/8skgXtEEwEk5muQb5Kgfst0i0mTQT2yXTsVO00LNiD3AHk7wUreWmyQb+JXTJuANuLmCP4zCyaM3w8NsV7t7C1ruGbC4pwZbF3Wll+rqGT2VRm5b/F2XsbRL9yZp80JRa/YWY6p4iLhYdN3AxUloOqlidqHjn+Xw8kHWGhG7Q3m8o8D9DZV2iUablkezA+NQiyqfTSbz1PnHdH2o1R6gwLtwLIeFjQbcZWoCRU0XZw7bWXjMAExyq8zfLwYE5vx2T8AZEDXYn8BuBj58vzLulU3N7XcwvYAjMGs6nMk2P+FQPrqqPSiaUmfpxNpRsu6Vh+qvfcCfRJ9joB3kV+msfNkIv2tyYbC5dGA2OTT226B2mTUB0ob5HvkvFzzA8NJSa/dNk+JjnlXPVXievLQWzvb65edOz7P913xv4FXKl5OAbfLOsAAAAASUVORK5CYII=",
+            "balenaEtcher", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAE/ElEQVR42tWXf2wUVRDHv/N27ze9Hr07CIVCqPYKQoBqCRBAa2iRqFRQ+ZU0gqikGEgEJGKCRhOwVxQREsUYMIcNYkONQSQhEY7yoyUgJQSp7UEDIhQKLeUqbe963d3xD2l7tNdyvZYY96/N2/dmPjPzZnYG+I8fiuVQalnrLDBWEpAFAjNwEIwvfOm6I48UIOU8J0utylYAL0b6zowiVSevqhpP1/sVIPEMm61CWc+M1QQYetrLjAARNgUTZPefIynYZwDXWWUhMW8mIDF8XYQaTpvrzoZYSBxImGDU9NaJnUj+YiHW+J6Ui2ICePwcj5EVZScIkx44oAUr7JUFMDRdGx2+HogbWV7vypEhdKmdRB3VWM69mE6VUQEkn+F4HdQ8gJcRQWo3CFwbV13si7vhnSpA1I37tYakzJLGwdOfIEH2jg9QNNB2BdIHl9OpoVuA1DOtz4JQSIAzTKiqv3flhKNqzwShBuOjuTOKZPTXu3LOhwYMn0aACAOpYQmv+tJ0JW1LcvhBVZZvS6pyCfcBSGkqc/h2OQzNNc/0JltkNWgbVLHj6ZAl8Uqda4mfZWPafXN9mibXR/QA/zFvLiBu0ugfTrnK1DfM/gtz7FWFL/RHsfEPm3mgccj0Pb6n5N3N9YunskoJFqdnPxDmHo3oOY1wUq1YsMPnfO1Hy9XvFzHzZgChmDUztzDDba8/sKAyZenB5trXC6CKE8Q0s2sIGDoQAKKlDYd+Tdx3t3a/fTjey6xb9xUTbSFCdq90g/dCJ609/NjGahixMnRr8kzYRs8CACY2tadzRzA6brYWClrB+PLOVVwoanQneZfnvaQJZDC4/OFGc5nGmObNdc8/PHbjGOhxAYzPhdJkjbRfPETeKJVQXLcJ+35qzLvmrTGOY/ByZtRGSMFqDdpib657ond83h0uxSFoOABCak8KRJQFO1tRUHHH8pH78D13gRBaCjN+DlP/XYMwuLzj8n/hk9gGxu8AZkSVMd0UlEgQegbW1jGWFP6dv8L+LubM+HpdgUbkP5LrXsEleBtAHgBrb35xEQEEgdXunEFwMlBY9ynss+WWt4YNux7iUnwM4MNYEkXuQyfxSam85VskYjCA92MVEzkE0f2mbf4QJtkkDAFDFyuA6EuFUxkDARj7IkOEJ3C7dyU5ymIDDRq06DTpgw/xALW0vensg/W9MCEqLyqWpA4DmQJdAJj4VNu7yTV2PMm6y/3V+aoDko6ywZYRdoFLuwBIxMc6rqaks2VmjzAMHVHMjOYepfcUAiE3tyTOKA4NyZwKUHtzY2I+0gWARu29wqwtBFD3L4QsmdMmZwzMym4U8QOPA1AjtFMiYgiYlFbHxGPNyTlNmmV4Rlu2MaNWMD1Pgzw13bZkXD4vQSOxAcTLwqkV/92qxt+O+7klkB62fY59GmxgeNr3WVNOtzonOyDk5DCpKpi2m2Tdekr4piGqppTLXxmjkryTOjWlyq3qc/fOllqgainhAGxw+oJDs1ogGcZ1quslksCbBoenMqa2XKmYv4hAn+GBtpwRvFRZoty+ucEyZYC11Zb2Duvjp3Q6eg3Ma8yDPHv7PJjwjdlmrcG0HsBqgNoHEyF4btBusjKLXWEWB4iQb3Qgn8gT7NfRjC++nKyquq10fzTrAsAoghRaZbbvvv5Ih1OunDdL1WiNRNgWcJjjmClHEG8yOT3F+L89/wCMUgUMJPdDQQAAAABJRU5ErkJggg==",
+            "Windows Terminal", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAArUlEQVR42u3XIQ6DMBTG8f+WpRcgmaqumOICOxPhDggcgpPV7ADIKfQIfDM0YX5pEe9Lmuap98t7qShYCuey3w/gnrn3G3ilYgaU+czHCajUBq7Hqm1b+r4vIhGgqqoUY9Q4jrnW8AsA5L3Xuq6q6zo/IE1gGIYyE2iaRl3XCZBzTtM0KWVZFoUQ/g441ysoEQMYwAAGMIABDJAAW4HeG8BtL56Aywz42L/wFPkCmx27Ia8R4SsAAAAASUVORK5CYII=",
+            "Malwarebytes", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADo0lEQVR42u1XTWhcVRg9576XdJJMEERxoRCs0I1K2sxM1WQy/mBL1WhboW7ECtb600WlC0GhiF1JrUjRhYI/BUXQVrQpFatV285kEum8qaBSRV0JtVD/KHmTiZmZd1yMSd5M3pufRLLqt3v3vbnnfPc79/vOAJciJHqHnU29w86mpe7Tk3Iejg45t4e9N0GL0aSzE8THAg52p3J3LxY8mso/QOEADL7oTeYeCfqGCxgncw8Zw3dmnyWUPE8bp7KJT9sCTzpbQLxPVpOUIEKbJzOJ0VACkcEzfbZd+ZFgxL8uYUbixsJY7FhL5Uvl7hPwEUGr7tVFlTtWueP9FwJLYNvegXpwACDRSaPDPUO5da1oJwQcAC6DXXo18AS6k/l7LaMjjTYXNC1ZI4XMwJdtZl4T5QpvKWZjX9ecgGW855plRzBCVo5GU/k7Fmonv0HioWbgAGAb7a45ge5Ubo0FnmlVYJKKoBlx07GvAKB7KHeXMRwl0dHqHuWSfU1xYvU5u3oMvKcdhZPsErxPeoecdbLYCelwO+AAYHeUNgB4ywAApaF27zjBiCydgHScRGe7v5d4MwDYACDyRi6i0RC0wcU1KVLX+0V4xXK3eol9PgKysPxx5TwB8fcGit/vedrafoZ4UsIb4eVT0V+C8yHfFdyLnbsLY4l3IWxvFdwTd7mZ+OulMl+UoECCxK/+EvwU0vo+xLf9BQCYzMTflLCjFfBCJrYfAP6ZiP0C6GDIFDw9R4DC8cDNwJP+ZzcTf00engoFB56eBZ8vhfksOLfqenVUep1Hg3f0ztUvuWPxVzxxV2Dm6fhLCwwHvb8CS2suPzJHwB3vvyDg84ApWAoURjXLZ3xLz9ZnPk8MhQCBvoyT107PNSIAqMDaY6Oyvpa+uSrsuCfT8b09w3nvP0L7ml03H/h5tzzzwgI/UEyvGYdUYzgorW0kuEImtq8JOIxhrE4oD2JisBhoSCqetQ3C3z6+I0vsd4S02ecn9rjZ+IlQUzqVHfitIm6du7vkqp6Us37RpnTYuR/kSgkzELa76cTzTU3prDsyRocIrBDwg/tHZDXO3jDTDviKQee6DltZiD8D5nE3M3C2JVc8G11J5yab+ABEn4RRdwpbkI+X2nDFO2X4ZyEde6/xRG0Ut30fjXrTewnsEPBdRXq0mEmc/j8nUkvTPJLMrbQMHyOwjdIxeXzbzcZOAfSWhYBP1VbXrd+stTzvTlBXu+nEE5f+xC41/gU33HiLkuamxwAAAABJRU5ErkJggg==",
+            "Bitwarden", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB/klEQVR42u1XPWsUURQ9520wKIiRaLawcj9qC7Wz0Eg6DdiamS38KCxEUcQ/oI1ETZHKQsPubCWCkj8giEhQBBsJbjYgaJGdLdbKxLDvWLjGN5HZL3cJwpzuPoZ3zr137r3vAjsMukbaX5kU8IzA2DDIBDSsdK4e5F/+PjPuBxaYHBZ5y9sxiqfdMxM1aIYdcmOYcu2RaIykaFI6oymd6kgKzJE8ssURK4AkoJ4EuPmMw4RX+RbliEnBTiARkAhIBCQCEgFm27xeHxLPLmfefY+PgBAO5x3QmoS/sBYrwBJvB00+PlM9DmK3Q7kUK6Beyr4TVB2kgJTRAyfFn2pB5kPbn1AydwdFnvar1wmccG6/07EKwo1MEdDyv5JPeKtTgu475Mu1Ui7oXIZP2ZTlJQG2f89Xz5LNRbbuF2BFXACorvpArZx7DeFKX577Kzcl+wLg6JbvlpdrxfybnhpRLcg9AnSjW+K9hS/jab+ySGCW/PO0tcLVsJx93FcnXCvlHwoqCNpsG3KvMr1H6x8BnnFyviHRC4PcfNebURwO+NVjBvY5wUN/V43KJGei/UxfrTBdD/Lve1rN2mHf+c/7R83mHIlC2/VLKP4YSV1rLBxu9LwbdhUNr3LSgLMkjm6jXrJK3QqDzKu+l9NecNCvXDTAPQBNK3M7DLJP8D/iJ+qMrhQ25CKKAAAAAElFTkSuQmCC",
+            "KeePassXC", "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",
+            "qBittorrent", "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",
+            "LibreOffice", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABsUlEQVR42u3XQUsbURAH8P9/3mpCTxWkKT160I+gt4JGFFQKtgh6CATxM7QfwX6CQi9aDerJHkTwIIrQQovguSBeRVFQaJHdJvOmh7IlialG3EQPO7dd3u7+ZmbnwQMeOFh9kSthCCZbBIM7vcUsNLB4WtC17mX0OZNvJJ9eWwar0Hz+pIC9+F7th7zrIRF42HsBwubT4EsCq89KLqDXzyB/ABi4ni0Dg+sFtDHAaEIQvyt+/rKIy6YBC8jmnNskbAlwMz6jwxK6bRL9DapQU3VJpJFFhKeqYzDugrYioRv3Wc2b4fttj0pif1MdgpGb9FnNA3bQHkAVgsavhC0ycpNRxg/ehJDE56qIULp0JEZ0RO7VTYgaAI0+CcPxBK6kS0cIfhHgU0co01HGD8Kwbub3q9c2nIKkEC82dFQv3I6QHzpDpycFfd36FtQh4mkg8TG35Oba0oLqOJvCLy3r8D9ECUNtq0Ac57P4WRZ9E++2/wUYrWWgsvzd2luzE94jUkAKSAEpIAWkgBQQ1B9bQKAzkHfPl+9wNGsmFE9uBVD8kZlUBHzbimzNrCzOH+IxxR/s2LXg6kLr4AAAAABJRU5ErkJggg==",
+            "ONLYOFFICE", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADi0lEQVR42u2XXWgcVRTH//+ZTUxEaPBB6seLH9QqSA0W+tCXdWYiRn0IqBF9VGmqFYUaSLFIJH600aQQbLDWWnzzwQ8QIinZudmtaYmBllZaUtSqtCAbRUnRNW5nd+7fl03RZWMm23Rf9DwNzJ1z/nPO+d1zL/BfN9bzURAE7ZJ6SK4HAElnSY6GYXjiigrwPO8+kjtI3lvrvaRJSYOTk5MTqynA8X2/m2QfgLuTOJV0AsCgMeYjALYuAZ2dnVeVSqUnJfWSvKWeUkn6TtLQ3NzcwdnZ2SiRgCAI1lhrn3Mc53kA161Go0n6CcBIoVAYnZmZ+a2mgHQ6vdZ13V4APSSvuRIdL+l3APviON6Ty+XmLgnwPG8nyVdIphqBnqQygH5jzBspACC5uVHBK/FSADYBgAMAxpgHrbXdko43IP4xSY+GYdhVswl93w8A9JEMVjntGcdxBjOZjEmEYRAEdwF4GcDDi5mqw2IAnwB4LQzDU4kw9H3/IZI7AVyUtBvANyR7JT1Nsilh4AjA+5KGAKwD8BIAF8AuY8xYLQGO7/vdAHaQ3FDl7IikgSiKTjY3N79IciuANUuk+QKAdwAMk9xYyeDmqmUnAewKw/BjAJaVdH8O4IFl/moGwKvlcvlwKpV6pjKMbq28OyPpQBzH+13XTZPsB7BxGX+fhWHYtYjeOUnlZVDcBGDMdd3jcRwPZLPZ26pK1+W67hck25PsAyTP/6MHOjo6brDWbgfwLMnWBE5+JHm28nw7ybUJeuMPSfuiKBqemprKN2wWAPhZ0kihUNi75CyoNQ2jKHqKZC+Am+tk/3uSQ01NTQfHx8cv1pz1tTaiIAgOlUqlL0n+Ui6X11lrnwBwZgWxT0t6PJ/P3wGgGEXRV77vfxoEQftS+wA9z3uEZB/Je6rWfAvgrfn5+Q/a2tr8ysEk/W8nolQqddRau0XSdpI3VS07LGm3MebQJQEJMcxLGioWi++1tLSsr4ztRRJmrbUHSJ4D8ALJbQCuXaY87xpjtq4Ew+tJDre2tvZLGnVd9/WJiYkfKmW7k2QPgC0kWxL0RpHk3GVhuFgeSVeTvDFhU14A8DaAEWPMr43E8LykPQsLC/unp6f/bBiGAE5ba9+01n6Yy+XKdR/LPc97rELIhoSBj0garJ58l30x8X3//qUwlCQAY47jDGQymWONuJpt+xuGp+I43pvNZr/G/7ZC+wvV274aO9ZA1gAAAABJRU5ErkJggg==",
+            "Acrobat Reader", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACdklEQVR42uWXv2sTYRjHP8/lLqVtci/UJQoBIYKgUyftIoLiLLiIg85qxd0/o9KhndpdOnR1ULLoP2AnBSUgWRRyxpbce83j0NQ2P+69Sy6THhwcPD++z/t9ft0L//sjALbC7bwGfpemQH+STMFLKtzK6yvo8l4AYoPmslA+liPWXCpxyAeEm3nclTuINw1dCpvz0BlLQS4GlB9BRE0gyQjAtyFthAtzZUCV7SzwwYkSVbbny4DSDyyX5YhWrmAXqduArwjeXBhQYT8vOIAc0VJhP4+ul1Npc9r+zmuTmQJVvixEXJllyPRCPovQKJQCgY0CU26jKANHQYeaQJTSctWBk18p8tAa2sDibAwou2ngADbkiQ157DhdhLI7MwN6zPWFLgeuHAO4aqRX4ZqU+DQLA00XuDXcFaEhQsMucydNb+CjOXUbZs30vrL+99s/+57W18QUqNIuR9TTRu/YpMuYlAp+HNISoZY3BVuuuR+XeT40ZgUv9nnm2g/AVj4GlCQ4pi6/aaecZsGGfEdYGRH8DCIuCfQm2i1TsyVaCH4WA3tp4AC2yqMx8JOjrNgqD1NZOPG5l1mE0s+Y4R4vHLKXzp6f4NsbKb6DoJveMrbKGrDqwFiNQ244/gGbqsOtPRSACK8z1vJ6jhXg1JmIERs0NnQUlqZdONbwamB/8oZYDSfUyFkRL8WGzmnhe+ckOwKH0wbg99lCz/2mC34iPHW05CHKzhgDatL3dubeN7wZYaGtrilraAy1fmx4W+R2Yw33hgIwaFLhgfP+cB4zqXK/SAAK0jN8GwnincvmFFMGDkoCx4WCqHI1US6OXr0cQRfG/DeeP0D4CwDqToMMAAAAAElFTkSuQmCC",
+            "Thunderbird", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEIUlEQVR42s2XX4gVdRTHP2fmcp25q4tI2ma5ShRSVBhsGBoFVw0FY8vSF42MIBesKIul7N4a984aIYWJK1GC9GCLSxS+9McyJU1fkh5yjZVgI2qtlcqV5c6969w5Pezd3fH+mXt3W6l5mvnNmd/5zvl9z/meA//xJdO6m6PGjDi3SIH5mGgAf4zMpJ/nJH/tAKiKtZOkoWxCWYfQWG7DDyp8GSjv5dPSN20A4jv1djPgA4GW+gFzJBAyuZScBDCq2VmdugJHm6q9T7jaahY4MxnnqrwTCJ05n3Nja1UBiLI1YdKb6NB7St/Zri5QOCgwEggrgS11YlhvwB3ApZoAUJYizFGDD3HUCBEtDrwl0KAQN5RkvQBEmK/wQiLG6zjaWJUDdocuF4OTY88FZU0+LZ/TqdcnlCPAXVPmLJzyUrK8egR61MRgd3jJgAcB7IB3/43z4h8vs119ZOw5Vka+PtpFyoh1b/HrVUUyDQt0AwMAKjQA6wRurhPHS8AnE0ewR2fQhM9PzLYL/CqCVcLeX7y0LLRd/YiAXV7AGRzxy8BnNCnCDoH7aiHwhTtHXpWzMQB7iDa9xEURbix1XiRPA4CXkseiNs2l5WscPW7F6DKgLcrWDFgDnDWKoX1AhPXA6krGgdJTfzmWIOezVeFYDctlEyRUlojwsMCSCrS9nCvQnnC1lR4169CD2cB1gREdAeC2cBbMLUZiTgXansCR4azBKfs83barCyKqY0vCZCOODOa3y3mF7yJqwrwwgFhE+fwbgO1yMVDSKEcTrraW1Y6MPqvwZDbFvtByf0Q9sCYcC78Di6ok7g1jt/m09FkZfVrgmO3qHq+RdrJYts8BFM/zeRwRDXlpipC7C+EIDESUrltLmH5clUdR2uwhem2fXlGavXlsxpFgPCXf0EXIKNGq7PvbOABRfow4q2bL1fvDa15aPkZJIsSBfgweYotcCTcmhs/7AmbEEZwLH8Fh4KlqxgakKJbjcRCvybdAc6WuyDLZx6hKVg+AweHxCGR9vlBlOMJ+le3q8zU7o4yutGOcMKSGOiqX81c4epUa2q7uktEaHfXhM9m0dI2nXUbXAi0qzELZIMJNdSri215KXrxKDb0YLspfNaRsr53RQ2Odkq/0q/CEwLZJOM97Pm+Wy/HLMoTwSh1NxQY7xs+JjO43DWZ5Pncr7FUo1NkQ7MaRwapNacLVA8DmSUj8EMppFf4EFkf2iMqn2QKtYSWVCiyO2ybfiLB0OkcGVU57Daxgm3glGVamZiNegSTKV9Po/zOvQLLUefWm1JFsdjGrgf3T8OddWZ+1OJKb0mRUHD46ii2X1Ok0QDgUKDtKJ6Epj2aWqwtRNhmwERnV8gok+17hoBTozjoycO2GU0dnWiZzRUb7CDUZzDVwIWoI/d9e/wCOmoRVRL6AWwAAAABJRU5ErkJggg==",
+            "Obsidian", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACwUlEQVR42s2XTUwTQRTHZ2dnZ7ttQ1sQxEhQKgg0oAJ6MOHQxBgMmBAP9UDiBVHjgfiR6Ll60YMxMRjTs4YgEgJXEw4GA8ZEpSlYCxb8Iq3Q2CoFtt3tzngwRkOIdHe26rttdmb+v3lv3rw3APxj41gmn2kMXca84yYFQCVA6QgEa578NYCehul7FsF5/uc3obkVyPH1d6cqYwUFONtCBaqER0VU1L7xn0rkMF6rae6Lctl814P6xGNWoEQmNxMHAAABSh5FigzoWTNvgN6meCmnpl9hZD/4p3ECsp/o2Tdz0dQQdDeG3BhaJxAUy/MZTwHNacq6N/C6boIZoLeaijnbwkce4jI9riVUSRBiawiEypeZQrCExrx6xQEAAHK4lIDUKPMZ4AFqMJqqmLcf9gOKmAAQh2tZLqtYSxwzAQhQcrMAiCopZvMAslazAKRJotowgM/9wiFwtkqmYkNJk2EAyaJe5Ti2goWgeNTQPeAHFC3tX1jmIXaxAFBAc1CDVX2hikVdHpj3TF5gFf+xQw7JNHlbdwisQukls5oOC3L5uj3B1rwBujzjnQKUdprZ+WDB/sDnoTgvABsq8ZvdeiEo7rbD4JUtAbrqxttEvuhAIfq/VSUe3RIAQXi8EOLruS/Ph+baB7cESGc/h8wWJ1STE3L49ObFboNFUo+CVY62MptQdsgsgKQcvTb8tnM43ywgg7PHelPy/IAZ4oq2+n5g9ukNvfeA1h/xnlrJfhhhBVjJfLoFgJ8YqQXa/fAdXzobHzMqrpLMkjb3NcBQjoe0mfBU+5qamDR28hOPh8BJjakfeAnOqe9Wvx2Rc8lnugsRJdMmv4wcrpbt3RVOcVe5xDt3WJDTIyJnjQU5aiV+Wz3gfm2IEC2TzCzueTjbGivY4/T3dG4u6dnrLu7osuOKNsRhQdZS1/vfeEfA/27fAZoW6IoL79+MAAAAAElFTkSuQmCC",
+            "Notion", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEmUlEQVR42s1XX0hbVxj/5eb+SUhikioM2mD2EEF9sdAhWyBaUxT2ILQIG1om8aEVpLVUaBRE6AI+mEgK2j4UFCKCmw/bU7EYEwQfAq6ytqRQ30rLMkWXm3sz8ufGzLOHmYs3Jhr/jO2Dwz3f+c75vt/9zvd95xzgPybVccLR0dEruVzOls/nP5ckySJJ0pVsNvuZJEnVmUymJpVKVaXTaV0ymdSKosgKgqDOZDIAgIaGhozT6fz+2bNnExUBuHPnzvTbt297eJ7XiaLIJBIJKp/PV/QXOp0OJpNJbjRNY319HdlsFjdv3vzVZrO1TE5OpsoCGBoa+tbv9/8IAJcvX8bVq1dlZWazGUaj8Viepukjind3d3H//n0sLi6ivr4+29nZ2eXz+ZZK/kF/f78PAAFAxsfHyUXSzMwM4TiOMAxDbt++/VNJAHfv3p0sAABA+vv7STabPZfhdDpNtra2yPv378nc3BzR6/UEALHb7btdXV1fFGzTpQA9f/4ckUgEfr8fdXV1+PDhA5LJJARBgCiKEEURgiDIfHFfFEXkcrmSPxuJRGo4jvvl3r17zU+fPt2gywVWNBpFe3v7udPMYDDAbDbDbDaDZVm8evUKkiSpcrncNwD+AUAIKZuOKpUKRqNRVlKqFYKx1LharVboa21txdraGgBQ8hZQFFXSuNPpRDgcvtDCY7FYFDwFAPv7+yUn22y2C698xbaO9YBKpdyZN2/eIBaLyYEoiiK6u7thtVrlOe/evcPQ0BC2t7flgPR4PHjw4AEAHNkSulLknz59QnNzM/b29hTjoVAIoVBI5nmeh91uh8fjASEES0tLaGtrk+WEkKNbUAmZzWYEg0E0NTUpxsPhMObn52W+paUFjx8/lr3qcDig0WjK6j02Bg6jNRgMuH79Okwm05F5Dx8+RDweL7v2uBigThMDh6mmpkbux+NxDA4OVrS2eLxiDxQrGBwcVKTUwsICVlZWTvTAmWOgmLRaLWZnZxVjfX19KNwHKiXqPDnd0dGBnp4emY/FYhgZGfl3ARRcWPhOTU3BaDTK8unpabx+/fp0AM4ShAVZdXU1njx5ogDY29tb3mCRrVMHYSlZX18fWltbFdWwnM6SaahWqzNn9UCBZmZmwLLsybfgUmlYVVV17iPPZrNhbGzsbAC8Xu/qjRs3Pp60OJFIQBRFAEAgEMDExAQSiYQsHx4exrVr104P4KBmOy0Wy1/lFm5ubsJqtWJnZweNjY24dOkSNjY2FHWeYRi8ePECXq8XLpcLq6ur0Ov1lbvx0aNH3RzHKS6nF023bt0iAMjBRVh5HPt8vh9cLtfXgUDgOwCo9GFymNLpNHieB8/zSCQSir4oinK5pihKKnkfCAQCvR0dHV8Fg0Hb8vIygsGgfOAUK+V5HoIgKGSSJJ0IkqZpmEymn8tOcLvdhoaGhvTht8JZG0VRxGQy7dfW1u41NjamHA5HbGBgYOTEx6nb7f7y5cuXoWg0quM4Dkajcd9gMOT1er2k0+myGo0mpdVq/9RoNALHcQLHcX8wDLPLsuw2y7K/MwwTo2n64/j4+G8HYP6f9DegqQFi4B+3pAAAAABJRU5ErkJggg==",
+            "Google Drive", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEiklEQVR42u2Wf2iVVRjHP885731/3Pdud243zW2hpViZgsJQ0lo2LJiSSZQEU6hApUgTdQRZcQlL+qc/iv6IoP6XCAIxgmqaJgbGppVolAtNaZg6Mze3u/s+/fHOu627H+/M6J8OPNyXe+4938/zPc95zgv/8ZAb+tfeZi9rc7WkTDUDkYh1z3f3pX9jxTt9/y5AW96p6P9pkTq2ySizgBpABLoQOovF6OCfh2YdIJ+Pki7pJBZXJPPlz43i2JdEuQ/whqZAlF6x5nDFks5XriiHEPSmOpDdv+52LZj3QJfHSY86CgqHUynTcvGBD88kWdck+dHMtqd87TebFX1wHHGAlMCigYJu4/sn3JsG0B9NaRQxawVJsmWeomsy5/x7kzg8IcD8PbumeCbcZHGrJ1HZtxoxrblPnsn8MwBVSWemrQ400+RJ2kgywwBEhaXXwsJK8nlzwwCr9+2bEZjKZ31bEXgSYsWZzPmuMsKWTx96f/ENAeTb1PG9qg2BVCzwCCWQDC5pJuECt8nVwh1ytUXbxj7uY652Od2zIKCixTcZx5cMnoT4kpkEgF54zW3PzUj1PEal0zgpgO2faeiR3uxLZZ1PKNfFPQnxJI0kaB/3266OpW7XbFd0KsZu0yOkEwM4OR5WWOVJYD3JMNwBT8IJXXAlOvGy1zGrRvodRKzCkqL11yQC2NGhdVpgkwgVLgH+IEAcMYQrwXguFNbbE7/c41yaaY3EfUtM1lrzvB7NTJ3gLlDpOMZK36HfWL4AS4EsvZGhVysxod/hVl086RDQW+wFimXqK8yvdS8Ex58LTRGwgwAiitwtKTaqslOG3RMj0li4U2eo4ZBA7ej3EZ9HKVYfa5Wro87vxdOc3Y3IKoyAGDCDETvRKY42y11XTpZtwbK8Oli2jyU+SNBoCjw+5nyOlQjLB7OG0hYMhpX6CNuqR0iVAXR7LASeHre5CK7Atnmv67QytnaqFNsKkh4hOhImZYx5hGx10wiA2W+rh/IqSpjggM9LWTaWfTtACyINo4pfj/glIYeRrXp0WlgCqOhhsUBz0i7rwPrlb+n8UvbfMEcxmxBxxgWIw4BtIMOqoS1Q1sUlm2wEQn1GaM3n1agiEXYLmDsnFC/VBFkMTw4/hnOTirsCaQtpy6PdU2niCL1iWFMuaMoARASNn60aM30IQJO9vxli8dCBtKHSc3ixdyDX5TvdNQms/1vEmiZuP3QmAfAMhDaOtAXP0PjdpQ1jWM844qaAmPMlAIGvgXHf6a0MZm4hNPFnYHB/6N46/Vqx9vdJZn9BkIMlgEg4AOwbDyA9LPsgFse3gNbUHr+04/wkAPoQjiL6cQnAuUanRLwr0J7E+sDG4oEBzyCdl9fe0t3XcCqZuLQj8oHUn/2xBPBtXnrE4atI2AV8BJwuKzxbqv6SA4EFRyDSINfe9UafYgfK2m9c/QOInMaY3QJvYnTPqJfRsrw6V3xqVZkbQT0RYWBJVacg50I2BVkHqpz4OTRDvVwl6mue0yCVwSkXLHG3NyAMYO0fGHMWK8el7twZ/h/Dxl+PKjU+yNzTRwAAAABJRU5ErkJggg==",
+            "Dropbox", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACyUlEQVR42u3WT4jUdRjH8dcz67hhevBQIBFuhklC7MVD1yDqFHTNSsc1Rz2t4lKbLP6JDhnFGpLmluOkUR5FCCoDrx321qFbUh2kIDqIsbbr7+kw47LqzsxvdjsY+Dl+f9/39/l+n3+/hwe6r1XLjXbkaSO5oW92JDeUYWPR1XpWzXoLExiUZqR3DXrfVMx2NVzPqpveFCaEh3qxscirnxUaeHqR438StmnEdIdXb5HO9cPGAniNwnvYKzp4pqVCOqXibY24fgcb9qDSg/1ExfhtNtqvfhknhXWlY5yuSbsMWKlwQnisb/bz+LqyrCQNVYXs8erO7DzYjIsqNuGUlD3QQvpYxSbNuDjPppMoSrAn59n7IQnvdV0zflA1LB3CzXbMZnBQ1XBH49CIaVXDChNtpsUWJnqyi2pbPqWWl2zPJ5fUxGp5SS03dtvWOXm25loDxoWXhIO25trSxlt7Wyzj3djocPutmBQeXVA6f2BUMy50Nb4jX5GO38OGfc7GV90vsDPXu2VKeKFLDX9nQN2Z+OW/YFsXOJIVV+1X8Q5WlWgkN3DIkOPgqv3CUeHhUmw67AmTjkRxuxNOCbuW0IqmpAFhZ99k+lQz6q0kHLJHYQx/l4RvSAest9eQusJY2yvl2MKYIXuWmgPfuGW3835TM9rqHT7yusetMIUXu5j/1py68/Fr9yrYnq+qmMQjC1Z/l/ZpxgW1fKbdLbe0v01LI5rx4/Kq4O5aHjQpbRPOqBozaMZ1R4UDWHEXMSd9aI3D/rTKSh8II1LDP8Z8GX+V7wML9Vqu80VcM5LPS6fRazz7WditEd/Ps0vqhLd1y6xanpMulzAOG6TLanlO0f4fLOsCy1Ea6D0WlJ9yn5M+KxmCNzTiSpljy3ugEVestlk6hrlFdsxJx6y2uazx/jxw58+qcxn2PZktPcChZlQonHWCSA/0f9S/RH4onNg8sy8AAAAASUVORK5CYII=",
+            "AnyDesk", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACLUlEQVR42u2WO28TQRSFz10jS0i81n+DJk2keJZH4p10iAIhgYSUIqSJq6QLDSCa0IUqaRIXSEgpoKFDrGMhtJuChoZ/gTxO6CLWhwI/xi88KztSkHzLqzP7zZw79+4As5jF/xSNkiqN05iSukNAXL/puQrrWu1SEBldXB2pCYv34KHWCNW+6ybEFS6QdQAASQjX/Oi40nNyvbAIeJ8Aybd0Fb+aPJ3YgR44AIgIKPv1MHhi63JNOSPlzNKt1rXanciBAXhPsEnKSqEav2tnTkI1n0KORHClowL3ClFSzuyA0cHOaDgAiCfCt7YT16vJtxxYInjaPaGsGx3sZHKgtWDD7XqyKcSjG9XkfWf9spoj8UUg1yzhGz+KN8c6kA3+1wmKHDZC9bCd8T8n30Vw13YCwMYwJ7zemgfb2eDdOzhqEwCMvYkWY7AEdR1sC7A14axKkeKBX4s/thO/loKbv3P4CsC3qvbKrx6/6DhgtHo5BTgA5ODhg1kK7rcTV2vxj0spboP4aVXteV0Xt7olIGVq81ocJyBx+VxKIORjuyOGlYDA60IUPxtow+wd8G+4WVZzoBz11L+vHWXyNhwNd5kFF28QAYAfxZsE91zgpKzY8JNQzffDCe4Ng1/snxEAFKKkPNQJkv3w01JRZYU7vQcKUVIGWbHhEK7ZcABIPeZFmLd0lXFw5yAgJlQHJlTNcU8yo1VqQnWQ5V3ovgm9sDj+BRXcmjp8FrM4z/gD9NAu9wunsLsAAAAASUVORK5CYII=",
+            "TeamViewer", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADxUlEQVR42s1XT2gcVRz+vnlvknljUkn/CCpopRYpSKQUco4XadrG7G7ZgiDVYnqwh0IPpVWoYpGWSkEvxYJCsFDQrOwGrBE9reBFD7YiHkob2oOKSON6aHdmM2/m5yGbdrObnd2QNfpOw8yb3/e937/v94D/ePHB47ivjT5LcJ8AW0k4vQQSQULgtkCu2KByAiiHDQTyfa5vfwD43Dod/GpU/WsEKFsHALQfv7mO4ACwU3tDJwAsupmQXFduhFSSRC4mMfdGljuiqhqMqmowstyRxNwLyEcC+bu74DNzPwTa5BZIuCkBnEsE5+KwMgWUbbrlXa7rP/EahCdBPNnepNRsUPIIAK6fkxTwy1FQebUzcPMa9VwzdAlkvt2OqFpkaqZLglNRUHp59eAAUA6joHRARM6n7UohIFM2LL671myzQek4RAqrJXA1qurDvUr5KKgchOBW1wQkkWNAIe5d1ZXDBMnJrgiIyHc2LH2bbjA/0N27BysOZqYhMtfZA8Kv2lrpz2xzTXZaGTvW/EkZu8812Wl4ma3tfk/A2Y4E6CRft/46vlmZ3AXtONcFnIiDe7OtJ9RXBMxo8oYyuQvA+OYVGLTY1q21WbvR4FajvfgYiDdIDNRF5Q/tDxwHmptnDEDuEHyUwBEa9yAkd9aG6n2gEABAzOQXp+nMyxqRCCIbFPsAOMrLHSLlNMnH1qaC8rsI34rD4hQw6mgztECSaY2I/54GleO6q1b2wCKraAvwxZ2UEPwG4uM2xz285DER3IVgWQiA/BbXj/9sbMWtBCLsQlT8cbnl7CZl+DaBIwASG6iNQOHu8j0vDmqj5wGhgB/GgbwDlOYbd7gmMwI636dqgVbY3Xq00nwcFI/aJHmGkBll4t2tZaj3EDJjRbbHQfFoM/hihTt7OlYBKBMAzqzo4trMXAQcAF54qLUM1ZcxCp+lz3+yvznFWvsAOaK93PPpyfTNvdZ3zSFp8pCfyQB8tistoIMPgLzqXfaP9TvC86tRw2HXtxd7Ba+NuQxy2yrnAU5qL3dq7eDZ90jsb/s9NWkcnHb97FOLs8Fq5XnU02boU5ITHSciESyk0DjkGntdedlXusuLsX7Xz7yuzcabaeBLmEuN6CcAw12M5fMEShI7n1tEt1ELfwWUQp/3uNLJ046ovFAmCG7oQiWuRdXSTl03PENwuPM9jpsATFLJpAsN+I0ziAIIsEspkYTF+yGw1fAMID+v38VIrtlQnavTBoCbcRJt/4RabSDwiAAPk71Vxfrl9JZALtmg8hIwW8P/Yf0D9H2H7kJlTTcAAAAASUVORK5CYII=",
+            "Tailscale", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAERklEQVR42u1XTWwbRRT+3uzaWTc2CYkhjRP/7CY3/qVG4kADCE5IRAIEvXJE6glULkXcKpCQgoQEHDhwR6LiAvRGUlIhUCpyAQkQnl3HjgOJo1gxTW2vdx+HbNLdyW7KjRw6p92333vve29mvpkF/udBhw/FYrGg6/o5IhoH0PV933Yc5yaAgeqUz+dzuVzuSQCTAEBEzU6n8+P29vY/MTlS5XL5nKZpFQAGM+/4vr9aq9U2jwhUKpWzmqYtxDjXq9XqtbBhdnZ2iJkvADDCdt/3923b/gKAG7abprkghDirYLnX633VbDZbIqhgLqFDxZmZmQcV50fU5AAghDhTqVQeijgXiwU1eYClTCYzBwAiMIyfME0RAsw8ljifRA9Eep9K3TWuCF66Saher6d+654Q9D9jPc/rHhHwPM9OwPV1XW9EDP2+TArquq5UsA1mduOwQggJABoAtNvtv0ZHRwtElA212vV9f9lxnFbYsdPp7I2MjKSEEBPK1Pxcq9V+D9v29vYG2Wy2I4QoEZEIYTeklN8DYAo7TE9PT6VSqTwR3e73+/VGo3E7qdqpqalxwzAmXddlAM319fXdJOzExMTw8PDwFDMbg8GgVa/Xm7g3TsugyJym028y0eMAtgFclVJ+neCnW5XKRRCdD4Jcr9r2pwC8OLBlWS8T8wIT5Yl5zfW8Dw/XDAVyWSZgjYjuR3RpX6na9rvHkpvmD6p6MnBDSjl/8BhKbpqLRPSWEqPVd93H6vV6UwQsFo8lP4h0uVQqWYq2vxEn3QQ8ZVnW62HbTLH4cExyAMindf39O0oYtDJGWoWmac9FBAQ4f8KUPh8pIJW6K1YcKkMSSnBUK9QWJ62p4ORKxHKAPZyC64lAIZYj70TJWOalCHnfX0mmSkt3OtDrXWLm3ZiIV6SUf4RNUsrPmPmnmOQrtm1/Hrb9ub7+K5gXY9K3PM+7FGlZoVDIZ4aGDrfhFoAvpZTfJPBPWZZ1EcA8mAfEfKPqOJ+csA1fCbbhODGvecyLjuO076ng6ZLi0HE8TkTdbrfbaDab+0mOpmk+CmAeAMRgsFyt139JwhYKhTOGYUwzs+G67k6j0dhQCWimab4ghJgMreqB7/vfOY7jqAFnTPMDEL2tbIP3qrb9jootlUqWruvPEJEeit2UUl4D4IngWj4XTh6ooK5p2tMAhpTKXzyW/MDh8ky5/KxauZo8iF2wLOuJIx0IfhrixlCxWJxWnF9KFCJNey38bhjGlJo81AUrfCs2koKm0+lMhMBJ13JA/QdIjCuEyBwRYOZWEtD3/W1FitcSscw3lat36wTZ3g4TWE0Abdi2/bdC6CMw78QcLltE9HHYVqvVNpm5GVMUCyFWw9fyW9lsdpOI7gvadsv3/d9s214B4Ied2+12N5vLXdWEKDMwQcA+A98y8KpKFgB2d3ftsbGxFDNnDg5X3mLmJSnl1qkQon8BtSfnxYqVHBcAAAAASUVORK5CYII=",
+            "ZeroTier", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC/klEQVR42s2XT2hcVRTGf9+dGePUBiyNaEGopBRECF0kUAotmaGikBnpRiMtVhfdiC0W+mcXShWKIMa20JYudCEBkS6bGYQkJM+YdhVpVsWWJO60f1LBljKdzMw7LmaYDiadee9ljN7d4913zne/c953vgv/8VLjg+XSGYzPwbqRXmx7NmMMcVHZqasrANho/0nkvlyfc9uQst6ZOgAbTe9FTKwr9057NTA5Ga/yYCfqZJj9hjSCmbW32BLYh6DXAPD9Y0ANAOxo2OmRmTot0VYAZoh8aitQBWDqayxBGRELT6M/QMUJkY/QkMt6Z6rDrelY1eSKVhJzAFEBFDHGiLNAjHmMMaAYmgMgHvKbJ8DHuOQPGvixMeHbdn1Xkj87BoHLoOdbh1JoAAsYWbLebXKp/ZZLfQQarkU7zgO+I+uNMJqexXEV6A6shC2b0KwAbjvPlR3L7nuk3TUSM7Uo+dq+GRKVQaQ4y+4WUrIJBWVlvYQLKNinKGy+Qynm1ZOv/q/vphyf4K+Xf0d8FuhHClD3Mi9wgeTS0YC0vsGGe59QKV3C8NcOwJhV2nuCOBS8V90h7bv2CHGjDQzoZ5vtTWC8HqJhe2y2NwFMt6MERRYLatIfzYRoae0ARI8Gby4j5p9RIltF5W6p75cSsLWVEAUpQU9t+7crXsV8I+bbKiLzjRkObKCVELka4maTr9ty6QxbHp4FFlfMAt+5f2jGrxS6zpNPHQC92qZZYCPc7dxMopLCbKbJxuvg3mTj/S0YZ4PrgKnFRNMmTDNUrJOs1w92EGwcUcFUAhvH7AMyU3uqzDCJ1NUiZiWKH3gMdniVYYRdeS9Gcul9ZOdALwX1A1ENSRHjJ+J8il8yLHEaLA16JawhCTmO66sD8RZltqGEgP2E9SVrNCTtM8c1Ph5F+9ocMkW8pPzx1JCIOSAVPoiGwruq+pprECKGIwbZCfRGY8//qg5AGS+H8cU6XctKmB1RZnp65eV0NPUu6Aii/1/IvFgVr/LXyszc5v+y/gYwjRcf22XoPwAAAABJRU5ErkJggg==",
+            "WireGuard", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFXklEQVR42s1XXWwUVRT+zp22doEWS/dvBnkAIj8GtIQYIdBGxChigIQHjBhCiEHA+iBG6O4aTWNCd1sMJqIm+qBEIEaMoBhihSpW5S9RA4EgIAgo2Z/ZtbtAobTs3ONDu7PT3Zlt/Ul0n2bnnnvOd8/5znfuAP/xj4Zr2OpVlzKhAYxxAPkZIICzBDrIkAmQaCDgJsDnBRsfbdT1C/8KgIjH38hELxORb9AC4zix3MQkowFdPwwAEZ+6GqB3+5e5E4ytQT32yd8C0OrWJkvBO4loZsHSPsB4hyHuhcSPwWSsPbfQMsZ/Dyk8nYSyhpl7iWgBmH+SWV4R6oqfHjaAiFd9FETtTuBYylXBZHyb3Vqbx3O3wcpYACBFvAJgXv8mXhHQYzsK7csKX7T4fA8AtKdkXQTVFIGuqRkty13TJHg8EfsBmmsGBwCi7WGfZgQT0Q8dM7DZ5/MaLE6AyO8QugcwnggkEp8XLoR9WoqA2lK4GbglDNQ1paJnzbNYDbJQ3iwRHABcgLI37FMvtdRqUwYlJcv1DPw+BOEqWWCbbQZavNocQfj+r/QwM39X3kNLX7weTeXKgPLKVhCtKbVPAktCiejeQRkgQmCYYS+CeQezbCWgK+vir8MebQYABNLpqwE9tpZZbixJIeD5QRlo83j8UpTHSsfFVQY3BvXYzqKW9fhXSSFuWQkW9mqfEWGxc/ayE4O6/qsAAAPKgiFO/Rv3yTq74ADQlIy/D8npiEdtMHdkZbC0T7HALAERzS9ZM6blwUz8Ul6k3FVhtzpIoILJWDsDc3L/Q13x02C+7kxIqrNy4L4STDsQ0qOH8qn1P8tKxTVS6IewT/15S3X1GIvXM5GamtH5qtE1R7eESSYAJkws0TwdZnC3OpNIvGU5xZRe16jNZlKZqwPp9NUBTRlJhLGOXrm/3cWAI3I2xB8W+s60IedcS3uZfm4bFhW0zQCPs5bA5Wgo2JyCQlJnEUDCodzUtM4HUsS60qJEI4qU0MH0YZPtqehZaRiLAL44IETdYD7V6tGeDiTjZmkibv/jBFo4RFtnTB2I+NQEQF7nLsBcKxFbfNpiAZ5GBh9pSsUPDhpmbvckUioODzUXwDgR0KN1ZQND4jIBXud08Qebfb7ZGxIJPexVn6E+tAfSsb02l5fHIOguBsuh7jpMOJMfx0ynQbjfEQDRhCwrx8NebUcv3361OZ3sHnTqWm2KKMPkO3pvdq7PZDItbncnKRVnhxC3YxYO8NESqbrAUi4r7+PZADqak/ngYY/2XMSrdgqFdzGjZ30mkwGAUCp1jlm2lozfy3tMAGUkdzsE/4Vk34xgMv7x7XI5K6hH9+cFSd1CAltB1ACi6UT4MuL1r8vfmrLvlTjU0ZyyCgDYkEjozLy9yM6QT4HLprZ4/AsBMSH3/rUqzU1E621q1WhKcSp1Lsd0m/q/UXQhkSTbivwpYj+XiWNCiH0QmG5eXEYYqr1qY1zBDajHxuikdWqaAF5KJE4x4+0C+t9pkc7xuedAInES4JQNhgO5h2agkgg2QI21BXcDy0TTo41gPuDQi7M2ud1q/iD0JDPSVr6IbK950XB51YXFpecXct8QtgAAoEJXloD5C9sJrlSELGA7evWoBol6YcgHA3p0UlNX1xXLXAgVBF8dTMReH/aHScSnhgEK2BBzXjAV/6ZUh4W92jYirBzYcUmysTyk60fsbBUnJx03ur+a7xrZSYI8QP/sHsjZskdGVd3suNFdpB2tterU+VXVnxJhEcA6mNtIZlcGk8kL/+jjtBmodHm1eiZ+iJnqiTAHjCtMvJsYlwdS7AUJDySfZ6JvrbPjf/37E6loSN8RlSfeAAAAAElFTkSuQmCC",
+            "Cloudflare WARP", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB/ElEQVR42u2Wv2sTYRzGn+e9CyZxslooNte0g3QSEcW6VC2CBSsItYiDf4CT4NBNaUzB0S4FFV2tWI26OAgO9QfooDhYjKBIMKAiDgraC3eXexyuZJCLMU1Eh/us7/fe57nv+7zfOyAhISHhH8O1Plg7m58IqQMQHRA9kL4Y6HJ6pnrvrxpwC32D4rprIHbHrQt6aUnTf2qkLQMq5HpcY54C3PL7QoXGYDx95v39Vnuadgys0Cy0FAcA0tTFBZ3r39iq1G7+tjCuNTAJ4TCFVwLeghxv42x73cA6DeBU20egRVgrrwfuEDzUUcSl7xmZXhYqtbY64Jadk2SH4hGf/a3OCb80NCeoCmouFXgXefSJ2yIDHOnOLdc8YU1EraZDmfO+Sb9QaV8u1oAWYblFZxTAUMfSQDkj64J+CS2J4UC8KUXaDQNesX+bW84vC+YhyF0dCH8TdCVrB6MsVGoErsYkb6R+e+x4I4S12c3DoeznANfHbxvOE/goGA+QJ8gzgAfQk+QD8gysaE3em0zhU6Vh6NmOlF/Nbjd1e1BADtA0yD5Ij1JTS3sIAD+K+bsEDnZtwCs8lp2pXg9ujU1KugRwU0zR19SRpQ32at92rv2rEDuIpvwbez9IKDUdtopuoL0ajGUAVvc6gMcw3A/gQdMS8l3yL5CQkPBf8BM/wrwl+nIRZAAAAABJRU5ErkJggg==",
+            "Proton VPN", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD0klEQVR42u1XTWicVRQ9532TaYslKQpKJhkmM2kXilQEF0oX0oXaBjOZVKhCrQtr8AdXYtFaDFlUycJgrEjbmQaVxEURbSZIKV35U7roorowAU0zk8xPBK02ajE/M987LkrMzDiZzEyTld7V9959993zzr3vvvsB/3Xh8sczmc/v2LJowpZsgTBrYGZytJnb3Ibp93d0LG4ogEPp+HaTw1cEfGVXCddApAWkAKQJpEilLJGWx5s63bI3C1J1A+hJjJ4n+Fi9pxDkUswCSAFKgZiWkAVMypBp4zB1IvD49QoA4vMENm9osKUbItIUfhDMSKw9/NlKDkh8Nj3WzLxpNZIfRq2w8JEKSPATbAXgA+FZNzxG+2JtkbMeAOiZiT9Eyxct3BkAsxCT1sHXdpM382Fzxy+FID2u/LKmlYBfUDOINkg3x4SPoFNV7C3fBHCWANAnmWxy7FsCO/8dXyxQygJMgciKSNMiLYfTkPsTN3kyUV/ntWWQL2S+8OXz8hP2UYgvEbhrlZD8Hm2PbPvnGj6XiD9igAv1JSEWIGQApEBlISQNnBELbQPsRZLeMlZnoqHIUyyc6pmKnyOxd31yTkvWu7nZ5BaPEzhQemvgmPtigfC4KbLy8LAArUuBIb1OPncngbky2r5YIDwOAEUAYoHwOKToujAAfXO9bT4hoLtEcWUy2Ni/PDSlho5sL4C/btH9vEXDwaakt7eougp5enTwS+7Orwrg5PZ9PwN6+5bck0eM42414mslqrdOBSIThROm3AZLbBoQMFsn9xcn2xo/oKvhosIlTfwYajxWurwsgI+CuxcA+3o91Lv0PL0j8cdhAPcXZr2MDhRSXxEAAMRC3cMQrtRYX9/wyHoB9ZXUif5YsPu7ciam4lVyzMs1ZP1lX6jzuOgOFxUeaeJqsKlvzYZkNelJxOMEwmtS38CdTl4dEN8rKjjUA6udfk0GAMDIvCrIXeP4RxvyNg+hv2T+nUrOqwJwqr1zEuCJStRHQ12DVuZjgFtWmMfVudBSb9U9YSU5lD5/u7O0mATRWI565viwgU4XJJ0szINDoc7LazJcDYAh/57fQBwrRz1z+NPIDpQoBqpxXjUAAECwZRDQdMFrdyka6ho0whDIpiLqg0tHa27Lq5GexNh+Qmcg3XDZcK+j3C6Qn5S0WrtibZFLGwLgZs8w2i/HXJB1phzlvge5deUN0LuxYOSVWvYztQKIhbqOELbJUe5coXNIU3Oe6qmvGwBI0XIPyHsKiP+VdJ741L9/vu5fs1rl+eTok7K8W0bzjscZOenvzOJ/qUP+BmY7rlaXlP47AAAAAElFTkSuQmCC",
+            "Claude", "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",
+            "Ollama", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC0UlEQVR42tXXW6gVZRQH8F/Ho4dMymMhgoQWQYhGx1SSIBAL7EJQUA+JPYkPvgo9BSn4IvYWCaFEXoqoNDLBKLpYmURwLKgUlVDD6kjeQM00c/fy3zJs9p4z494PumCYb75Zt1nfWv+1hhuAHsWfOIR7K/AP4RccxuJujU/BeRxHA/vQV8Lfh4P4DydwCfd048DqGF6E17N+rIT/ifC8hmeyfrEbBz7HBfRjThSuybtxmJVrXPZeCc9QZC7g424cOJDzhLG4gq9j6HyMNfA31mIP/sWYyBzE/jIDN43iwLEk4Lw8n8Jg1t9gV3Q8hfuzfxJ3ZP0jJmL6tUZgX6478XiS6jJeaMP7PE7jYipnQirn526O4ItCmJvXcyX8T7bh/6zMwJiSdy9haRJpB97D23irROYQRjCc45qBu/EPvq3z5Q/G+xHc1UUEh3AkuubUEfwkQjN7gKTzo2tHVYHBCGzvIZxvjc7b2kFnu/DD7sLepISzSNPwMlZiScqtSbMxvvD8Ze7zWo31t3FgIPe/Wo5kbsI5gI0pzeHgwAPB/qejczc+DBxLaRZ1l0Zgb+HsmnQ2NX4rPsW6fPH8RGwQW7AzSHimAM8C101gqkTDMTqtJTdWFrC9D9vwbgFVv8eKHFmTpkbXnk7tsx1tCJKtKuydTkk2e8MV/I7f8tzAV6n9UwW5NdH1Rp2sXR+FD7fsL8avhYS7r1Dft+MolrXILIyuTXUcGMEPHSK2GX/g1fSEBVievXc6NLi9OFeh+V09s8YoIVuGj9INd+H9VEAnejM6p1QpwwmFtqokRzbUiGhT1/gqSXixAD69osmFcq5Ex0ebZGrS4Qw3lak5gD7bA+OPRNfaum101GGixmDbSMlWBqK5uW/qgQObc3+ojtD2TEJje+DALZmIPqgjdLQDEF0r/ZRxrfIR9Ker9You4eY6At8FOgd6YHwgPy7D1+Wv9//ikLC1Zh6gPQAAAABJRU5ErkJggg==",
+            "VS Code", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFKElEQVR42s1XXWxURRT+5t7t3d1293bbLmWpUDcVAy1FKH1AAz4Axr8gmsYqAiom+ED8CUj5MSS4YGK0BF8kBEOiPChoa2KwBgoFi0Y0wTQ0UArFPwhNwbr9vd3ubnvnHB+2u+xu72pMCzrJ5GTumbnnm5PvOzMD/MdN3I6fzg80e9y6/YySNy2rOxRed+nVsu/uGICKwJGiHIerQwi49KISOD1e9A4Y/V03Qysv19x7/LYCqAwcn+1wqG2AUAHA5StGToEv4e8fMIybwd417RvKv5p0ABWBxoccdltT8jf3ND9y8qeOm2uEQsHuTvjPb/aFlMkIPm9H40uapjZJIhAz4paIQAxI4hSb7cz2Fvmz9wDAhAGU7zj2VpamfJQeJGYFJAOE8VZVcT8A2CYUPNC4T1PFemK29BNiYKzpH1uUAFBdzeqlB9s3MPjKxdfLG/42MrOYs/P4lzZFPJkxAACGYjJbb1JSEgnLAm2a8PA5VVHKAMA0qaFwMFh1OrDEHLeyuk4tK3Wftili8S08DCFS+azZ1Gv+uZXthml7zMpPTOeanvYsiHEgV5wUQpQRM4gZiiqe6NanXPfXtvmSF/nXfuwom61fUAQWx+cSMxhA8jjXkXXi4AsV1basrEECwEKAgJTOACdIKIkEESAlI24h4HNq6CqpbV0OADNfO6rbpxf+DsGl1oQDiHhk1lT3rpMbF2+cM6MgRJLYat4YQUUCgGqIZSbzeQIgmZGwxCLLpjYUv9PSoHiUTkD4MgUXQnRVLZj+7BfrFx3SNE0CkJIVJgYYAul2LHExAO2B8pErg+UVpknNxEB6t9u15az73KTaU1Id79ma+u2+NQuWv/3U3IvJmZYAW/2POLbBVBkGBP0KXuZ/7/ynqqo8N142KuCeAgwPApH+MQYLszjPsedUzdIDljLkGABrIcWski7Oq1vnrRodNXdb7ZQYIKcOchVCKGpwSWnhylM1Sz9M41dSBpiZY8HGdQjOWIjM3k4p9ALA7rKGb3NA6EWQ2fnxYMigdSZkKFJjqUnLAIuiTUc+UUDbyAhCDvWl1PZkO8rwnvi5p+6B/R0vh8NhAkDp1pTWhJXEoLEMKMkFZlrNkUahiNUMAUkMDg+AjB4wj42TWDw2tl0fiG6/b98vBw+33MhxOp0EgJxOZwyEEJw2P0kFdCsDZdV1mm+G/RyzeFgSpyCVYQOR3psNkoQR96X4iTE0Qks3NwWbVh/6rRSABCCdTqc0OZbpZAkmjxMA/pyhNRJ4rgXxOBoVj/fsfmSFHLDfRcw3MslqlGj6qavG1xUftD2fIGG8QFn1ZA4w03jGE3cND5Ovb++KYwAQrJ1tdI/2l0jitszahr1zUNYWv3vhQH1Ln0MSZ6wDKRwI5pqPSuJWIoAIMEnUB1s9dw/tr+pO4WhgSaRn1vz5ktBsLdNYD5lyxSuN176JjLJOmTTKRKlXsuo61ePLepOZOwb2VtX/03Gs72z9TAh+RgiROA3TbW6+19R13WblZ+DsxRc9Cyd0J3QHWt4HsDH9qI23vAIvclxuWPmZcbZ9rWfhhK5kRqDyDSJlS6YDKi49y+9sWYj+fQvtqthNjJUZik3GO6Ep8eOkAACA8K7Kz0elsshKalbnQDQ68sfg5ej2SX+YOLb9VCJtogMQNgDI83rhducm/JFoZGB4KLSqb8s9R2/f27DmTKGiaVeEELn53kK4dB2RSLQnPGRU92+d2XxHHqfY8r3b4Sqod+fqxREzvM7YNPMH/F/bX7uxGnwyp5tEAAAAAElFTkSuQmCC",
+            "Git", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADhklEQVR42s2XTWgdVRTH/+dOUtFSqYofiIX0TTcuxMbMzKK2haqUvjdjsLVCqlBKRaUWIRVEUakgfux0IwpWUBRX0Sr6PtpYdFMszXshUjcKzrxECkURwY/a4MvM38W8TN/HTDozadS7G7hn/r97zj3n3AP8x0vyGjZLxh4qeQGQeTA4XKg0PvvXAFzb2C+QdyCyaO8DwVih3PhoxQFcx3xIiA86xBFBMNiV1RMqy2YCCpRDMeIAoEHU0VnH2rkiALP2yDYBglUL2nYAZxK2aQEw4dnG6GUFcG1jPBDtS882X1x3/NSvgy1tG8DvkiAI9XGzZO64LHfAtY1xEfX6xTDwWb1cf/Vccfj6C2rwMMA1BB4UkcGucJEtRYyur9aP5QZwS9YhUXit7y4EeFKvTkVQs0Vj2FdyOg+EyioeWvHhzs+hWmNGRL7qO53IYCD41LWNezIBuLYxnigerqvZ6z3it1gXi1wBSHm2aN2VCqA35vFxk3WeY77CTnu2ngLQTILwFateydy6JEAa8Q6IZ+aKxu3tO1AsVGfmVvmylaSb6AmFmmdbW2IBsoj3Ll9T7zVL5r5baqfPagvBFhINkN/EYFwFsOY6I5u7ADzH2ptXPIqAknc9x3xk6Pj0Ob0yZRYq9WEFbCLwZ48rVgu0Sc8xrAiAxMu5REXYzmW2//722but66LsKE+dAvhGjOmVgDpyMQRC5mqlpLR7RJQRHNDYvQe/xMIT10YAGjEG8vzyPQD8rflPR2+G+zauJXAgIf2e76qErjOyWaBNhu5J2Uj84I6hWmPGdayfBLihowJ+LYIZQHYDuLH/9DyoV+pvdmWBXp4+SfjbQcyndoEWhgDtUHSk3CZADsaJA3x0UbyvDujl6ZMqgA3gwqX9zxNr/IEf2m6cSEccPFEo149cshmFtVvKYRmNvUC/r27N33zT5JnzAMAHoHl/md+LiJ7My8f1Sv2tVL1ArzROCHkvyVZ8VUNzURwAZAI+RL7NKr5kNyxUG18oYjQOguCtPxZHotPO2bddA/LOhH5/IEk85YPEsgF+0tfrgZ+FeEnIPwIlzwmwIcvJM72KmyVzRyDyuQgG0hUIEoLHei9c7jfh+mr9mCC4n8RCOnHZl0Y881zg2cYoRB0FoC0tPvX+iswF4dARjIWT0PLFMwMAQDh+9UDkFF/WcOo5xm5CPhSIBmB/HvH/xfoHeuWEH75wpG8AAAAASUVORK5CYII=",
+            "GitHub Desktop", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD20lEQVR42tVXXWgcVRg9Z3abn500m9m5M9WKTVRKRIxYahFRschGjEQq1ojQF3/wxRexD5aC9EHRIIrgi28KPvhQQ0uttGrUYqUolvRFUGxREd869+5qbd3sJpn5fNg1THbv5qe7IN6n5e6d7zv3fGfO9w3wHy9u8HxfEBT2kM4uEQkABvVt0aREIpjTunwMQK2rADzPG8tmnf0kpwC4q50VwRUAh+M4eatcLv/YEQDP827NZjPTJCavjmD5KEl4wBhzfsMAgsCbIDNHAfR1UmMRuSzCh40xp23/O/bkhacA50SnyQGA5GZSvgiCwtS6GAjDwl4RzpBkN9UuIjEgk1qXP23LgO/7RREeTicXkddE8KGILG0g2aKIHBGR11NMZEjnmO/7u9oxkA1DdQHADSlFX9DajAKAUmqr4ySHRJx9pPwuwl8B+aUR5iZSbgQ4LCLvk9WXo+jvi3VG/d8ADqfgnY2i0p0tAIKg8DTpvNt0l+NRVNrTCfVh6M8CHE/vJUk8acwfJ1aUgHResrzTvV0ov9sqzMzBFRpQSt2Rpj51dEvn4oPXCgB3K6W2LgMg5dE2Dz/bKYAkwZPW99+RR1IAsNuS/pQxZq5TAKVS6Swg31kud/8yABGGrcjlq+55AGyxhtMitNX6StdaLlmy7G1La6CntUZOvosuaIuVT5egbKHtui468fUWUKU0A6aVIil2ce4Zt+xdTDGAc5YDI0HgTXSaOggKUySutXjBXFqEbRSfeTufz3tXb8PuFpJv2v0hPrUMoFZbPG7rdiS29/Rs+nxoaGhk4zcf3A70fQnU1d605pOEJwEgUwdQmx8YyI0CvK2B7zERRCTHSGzLZPhcLueOuG5fby7nLlUqlbKt0J7njQ0Oug+6rnsAcN4heU0bf3zPmPKRFd2wMXieI7mpPlgu3QtkJgC82jQf/KR1aSeASjqkUmqz48j3ANdiqyqyMKb1Xz8vMwAA1Wo1ct3cAskiiR7AKYrwGRIC4J5/QYjIdKUy/3Vz1EqlstDf72ZJPLCGKzyv9Z+fLatsZZD5b123fwfAURIFEfyQJHKUdE4DMgBgOo7lZLVavWTtu26vRzr7Vkn+QRSVDq41FeeCQJ0hsUNELgHyRPMc1171hXHAmW3TD85obYrNHy22qbgigvtEZJZknnQ+CUOlw9D/JgjUnFJq9yoYnDbJZ7Q247YvJusDxpjLWpceAvBK4/VUAO8isXMNz880Cw7Ai1qbxxu/14e4seIoMofiWG4XkY/X2fXiBhARwUyttnhLFJk3uuLmvu/frFThBQD9qxzLKVXYXzeh/8n6B7tQjasJvZqyAAAAAElFTkSuQmCC",
+            "Python 3.13", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEWklEQVR42tWXXYhVdRTFf/vcmcm0sYdCysEMUiKdSiwdR0KjICt6UCODkKzIClOhqIeyh57qoayXwHqRXoKYARWHosiilFFHMtHS9MUPSCf7GMmK8M45e/VwPu7533ttlGtEBw6Hc+85/73W2nvt/T/wHx92oQ/2rhvokrRc8pmg65G6DJ8sqYo0jHQK/JiJ3VNOVDb29y9LLhmAnnVbH0T60KBN7hhCcgyQO2ZC7unDcoADkcf373p7xcmx1o7GDP7KwHSkPkO/gj+M6UXJIQMBQi5AaXAJ5Lc4bLoQcmMCsDiZaijCfdvu15b0Db2+9E2Dn5CwPChKA+egJCTNnb/m/RvGWr9tbIyKJTDj1vkvbJo0avFkuV+VBlMQPAVFlh5RJZnYMgBFkZknSN7tFU5HIq2BIucZc/cguNypmKKWATh+poK+MglHRBJOJrsLQwshZU4ePFMikflFu6D3ub7LGTdurpRk/8XhA3F+n1494QtDVnNFUihRwWbvXL25FzQJdzDt48beAbNXvUGB+9Z8fNlI5+h6R4+jZLwVOc5kzs/CakZeiKpjnt+PEgO+CtdMECSCg4OH9O3dd9nNn58OXHCms/qGwbO4xptqizZWuxc5R3X9oHyfg80tWrPqDODdwIY9L22ZIdnqMhMyJij3OYHlwpzXFWD2XiVWglQHApAWa9+dswoAZjwKbmU5KV1rzAmY04y55+lyaIuPI28PFMjeBxYXNSBpQbpI3kyUN5OmzMP0QKhcAXbL7pWfVsCm4eVmRd4x59UUQNddfM4V3pfeM/RNEldW0jb6JO5RwFwOAtA1NQVcE4OcN2EO7APfATojMvnx1AzugCNn2MT+oQ2rhnTonsUkejlkrjR4GufqAkBopWCqgftJt2jFnre2fsmJ5F6SeE72O02u1+I+m9WbN+K6Kfg/Z15cZSUFfATU2Zy5P7Fnbf9RjlUOI02rWYsas2AUq0nfyJmXFWCkrMAPkk8tM1faZkeGrjy+DVV2psHrqrmZEkGw8qCqU1Z+rChCoa9DBoUFv9dje6fi6qmfeoEC5cVV3hdkp2egQrDba53Q/aPz+Lyd2CYXsueLBEFKueV8zFWuKYBRouoHBYCh9Y98BuyisaMZ5tawSPOclsCVOl8Dc4GS5+32vcPBLEgSloNOBD4nl7iOWb0C1CkQ9v4y89+RP2M9e95pOo5ve+q99sqEjnmRqEAMo35219qtEzC2NwIQyP+07m1X/Kvbch154A7wHTVmZUbmeLIjKMwkqSnhetrmDB5pdU9oIevA/xHSwlD28gims+VdcbqLaFLVDQNG54iSbvAu0NFCqZYBiJ/xkp/LndBL7hDDNmvwoM0ePIV0ONuv+SX5MtLBRZ8gX/TPHdBB6sP1G2gF0o9MODvdug9VW0wB8FfHUkwbkP5o3vsL/y8DrUTaj7NkrOAX9XEKoO8e6qD6Sy+RL0A+JZ1+6sxAnQO2kyQDNm/oAP+X42+PHj2hnI4ndQAAAABJRU5ErkJggg==",
+            "Node.js LTS", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFMElEQVR42tVXa2xURRg9Z+4WlpaitAkpCalIFIEaqyEKQQjbXcLLH9BdihigodtKBYwmCEq0oQYUQglGIWrB7m5FIEptSyFAQvpYFSUCVUmjQkJ4hAoaKfIo0LK98/lj7xb6fqSN8UtucjN35psz53vcM8B/bOzNouk7p8fEhsx1IF4FAIFsq7fZco+kH7nd7wA8ftciEeSRGP7guAiuCLC6NLNid78A8BSmJEHTB3CCdepvqGSFCdgNzY8j44D8CCWZxUuqfu0TAGnbpz1kRumNFGaDUBA5qymrSr1VZQ/OSy1wLVAKmwAkAjAhOl81Ge8UZZff6B0AAd0B11IA7xOIh+CGAOsvNl3fWp1dHWpviSPgsMeJWkVwDYAYEblK4O1ib2UBCOk2gLmFKeOVSR/JZACmQHaEQnrtgezg1e7Q6v5iynCGBmwUSDpBisgpbUjmviVV1Z0CCC+MygO4KEwCyk3g9TJvxW+9qRZPwbRnhHobyefDiSqFTZpr9r9c8VcbAGl7xw3Q9QkXASZA5KxA3ijJrNrfF7Xu9rteJJAHIFFEao3Y+JFF84tMAFCRSebNhIkAE0Tk+7pRemxfbQ4AJd6Kr+7UDxgNwUmSI0I368ZHvtmac85gNAUAWRtMCTa1OYXPlQLIVKVU8OuM8iAAuAucj5CyGqRDBIkWqbUATgj0B6WZVaci6w+/drjR7XfVEQANxkXG1f0Xbb2Lar9eZAbJXC16JgCk+p1OKpwG1QqASSRjww/GkkhXVL94ClxzW7oQAoBoYRsApqaEJ7VfLm3x4COAdoGUisCp9J34Ym8FFe4Ng8hnYe+yZ9auCUOaWaa1h6K0CUHPezjHAYAJ5pRl3q+SIu93fwNY6vY5k0k+Zw/FzABQ1JGfZgBU4bNHUHZlAqkhmGwItnj8ri819AWbbqgpyjp2LeyQL5FMtMWYJzvzY2uZA6rjHGgNgFgJwSESMwHMVFDQKhoen+u8AD+QuvLugFDpwflH6zvzo3obglJvZWWoyRwBkWWAlIjIVSs2j5JYCFE+e8PA86kFjie7xYCGssqAuqvNU3dOH2aYepzg3h/FGcF8APnN3S/gGCPacBOSDvIJ0sgBsKBLBiKlESmVTmkLNc0RkSqIrbD1t+KM4OmSzIoNomSdJRTG9HkIRHDGSt1Jbp9ziSPgsLdmCFots0LyU7dC0KPWmlX5rcfvPARwNslAnCi/x++6BOCiQDRC5kQSAwVyHeB7/ZKEavDdeQLkAdJAkJYQmUJwKiCGCHaK2TSpxFtxrlsMEPoWYABEktvvGtXVwqL5x+4CeMsRcOQ+bKqnbIaK1jRDRsi8fE7frm0tWlI/d42GicfDe5nX2wBouD3oRPTgxj8BJhH43eN3br4XurHhQHb1HQviUGtqi7oOZgQbABzvQkHnwsRKAIYAl66NxMnuCRLBFRAfAtoguBagHaLnFWdWFXdLBwSciynIA5jQpSBpQZfPMZkwdpAY2zL75bgRGz8pIiY67BO+lGRS5ROYaPXtn02RV/ZlVR7vtihN25tmNN66HG3jwE0UjBTIsWtKNluUt2sv7J481N4QtV7I5QQpQB1Fcoq9ldt7JEo7snmBaQ4RWSwiNSWXKrfiXej2FLRABMJPG+2NOQcXHv2nTy4ms3ZNGDKocfAeEi9Yf8NqTZ1FbQxSxCcAnrby5qipuLwso7ymX65mqf6UOQpqq1X3D3bHywK82dOrmdFTAKfLLpx5bHbcDmXYowg8K4ImULbUR9nSDmaUV+P/Zv8CzZpPjRlOCZcAAAAASUVORK5CYII=",
+            ".NET Desktop Runtime 8", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABuklEQVR42u2WPUhbcRDAfy/x5UVfiN/PwitU60fBF1z8QB3EitAupdVFO6qbOoqDWAdBcNBFVFAQETcVdRNxcBV1kgTqlKGkxBpUDKHWkPwdBJMQofjFc3g33h13P+7u/78Dk0UCaDO8wozkGz6PZDO7AhaABWABWACmA2T8z6G9p4CqBheTA78IX8QAqG5yUd/qZmbkNx+/5tDyLffOf3/3Er1EQS9WUuKcBK6ZHg48HEB/r1BZk0XX4Bumhm4D5BbKlBqZAGi6A9VtY2E8CMDZnyi+wwiZqp227gIyZInVuVP+/Y0/rgIAB7th6lrcVNVfcLQXSbNHwnF8B+n65i/ZyIrtXtuDZuDyPMbSRJC+UR2HIt2uUUm6s2u6TEevRkevRvEHZ2LVShJJbk8bwp21c0InUb73awAIkdjgqsuOp1bFU6uSnZ8oqhACIZ44hMkyOxJgcrWM7ZWzFL3/+IofXf7nfYZFb+U0XcB/zeZiiM+deS/7DzR+cjO7VYHDmd7AtflTQsFois6oyWLda7DuNRhbLklqASAecZLZ7PCu3In/55U5J1k8xosnt3aBBWABWACvBsB0uQEmu3nP12taPwAAAABJRU5ErkJggg==",
+            "Java (Temurin 21)", "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEA0lEQVR42t2Vf2iVZRTHP+e5967rNma6NjdjLrWwVFL8I8hKJqSUIejWVmRuM6FBtHtnaTlY28uGBTmcPzKoqHnnj2Brs8IwWOEfURRiqNCmYf6Y7t4rWbNf7td9n9M/s2YM3J3uCj1/ve97nnOez3vOc74H/k8rEmBxvD7mJjM8dssAfiknTWHWLQPoN6wFDsfr570Zh1+s4CGr1HkN9yQ8A9EAc13lAMqrGVuJJDQD0XKWK+wT2JW9nZ0A0fWkMMhiYziR2cCp68WQG/jzShVeV9g6dRvrfn2eiX1+3hSwfkPlpK1cHrd+Dwd5NxJEIwFeGXpfFAnQHQmyYfzFJsjLkSAaLqcC4OcKFoQD9EbKeTJRanc2HOBHHSpfOMDRcIDOscaLuwsUBgS+FVB1MCLME8FNGAAQUpgCIA4W5SdgTjTI2oQAZCv1IuREK5gx9GkTgFV2Rl9k+rgDyA76fYYlVgkCZG+nEWWDCLdZw8MJUcI7Guj2GnZEAhQBqEsLYMXD9+OihHlOoz/deOZZ0Yy+iRntBwPL+jMbONVTwSUA42OhVYqmNvDDcL8CJ3Q/IrmIzjGpE7a1vFTUGxfASqcp04jdqMh8tbJ+v1N8YLj9qtoZ6MzaxtE855A3na7ZiOSezer9vLWs5DhwPL8utMD9s7cJKIwvA8YWo3KvCIsU97382tAfAudBT6uKIhpTlcEydGBlLY+KnlM1cs7j87cfKSse/Ffv5bCqvhB3CfZXl9YD9Us3N6Wk9up8I9YHgOsdUKSrrXpVNyJ6Xe1Qu1qgZcx3IPkv14cxT39UVRK45kDn2X8eC5ubPQMdA7OS/EndLRuLfgNY7ryT7BP/FtDkK5MyS8c8DfM37c4m5n4jIncp9IB2gMSGBUkDnavIJVH2mPsmVJ7u6TG5Uf/7IO1tNcW7b8o4LqjdNUdEM0ayWUk601a16lzcujLajSucxtuNMc+0VZe8/V/b0s1NKSm9crfXxi62OGui4wQQesAjfImQitKlwhkgSVRnITJ5aNt3WFva6qw5ccMAK+p2zfRY1g1d47danTUnCmtC02JGC0RkIZCB0ofoMTDHXBP76pOq586PFOuJN/ZO+qxyVc+oAfJrQ3sFVrroIx9Xlx4Zi1znOYe8aZ4LM31qlwCXW6tL9owOwHFMgUzfAlqmEBb40EKnIGFj7DU97+KZbKydokg2YIemi2JJF7DW8MWA1/t18kzf77HOK8X7a0obR12CwuZmDyf7prmuzUFMLqI5KEnDxpiK1Utq5CKqEStE+ydmXjgYWNZ/NQPpdM1W4UFEZ8TE88Gnr60+OaZL+LizJy2VJOvKladEuBPwqI6ogFkCaYpahEFR6VCPt3ks7Zmw9Tf6D5dJEXf07QAAAABJRU5ErkJggg==",
+        };
+        static Dictionary<string, Bitmap> mem = new Dictionary<string, Bitmap>();
+        static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"BunoTunner\icons"); } }
+        static string Safe(string n) { foreach (char c in Path.GetInvalidFileNameChars()) n = n.Replace(c, '_'); return n; }
+        public static Bitmap Embedded(string name)
+        {
+            lock (mem)
+            {
+                Bitmap b; if (mem.TryGetValue(name, out b)) return b;
+                for (int i = 0; i + 1 < Data.Length; i += 2)
+                    if (Data[i] == name)
+                    {
+                        try { using (MemoryStream ms = new MemoryStream(Convert.FromBase64String(Data[i + 1]))) b = new Bitmap(Image.FromStream(ms)); } catch (Exception) { b = null; }
+                        mem[name] = b; return b;
+                    }
+                return null;
+            }
+        }
+        public static Bitmap Cached(string name)
+        {
+            try { string f = Path.Combine(Dir, Safe(name) + ".png"); if (File.Exists(f)) using (FileStream s = File.OpenRead(f)) return new Bitmap(Image.FromStream(s)); } catch (Exception) { }
+            return null;
+        }
+        public static void Save(string name, Bitmap b)
+        {
+            try { Directory.CreateDirectory(Dir); b.Save(Path.Combine(Dir, Safe(name) + ".png"), System.Drawing.Imaging.ImageFormat.Png); } catch (Exception) { }
+        }
+        // icone do proprio programa instalado (DisplayIcon do registro: "caminho.exe,0")
+        public static Bitmap FromProgram(string displayIcon)
+        {
+            if (string.IsNullOrEmpty(displayIcon)) return null;
+            try
+            {
+                string p = displayIcon.Trim().Trim('"'); int c = p.LastIndexOf(','); if (c > 2 && !File.Exists(p)) p = p.Substring(0, c).Trim().Trim('"');
+                if (!File.Exists(p)) return null;
+                if (p.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)) using (Icon ic = new Icon(p, 32, 32)) return ic.ToBitmap();
+                using (Icon ic = Icon.ExtractAssociatedIcon(p)) return ic == null ? null : ic.ToBitmap();
+            }
+            catch (Exception) { return null; }
+        }
+        public static Bitmap Download(string site)
+        {
+            if (string.IsNullOrEmpty(site)) return null;
+            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
+            int sl = site.IndexOf('/'); string host = sl > 0 ? site.Substring(0, sl) : site;
+            string[] urls = {
+                "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://" + site + "&size=128",
+                "https://" + host + "/apple-touch-icon.png",
+                "https://www.google.com/s2/favicons?sz=128&domain_url=https://" + site + "/",
+                "https://icons.duckduckgo.com/ip3/" + host + ".ico" };
+            Bitmap best = null;
+            foreach (string u in urls)
+            {
+                try
+                {
+                    byte[] data; using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "Mozilla/5.0"; data = w.DownloadData(u); }
+                    Bitmap bm = Decode(data);
+                    if (bm != null && bm.Width >= 16 && (best == null || bm.Width > best.Width)) { if (best != null) best.Dispose(); best = bm; } else if (bm != null) bm.Dispose();
+                    if (best != null && best.Width >= 64) break;
+                }
+                catch (Exception) { }
+            }
+            if (best == null) return null;
+            Bitmap o = Scale(best, 32); best.Dispose(); return o;
+        }
+        static Bitmap Decode(byte[] data)
         {
             if (data == null || data.Length < 16) return null;
             try
             {
                 using (MemoryStream ms = new MemoryStream(data))
                 {
-                    if (data[0] == 0 && data[1] == 0 && data[2] == 1 && data[3] == 0)
-                        using (Icon ic = new Icon(ms, new Size(256, 256))) return new Bitmap(ic.ToBitmap());
+                    if (data[0] == 0 && data[1] == 0 && data[2] == 1 && data[3] == 0) using (Icon ic = new Icon(ms, new Size(256, 256))) return new Bitmap(ic.ToBitmap());
                     using (Image im = Image.FromStream(ms)) return new Bitmap(im);
                 }
             }
             catch (Exception) { return null; }
         }
-        static Bitmap Scale24(Bitmap src)
+        public static Bitmap Scale(Bitmap src, int s)
         {
-            Bitmap o = new Bitmap(24, 24, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            Bitmap o = new Bitmap(s, s, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             using (Graphics g = Graphics.FromImage(o))
             {
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.SmoothingMode = SmoothingMode.HighQuality;
-                float k = Math.Min(24f / src.Width, 24f / src.Height); float w = src.Width * k, h = src.Height * k;
-                g.DrawImage(src, (24 - w) / 2f, (24 - h) / 2f, w, h);
+                float k = Math.Min((float)s / src.Width, (float)s / src.Height); float w = src.Width * k, h = src.Height * k;
+                g.DrawImage(src, (s - w) / 2f, (s - h) / 2f, w, h);
             }
             return o;
         }
-        void LoadIcons()
+        public static Bitmap Letter(string name, int s)
+        {
+            Bitmap b = new Bitmap(s, s);
+            using (Graphics g = Graphics.FromImage(b))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias; int h = 0; foreach (char ch in name) h = h * 31 + ch;
+                Color c = Color.FromArgb(70 + Math.Abs(h) % 120, 70 + Math.Abs(h / 7) % 120, 70 + Math.Abs(h / 13) % 120);
+                using (SolidBrush sb = new SolidBrush(c)) g.FillEllipse(sb, 0, 0, s - 1, s - 1);
+                using (Font f = new Font(Xp.UiBold.FontFamily, s * 0.42f, FontStyle.Bold, GraphicsUnit.Pixel))
+                    TextRenderer.DrawText(g, name.Substring(0, 1).ToUpperInvariant(), f, new Rectangle(0, 0, s, s), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            }
+            return b;
+        }
+    }
+
+    // cartao de um aplicativo: caixinha, logo, nome, descricao e selo (Instalado / Site oficial / GitHub)
+    class AppTile : Control
+    {
+        public AppInstaller.App App; public bool Checked, Inst, Busy; public Bitmap Logo; bool hot;
+        public event EventHandler CheckedChanged;
+        public AppTile(AppInstaller.App a)
+        {
+            App = a; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Height = 46; Cursor = Cursors.Hand;
+        }
+        protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left && !Busy) { Checked = !Checked; Invalidate(); EventHandler h = CheckedChanged; if (h != null) h(this, EventArgs.Empty); }
+            base.OnMouseClick(e);
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+            Color bg = Checked ? Xp.SelA : Xp.EditBg, bd = Checked ? Xp.SelB : (hot ? Xp.Hot : Xp.GroupLine);
+            using (GraphicsPath gp = Xp.Round(r, 4))
+            {
+                using (SolidBrush b = new SolidBrush(bg)) g.FillPath(b, gp);
+                using (Pen p = new Pen(bd)) g.DrawPath(p, gp);
+            }
+            // caixinha
+            Rectangle cb = new Rectangle(7, (Height - 13) / 2, 13, 13);
+            using (LinearGradientBrush lb = new LinearGradientBrush(cb, Xp.OptA, Xp.OptB, 45f)) g.FillRectangle(lb, cb);
+            using (Pen p = new Pen(Xp.OptBorder)) g.DrawRectangle(p, cb);
+            if (Checked) using (Pen p = new Pen(Xp.OptMark, 2f)) g.DrawLines(p, new Point[] { new Point(cb.X + 3, cb.Y + 6), new Point(cb.X + 5, cb.Y + 9), new Point(cb.X + 10, cb.Y + 3) });
+            // logo
+            Bitmap lg = Logo; if (lg != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(lg, 27, (Height - 28) / 2, 28, 28); }
+            int tx = 62, tw = Width - tx - 6;
+            string tag = Inst ? Lang.T("Instalado") : App.Id == "@exitlag" ? Lang.T("Site oficial") : App.Id == "@artcraft" ? "GitHub" : null;
+            int tagW = 0;
+            using (Font nf = new Font(Xp.UiBold.FontFamily, Xp.UiBold.Size, FontStyle.Bold))
+            {
+                Size ns = TextRenderer.MeasureText(g, App.Name, nf, new Size(tw, 20), TextFormatFlags.NoPadding);
+                int nameW = Math.Min(ns.Width, tw);
+                if (tag != null)
+                {
+                    using (Font tf = new Font(Xp.Ui.FontFamily, Math.Max(6f, Xp.Ui.Size - 1.2f)))
+                    {
+                        Size ts = TextRenderer.MeasureText(tag, tf); tagW = ts.Width + 6;
+                        nameW = Math.Min(nameW, tw - tagW - 4);
+                        Rectangle tr = new Rectangle(tx + nameW + 5, 7, tagW, 15);
+                        Color tc = Inst ? Xp.Good : Color.FromArgb(150, 95, 0);
+                        using (GraphicsPath tp = Xp.Round(tr, 7)) { using (SolidBrush tb = new SolidBrush(Color.FromArgb(30, tc))) g.FillPath(tb, tp); using (Pen p = new Pen(Color.FromArgb(150, tc))) g.DrawPath(p, tp); }
+                        TextRenderer.DrawText(g, tag, tf, tr, tc, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                    }
+                }
+                TextRenderer.DrawText(g, App.Name, nf, new Rectangle(tx, 6, nameW, 18), Xp.Text, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter);
+            }
+            TextRenderer.DrawText(g, Lang.T(App.Desc), Xp.Ui, new Rectangle(tx, 24, tw, 16), Xp.Dim, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+        }
+    }
+
+    // item da lista de categorias (painel azul da esquerda)
+    class CatItem : Control
+    {
+        public string Key, Caption; public int Count; public bool Sel; bool hot;
+        public CatItem() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true); BackColor = Color.Transparent; Height = 22; Cursor = Cursors.Hand; }
+        protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+            if (Sel) using (GraphicsPath gp = Xp.Round(r, 3)) { using (SolidBrush b = new SolidBrush(Xp.EditBg)) g.FillPath(b, gp); using (Pen p = new Pen(Xp.SelB)) g.DrawPath(p, gp); }
+            Font f = Sel ? Xp.UiBold : Xp.Ui;
+            Color c = Sel ? Xp.GroupText : (Xp.Dark ? Xp.PaneText : Xp.GroupText);
+            TextRenderer.DrawText(g, Lang.T(Caption), f, new Rectangle(6, 0, Width - 40, Height), c, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, Count.ToString(), Xp.Ui, new Rectangle(Width - 34, 0, 28, Height), Xp.Dim, TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.NoPadding);
+            if (hot && !Sel) using (Pen p = new Pen(Color.FromArgb(120, Xp.SelB))) g.DrawLine(p, 6, Height - 2, Width - 8, Height - 2);
+        }
+    }
+
+    // painel com o degrade do tema (lateral do instalador)
+    class GradPane : Panel
+    {
+        public GradPane() { DoubleBuffered = true; BackColor = Xp.PaneMid; }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Width < 2 || Height < 2) return;
+            using (LinearGradientBrush br = new LinearGradientBrush(ClientRectangle, Xp.PaneTop, Xp.PaneBot, 90f)) e.Graphics.FillRectangle(br, ClientRectangle);
+        }
+    }
+
+    class AppInstallForm : XpForm
+    {
+        AppInstaller.App[] apps; List<AppTile> tiles = new List<AppTile>(); Dictionary<string, Label> heads = new Dictionary<string, Label>();
+        List<CatItem> cats = new List<CatItem>(); string catSel = "*";
+        Panel area, catBox; XpText txtFind; XpOption chkNot; XpButton bInst, bCancel, bAll, bNone; Label lblSt, lblCount, lnkLog; ProgressBar pb; TextBox log; bool busy, logOpen;
+        [DllImport("user32.dll")] static extern IntPtr GetSystemMenu(IntPtr h, bool revert);
+        [DllImport("user32.dll")] static extern bool EnableMenuItem(IntPtr m, uint id, uint flags);
+
+        public AppInstallForm()
+        {
+            Text = "Instalar aplicativos"; Size = new Size(900, 680); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
+            Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
+            apps = (AppInstaller.App[])AppInstaller.Apps.Clone();
+            Array.Sort(apps, delegate(AppInstaller.App x, AppInstaller.App y)
+            {
+                int cx = Array.IndexOf(AppInstaller.Cats, x.Cat), cy = Array.IndexOf(AppInstaller.Cats, y.Cat);
+                return cx != cy ? cx.CompareTo(cy) : string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
+            });
+            // barra de cima
+            UI.Lbl(body, "Buscar:", 8, 12, Xp.UiBold);
+            txtFind = UI.Txt(body, 62, 8, 220, "");
+            txtFind.Box.TextChanged += delegate { Relayout(); };
+            chkNot = UI.Opt(body, "Mostrar só os não instalados", 296, 11, 200, false);
+            chkNot.CheckedChanged += delegate { Relayout(); };
+            bAll = UI.Btn(body, "Marcar visíveis", 504, 7, 110, delegate { foreach (AppTile t in tiles) if (t.Visible && !t.Inst) { t.Checked = true; t.Invalidate(); } Counts(); });
+            bNone = UI.Btn(body, "Desmarcar todos", 620, 7, 116, delegate { foreach (AppTile t in tiles) { t.Checked = false; t.Invalidate(); } Counts(); });
+            lblCount = UI.Lbl(body, "", 744, 12, Xp.UiBold, Xp.GroupText); lblCount.AutoSize = false; lblCount.SetBounds(744, 12, 136, 18); lblCount.TextAlign = ContentAlignment.TopRight;
+            // categorias
+            GradPane tp = new GradPane(); tp.SetBounds(8, 40, 196, 486); body.Controls.Add(tp);
+            catBox = new Panel(); catBox.SetBounds(6, 6, 184, 474); catBox.BackColor = Xp.EditBg; tp.Controls.Add(catBox);
+            UI.Lbl(catBox, "Categorias", 8, 6, Xp.UiBold, Xp.GroupText);
+            int cy0 = 30;
+            List<string[]> cl = new List<string[]> { new string[] { "*", "Todos" }, new string[] { "@chk", "Marcados" }, new string[] { "@inst", "Instalados" }, null };
+            foreach (string c in AppInstaller.Cats) cl.Add(new string[] { c, c });
+            foreach (string[] c in cl)
+            {
+                if (c == null) { RuleLine ln = new RuleLine(); ln.SetBounds(8, cy0 + 4, 168, 2); catBox.Controls.Add(ln); cy0 += 12; continue; }
+                CatItem ci = new CatItem(); ci.Key = c[0]; ci.Caption = c[1]; ci.SetBounds(4, cy0, 176, 22); ci.Sel = c[0] == "*";
+                ci.Click += delegate(object o, EventArgs e) { catSel = ((CatItem)o).Key; foreach (CatItem x in cats) { x.Sel = x.Key == catSel; x.Invalidate(); } area.AutoScrollPosition = Point.Empty; Relayout(); };
+                catBox.Controls.Add(ci); cats.Add(ci); cy0 += 24;
+            }
+            // cartoes
+            area = new Panel(); area.SetBounds(212, 40, 668, 486); area.AutoScroll = true; area.BackColor = Xp.EditBg; area.BorderStyle = BorderStyle.FixedSingle; body.Controls.Add(area);
+            UI.DoubleBuffer(area);
+            foreach (string c in AppInstaller.Cats)
+            {
+                Label h = new Label(); h.AutoSize = false; h.Font = Xp.UiBold; h.ForeColor = Xp.GroupText; h.BackColor = Color.Transparent; h.Height = 20; h.Tag = c;
+                area.Controls.Add(h); heads[c] = h;
+            }
+            foreach (AppInstaller.App a in apps)
+            {
+                AppTile t = new AppTile(a); t.Logo = AppIcons.Embedded(a.Name) ?? AppIcons.Cached(a.Name) ?? AppIcons.Letter(a.Name, 28);
+                t.CheckedChanged += delegate { Counts(); };
+                area.Controls.Add(t); tiles.Add(t);
+            }
+            // base
+            lblSt = UI.Lbl(body, "Pronto. Marque os aplicativos e clique em Instalar.", 8, 536, Xp.UiBold, Xp.GroupText); lblSt.AutoSize = false; lblSt.AutoEllipsis = true; lblSt.SetBounds(8, 536, 360, 18);
+            pb = new ProgressBar(); pb.SetBounds(374, 535, 506, 16); body.Controls.Add(pb);
+            lnkLog = UI.Lbl(body, "▸ Mostrar detalhes (log)", 8, 566, Xp.Ui, Xp.GroupText); lnkLog.Cursor = Cursors.Hand; lnkLog.Font = new Font(Xp.Ui, FontStyle.Underline);
+            lnkLog.Click += delegate { ToggleLog(); };
+            UI.Lbl(body, "Instalação pelo winget da Microsoft (repositório oficial). Precisa de internet.", 170, 566, Xp.Ui, Xp.Dim);
+            log = new TextBox(); log.Multiline = true; log.ReadOnly = true; log.ScrollBars = ScrollBars.Vertical; log.Visible = false;
+            log.Font = new Font("Consolas", 8.5f); log.BackColor = Xp.EditBg; log.ForeColor = Xp.Text; body.Controls.Add(log);
+            bInst = UI.Btn(body, "Instalar", 676, 590, 110, delegate { Go(); }); bInst.Height = 26;
+            bCancel = UI.Btn(body, "Fechar", 792, 590, 88, delegate { Close(); }); bCancel.Height = 26;
+            FormClosing += delegate(object o, FormClosingEventArgs e) { if (busy) e.Cancel = true; };
+            Shown += delegate { Relayout(); Counts(); LoadState(); };
+            area.Resize += delegate { Relayout(); };
+        }
+        protected override void OnMinimizeClick() { if (!busy) base.OnMinimizeClick(); }
+
+        void ToggleLog()
+        {
+            logOpen = !logOpen;
+            lnkLog.Text = Lang.T(logOpen ? "▾ Esconder detalhes (log)" : "▸ Mostrar detalhes (log)");
+            if (logOpen) { area.Height = 486 - 136; log.SetBounds(212, area.Bottom + 6, 668, 130); log.Visible = true; log.BringToFront(); }
+            else { log.Visible = false; area.Height = 486; }
+            Relayout();
+        }
+
+        bool Visible1(AppTile t)
+        {
+            string f = txtFind.Text.Trim();
+            if (f.Length > 0 && t.App.Name.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && Lang.T(t.App.Desc).IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && t.App.Desc.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) return false;
+            if (chkNot.Checked && t.Inst) return false;
+            if (catSel == "@chk") return t.Checked;
+            if (catSel == "@inst") return t.Inst;
+            return catSel == "*" || t.App.Cat == catSel;
+        }
+        void Relayout()
+        {
+            if (area == null) return;
+            area.SuspendLayout();
+            Point sp = area.AutoScrollPosition;
+            int w = area.ClientSize.Width - 12, col = 3, tw = (w - (col - 1) * 6) / col, y = 4;
+            foreach (Label h in heads.Values) h.Visible = false;
+            foreach (string c in AppInstaller.Cats)
+            {
+                List<AppTile> vis = new List<AppTile>();
+                foreach (AppTile t in tiles) if (t.App.Cat == c) { bool v = Visible1(t); t.Visible = v; if (v) vis.Add(t); }
+                if (vis.Count == 0) continue;
+                Label h = heads[c]; h.Text = Lang.T(c) + "  (" + vis.Count + ")"; h.SetBounds(6 + sp.X, y + sp.Y, w, 20); h.Visible = true; y += 24;
+                for (int i = 0; i < vis.Count; i++)
+                {
+                    vis[i].SetBounds(6 + (i % col) * (tw + 6) + sp.X, y + (i / col) * 52 + sp.Y, tw, 46);
+                }
+                y += ((vis.Count + col - 1) / col) * 52 + 4;
+            }
+            area.AutoScrollMinSize = new Size(0, y + 4);
+            area.ResumeLayout();
+            int n = 0; foreach (AppTile t in tiles) if (t.Visible) n++;
+            foreach (CatItem ci in cats) { int k = 0; foreach (AppTile t in tiles) if (ci.Key == "*" || (ci.Key == "@chk" ? t.Checked : ci.Key == "@inst" ? t.Inst : t.App.Cat == ci.Key)) k++; if (ci.Count != k) { ci.Count = k; ci.Invalidate(); } }
+        }
+        void Counts()
+        {
+            int n = 0; foreach (AppTile t in tiles) if (t.Checked) n++;
+            lblCount.Text = n + " " + Lang.T("marcado(s)");
+            bInst.Text = Lang.T("Instalar") + (n > 0 ? " (" + n + ")" : "");
+            foreach (CatItem ci in cats) if (ci.Key == "@chk" && ci.Count != n) { ci.Count = n; ci.Invalidate(); }
+            if (catSel == "@chk") Relayout();
+        }
+
+        // em segundo plano: quais ja estao instalados (registro na hora; winget em seguida) e os logos que faltam
+        void LoadState()
         {
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
-                for (int i = 0; i < apps.Length; i++)
+                try { AppDetect.LoadRegistry(); } catch (Exception) { }
+                Mark();
+                try
                 {
-                    int k = i; string site = apps[k].Site; int sl = site.IndexOf('/'); string host = sl > 0 ? site.Substring(0, sl) : site;
-                    string[] urls = {
-                        "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://" + site + "&size=128",
-                        "https://" + host + "/apple-touch-icon.png",
-                        "https://www.google.com/s2/favicons?sz=128&domain_url=https://" + site + "/",
-                        "https://icons.duckduckgo.com/ip3/" + host + ".ico",
-                        "https://" + host + "/favicon.ico" };
-                    Bitmap best = null;
-                    foreach (string u in urls)
+                    foreach (AppTile t in tiles.ToArray())
                     {
-                        try
-                        {
-                            byte[] data; using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "Mozilla/5.0"; data = w.DownloadData(u); }
-                            Bitmap bm = DecodeIcon(data);
-                            if (bm != null && (best == null || bm.Width > best.Width)) { if (best != null) best.Dispose(); best = bm; } else if (bm != null) bm.Dispose();
-                            if (best != null && best.Width >= 96) break;
-                        }
-                        catch (Exception) { }
+                        if (AppIcons.Embedded(t.App.Name) != null || AppIcons.Cached(t.App.Name) != null) continue;
+                        string ip; AppDetect.Installed(t.App, out ip);
+                        Bitmap b = AppIcons.FromProgram(ip);
+                        if (b != null) { Bitmap s = AppIcons.Scale(b, 32); b.Dispose(); Set(t, s, false); continue; }
+                        b = AppIcons.Download(t.App.Site);
+                        if (b != null) { AppIcons.Save(t.App.Name, b); Set(t, b, false); }
                     }
-                    if (best == null) continue;
-                    Bitmap fin = Scale24(best); best.Dispose();
-                    try { BeginInvoke(new Action(delegate { if (!IsDisposed) pic[k].Image = fin; })); } catch (Exception) { }
                 }
+                catch (Exception) { }
+                try { AppDetect.LoadWinget(); } catch (Exception) { }
+                Mark();
             });
+        }
+        void Set(AppTile t, Bitmap b, bool x) { try { BeginInvoke(new Action(delegate { if (!IsDisposed) { t.Logo = b; t.Invalidate(); } })); } catch (Exception) { } }
+        void Mark()
+        {
+            Dictionary<AppTile, bool> st = new Dictionary<AppTile, bool>();
+            foreach (AppTile t in tiles.ToArray()) { string ip; st[t] = AppDetect.Installed(t.App, out ip); }
+            try { BeginInvoke(new Action(delegate { if (IsDisposed) return; foreach (KeyValuePair<AppTile, bool> kv in st) if (kv.Key.Inst != kv.Value) { kv.Key.Inst = kv.Value; kv.Key.Invalidate(); } Relayout(); })); } catch (Exception) { }
         }
 
         void Log(string s) { try { BeginInvoke(new Action(delegate { log.AppendText(s + "\r\n"); })); } catch (Exception) { } }
@@ -31426,7 +32945,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         void SetBusy(bool b)
         {
             busy = b; bInst.Enabled = !b; bCancel.Enabled = !b; bAll.Enabled = !b; bNone.Enabled = !b;
-            foreach (XpOption o in chk) o.Enabled = !b;
+            foreach (AppTile t in tiles) t.Busy = b;
             try { EnableMenuItem(GetSystemMenu(Handle, false), 0xF060, b ? 0x1u : 0x0u); } catch (Exception) { }   // SC_CLOSE cinza enquanto instala
             Invalidate();
         }
@@ -31434,19 +32953,20 @@ float4 PF(FO i) : SV_Target { return i.c; }
         void Go()
         {
             List<AppInstaller.App> sel = new List<AppInstaller.App>();
-            for (int i = 0; i < apps.Length; i++) if (chk[i].Checked) sel.Add(apps[i]);
+            foreach (AppTile t in tiles) if (t.Checked) sel.Add(t.App);
             if (sel.Count == 0) { Dlg.Show(this, "Marque pelo menos um aplicativo.", "Instalar aplicativos"); return; }
+            if (!logOpen) ToggleLog();
             log.Clear(); pb.Value = 0; pb.Maximum = sel.Count; SetBusy(true);
             System.Threading.ThreadPool.QueueUserWorkItem(delegate { Work(sel); });
         }
 
         void Work(List<AppInstaller.App> sel)
         {
-            int ok = 0, ja = 0, bad = 0;
+            int ok = 0, ja = 0, bad = 0, site = 0;
             try
             {
                 Status(Lang.T("Verificando o método de instalação (winget)..."));
-                bool needWg = false; foreach (AppInstaller.App a in sel) if (a.Id != "@artcraft") needWg = true;
+                bool needWg = false; foreach (AppInstaller.App a in sel) if (!a.Id.StartsWith("@")) needWg = true;
                 if (needWg && !AppInstaller.FindWinget())
                 {
                     if (!AppInstaller.BootstrapWinget(delegate(string s) { Log(s); }))
@@ -31457,7 +32977,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                         return;
                     }
                 }
-                Log("Método OK: " + (needWg ? "winget" : "GitHub") + ". Conferindo se os aplicativos existem na fonte...");
+                Log("Método OK: " + (needWg ? "winget" : "GitHub / site oficial") + ". Conferindo se os aplicativos existem na fonte...");
                 List<AppInstaller.App> okList = new List<AppInstaller.App>();
                 foreach (AppInstaller.App a in sel)
                 {
@@ -31472,13 +32992,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     string[] r = AppInstaller.Install(a);
                     if (r[0] == "ok") { ok++; Log("[ok] " + a.Name + (r[1].Length > 0 ? " - " + r[1] : "")); }
                     else if (r[0] == "ja") { ja++; Log("[já instalado] " + a.Name); }
+                    else if (r[0] == "site") { site++; Log("[site oficial] " + a.Name + ": " + r[1]); }
                     else { bad++; Log("[erro] " + a.Name + ": " + r[1]); }
                     try { BeginInvoke(new Action(delegate { pb.Value = Math.Min(pb.Maximum, pb.Value + 1); })); } catch (Exception) { }
                 }
-                Status(Lang.T("Concluído") + ": " + ok + " " + Lang.T("instalado(s)") + ", " + ja + " " + Lang.T("já instalado(s)") + ", " + bad + " " + Lang.T("com falha") + ".");
+                Status(Lang.T("Concluído") + ": " + ok + " " + Lang.T("instalado(s)") + ", " + ja + " " + Lang.T("já instalado(s)") + ", " + bad + " " + Lang.T("com falha") + (site > 0 ? ", " + site + " " + Lang.T("pelo site oficial") : "") + ".");
             }
             catch (Exception ex) { Log("Erro: " + ex.Message); Status(Lang.T("Falhou") + ": " + ex.Message); }
-            try { BeginInvoke(new Action(delegate { SetBusy(false); bCancel.Text = Lang.T("Fechar"); pb.Value = pb.Maximum; })); } catch (Exception) { }
+            try { AppDetect.LoadRegistry(); } catch (Exception) { }
+            Mark();
+            try { BeginInvoke(new Action(delegate { SetBusy(false); pb.Value = pb.Maximum; foreach (AppTile t in tiles) { t.Checked = false; t.Invalidate(); } Counts(); })); } catch (Exception) { }
         }
     }
 
