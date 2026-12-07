@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.91.0")]
-[assembly: AssemblyFileVersion("1.49.91.0")]
-[assembly: AssemblyInformationalVersion("1.49.91")]
+[assembly: AssemblyVersion("1.49.92.0")]
+[assembly: AssemblyFileVersion("1.49.92.0")]
+[assembly: AssemblyInformationalVersion("1.49.92")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2125,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.91";
+        public const string Version = "v1.49.92";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -10854,7 +10854,7 @@ namespace BunoTunner
 
     static class Overlay
     {
-        public class Row { public string Key, Label, Value; public bool Hot, HasCol, HasNCol; public Color Col, NCol; public float[] Hist; }
+        public class Row { public string Key, Label, Value; public bool Hot, HasCol, HasNCol; public Color Col, NCol; public float[] Hist; public float GMax; public int GSlots; }
         public static readonly string[][] Specials = {
             new string[] { "@FPS", "FPS (API + quadros/s)" }, new string[] { "@FT", "Frametime atual (ms)" }, new string[] { "@FTA", "Frametime médio (ms)" },
             new string[] { "@L1", "1% low (FPS)" }, new string[] { "@L01", "0,1% low (FPS)" } };
@@ -11043,12 +11043,38 @@ namespace BunoTunner
             if (!On) { On = true; Hidden = false; } else Hidden = !Hidden;
             Save(); Notify(); Tick();
         }
+        // ---- linha do frametime continua (como no RivaTuner) ----
+        // o numero do frametime muda no intervalo escolhido; a LINHA anda o tempo todo: ~60x por segundo pega os quadros novos
+        // do ETW e redesenha so o overlay, um ponto por quadro, rolando da direita para a esquerda, com escala estavel
+        const int FtSlots = 300;          // quantos quadros cabem na largura do grafico
+        static Timer ftTm; static float ftScale;
+        static void FtFill(Row r)
+        {
+            float[] fr = FpsMon.GetFrames(ftPid, 6.0, FtSlots);
+            if (fr == null || fr.Length < 2) return;
+            float mx = 0, sum = 0; foreach (float v in fr) { if (v > mx) mx = v; sum += v; }
+            float avg = sum / fr.Length, target = Math.Max(mx * 1.15f, avg * 2f);
+            target = Math.Max(target, 4f);
+            // sobe na hora (um engasgo cabe no grafico) e desce devagar (a escala nao fica pulando)
+            ftScale = ftScale <= 0 || target > ftScale ? target : ftScale + (target - ftScale) * 0.02f;
+            r.Hist = fr; r.GMax = ftScale; r.GSlots = FtSlots;
+        }
+        static void FtLine()
+        {
+            if (Editing || Hidden || !On || !fpsGame || !ftOk || !Graphs.Contains("@FT") || win == null || win.IsDisposed || !win.Visible) return;
+            Row r = win.RowOf("@FT"); if (r == null) return;
+            FtFill(r);
+            win.Repaint();
+        }
+
         public static void Init()
         {
             if (tm != null) return;
             Load(); lastSnap = Snap();
             tm = new Timer(); tm.Interval = 500; tm.Tick += delegate { try { Tick(); } catch (Exception) { } };
             tm.Start();
+            ftTm = new Timer(); ftTm.Interval = 15; ftTm.Tick += delegate { try { FtLine(); } catch (Exception) { } };   // ~60 quadros/s
+            ftTm.Start();
             ApplyKey();
             Application.ApplicationExit += delegate { FpsMon.Stop(); };
         }
@@ -11129,8 +11155,8 @@ namespace BunoTunner
             if (!On && !Editing) { if (win != null && win.Visible) win.Hide(); if (FpsMon.Running) FpsMon.Stop(); return; }
             if (!FpsMon.Running && (DateTime.UtcNow - lastTry).TotalSeconds > 10) { lastTry = DateTime.UtcNow; FpsMon.Start(); }
             // sensores seguem o intervalo do menu Sensores; o FPS e recalculado a cada 500 ms
-            // grafico de frametime ligado num jogo: redesenha a cada 50 ms (o RivaTuner faz parecido); o resto continua no intervalo normal
-            if (tm != null) tm.Interval = Graphs.Contains("@FT") && fpsGame && !Editing ? 50 : Math.Max(100, Math.Min(500, SensorHub.IntervalMs));
+            // numeros e sensores no intervalo do menu Sensores; a linha do frametime tem o timer proprio (FtLine), continuo
+            if (tm != null) tm.Interval = Math.Max(100, Math.Min(500, SensorHub.IntervalMs));
             IntPtr fg = GetForegroundWindow(); uint pid = 0; GetWindowThreadProcessId(fg, out pid);
             if (pid != fpsPid || (DateTime.UtcNow - fpsAt).TotalMilliseconds >= 480)
             {
@@ -11176,7 +11202,7 @@ namespace BunoTunner
                     if (nv.HasValue && !Editing) { hl.Add(nv.Value); if (hl.Count > 90) hl.RemoveAt(0); }
                     r.Hist = hl.Count > 1 ? hl.ToArray() : new float[2];
                     // frametime: um ponto por quadro vindo direto do ETW (ultimos ~3 s, ate 360 quadros), nao uma amostra por atualizacao
-                    if (k == "@FT" && ftOk && !Editing) { float[] fr = FpsMon.GetFrames(ftPid, 3.0, 360); if (fr != null && fr.Length > 1) r.Hist = fr; }
+                    if (k == "@FT" && ftOk && !Editing) FtFill(r);
                 }
                 rows.Add(r);
             }
@@ -11323,6 +11349,8 @@ namespace BunoTunner
             catch (Exception) { fl = new Font("Segoe UI", sz, FontStyle.Regular); fv = new Font("Segoe UI", sz, FontStyle.Bold); }
         }
 
+        public Overlay.Row RowOf(string key) { List<Overlay.Row> l = rows; if (l != null) foreach (Overlay.Row x in l) if (x.Key == key) return x; return null; }
+        public void Repaint() { Render(); }
         public void SetState(List<Overlay.Row> r, int sc, int op, Rectangle screen, bool ed)
         {
             rows = r; scale = sc; scr = screen; edit = ed;
@@ -11367,6 +11395,28 @@ namespace BunoTunner
         }
 
         // grafico de linha com o historico recente do sensor (escala automatica entre minimo e maximo)
+        // linha do frametime: um ponto por quadro com espacamento fixo, o mais novo encostado na direita (rola como no RivaTuner);
+        // escala de 0 ate 'top' (estavel, calculada fora) e linha-guia no meio
+        static void DrawLine(Graphics g, Rectangle r, float[] h, float top, int slots, Color c, float s)
+        {
+            if (r.Width < 8 || r.Height < 6 || h.Length < 2) return;
+            if (top <= 0) top = 1;
+            using (SolidBrush bb = new SolidBrush(Color.FromArgb(90, 0, 0, 0))) g.FillRectangle(bb, r);
+            using (Pen bp = new Pen(Color.FromArgb(70, 120, 126, 138))) g.DrawRectangle(bp, r.X, r.Y, r.Width - 1, r.Height - 1);
+            using (Pen mp = new Pen(Color.FromArgb(45, 160, 166, 178))) { mp.DashStyle = System.Drawing.Drawing2D.DashStyle.Dot; float my = r.Top + 2 + (r.Height - 4) / 2f; g.DrawLine(mp, r.Left + 1, my, r.Right - 2, my); }
+            int n = Math.Min(h.Length, slots), st = h.Length - n;
+            float step = (r.Width - 3) / (float)(slots - 1), x0 = r.Right - 2;
+            PointF[] pts = new PointF[n];
+            for (int i = 0; i < n; i++)
+            {
+                float v = Math.Min(h[st + i], top);
+                pts[i] = new PointF(x0 - (n - 1 - i) * step, r.Bottom - 2 - (r.Height - 4) * v / top);
+            }
+            System.Drawing.Drawing2D.SmoothingMode sm = g.SmoothingMode; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (Pen lp = new Pen(c, Math.Max(1f, 1.3f * s))) g.DrawLines(lp, pts);
+            g.SmoothingMode = sm;
+        }
+
         static void DrawGraph(Graphics g, Rectangle r, float[] h, Color c, float s)
         {
             if (r.Width < 8 || r.Height < 6 || h.Length < 2) return;
@@ -11648,7 +11698,11 @@ namespace BunoTunner
                 Color lc = x.HasNCol ? x.NCol : (Overlay.ColName && x.HasCol && !x.Hot) ? x.Col : (!Overlay.LabCol.IsEmpty ? Overlay.LabCol : (d.Lab.IsEmpty ? cLabel : d.Lab));
                 if (!Overlay.Compact) DT(g, x.Label, fl, lr, lc, StringAlignment.Near);
                 DT(g, x.Value, fv, vr, vc, Overlay.Compact ? StringAlignment.Near : StringAlignment.Far, true, vbx);
-                if (x.Hist != null) DrawGraph(g, new Rectangle(full.Left + grip, rr.Bottom + 1, full.Width - grip, full.Bottom - rr.Bottom - (int)(4 * s)), x.Hist, vc, s);
+                if (x.Hist != null)
+                {
+                    Rectangle gr = new Rectangle(full.Left + grip, rr.Bottom + 1, full.Width - grip, full.Bottom - rr.Bottom - (int)(4 * s));
+                    if (x.GSlots > 1) DrawLine(g, gr, x.Hist, x.GMax, x.GSlots, vc, s); else DrawGraph(g, gr, x.Hist, vc, s);
+                }
             }
             if (edit)
             {

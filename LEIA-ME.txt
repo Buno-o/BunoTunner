@@ -902,3 +902,10 @@ v1.49.91 (TESTE)
 Overlay - grafico de frametime:
 - O grafico agora mostra um ponto por QUADRO (ultimos ~3 s, ate 360 quadros), tirado direto dos eventos de Present do Windows (ETW, o mesmo metodo do PresentMon/CapFrameX), em vez de um ponto a cada atualizacao do overlay (100-500 ms). Engasgos e oscilacoes de frame pacing aparecem quadro a quadro, como no RivaTuner.
 - Com o grafico de frametime ligado e um jogo na frente, o overlay redesenha a cada 50 ms. Os outros valores continuam no intervalo normal.
+
+v1.49.92 (TESTE)
+Overlay - linha do frametime continua (como no RivaTuner):
+- O numero do frametime continua mudando no intervalo escolhido em Sensores, mas a LINHA agora anda o tempo todo: um timer proprio (~60 vezes por segundo) pega os quadros novos do ETW e redesenha so o overlay.
+- Um ponto por quadro com espacamento fixo, o quadro mais novo encostado na direita: a linha rola continua da direita para a esquerda (cabem 300 quadros).
+- Escala estavel de 0 ate o topo: sobe na hora quando vem um engasgo e desce devagar, sem ficar pulando a cada atualizacao. Linha-guia pontilhada no meio, linha suavizada.
+- O intervalo geral do overlay voltou ao normal (o de 50 ms da v1.49.91 saiu; a linha tem o timer dela).
