@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.92.0")]
-[assembly: AssemblyFileVersion("1.49.92.0")]
-[assembly: AssemblyInformationalVersion("1.49.92")]
+[assembly: AssemblyVersion("1.49.93.0")]
+[assembly: AssemblyFileVersion("1.49.93.0")]
+[assembly: AssemblyInformationalVersion("1.49.93")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2125,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.92";
+        public const string Version = "v1.49.93";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -10601,6 +10601,260 @@ namespace BunoTunner
     // ------------------------------------------------------------------
     //  Overlay em jogos: janela transparente por cima do jogo (tema do app) + FPS/API via ETW (como o PresentMon)
     // ------------------------------------------------------------------
+    // ---- RivaTuner Statistics Server (RTSS): le o frametime de cada quadro que ele mede dentro do jogo e, em tela cheia
+    // exclusiva, manda o overlay do BunoTunner para o RTSS desenhar. Memoria compartilhada "RTSSSharedMemoryV2" (SDK do RTSS).
+    // Nada e configurado no RTSS: basta ele estar aberto. Fechado = o BunoTunner volta a usar o ETW sozinho.
+    static class Rtss
+    {
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr OpenFileMappingW(uint acc, bool inh, string name);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr MapViewOfFile(IntPtr h, uint acc, uint hi, uint lo, UIntPtr n);
+        [DllImport("kernel32.dll")] static extern bool UnmapViewOfFile(IntPtr p);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+        [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+
+        const uint MapAll = 0xF001F;
+        const int Sig = 0x52545353;                    // 'RTSS'
+        // cabecalho
+        const int HVer = 4, HAppSz = 8, HAppOff = 12, HAppN = 16, HOsdSz = 20, HOsdOff = 24, HOsdN = 28, HOsdFrame = 32, HBusy = 36;
+        // RTSS_SHARED_MEMORY_APP_ENTRY
+        const int APid = 0, AFlags = 264, ATime0 = 268, ATime1 = 272, AFrames = 276, ABuf = 924, ABufPos = 5020, Ring = 1024;
+        // RTSS_SHARED_MEMORY_OSD_ENTRY
+        const int OText = 0, OOwner = 256, OTextEx = 512, OBuf = 4608, OTextEx2 = 266752, OBufLen = 262144;
+        const string Owner = "BunoTunner";
+
+        static readonly object lk = new object();
+        static IntPtr map, view; static DateTime nextTry = DateTime.MinValue;
+        public static bool OsdOwned;
+
+        class St { public int Pos = -1; public long At; public long LastNew; public List<float> Ft = new List<float>(); }
+        static readonly Dictionary<uint, St> sts = new Dictionary<uint, St>();
+
+        static int R(IntPtr p, int off) { return Marshal.ReadInt32(p, off); }
+        static IntPtr P(IntPtr p, long off) { return (IntPtr)((long)p + off); }
+
+        static void Close() { if (view != IntPtr.Zero) UnmapViewOfFile(view); if (map != IntPtr.Zero) CloseHandle(map); view = map = IntPtr.Zero; OsdOwned = false; }
+
+        // RTSS aberto e com a memoria valida (ao fechar ele marca 0xDEAD). Tenta abrir de novo no maximo a cada 3 s
+        public static bool Open()
+        {
+            lock (lk)
+            {
+                if (view != IntPtr.Zero)
+                {
+                    if (R(view, 0) == Sig && (uint)R(view, HVer) >= 0x20000) return true;
+                    Close(); sts.Clear();
+                }
+                if (DateTime.UtcNow < nextTry) return false;
+                nextTry = DateTime.UtcNow.AddSeconds(3);
+                try
+                {
+                    map = OpenFileMappingW(MapAll, false, "RTSSSharedMemoryV2");
+                    if (map == IntPtr.Zero) return false;
+                    view = MapViewOfFile(map, MapAll, 0, 0, UIntPtr.Zero);
+                    if (view == IntPtr.Zero || R(view, 0) != Sig || (uint)R(view, HVer) < 0x20000) { Close(); return false; }
+                    return true;
+                }
+                catch (Exception) { Close(); return false; }
+            }
+        }
+
+        static IntPtr Entry(uint pid)
+        {
+            int sz = R(view, HAppSz), off = R(view, HAppOff), n = R(view, HAppN);
+            if (sz < ABufPos + 4 || n <= 0 || n > 4096) return IntPtr.Zero;
+            for (int i = 0; i < n; i++) { IntPtr e = P(view, off + (long)i * sz); if ((uint)R(e, APid) == pid) return e; }
+            return IntPtr.Zero;
+        }
+
+        // le os quadros novos do anel de 1024 que o RTSS mantem para o processo (tempo em microssegundos)
+        static St Poll(uint pid)
+        {
+            if (pid == 0 || !Open()) return null;
+            lock (lk)
+            {
+                if (view == IntPtr.Zero) return null;
+                IntPtr e = Entry(pid);
+                St st; sts.TryGetValue(pid, out st);
+                if (e == IntPtr.Zero) { if (st != null) sts.Remove(pid); return null; }
+                if (st == null) { st = new St(); sts[pid] = st; if (sts.Count > 32) { List<uint> k = new List<uint>(sts.Keys); foreach (uint x in k) if (x != pid) sts.Remove(x); } }
+                int pos = (int)((uint)R(e, ABufPos) % Ring); long now = Stopwatch.GetTimestamp(), hz = Stopwatch.Frequency;
+                int n;
+                if (st.Pos < 0) n = Ring;                     // primeira leitura: o anel inteiro (historico pronto)
+                else
+                {
+                    n = (pos - st.Pos + Ring) % Ring;
+                    uint t0 = (uint)R(e, ATime0), t1 = (uint)R(e, ATime1), fr = (uint)R(e, AFrames);
+                    double fps = t1 > t0 && fr > 0 ? 1000.0 * fr / (t1 - t0) : 0;
+                    if (fps * (now - st.At) / hz > Ring * 0.9) { n = Ring; st.Ft.Clear(); }   // o anel deu a volta: recomeca
+                }
+                for (int k = 0; k < n; k++)
+                {
+                    uint us = (uint)R(e, ABuf + 4 * ((pos - n + k + Ring * 2) % Ring));
+                    if (us > 0 && us < 5000000) st.Ft.Add(us / 1000f);
+                }
+                if (n > 0 && st.Pos >= 0) st.LastNew = now; else if (st.Pos < 0) st.LastNew = 0;
+                st.Pos = pos; st.At = now;
+                // guarda ~12 s
+                double sum = 0; int cut = 0;
+                for (int i = st.Ft.Count - 1; i >= 0; i--) { sum += st.Ft[i]; if (sum > 12000) { cut = i; break; } }
+                if (cut > 0) st.Ft.RemoveRange(0, cut);
+                return st;
+            }
+        }
+
+        // o RTSS esta medindo este processo agora (chegaram quadros novos ha pouco)
+        public static bool Live(uint pid)
+        {
+            St st = Poll(pid); if (st == null) return false;
+            return st.LastNew != 0 && Stopwatch.GetTimestamp() - st.LastNew <= Stopwatch.Frequency * 3 / 2 && st.Ft.Count > 2;
+        }
+
+        public static string Api(uint pid)
+        {
+            if (!Open()) return null;
+            lock (lk)
+            {
+                if (view == IntPtr.Zero) return null;
+                IntPtr e = Entry(pid); if (e == IntPtr.Zero) return null;
+                switch (R(e, AFlags) & 0xFFFF)
+                {
+                    case 1: return "OpenGL"; case 2: return "DDraw"; case 3: return "DX8"; case 4: case 5: return "DX9";
+                    case 6: return "DX10"; case 7: return "DX11"; case 8: case 9: return "DX12"; case 10: return "Vulkan";
+                }
+                return null;
+            }
+        }
+
+        // FPS e frametime (atual, medio, 1% / 0,1% low) com os quadros dos ultimos ~10 s, igual ao FpsMon.GetFt
+        public static bool GetFt(uint pid, out int fps, out double cur, out double avg, out double low1, out double low01)
+        {
+            fps = 0; cur = avg = low1 = low01 = 0; float[] d;
+            lock (lk)
+            {
+                St st; if (!sts.TryGetValue(pid, out st) || st.Ft.Count < 12) return false;
+                List<float> l = new List<float>(); double sum = 0;
+                for (int i = st.Ft.Count - 1; i >= 0 && sum < 10000; i--) { l.Add(st.Ft[i]); sum += st.Ft[i]; }
+                d = l.ToArray();
+            }
+            if (d.Length < 12) return false;
+            cur = d[0]; double s1 = 0; int c1 = 0;
+            foreach (float v in d) { if (s1 < 1000) { s1 += v; c1++; } }
+            fps = c1; double tot = 0; foreach (float v in d) tot += v; avg = tot / d.Length;
+            Array.Sort(d); Array.Reverse(d);
+            int n = d.Length, k1 = Math.Max(1, (int)Math.Ceiling(n * 0.01)), k2 = Math.Max(1, (int)Math.Ceiling(n * 0.001)); double a1 = 0, a2 = 0;
+            for (int i = 0; i < k1; i++) a1 += d[i]; for (int i = 0; i < k2; i++) a2 += d[i];
+            low1 = 1000.0 / (a1 / k1); low01 = 1000.0 / (a2 / k2);
+            return true;
+        }
+
+        public static float[] GetFrames(uint pid, int max)
+        {
+            St st = Poll(pid); if (st == null) return null;
+            lock (lk)
+            {
+                int n = Math.Min(max, st.Ft.Count); if (n < 2) return null;
+                return st.Ft.GetRange(st.Ft.Count - n, n).ToArray();
+            }
+        }
+
+        // jogo em tela cheia exclusiva (Direct3D): a janela do overlay nao aparece por cima, entao quem desenha e o RTSS
+        public static bool ExclusiveFs()
+        {
+            try { int s; return SHQueryUserNotificationState(out s) == 0 && s == 3; } catch (Exception) { return false; }
+        }
+
+        public class Graph { public int Flags; public float Min, Max; public float[] Data; public int W, H; }
+        public const int GFilled = 1, GFramerate = 2, GFrametime = 4;
+
+        // acha (ou ocupa) o espaco de OSD do BunoTunner. O 1o e reservado ao Afterburner/Precision
+        static IntPtr Slot(bool take)
+        {
+            int sz = R(view, HOsdSz), off = R(view, HOsdOff), n = R(view, HOsdN);
+            if (sz < OTextEx || n <= 1 || n > 64) return IntPtr.Zero;
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 1; i < n; i++)
+                {
+                    IntPtr e = P(view, off + (long)i * sz);
+                    string ow = Marshal.PtrToStringAnsi(P(e, OOwner)) ?? "";
+                    if (pass == 1 && take && ow.Length == 0) { byte[] o = Encoding.ASCII.GetBytes(Owner + "\0"); Marshal.Copy(o, 0, P(e, OOwner), o.Length); ow = Owner; }
+                    if (ow == Owner) return e;
+                }
+            return IntPtr.Zero;
+        }
+
+        // escreve o texto (com as tags do RTSS) e os graficos embutidos; os graficos viram <OBJ=offset> no texto, na ordem dada
+        public static bool WriteOsd(Func<string[], string> buildText, List<Graph> graphs)
+        {
+            if (!Open()) return false;
+            lock (lk)
+            {
+                if (view == IntPtr.Zero) return false;
+                uint ver = (uint)R(view, HVer); int esz = R(view, HOsdSz);
+                IntPtr e = Slot(true); if (e == IntPtr.Zero) return false;
+                bool objOk = ver >= 0x2000c && esz >= OBuf + OBufLen;
+                // graficos no buffer do slot
+                string[] tags = new string[graphs.Count]; int boff = 0; List<KeyValuePair<int, byte[]>> objs = new List<KeyValuePair<int, byte[]>>();
+                for (int i = 0; i < graphs.Count; i++)
+                {
+                    Graph gph = graphs[i]; int cnt = gph.Data != null ? gph.Data.Length : 0, size = 36 + cnt * 4;
+                    if (!objOk || boff + size > OBufLen) { tags[i] = ""; continue; }
+                    byte[] b = new byte[size];
+                    Buffer.BlockCopy(BitConverter.GetBytes(0x47523030), 0, b, 0, 4);   // 'GR00'
+                    Buffer.BlockCopy(BitConverter.GetBytes(size), 0, b, 4, 4);
+                    Buffer.BlockCopy(BitConverter.GetBytes(gph.W), 0, b, 8, 4);
+                    Buffer.BlockCopy(BitConverter.GetBytes(gph.H), 0, b, 12, 4);
+                    Buffer.BlockCopy(BitConverter.GetBytes(1), 0, b, 16, 4);           // margem
+                    Buffer.BlockCopy(BitConverter.GetBytes(gph.Flags), 0, b, 20, 4);
+                    Buffer.BlockCopy(BitConverter.GetBytes(gph.Min), 0, b, 24, 4);
+                    Buffer.BlockCopy(BitConverter.GetBytes(gph.Max), 0, b, 28, 4);
+                    Buffer.BlockCopy(BitConverter.GetBytes(cnt), 0, b, 32, 4);
+                    for (int k = 0; k < cnt; k++) Buffer.BlockCopy(BitConverter.GetBytes(gph.Data[k]), 0, b, 36 + k * 4, 4);
+                    objs.Add(new KeyValuePair<int, byte[]>(boff, b));
+                    tags[i] = "<OBJ=" + boff.ToString("X8") + ">"; boff += size;
+                }
+                string text = buildText(tags);
+                if (ver < 0x2000b) text = Regex.Replace(text, "<[^>]*>", "");    // RTSS muito antigo: sem tags
+                int cap, toff;
+                if (ver >= 0x20014 && esz >= OTextEx2 + 32768) { cap = 32768; toff = OTextEx2; }
+                else if (ver >= 0x20007 && esz >= OTextEx + 4096) { cap = 4096; toff = OTextEx; }
+                else { cap = 256; toff = OText; }
+                byte[] tb = Encoding.Default.GetBytes(text);
+                int len = Math.Min(tb.Length, cap - 1);
+                // trava do RTSS (bit 0 de dwBusy): se o desenho do jogo esta lendo agora, tenta na proxima
+                bool lockOk = ver < 0x2000e;
+                if (!lockOk) { if ((R(view, HBusy) & 1) != 0) return true; Marshal.WriteInt32(view, HBusy, R(view, HBusy) | 1); }
+                try
+                {
+                    foreach (KeyValuePair<int, byte[]> o in objs) Marshal.Copy(o.Value, 0, P(e, OBuf + o.Key), o.Value.Length);
+                    Marshal.Copy(tb, 0, P(e, toff), len); Marshal.WriteByte(e, toff + len, 0);
+                }
+                finally { if (!lockOk) Marshal.WriteInt32(view, HBusy, 0); }
+                Marshal.WriteInt32(view, HOsdFrame, R(view, HOsdFrame) + 1);
+                OsdOwned = true;
+                return true;
+            }
+        }
+
+        // libera o espaco de OSD (o overlay some de dentro do jogo)
+        public static void ReleaseOsd()
+        {
+            if (!OsdOwned) return;
+            lock (lk)
+            {
+                OsdOwned = false;
+                if (view == IntPtr.Zero || R(view, 0) != Sig) return;
+                try
+                {
+                    IntPtr e = Slot(false); if (e == IntPtr.Zero) return;
+                    int esz = R(view, HOsdSz);
+                    byte[] z = new byte[Math.Min(esz, 300000)]; Marshal.Copy(z, 0, e, z.Length);
+                    Marshal.WriteInt32(view, HOsdFrame, R(view, HOsdFrame) + 1);
+                }
+                catch (Exception) { }
+            }
+        }
+    }
+
     static class FpsMon
     {
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] static extern int StartTraceW(out ulong h, string name, IntPtr props);
@@ -10620,8 +10874,8 @@ namespace BunoTunner
         static ulong sess, trace;
         static volatile bool running;
         static readonly object lk = new object();
-        class Kq { public Queue<long> Q = new Queue<long>(); public long Last, Newest; }
-        class PidInfo { public Queue<long> Q = new Queue<long>(); public long Last, Newest, ApiAt; public bool D9; public string Api, ApiMode; public Dictionary<int, Kq> K = new Dictionary<int, Kq>(); }
+        class Kq { public List<long> Q = new List<long>(); public long Last, Newest; }
+        class PidInfo { public List<long> Q = new List<long>(); public long Last, Newest, ApiAt; public bool D9; public string Api, ApiMode; public Dictionary<int, Kq> K = new Dictionary<int, Kq>(); }
         static readonly int[] KIds = { 0xB8, 0xA8, 0xA6 };   // DxgKrnl: Present_Info, Flip_Info, Blit_Info (apps que nao usam DXGI: Vulkan/OpenGL)
         static readonly Dictionary<uint, PidInfo> pids = new Dictionary<uint, PidInfo>();
         public static string Error = "";
@@ -10635,9 +10889,9 @@ namespace BunoTunner
             Marshal.WriteInt32(p, 0, total);          // Wnode.BufferSize
             Marshal.WriteInt32(p, 40, 1);             // Wnode.ClientContext = 1 (relogio QPC)
             Marshal.WriteInt32(p, 44, 0x20000);       // WNODE_FLAG_TRACED_GUID
-            Marshal.WriteInt32(p, 48, 4);             // BufferSize (KB): buffers pequenos = eventos entregues mais rapido
-            Marshal.WriteInt32(p, 64, 0x100);         // LogFileMode = REAL_TIME
-            Marshal.WriteInt32(p, 68, 1);             // FlushTimer (s): entrega os eventos a cada 1 s
+            Marshal.WriteInt32(p, 48, 64);            // BufferSize (KB): com a entrega por tempo, buffer maior so evita perder eventos
+            Marshal.WriteInt32(p, 64, 0x110);         // LogFileMode = REAL_TIME | USE_MS_FLUSH_TIMER (FlushTimer em milissegundos)
+            Marshal.WriteInt32(p, 68, 10);            // FlushTimer: entrega os eventos a cada 10 ms (antes 1 s: chegavam em lotes)
             Marshal.WriteInt32(p, IntPtr.Size == 8 ? 116 : 112, sz);   // LoggerNameOffset
             byte[] nm = Encoding.Unicode.GetBytes(SessName + "\0");
             Marshal.Copy(nm, 0, (IntPtr)((long)p + sz), nm.Length);
@@ -10700,6 +10954,21 @@ namespace BunoTunner
             trace = 0; running = false;
         }
 
+        // o ETW entrega os buffers de cada nucleo da CPU separados: eventos chegam fora de ordem. Guardar na ordem do horario
+        // (antes ia na ordem de chegada: apareciam "quadros" de centenas de ms, 1% low de 1 FPS e picos falsos no grafico)
+        static void Ins(List<long> l, long ts)
+        {
+            int i = l.Count;
+            while (i > 0 && l[i - 1] > ts) i--;
+            if (i > 0 && l[i - 1] == ts) return;   // mesmo evento repetido
+            l.Insert(i, ts);
+        }
+        static void Trim(List<long> l, long cut)
+        {
+            int n = 0; while (n < l.Count && l[n] < cut) n++;
+            if (n > 0) l.RemoveRange(0, n);
+        }
+
         static void OnEvent(IntPtr rec)
         {
             try
@@ -10718,18 +10987,16 @@ namespace BunoTunner
                     {
                         PidInfo pk; if (!pids.TryGetValue(pid, out pk)) { pk = new PidInfo(); pids[pid] = pk; }
                         Kq kq; if (!pk.K.TryGetValue(id, out kq)) { kq = new Kq(); pk.K[id] = kq; }
-                        kq.Q.Enqueue(ts); kq.Newest = ts; kq.Last = arrive;
-                        long kc = ts - Stopwatch.Frequency * 12;
-                        while (kq.Q.Count > 0 && kq.Q.Peek() < kc) kq.Q.Dequeue();
+                        Ins(kq.Q, ts); if (ts > kq.Newest) kq.Newest = ts; kq.Last = arrive;
+                        Trim(kq.Q, kq.Newest - Stopwatch.Frequency * 12);
                     }
                     return;
                 }
                 lock (lk)
                 {
                     PidInfo pi; if (!pids.TryGetValue(pid, out pi)) { pi = new PidInfo(); pids[pid] = pi; }
-                    pi.Q.Enqueue(ts); pi.Newest = ts; pi.Last = arrive; if (d9) pi.D9 = true;
-                    long cut = ts - Stopwatch.Frequency * 12;
-                    while (pi.Q.Count > 0 && pi.Q.Peek() < cut) pi.Q.Dequeue();
+                    Ins(pi.Q, ts); if (ts > pi.Newest) pi.Newest = ts; pi.Last = arrive; if (d9) pi.D9 = true;
+                    Trim(pi.Q, pi.Newest - Stopwatch.Frequency * 12);
                 }
             }
             catch (Exception) { }
@@ -10743,7 +11010,7 @@ namespace BunoTunner
             {
                 if (pids.Count > 64) { List<uint> old = new List<uint>(); foreach (KeyValuePair<uint, PidInfo> k in pids) if (now - k.Value.Last > hz * 30) old.Add(k.Key); foreach (uint o in old) pids.Remove(o); }
                 if (!pids.TryGetValue(pid, out pi)) return false;
-                Queue<long> q; long newest;
+                List<long> q; long newest;
                 if (pi.Last != 0 && now - pi.Last <= hz * 3) { q = pi.Q; newest = pi.Newest; }          // DXGI / D3D9
                 else
                 {
@@ -10772,7 +11039,7 @@ namespace BunoTunner
             lock (lk)
             {
                 PidInfo pi; if (!pids.TryGetValue(pid, out pi)) return false;
-                Queue<long> q = null; long newest = 0;
+                List<long> q = null; long newest = 0;
                 if (pi.Last != 0 && now - pi.Last <= hz * 3) { q = pi.Q; newest = pi.Newest; }
                 else foreach (int id in KIds) { Kq kq; if (pi.K.TryGetValue(id, out kq) && now - kq.Last <= hz * 3) { q = kq.Q; newest = kq.Newest; break; } }
                 if (q == null) return false;
@@ -10799,7 +11066,7 @@ namespace BunoTunner
             lock (lk)
             {
                 PidInfo pi; if (!pids.TryGetValue(pid, out pi)) return null;
-                Queue<long> q = null; long newest = 0;
+                List<long> q = null; long newest = 0;
                 if (pi.Last != 0 && now - pi.Last <= hz * 3) { q = pi.Q; newest = pi.Newest; }
                 else foreach (int id in KIds) { Kq kq; if (pi.K.TryGetValue(id, out kq) && now - kq.Last <= hz * 3) { q = kq.Q; newest = kq.Newest; break; } }
                 if (q == null) return null;
@@ -10854,7 +11121,7 @@ namespace BunoTunner
 
     static class Overlay
     {
-        public class Row { public string Key, Label, Value; public bool Hot, HasCol, HasNCol; public Color Col, NCol; public float[] Hist; public float GMax; public int GSlots; }
+        public class Row { public string Key, Label, Value; public bool Hot, HasCol, HasNCol; public Color Col, NCol; public float[] Hist; public float GMax; public int GSlots; public string Tag; }
         public static readonly string[][] Specials = {
             new string[] { "@FPS", "FPS (API + quadros/s)" }, new string[] { "@FT", "Frametime atual (ms)" }, new string[] { "@FTA", "Frametime médio (ms)" },
             new string[] { "@L1", "1% low (FPS)" }, new string[] { "@L01", "0,1% low (FPS)" } };
@@ -10883,6 +11150,7 @@ namespace BunoTunner
         static OverlayForm win; static Timer tm; static Screen editScreen;
         static DateTime lastTry = DateTime.MinValue, fpsAt = DateTime.MinValue;
         static uint fpsPid, ftPid; static int fpsVal; static string fpsApi; static bool fpsGame;
+        static volatile bool ftRtss;   // frametime/FPS vindo do RivaTuner (aberto) em vez do ETW
         static List<Sn> cacheSrc; static int cacheCount = -1; static Dictionary<string, Sn> cache = new Dictionary<string, Sn>();
         static readonly uint myPid = (uint)Process.GetCurrentProcess().Id;
 
@@ -11047,10 +11315,11 @@ namespace BunoTunner
         // o numero do frametime muda no intervalo escolhido; a LINHA anda o tempo todo: ~60x por segundo pega os quadros novos
         // do ETW e redesenha so o overlay, um ponto por quadro, rolando da direita para a esquerda, com escala estavel
         const int FtSlots = 300;          // quantos quadros cabem na largura do grafico
-        static Timer ftTm; static float ftScale;
+        static float ftScale; static int ftBusy;
+        [DllImport("dwmapi.dll")] static extern int DwmFlush();
         static void FtFill(Row r)
         {
-            float[] fr = FpsMon.GetFrames(ftPid, 6.0, FtSlots);
+            float[] fr = ftRtss ? Rtss.GetFrames(ftPid, FtSlots) : FpsMon.GetFrames(ftPid, 6.0, FtSlots);
             if (fr == null || fr.Length < 2) return;
             float mx = 0, sum = 0; foreach (float v in fr) { if (v > mx) mx = v; sum += v; }
             float avg = sum / fr.Length, target = Math.Max(mx * 1.15f, avg * 2f);
@@ -11059,6 +11328,50 @@ namespace BunoTunner
             ftScale = ftScale <= 0 || target > ftScale ? target : ftScale + (target - ftScale) * 0.02f;
             r.Hist = fr; r.GMax = ftScale; r.GSlots = FtSlots;
         }
+        static string Hex(Color c) { return c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2"); }
+        static string Clean(string t) { return (t ?? "").Replace("<", "(").Replace(">", ")").Replace("\n", " "); }
+        // overlay do BunoTunner no formato do RTSS: rotulo a esquerda, valor alinhado a direita, cores e graficos
+        static bool RtssOsd(List<Row> rows)
+        {
+            int lw = 4, vw = 4;
+            foreach (Row r in rows) { lw = Math.Max(lw, Clean(r.Label).Length); vw = Math.Max(vw, Clean(r.Value).Length); }
+            List<Rtss.Graph> gs = new List<Rtss.Graph>(); List<int> gRow = new List<int>();
+            int gwid = -(lw + vw + 2);   // largura do grafico em caracteres (negativo = em simbolos), igual a do texto
+            for (int i = 0; i < rows.Count; i++)
+            {
+                Row r = rows[i]; if (r.Hist == null) continue;
+                Rtss.Graph g = new Rtss.Graph(); g.W = gwid; g.H = -2;
+                if (r.Key == "@FT") { g.Flags = Rtss.GFrametime; g.Min = 0; g.Max = Math.Max(20f, ftScale) * 1000f; }       // o RTSS preenche com o frametime dele (us)
+                else if (r.Key == "@FPS") { g.Flags = Rtss.GFramerate; g.Min = 0; g.Max = Math.Max(60f, fpsVal * 1.5f); }
+                else
+                {
+                    float mn = float.MaxValue, mx = float.MinValue; foreach (float v in r.Hist) { if (v < mn) mn = v; if (v > mx) mx = v; }
+                    if (mx - mn < 1e-3f) { mn -= 1; mx += 1; }
+                    g.Flags = Rtss.GFilled; g.Min = mn; g.Max = mx; g.Data = r.Hist;
+                }
+                gs.Add(g); gRow.Add(i);
+            }
+            return Rtss.WriteOsd(delegate(string[] tags)
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("<A0=-" + vw + "><A1=" + (lw + 1) + "><S1=60>");
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    Row r = rows[i];
+                    Color vc = r.Hot ? Color.FromArgb(255, 70, 70) : (r.HasCol ? r.Col : (!ValCol.IsEmpty ? ValCol : Color.White));
+                    Color lc = r.HasNCol ? r.NCol : (ColName && r.HasCol && !r.Hot) ? r.Col : (!LabCol.IsEmpty ? LabCol : Color.FromArgb(200, 200, 200));
+                    string lab = Clean(r.Label), val = Clean(r.Value);
+                    if (r.Key.StartsWith("@TXT")) { sb.Append("<C=" + Hex(lc) + ">" + (lab.Length > 0 ? lab : val) + "<C>\n"); continue; }
+                    if (Compact) sb.Append("<C=" + Hex(vc) + ">" + val + "<C>");
+                    else sb.Append("<A1><C=" + Hex(lc) + ">" + lab + "<C><A>" + (r.Tag != null ? "<S1><C=808080>" + r.Tag + "<C><S>" : "") + "<A0><C=" + Hex(vc) + ">" + val + "<C><A>");
+                    sb.Append("\n");
+                    int gi = gRow.IndexOf(i);
+                    if (gi >= 0 && tags[gi].Length > 0) sb.Append("<C=" + Hex(vc) + ">" + tags[gi] + "<C>\n");
+                }
+                return sb.ToString();
+            }, gs);
+        }
+
         static void FtLine()
         {
             if (Editing || Hidden || !On || !fpsGame || !ftOk || !Graphs.Contains("@FT") || win == null || win.IsDisposed || !win.Visible) return;
@@ -11073,10 +11386,27 @@ namespace BunoTunner
             Load(); lastSnap = Snap();
             tm = new Timer(); tm.Interval = 500; tm.Tick += delegate { try { Tick(); } catch (Exception) { } };
             tm.Start();
-            ftTm = new Timer(); ftTm.Interval = 15; ftTm.Tick += delegate { try { FtLine(); } catch (Exception) { } };   // ~60 quadros/s
-            ftTm.Start();
+            // linha do frametime: redesenha a cada atualizacao do monitor (DwmFlush espera o proximo quadro da tela: 60/144/240 Hz)
+            Th.Thread lt = new Th.Thread(delegate()
+            {
+                while (true)
+                {
+                    try
+                    {
+                        OverlayForm w = win;
+                        bool need = On && !Hidden && !Editing && fpsGame && ftOk && Graphs.Contains("@FT") && w != null && !w.IsDisposed && w.IsHandleCreated;
+                        if (!need) { Th.Thread.Sleep(100); continue; }
+                        if (DwmFlush() != 0) Th.Thread.Sleep(8);
+                        if (Th.Interlocked.CompareExchange(ref ftBusy, 1, 0) != 0) continue;   // o anterior ainda nao terminou: pula este
+                        try { w.BeginInvoke(new Action(delegate { try { FtLine(); } catch (Exception) { } finally { ftBusy = 0; } })); }
+                        catch (Exception) { ftBusy = 0; Th.Thread.Sleep(50); }
+                    }
+                    catch (Exception) { Th.Thread.Sleep(100); }
+                }
+            });
+            lt.IsBackground = true; lt.Name = "BunoFtLine"; lt.Start();
             ApplyKey();
-            Application.ApplicationExit += delegate { FpsMon.Stop(); };
+            Application.ApplicationExit += delegate { Rtss.ReleaseOsd(); FpsMon.Stop(); };
         }
         public static void Commit() { Record(); Save(); Notify(); Tick(); }
         public static void Notify() { ApplyKey(); if (StateChanged != null) StateChanged(); }
@@ -11152,9 +11482,8 @@ namespace BunoTunner
 
         static void Tick()
         {
-            if (!On && !Editing) { if (win != null && win.Visible) win.Hide(); if (FpsMon.Running) FpsMon.Stop(); return; }
+            if (!On && !Editing) { if (win != null && win.Visible) win.Hide(); Rtss.ReleaseOsd(); if (FpsMon.Running) FpsMon.Stop(); return; }
             if (!FpsMon.Running && (DateTime.UtcNow - lastTry).TotalSeconds > 10) { lastTry = DateTime.UtcNow; FpsMon.Start(); }
-            // sensores seguem o intervalo do menu Sensores; o FPS e recalculado a cada 500 ms
             // numeros e sensores no intervalo do menu Sensores; a linha do frametime tem o timer proprio (FtLine), continuo
             if (tm != null) tm.Interval = Math.Max(100, Math.Min(500, SensorHub.IntervalMs));
             IntPtr fg = GetForegroundWindow(); uint pid = 0; GetWindowThreadProcessId(fg, out pid);
@@ -11164,22 +11493,37 @@ namespace BunoTunner
                 bool ownRender = pid == myPid && Control.FromHandle(fg) is RenderForm;   // janela de render do Benchmark tambem e medida
                 RenderHost rh = ownRender ? ((RenderForm)Control.FromHandle(fg)).Gl : null;
                 uint mpid = pid; ApiHost ahh = rh as ApiHost; if (ahh != null && ahh.ChildPid > 0) mpid = (uint)ahh.ChildPid;   // Vulkan/DX12: quem apresenta os quadros e o processo de render
-                fpsGame = (pid != myPid || ownRender) && pid != 0 && FpsMon.Get(mpid, out fpsVal, out fpsApi);
+                bool cand = (pid != myPid || ownRender) && pid != 0;
                 ftPid = mpid;
-                ftOk = fpsGame && FpsMon.GetFt(mpid, out ftCur, out ftAvg, out ftL1, out ftL01);
+                // RivaTuner aberto e medindo este jogo: FPS, frametime e lows vem dele (quadro a quadro, de dentro do jogo).
+                // Fechado (ou nao mede este processo): o proprio app, pelos eventos do Windows (ETW)
+                bool rl = cand && Rtss.Live(mpid);
+                if (rl)
+                {
+                    int rf; ftOk = Rtss.GetFt(mpid, out rf, out ftCur, out ftAvg, out ftL1, out ftL01);
+                    int ef; string ea; FpsMon.Get(mpid, out ef, out ea);
+                    fpsVal = rf; fpsApi = Rtss.Api(mpid) ?? ea; fpsGame = ftOk && rf > 0;
+                    rl = fpsGame;
+                }
+                ftRtss = rl;
+                if (!rl)
+                {
+                    fpsGame = cand && FpsMon.Get(mpid, out fpsVal, out fpsApi);
+                    ftOk = fpsGame && FpsMon.GetFt(mpid, out ftCur, out ftAvg, out ftL1, out ftL01);
+                }
                 if (ownRender && fpsGame && rh != null) fpsApi = rh.ApiName;   // o proprio render sabe qual API usa (o processo tambem carrega D3D11 por causa da interface)
             }
             int fps = fpsVal; string api = fpsApi; bool game = fpsGame;
-            if (Hidden && !Editing) { if (win != null && win.Visible) win.Hide(); return; }
+            if (Hidden && !Editing) { if (win != null && win.Visible) win.Hide(); Rtss.ReleaseOsd(); return; }
             bool show = Editing || Mode == 2 || (game && (Mode == 1 || Covers(fg)));
-            if (!show) { if (win != null && win.Visible) win.Hide(); return; }
+            if (!show) { if (win != null && win.Visible) win.Hide(); Rtss.ReleaseOsd(); return; }
             Screen sc = Editing ? (editScreen ?? Screen.PrimaryScreen) : (game ? Screen.FromHandle(fg) : Screen.PrimaryScreen);
             List<Row> rows = new List<Row>();
             foreach (string k in Items)
             {
                 Row r = new Row(); r.Key = k;
                 if (k == "@FPS") { r.Label = api ?? "FPS"; r.Value = game ? fps + " FPS" : "-- FPS"; }
-                else if (k == "@FT") { r.Label = Lang.T("Frametime"); r.Value = ftOk ? ftCur.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; }
+                else if (k == "@FT") { r.Label = Lang.T("Frametime"); r.Value = ftOk ? ftCur.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; if (ftRtss && ftOk) r.Tag = "RTSS"; }
                 else if (k == "@FTA") { r.Label = Lang.T("Frametime médio"); r.Value = ftOk ? ftAvg.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; }
                 else if (k == "@L1") { r.Label = "1% low"; r.Value = ftOk ? Math.Round(ftL1) + " FPS" : "-- FPS"; }
                 else if (k == "@L01") { r.Label = "0.1% low"; r.Value = ftOk ? Math.Round(ftL01) + " FPS" : "-- FPS"; }
@@ -11206,6 +11550,14 @@ namespace BunoTunner
                 }
                 rows.Add(r);
             }
+            // tela cheia exclusiva: a janela do overlay nao aparece por cima do jogo. Com o RivaTuner aberto, o mesmo overlay
+            // (mesma ordem, sensores, nomes e cores) vai para o RTSS desenhar dentro do jogo; o atalho liga/desliga igual
+            if (game && !Editing && Rtss.ExclusiveFs() && RtssOsd(rows))
+            {
+                if (win != null && win.Visible) win.Hide();
+                return;
+            }
+            Rtss.ReleaseOsd();
             if (win == null || win.IsDisposed) win = new OverlayForm();
             win.SetState(rows, Scale, Opac, sc.Bounds, Editing);
             if (!win.Visible) win.Show();
@@ -11266,15 +11618,31 @@ namespace BunoTunner
             }
         }
         // o fundo e translucido (por pixel); os textos ficam sempre 100% opacos
-        void Render()
+        // o overlay inteiro fica guardado (cache) sem a linha do frametime; a linha, que anda a cada quadro da tela,
+        // e desenhada por cima dessa copia: nao precisa redesenhar todo o texto 60/144 vezes por segundo
+        Bitmap cache; bool skipFt; Rectangle ftGR; Overlay.Row ftRow; Color ftCol; float ftSc;
+        void Render() { Render1(false); }
+        void Render1(bool fast)
         {
             if (!IsHandleCreated || !Visible || Width < 2 || Height < 2) return;
             IntPtr scr0 = IntPtr.Zero, mem = IntPtr.Zero, hb = IntPtr.Zero, old = IntPtr.Zero;
             try
             {
+                if (!fast || cache == null || cache.Width != Width || cache.Height != Height)
+                {
+                    if (cache != null) cache.Dispose();
+                    cache = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                    ftRow = null; skipFt = true;
+                    try { using (Graphics g = Graphics.FromImage(cache)) Draw(g); } finally { skipFt = false; }
+                }
                 using (Bitmap bmp = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
                 {
-                    using (Graphics g = Graphics.FromImage(bmp)) Draw(g);
+                    using (Graphics g = Graphics.FromImage(bmp))
+                    {
+                        g.CompositingMode = CompositingMode.SourceCopy; g.DrawImageUnscaled(cache, 0, 0); g.CompositingMode = CompositingMode.SourceOver;
+                        Overlay.Row fr = ftRow;
+                        if (fr != null && fr.Hist != null) DrawLine(g, ftGR, fr.Hist, fr.GMax, fr.GSlots, ftCol, ftSc);
+                    }
                     scr0 = GetDC(IntPtr.Zero); mem = CreateCompatibleDC(scr0);
                     hb = bmp.GetHbitmap(Color.FromArgb(0));
                     old = SelectObject(mem, hb);
@@ -11350,7 +11718,7 @@ namespace BunoTunner
         }
 
         public Overlay.Row RowOf(string key) { List<Overlay.Row> l = rows; if (l != null) foreach (Overlay.Row x in l) if (x.Key == key) return x; return null; }
-        public void Repaint() { Render(); }
+        public void Repaint() { Render1(true); }
         public void SetState(List<Overlay.Row> r, int sc, int op, Rectangle screen, bool ed)
         {
             rows = r; scale = sc; scr = screen; edit = ed;
@@ -11697,11 +12065,21 @@ namespace BunoTunner
                 Color vc = x.Hot ? cHot : (x.HasCol ? x.Col : (!Overlay.ValCol.IsEmpty ? Overlay.ValCol : (d.Val.IsEmpty ? cValue : d.Val)));
                 Color lc = x.HasNCol ? x.NCol : (Overlay.ColName && x.HasCol && !x.Hot) ? x.Col : (!Overlay.LabCol.IsEmpty ? Overlay.LabCol : (d.Lab.IsEmpty ? cLabel : d.Lab));
                 if (!Overlay.Compact) DT(g, x.Label, fl, lr, lc, StringAlignment.Near);
+                if (!Overlay.Compact && !string.IsNullOrEmpty(x.Tag))
+                {
+                    // marca pequena da fonte do dado (ex.: "RTSS"), logo depois do rotulo
+                    using (Font tf = new Font(fl.FontFamily, Math.Max(5f, fl.Size * 0.55f), FontStyle.Bold, fl.Unit))
+                    {
+                        int tx = lr.Left + (int)TW(x.Label, fl) + Math.Max(2, (int)(3 * s));
+                        DT(g, x.Tag, tf, new Rectangle(tx, lr.Top, Math.Max(10, lr.Right - tx), lr.Height), Color.FromArgb(170, lc), StringAlignment.Near);
+                    }
+                }
                 DT(g, x.Value, fv, vr, vc, Overlay.Compact ? StringAlignment.Near : StringAlignment.Far, true, vbx);
                 if (x.Hist != null)
                 {
                     Rectangle gr = new Rectangle(full.Left + grip, rr.Bottom + 1, full.Width - grip, full.Bottom - rr.Bottom - (int)(4 * s));
-                    if (x.GSlots > 1) DrawLine(g, gr, x.Hist, x.GMax, x.GSlots, vc, s); else DrawGraph(g, gr, x.Hist, vc, s);
+                    if (x.GSlots > 1) { if (skipFt) { ftGR = gr; ftRow = x; ftCol = vc; ftSc = s; } else DrawLine(g, gr, x.Hist, x.GMax, x.GSlots, vc, s); }
+                    else DrawGraph(g, gr, x.Hist, vc, s);
                 }
             }
             if (edit)
