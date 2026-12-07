@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.95.0")]
-[assembly: AssemblyFileVersion("1.49.95.0")]
-[assembly: AssemblyInformationalVersion("1.49.95")]
+[assembly: AssemblyVersion("1.49.96.0")]
+[assembly: AssemblyFileVersion("1.49.96.0")]
+[assembly: AssemblyInformationalVersion("1.49.96")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -422,6 +422,21 @@ namespace BunoTunner
             "Regras automáticas", "Automatic rules",
             "Presets", "Presets",
             "Preset", "Preset",
+            "Atalhos por tipo de núcleo", "Shortcuts by core type",
+            "Geral", "General",
+            "Intel híbrido (P / E / LP E)", "Intel hybrid (P / E / LP E)",
+            "AMD Ryzen X3D (V-Cache)", "AMD Ryzen X3D (V-Cache)",
+            "V-Cache (físicos)", "V-Cache (physical)",
+            "V-Cache (físicos + threads)", "V-Cache (physical + threads)",
+            "Presets automáticos não podem ser excluídos.", "Automatic presets cannot be deleted.",
+            "Só a 1ª thread de cada núcleo físico (sem Hyper-Threading/SMT).", "Only the 1st thread of each physical core (no Hyper-Threading/SMT).",
+            "Só a 2ª thread de cada núcleo (as threads de Hyper-Threading/SMT).", "Only the 2nd thread of each core (the Hyper-Threading/SMT threads).",
+            "Núcleos de desempenho, só a 1ª thread de cada (o melhor para a maioria dos jogos).", "Performance cores, 1st thread of each only (best for most games).",
+            "Núcleos de desempenho com as threads de Hyper-Threading.", "Performance cores including Hyper-Threading threads.",
+            "Núcleos de eficiência (bons para programas em segundo plano: navegador, Discord, gravação).", "Efficiency cores (good for background programs: browser, Discord, recording).",
+            "Núcleos de eficiência de baixo consumo, fora do L3 principal (notebooks Intel Core Ultra). Os mais lentos: só para tarefas leves.", "Low-power efficiency cores, outside the main L3 (Intel Core Ultra laptops). The slowest: light tasks only.",
+            "Só os núcleos físicos do CCD com 3D V-Cache (1 thread por núcleo).", "Only the physical cores of the 3D V-Cache CCD (1 thread per core).",
+            "Todos os núcleos e threads (SMT) do CCD com 3D V-Cache.", "All cores and threads (SMT) of the 3D V-Cache CCD.",
             "Salvar atual", "Save current",
             "Excluir", "Delete",
             "Nova regra", "New rule",
@@ -2125,7 +2140,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.95";
+        public const string Version = "v1.49.96";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -27744,8 +27759,101 @@ float4 PF(FO i) : SV_Target { return i.c; }
     // ------------------------------------------------------------------
     //  Afinidade de processos (quais nucleos cada programa pode usar)
     // ------------------------------------------------------------------
+    // topologia dos nucleos (grupo 0 do Windows): qual CPU logico e de qual nucleo, tipo do nucleo (P / E / LP E nas Intel
+    // hibridas, pela "EfficiencyClass" do Windows e pelo L3) e qual CCD tem o V-Cache nos Ryzen X3D (L3 maior)
+    static class CoreTopo
+    {
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetLogicalProcessorInformationEx(int rel, IntPtr buf, ref uint len);
+        public class Core { public long Mask, First; public int Eff; }
+        public static readonly List<Core> Cores = new List<Core>();
+        public static bool Ok, Hybrid, X3D;
+        public static long Phys, PAll, PPhys, E, LpE, VAll, VPhys;
+        public static int VMB;
+        static bool built;
+
+        static int Bits(long m) { int c = 0; while (m != 0) { m &= m - 1; c++; } return c; }
+
+        public static void Build(int n)
+        {
+            if (built) return; built = true;
+            long all = n >= 63 ? long.MaxValue : (1L << n) - 1;
+            List<KeyValuePair<long, int>> l3 = new List<KeyValuePair<long, int>>();   // mascara, tamanho (bytes)
+            IntPtr buf = IntPtr.Zero;
+            try
+            {
+                uint len = 0; GetLogicalProcessorInformationEx(0xFFFF, IntPtr.Zero, ref len);
+                if (len == 0 || len > 4 * 1024 * 1024) return;
+                buf = Marshal.AllocHGlobal((int)len);
+                if (!GetLogicalProcessorInformationEx(0xFFFF, buf, ref len)) return;
+                int off = 0;
+                while (off + 8 <= (int)len)
+                {
+                    int rel = Marshal.ReadInt32(buf, off), sz = Marshal.ReadInt32(buf, off + 4);
+                    if (sz <= 0) break;
+                    if (rel == 0)   // RelationProcessorCore
+                    {
+                        Core c = new Core(); c.Eff = Marshal.ReadByte(buf, off + 9);
+                        int gc = Math.Max(1, (int)Marshal.ReadInt16(buf, off + 30));
+                        for (int i = 0; i < gc && 32 + 16 * i + 16 <= sz; i++)
+                            if (Marshal.ReadInt16(buf, off + 40 + 16 * i) == 0) c.Mask |= Marshal.ReadInt64(buf, off + 32 + 16 * i);
+                        c.Mask &= all;
+                        if (c.Mask != 0) { c.First = c.Mask & -c.Mask; Cores.Add(c); }
+                    }
+                    else if (rel == 2 && Marshal.ReadByte(buf, off + 8) == 3)   // RelationCache, nivel 3
+                    {
+                        int size = Marshal.ReadInt32(buf, off + 12);
+                        if (sz >= 56 && Marshal.ReadInt16(buf, off + 48) == 0) { long m = Marshal.ReadInt64(buf, off + 40) & all; if (m != 0) l3.Add(new KeyValuePair<long, int>(m, size)); }
+                    }
+                    off += sz;
+                }
+            }
+            catch (Exception) { return; }
+            finally { if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf); }
+            if (Cores.Count == 0) return;
+            Ok = true;
+            int max = 0, min = 255; foreach (Core c in Cores) { max = Math.Max(max, c.Eff); min = Math.Min(min, c.Eff); Phys |= c.First; }
+            Hybrid = max != min;
+            bool amd = (Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "").IndexOf("AuthenticAMD", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (Hybrid)
+            {
+                foreach (Core c in Cores) if (c.Eff == max) { PAll |= c.Mask; PPhys |= c.First; }
+                // L3 dos P-cores: E-cores ligados a ele sao E-cores normais; os de fora (sem esse L3) sao os LP E-cores (notebooks)
+                long mainL3 = 0; foreach (KeyValuePair<long, int> k in l3) if ((k.Key & PAll) != 0) mainL3 |= k.Key;
+                foreach (Core c in Cores)
+                {
+                    if (c.Eff == max) continue;
+                    // AMD com Zen 5c (ex.: Ryzen AI): os nucleos "c" tem L3 proprio mas nao sao LP; ficam como E-cores
+                    if (amd || mainL3 == 0 || (c.Mask & mainL3) != 0) E |= c.Mask; else LpE |= c.Mask;
+                }
+            }
+            // V-Cache: so AMD; o CCD com o L3 grande (64 MB ou mais, ex.: 96 MB). Com 1 CCD (7800X3D/9800X3D) sao todos os nucleos
+            int big = 0; foreach (KeyValuePair<long, int> k in l3) big = Math.Max(big, k.Value);
+            if (amd && big >= 64 * 1024 * 1024)
+            {
+                foreach (KeyValuePair<long, int> k in l3) if (k.Value == big) VAll |= k.Key;
+                foreach (Core c in Cores) if ((c.Mask & VAll) != 0) VPhys |= c.First;
+                X3D = VAll != 0; VMB = big / (1024 * 1024);
+            }
+        }
+
+        public static string Info()
+        {
+            if (!Ok) return Lang.Pick("Não foi possível ler a topologia dos núcleos.", "Could not read the core topology.");
+            List<string> l = new List<string>();
+            if (Hybrid)
+            {
+                int pc = Bits(PPhys), pt = Bits(PAll), ec = 0, lc = 0;
+                foreach (Core c in Cores) { if ((c.Mask & E) != 0) ec++; if ((c.Mask & LpE) != 0) lc++; }
+                l.Add(pc + " P-cores" + (pt > pc ? " (" + pt + " threads)" : "") + ", " + ec + " E-cores" + (lc > 0 ? ", " + lc + " LP E-cores" : ""));
+            }
+            if (X3D) l.Add(Lang.Pick("V-Cache: ", "V-Cache: ") + Bits(VPhys) + Lang.Pick(" núcleos", " cores") + (Bits(VAll) > Bits(VPhys) ? " (" + Bits(VAll) + " threads)" : "") + ", L3 " + VMB + " MB");
+            if (l.Count == 0) return Lang.Pick("Este processador não tem núcleos híbridos (P/E) nem V-Cache.", "This processor has no hybrid (P/E) cores nor V-Cache.");
+            return Lang.Pick("Detectado: ", "Detected: ") + string.Join(" | ", l.ToArray());
+        }
+    }
+
     class ProcRow { public int Pid; public string Name = "", Prio = "-"; public double Cpu; public long Mem, Mask = -1; }
-    class AffPreset { public string Name; public long Mask; public int Prio; }
+    class AffPreset { public string Name; public long Mask; public int Prio; public bool Auto; }
     class AffRule { public string Proc, Preset; }
 
     class ProcSorter : System.Collections.IComparer
@@ -27812,8 +27920,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
         public AffinityPage()
         {
-            Dock = DockStyle.Fill;
+            Size = new Size(676, 586); Dock = DockStyle.Fill;
+            AutoScroll = true;   // a pagina passou da altura da janela: rola na vertical
             N = Math.Max(1, Math.Min(62, Environment.ProcessorCount));
+            CoreTopo.Build(N);
             tip.InitialDelay = 300; tip.AutoPopDelay = 9000;
             UI.Lbl(this, "Filtrar:", 0, 6, Xp.UiBold);
             txFilter = UI.Txt(this, 50, 2, 150, "");
@@ -27823,7 +27933,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             UI.Btn(this, "Desmarcar", 420, 1, 80, delegate { foreach (ListViewItem it in lvP.Items) it.Checked = false; });
             chkPause = UI.Opt(this, "Pausar atualização", 510, 4, 160, false);
 
-            lvP.SetBounds(0, 30, 676, 226); lvP.View = View.Details; lvP.CheckBoxes = true; lvP.FullRowSelect = true; lvP.GridLines = true;
+            lvP.SetBounds(0, 30, 658, 220); lvP.View = View.Details; lvP.CheckBoxes = true; lvP.FullRowSelect = true; lvP.GridLines = true;
             lvP.MultiSelect = true; lvP.HideSelection = false; lvP.BackColor = Xp.EditBg; lvP.Font = Xp.Ui;
             lvP.Columns.Add("Processo", 170); lvP.Columns.Add("PID", 55); lvP.Columns.Add("CPU", 55); lvP.Columns.Add("Memória", 75);
             lvP.Columns.Add("Afinidade (CPUs)", 170); lvP.Columns.Add("Prioridade", 110);
@@ -27848,59 +27958,101 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public void Shutdown() { timer.Stop(); }
 
         // ---------- interface ----------
+        // layout em 2 colunas (cabe a barra de rolagem: 658 px de largura)
+        //   esquerda: Nucleos | Atalhos por tipo de nucleo | Aplicar      direita: Presets | Regras automaticas | Benchmark
+        const int ColL = 410, ColR = 418, ColRW = 240;
+        int yCores;
         void BuildCores()
         {
-            XpGroup g = new XpGroup(); g.Title = "Núcleos (CPUs lógicos) que os processos marcados podem usar"; g.SetBounds(0, 262, 420, 324);
-            Panel gp = new Panel(); gp.SetBounds(10, 22, 400, 108); gp.AutoScroll = true; g.Controls.Add(gp);
+            int y = 256;
+            // --- Nucleos (grade) ---
+            int rowsN = (N + 5) / 6, gh = Math.Min(rowsN * 22, 110);
+            XpGroup g = new XpGroup(); g.Title = "Núcleos (CPUs lógicos) que os processos marcados podem usar"; g.SetBounds(0, y, ColL, gh + 64);
+            Panel gp = new Panel(); gp.SetBounds(10, 22, 390, gh); gp.AutoScroll = true; g.Controls.Add(gp);
             cpuBox = new XpOption[N];
             for (int i = 0; i < N; i++)
             {
-                XpOption o = new XpOption(); o.Text = "CPU " + i; o.SetBounds((i % 6) * 64, (i / 6) * 22, 62, 18); o.Checked = true;
+                XpOption o = new XpOption(); o.Text = "CPU " + i; o.SetBounds((i % 6) * 62, (i / 6) * 22, 60, 18); o.Checked = true;
                 o.CheckedChanged += delegate { UpdateCount(); };
                 gp.Controls.Add(o); cpuBox[i] = o;
+                if (CoreTopo.Ok) tip.SetToolTip(o, CoreKind(i));
             }
-            UI.Btn(g, "Todos", 10, 136, 60, delegate { SetMask((1L << N) - 1); });
-            UI.Btn(g, "Nenhum", 74, 136, 60, delegate { SetMask(0); });
-            UI.Btn(g, "Físicos", 138, 136, 64, delegate { SetMask(PhysMask(0)); });
-            UI.Btn(g, "2a thread", 206, 136, 64, delegate { SetMask(PhysMask(1)); });
-            UI.Btn(g, "1a metade", 274, 136, 64, delegate { SetMask(((1L << (N / 2)) - 1)); });
-            UI.Btn(g, "2a metade", 342, 136, 64, delegate { SetMask(((1L << N) - 1) & ~((1L << (N / 2)) - 1)); });
-            UI.Btn(g, "Inverter", 10, 162, 60, delegate { SetMask(~GridMask() & ((1L << N) - 1)); });
-            lblCount = UI.Lbl(g, "", 80, 166, Xp.UiBold, Xp.GroupText);
-            UI.Lbl(g, "Prioridade:", 10, 198);
-            cbPrio = new ComboBox(); cbPrio.DropDownStyle = ComboBoxStyle.DropDownList; cbPrio.Font = Xp.Ui; cbPrio.SetBounds(84, 194, 170, 22);
-            cbPrio.Items.AddRange(new object[] { "Manter a atual", "Baixa (Idle)", "Abaixo do normal", "Normal", "Acima do normal", "Alta" });
-            cbPrio.SelectedIndex = 0; g.Controls.Add(cbPrio);
-            chkSame = UI.Opt(g, "Aplicar também a TODOS os processos com o mesmo nome", 10, 222, 390, false);
-            UI.Btn(g, "Aplicar aos marcados", 10, 250, 150, delegate { ApplyNow(false); }).Height = 26;
-            UI.Btn(g, "Restaurar padrão", 168, 250, 130, delegate { ApplyNow(true); }).Height = 26;
-            lblMsg = UI.Lbl(g, "", 10, 284, Xp.UiBold, Xp.Good);
-            lblMsg.AutoSize = false; lblMsg.SetBounds(10, 282, 152, 38);
-            bHw = UI.Btn(g, "Bloat Cleaner", 168, 292, 130, delegate { HwStart(); });
-            bHw.Red = true; bHw.Height = 26; bHw.Font = Xp.UiBold;
-            tip.SetToolTip(bHw, "Fecha todos os serviços e programas que não são essenciais (mantém o núcleo do Windows, a rede e o Explorer) para benchmarks. Nada é desativado de forma permanente: ao reiniciar o PC, tudo volta ao normal.");
-            tip.SetToolTip(chkSame, "Navegadores e jogos criam vários processos com o mesmo nome; isto altera todos de uma vez.");
+            int by = 22 + gh + 8;
+            UI.Btn(g, "Todos", 10, by, 60, delegate { SetMask((1L << N) - 1); });
+            UI.Btn(g, "Nenhum", 74, by, 60, delegate { SetMask(0); });
+            UI.Btn(g, "Inverter", 138, by, 60, delegate { SetMask(~GridMask() & ((1L << N) - 1)); });
+            lblCount = UI.Lbl(g, "", 208, by + 4, Xp.UiBold, Xp.GroupText);
             Controls.Add(g);
+            y = g.Bottom + 6;
+
+            // --- Atalhos por tipo de nucleo ---
+            XpGroup t = new XpGroup(); t.Title = "Atalhos por tipo de núcleo"; t.SetBounds(0, y, ColL, 214);
+            int ty = 22;
+            UI.Lbl(t, "Geral", 10, ty, Xp.UiBold, Xp.GroupText);
+            XpButton bF = UI.Btn(t, "Físicos", 10, ty + 18, 94, delegate { SetMask(CoreTopo.Ok ? CoreTopo.Phys : PhysMask(0)); });
+            XpButton b2 = UI.Btn(t, "2a thread", 108, ty + 18, 94, delegate { SetMask(CoreTopo.Ok ? (((1L << N) - 1) & ~CoreTopo.Phys) : PhysMask(1)); });
+            UI.Btn(t, "1a metade", 206, ty + 18, 94, delegate { SetMask(((1L << (N / 2)) - 1)); });
+            UI.Btn(t, "2a metade", 304, ty + 18, 94, delegate { SetMask(((1L << N) - 1) & ~((1L << (N / 2)) - 1)); });
+            tip.SetToolTip(bF, "Só a 1ª thread de cada núcleo físico (sem Hyper-Threading/SMT).");
+            tip.SetToolTip(b2, "Só a 2ª thread de cada núcleo (as threads de Hyper-Threading/SMT).");
+            ty += 50;
+            UI.Lbl(t, "Intel híbrido (P / E / LP E)", 10, ty, Xp.UiBold, Xp.GroupText);
+            bool smtP = CoreTopo.PAll != CoreTopo.PPhys;
+            XpButton bP = UI.Btn(t, "P-cores", 10, ty + 18, 94, delegate { SetMask(CoreTopo.PPhys); });
+            XpButton bPh = UI.Btn(t, "P-cores + HT", 108, ty + 18, 94, delegate { SetMask(CoreTopo.PAll); });
+            XpButton bE = UI.Btn(t, "E-cores", 206, ty + 18, 94, delegate { SetMask(CoreTopo.E); });
+            XpButton bL = UI.Btn(t, "LP E-cores", 304, ty + 18, 94, delegate { SetMask(CoreTopo.LpE); });
+            bP.Enabled = CoreTopo.Hybrid; bPh.Enabled = CoreTopo.Hybrid && smtP; bE.Enabled = CoreTopo.Hybrid && CoreTopo.E != 0; bL.Enabled = CoreTopo.Hybrid && CoreTopo.LpE != 0;
+            tip.SetToolTip(bP, "Núcleos de desempenho, só a 1ª thread de cada (o melhor para a maioria dos jogos).");
+            tip.SetToolTip(bPh, "Núcleos de desempenho com as threads de Hyper-Threading.");
+            tip.SetToolTip(bE, "Núcleos de eficiência (bons para programas em segundo plano: navegador, Discord, gravação).");
+            tip.SetToolTip(bL, "Núcleos de eficiência de baixo consumo, fora do L3 principal (notebooks Intel Core Ultra). Os mais lentos: só para tarefas leves.");
+            ty += 50;
+            UI.Lbl(t, "AMD Ryzen X3D (V-Cache)", 10, ty, Xp.UiBold, Xp.GroupText);
+            XpButton bV = UI.Btn(t, "V-Cache (físicos)", 10, ty + 18, 142, delegate { SetMask(CoreTopo.VPhys); });
+            XpButton bVt = UI.Btn(t, "V-Cache (físicos + threads)", 156, ty + 18, 186, delegate { SetMask(CoreTopo.VAll); });
+            bV.Enabled = CoreTopo.X3D; bVt.Enabled = CoreTopo.X3D && CoreTopo.VAll != CoreTopo.VPhys;
+            tip.SetToolTip(bV, "Só os núcleos físicos do CCD com 3D V-Cache (1 thread por núcleo).");
+            tip.SetToolTip(bVt, "Todos os núcleos e threads (SMT) do CCD com 3D V-Cache.");
+            ty += 50;
+            Label inf = UI.Lbl(t, CoreTopo.Info(), 10, ty, Xp.Ui, Xp.Dim); inf.AutoSize = false; inf.SetBounds(10, ty, 390, 34);
+            Controls.Add(t);
+            y = t.Bottom + 6;
+
+            // --- Aplicar ---
+            XpGroup a = new XpGroup(); a.Title = "Aplicar"; a.SetBounds(0, y, ColL, 132);
+            UI.Lbl(a, "Prioridade:", 10, 26);
+            cbPrio = new ComboBox(); cbPrio.DropDownStyle = ComboBoxStyle.DropDownList; cbPrio.Font = Xp.Ui; cbPrio.SetBounds(84, 22, 170, 22);
+            cbPrio.Items.AddRange(new object[] { "Manter a atual", "Baixa (Idle)", "Abaixo do normal", "Normal", "Acima do normal", "Alta" });
+            cbPrio.SelectedIndex = 0; a.Controls.Add(cbPrio);
+            chkSame = UI.Opt(a, "Aplicar também a TODOS os processos com o mesmo nome", 10, 50, 390, false);
+            UI.Btn(a, "Aplicar aos marcados", 10, 76, 150, delegate { ApplyNow(false); }).Height = 26;
+            UI.Btn(a, "Restaurar padrão", 168, 76, 130, delegate { ApplyNow(true); }).Height = 26;
+            lblMsg = UI.Lbl(a, "", 10, 106, Xp.UiBold, Xp.Good);
+            lblMsg.AutoSize = false; lblMsg.SetBounds(10, 106, 390, 22);
+            tip.SetToolTip(chkSame, "Navegadores e jogos criam vários processos com o mesmo nome; isto altera todos de uma vez.");
+            Controls.Add(a);
+            yCores = a.Bottom;
             UpdateCount();
         }
 
         void BuildPresets()
         {
-            XpGroup g = new XpGroup(); g.Title = "Presets"; g.SetBounds(428, 262, 248, 150);
-            cbPre = new ComboBox(); cbPre.DropDownStyle = ComboBoxStyle.DropDownList; cbPre.Font = Xp.Ui; cbPre.SetBounds(10, 24, 228, 22); g.Controls.Add(cbPre);
+            XpGroup g = new XpGroup(); g.Title = "Presets"; g.SetBounds(ColR, 256, ColRW, 150);
+            cbPre = new ComboBox(); cbPre.DropDownStyle = ComboBoxStyle.DropDownList; cbPre.Font = Xp.Ui; cbPre.SetBounds(10, 24, 220, 22); g.Controls.Add(cbPre);
             cbPre.SelectedIndexChanged += delegate { PresetToGrid(); };
             UI.Btn(g, "Salvar atual", 10, 54, 100, delegate { SavePreset(); });
             UI.Btn(g, "Excluir", 116, 54, 70, delegate { DeletePreset(); });
             Label h = UI.Lbl(g, "Escolha um preset para carregar núcleos e prioridade; depois clique em \"Aplicar aos marcados\". \"Salvar atual\" guarda o que está na grade.", 10, 84, Xp.Ui, Xp.Dim);
-            h.MaximumSize = new Size(230, 0);
+            h.MaximumSize = new Size(222, 0);
             Controls.Add(g);
         }
 
         void BuildRules()
         {
-            XpGroup g = new XpGroup(); g.Title = "Regras automáticas"; g.SetBounds(428, 418, 248, 168);
-            chkRules = UI.Opt(g, "Aplicar regras automaticamente", 10, 22, 228, false);
-            ((XpList)lvRules).AutoFit = true; lvRules.SetBounds(10, 46, 228, 80); lvRules.View = View.Details; lvRules.FullRowSelect = true; lvRules.GridLines = true; lvRules.Font = Xp.Ui; lvRules.BackColor = Xp.EditBg;
+            XpGroup g = new XpGroup(); g.Title = "Regras automáticas"; g.SetBounds(ColR, 412, ColRW, 168);
+            chkRules = UI.Opt(g, "Aplicar regras automaticamente", 10, 22, 220, false);
+            ((XpList)lvRules).AutoFit = true; lvRules.SetBounds(10, 46, 220, 80); lvRules.View = View.Details; lvRules.FullRowSelect = true; lvRules.GridLines = true; lvRules.Font = Xp.Ui; lvRules.BackColor = Xp.EditBg;
             lvRules.Columns.Add("Processo", 110); lvRules.Columns.Add("Preset", 100);
             g.Controls.Add(lvRules);
             UI.Btn(g, "Nova regra", 10, 132, 100, delegate { NewRule(); });
@@ -27908,6 +28060,26 @@ float4 PF(FO i) : SV_Target { return i.c; }
             chkRules.CheckedChanged += delegate { Settings.Set("aff.rulesOn", chkRules.Checked ? "1" : "0"); };
             tip.SetToolTip(chkRules, "Quando o processo abrir, o preset é aplicado sozinho (ex.: jogo.exe -> núcleos físicos).");
             Controls.Add(g);
+
+            // --- Benchmark (Bloat Cleaner) ---
+            XpGroup b = new XpGroup(); b.Title = "Benchmark"; b.SetBounds(ColR, g.Bottom + 6, ColRW, 64);
+            bHw = UI.Btn(b, "Bloat Cleaner", 10, 24, 150, delegate { HwStart(); });
+            bHw.Red = true; bHw.Height = 26; bHw.Font = Xp.UiBold;
+            tip.SetToolTip(bHw, "Fecha todos os serviços e programas que não são essenciais (mantém o núcleo do Windows, a rede e o Explorer) para benchmarks. Nada é desativado de forma permanente: ao reiniciar o PC, tudo volta ao normal.");
+            Controls.Add(b);
+            // espaco no fim da rolagem
+            Panel pad = new Panel(); pad.SetBounds(0, Math.Max(yCores, b.Bottom) + 4, 10, 6); pad.BackColor = Color.Transparent; Controls.Add(pad);
+        }
+
+        // texto da dica de cada CPU logico: tipo do nucleo e se e a 1a ou 2a thread
+        string CoreKind(int i)
+        {
+            long bit = 1L << i; string k = "";
+            if ((CoreTopo.PAll & bit) != 0) k = "P-core"; else if ((CoreTopo.E & bit) != 0) k = "E-core"; else if ((CoreTopo.LpE & bit) != 0) k = "LP E-core";
+            if ((CoreTopo.VAll & bit) != 0) k = (k.Length > 0 ? k + ", " : "") + "V-Cache";
+            int core = -1; for (int c = 0; c < CoreTopo.Cores.Count; c++) if ((CoreTopo.Cores[c].Mask & bit) != 0) core = c;
+            string th = core >= 0 ? ((CoreTopo.Cores[core].First & bit) != 0 ? Lang.Pick("1ª thread", "1st thread") : Lang.Pick("2ª thread", "2nd thread")) : "";
+            return "CPU " + i + (core >= 0 ? Lang.Pick(" - núcleo ", " - core ") + core : "") + (th.Length > 0 ? " (" + th + ")" : "") + (k.Length > 0 ? " - " + k : "");
         }
 
         // ---------- grade de nucleos ----------
@@ -28092,12 +28264,33 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 if (p.Length == 3 && long.TryParse(p[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out m) && int.TryParse(p[2], out pr))
                 { AffPreset a = new AffPreset(); a.Name = p[0]; a.Mask = m; a.Prio = pr; presets.Add(a); }
             }
+            // presets prontos, calculados para ESTE processador (nao sao salvos; nao podem ser excluidos)
+            long all = (1L << N) - 1;
+            List<KeyValuePair<string, long>> au = new List<KeyValuePair<string, long>>();
+            if (CoreTopo.Ok && CoreTopo.Phys != all) au.Add(new KeyValuePair<string, long>(Lang.Pick("Auto: Núcleos físicos", "Auto: Physical cores"), CoreTopo.Phys));
+            if (CoreTopo.Hybrid)
+            {
+                au.Add(new KeyValuePair<string, long>("Auto: P-cores", CoreTopo.PPhys));
+                if (CoreTopo.PAll != CoreTopo.PPhys) au.Add(new KeyValuePair<string, long>("Auto: P-cores + HT", CoreTopo.PAll));
+                if (CoreTopo.E != 0) au.Add(new KeyValuePair<string, long>("Auto: E-cores", CoreTopo.E));
+                if (CoreTopo.LpE != 0) au.Add(new KeyValuePair<string, long>("Auto: LP E-cores", CoreTopo.LpE));
+            }
+            if (CoreTopo.X3D)
+            {
+                au.Add(new KeyValuePair<string, long>(Lang.Pick("Auto: V-Cache (físicos)", "Auto: V-Cache (physical)"), CoreTopo.VPhys));
+                if (CoreTopo.VAll != CoreTopo.VPhys) au.Add(new KeyValuePair<string, long>(Lang.Pick("Auto: V-Cache (físicos + threads)", "Auto: V-Cache (physical + threads)"), CoreTopo.VAll));
+            }
+            foreach (KeyValuePair<string, long> k in au)
+            {
+                bool dup = false; foreach (AffPreset x in presets) if (x.Name == k.Key) dup = true;
+                if (!dup && k.Value != 0) { AffPreset a = new AffPreset(); a.Name = k.Key; a.Mask = k.Value; a.Prio = 0; a.Auto = true; presets.Add(a); }
+            }
             RefreshPresetCombo(null);
         }
         void SavePresets()
         {
             List<string> l = new List<string>();
-            foreach (AffPreset a in presets) l.Add(a.Name + "~=~" + a.Mask.ToString("X") + "~=~" + a.Prio);
+            foreach (AffPreset a in presets) if (!a.Auto) l.Add(a.Name + "~=~" + a.Mask.ToString("X") + "~=~" + a.Prio);
             Settings.Set("aff.presets", string.Join("~|~", l.ToArray()));
         }
         void RefreshPresetCombo(string select)
@@ -28122,7 +28315,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (string.IsNullOrEmpty(n)) return;
             AffPreset ex = null; foreach (AffPreset a in presets) if (a.Name == n) ex = a;
             if (ex == null) { ex = new AffPreset(); ex.Name = n; presets.Add(ex); }
-            ex.Mask = m; ex.Prio = cbPrio.SelectedIndex;
+            ex.Mask = m; ex.Prio = cbPrio.SelectedIndex; ex.Auto = false;   // salvar com o nome de um automatico vira um preset seu
             SavePresets(); RefreshPresetCombo(n);
             Msg("Preset \"" + n + "\" salvo.", false);
         }
@@ -28130,6 +28323,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             if (cbPre.SelectedItem == null) return;
             string n = (string)cbPre.SelectedItem;
+            foreach (AffPreset a in presets) if (a.Name == n && a.Auto) { Msg("Presets automáticos não podem ser excluídos.", true); return; }
             presets.RemoveAll(delegate(AffPreset a) { return a.Name == n; });
             SavePresets(); RefreshPresetCombo(null);
         }

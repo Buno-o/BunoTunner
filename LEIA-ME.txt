@@ -926,3 +926,15 @@ Overlay mais leve (mesma aparencia, sem mudar nada no modo RTSS):
 - Desenha direto numa superficie fixa (DIB de 32 bits com alfa pre-multiplicado, criada uma vez por tamanho) e entrega para a janela sem criar bitmap nem copiar a imagem a cada atualizacao (antes: bitmap novo + GetHbitmap toda vez, inclusive 60-144x/s na linha do frametime).
 - O overlay pronto fica guardado e e reaproveitado; so a linha do frametime e desenhada por cima.
 - Se nada mudou (mesmos textos, cores, graficos, posicao e tamanho), nao redesenha; redesenha pelo menos a cada 2 s.
+
+v1.49.96 (TESTE)
+Afinidade de processos:
+- Le a topologia real dos nucleos pelo Windows (tipo de cada nucleo, threads e caches L3).
+- Novo quadro "Atalhos por tipo de nucleo":
+  - Geral: Fisicos, 2a thread, 1a metade, 2a metade. "Fisicos" e "2a thread" agora usam a topologia real (antes supunham CPUs pares/impares, errado nas Intel hibridas).
+  - Intel hibrido: P-cores (1 thread por nucleo), P-cores + HT, E-cores e LP E-cores (notebooks Core Ultra: nucleos de baixo consumo fora do L3 principal).
+  - AMD Ryzen X3D: V-Cache (fisicos) e V-Cache (fisicos + threads), pelo CCD com o L3 maior.
+  - Botoes que nao se aplicam ao processador ficam desativados; uma linha mostra o que foi detectado.
+- Presets automaticos para este processador ("Auto: P-cores", "Auto: V-Cache (fisicos)"...), que tambem podem ser usados nas regras automaticas. Nao sao salvos nem excluidos; salvar com o mesmo nome vira um preset seu.
+- Dica em cada CPU da grade: numero do nucleo, 1a/2a thread e tipo (P/E/LP E/V-Cache).
+- Layout reorganizado em quadros (Nucleos, Atalhos, Aplicar | Presets, Regras, Benchmark) e a aba agora rola na vertical.
