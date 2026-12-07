@@ -920,3 +920,9 @@ Overlay - frametime em tempo real e integracao com o RivaTuner (RTSS):
 
 v1.49.94 (TESTE)
 - Overlay: sem o RTSS, a linha do frametime so preenchia parte do grafico com FPS baixo (pegava so os ultimos 6 s: a 25 FPS eram 150 dos 300 quadros, metade da largura). Agora guarda ate ~40 s e o grafico sempre mostra os ultimos 300 quadros, igual ao modo RTSS.
+
+v1.49.95 (TESTE)
+Overlay mais leve (mesma aparencia, sem mudar nada no modo RTSS):
+- Desenha direto numa superficie fixa (DIB de 32 bits com alfa pre-multiplicado, criada uma vez por tamanho) e entrega para a janela sem criar bitmap nem copiar a imagem a cada atualizacao (antes: bitmap novo + GetHbitmap toda vez, inclusive 60-144x/s na linha do frametime).
+- O overlay pronto fica guardado e e reaproveitado; so a linha do frametime e desenhada por cima.
+- Se nada mudou (mesmos textos, cores, graficos, posicao e tamanho), nao redesenha; redesenha pelo menos a cada 2 s.

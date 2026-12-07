@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.49.94.0")]
-[assembly: AssemblyFileVersion("1.49.94.0")]
-[assembly: AssemblyInformationalVersion("1.49.94")]
+[assembly: AssemblyVersion("1.49.95.0")]
+[assembly: AssemblyFileVersion("1.49.95.0")]
+[assembly: AssemblyInformationalVersion("1.49.95")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2125,7 +2125,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.49.94";
+        public const string Version = "v1.49.95";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -11622,43 +11622,64 @@ namespace BunoTunner
         // e desenhada por cima dessa copia: nao precisa redesenhar todo o texto 60/144 vezes por segundo
         Bitmap cache; bool skipFt; Rectangle ftGR; Overlay.Row ftRow; Color ftCol; float ftSc;
         void Render() { Render1(false); }
+        // superficie fixa do overlay: um DIB de 32 bits (alfa pre-multiplicado, o formato que a janela em camadas usa) criado
+        // uma vez por tamanho. Desenha direto nele e entrega para a janela, sem criar bitmap nem copiar (GetHbitmap) a cada quadro
+        [StructLayout(LayoutKind.Sequential)] struct BIH { public int Size, W, H; public short Planes, Bits; public int Comp, SizeImg, XPel, YPel, ClrUsed, ClrImp; }
+        [DllImport("gdi32.dll")] static extern IntPtr CreateDIBSection(IntPtr dc, ref BIH bi, uint usage, out IntPtr bits, IntPtr sec, uint off);
+        [DllImport("gdi32.dll")] static extern bool GdiFlush();
+        IntPtr dibDc, dib, dibOld; Bitmap dibBmp; int dibW, dibH;
+        void FreeDib()
+        {
+            if (dibBmp != null) { dibBmp.Dispose(); dibBmp = null; }
+            if (dibDc != IntPtr.Zero && dibOld != IntPtr.Zero) SelectObject(dibDc, dibOld);
+            if (dib != IntPtr.Zero) DeleteObject(dib);
+            if (dibDc != IntPtr.Zero) DeleteDC(dibDc);
+            dibDc = dib = dibOld = IntPtr.Zero; dibW = dibH = 0;
+        }
+        bool EnsureDib()
+        {
+            if (dibBmp != null && dibW == Width && dibH == Height) return true;
+            FreeDib();
+            BIH bi = new BIH(); bi.Size = 40; bi.W = Width; bi.H = -Height; bi.Planes = 1; bi.Bits = 32;   // de cima para baixo
+            IntPtr scr = GetDC(IntPtr.Zero);
+            try { dibDc = CreateCompatibleDC(scr); } finally { ReleaseDC(IntPtr.Zero, scr); }
+            IntPtr bits; dib = CreateDIBSection(dibDc, ref bi, 0, out bits, IntPtr.Zero, 0);
+            if (dib == IntPtr.Zero || bits == IntPtr.Zero) { FreeDib(); return false; }
+            dibOld = SelectObject(dibDc, dib);
+            dibBmp = new Bitmap(Width, Height, Width * 4, System.Drawing.Imaging.PixelFormat.Format32bppPArgb, bits);
+            dibW = Width; dibH = Height;
+            return true;
+        }
+        protected override void OnHandleDestroyed(EventArgs e) { FreeDib(); if (cache != null) { cache.Dispose(); cache = null; } base.OnHandleDestroyed(e); }
+
         void Render1(bool fast)
         {
             if (!IsHandleCreated || !Visible || Width < 2 || Height < 2) return;
-            IntPtr scr0 = IntPtr.Zero, mem = IntPtr.Zero, hb = IntPtr.Zero, old = IntPtr.Zero;
+            IntPtr scr0 = IntPtr.Zero;
             try
             {
                 if (!fast || cache == null || cache.Width != Width || cache.Height != Height)
                 {
-                    if (cache != null) cache.Dispose();
-                    cache = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                    // o overlay pronto (sem a linha do frametime) e guardado; mesmo tamanho = reaproveita o bitmap
+                    if (cache == null || cache.Width != Width || cache.Height != Height) { if (cache != null) cache.Dispose(); cache = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); }
                     ftRow = null; skipFt = true;
                     try { using (Graphics g = Graphics.FromImage(cache)) Draw(g); } finally { skipFt = false; }
                 }
-                using (Bitmap bmp = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                if (!EnsureDib()) return;
+                using (Graphics g = Graphics.FromImage(dibBmp))
                 {
-                    using (Graphics g = Graphics.FromImage(bmp))
-                    {
-                        g.CompositingMode = CompositingMode.SourceCopy; g.DrawImageUnscaled(cache, 0, 0); g.CompositingMode = CompositingMode.SourceOver;
-                        Overlay.Row fr = ftRow;
-                        if (fr != null && fr.Hist != null) DrawLine(g, ftGR, fr.Hist, fr.GMax, fr.GSlots, ftCol, ftSc);
-                    }
-                    scr0 = GetDC(IntPtr.Zero); mem = CreateCompatibleDC(scr0);
-                    hb = bmp.GetHbitmap(Color.FromArgb(0));
-                    old = SelectObject(mem, hb);
-                    PT dst = new PT(); dst.x = Left; dst.y = Top; PT src = new PT(); SZ sz = new SZ(); sz.cx = Width; sz.cy = Height;
-                    BLEND bl = new BLEND(); bl.Op = 0; bl.Flags = 0; bl.Alpha = 255; bl.Fmt = 1;   // AC_SRC_OVER, AC_SRC_ALPHA
-                    UpdateLayeredWindow(Handle, scr0, ref dst, ref sz, mem, ref src, 0, ref bl, 2);
+                    g.CompositingMode = CompositingMode.SourceCopy; g.DrawImageUnscaled(cache, 0, 0); g.CompositingMode = CompositingMode.SourceOver;
+                    Overlay.Row fr = ftRow;
+                    if (fr != null && fr.Hist != null) DrawLine(g, ftGR, fr.Hist, fr.GMax, fr.GSlots, ftCol, ftSc);
                 }
+                GdiFlush();
+                scr0 = GetDC(IntPtr.Zero);
+                PT dst = new PT(); dst.x = Left; dst.y = Top; PT src = new PT(); SZ sz = new SZ(); sz.cx = Width; sz.cy = Height;
+                BLEND bl = new BLEND(); bl.Op = 0; bl.Flags = 0; bl.Alpha = 255; bl.Fmt = 1;   // AC_SRC_OVER, AC_SRC_ALPHA
+                UpdateLayeredWindow(Handle, scr0, ref dst, ref sz, dibDc, ref src, 0, ref bl, 2);
             }
             catch (Exception) { }
-            finally
-            {
-                if (mem != IntPtr.Zero && old != IntPtr.Zero) SelectObject(mem, old);
-                if (hb != IntPtr.Zero) DeleteObject(hb);
-                if (mem != IntPtr.Zero) DeleteDC(mem);
-                if (scr0 != IntPtr.Zero) ReleaseDC(IntPtr.Zero, scr0);
-            }
+            finally { if (scr0 != IntPtr.Zero) ReleaseDC(IntPtr.Zero, scr0); }
         }
         protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) { ApplyClickThru(); Render(); } }
 
@@ -11759,7 +11780,32 @@ namespace BunoTunner
                 int nx = scr.Left + margin + (int)Math.Round(Overlay.Fx * rx), ny = scr.Top + margin + (int)Math.Round(Overlay.Fy * ry);
                 if (Left != nx || Top != ny || Width != w || Height != y) SetBounds(nx, ny, w, y);
             }
+            // nada mudou desde o ultimo desenho (mesmos textos, cores, graficos, posicao e tamanho): nao redesenha.
+            // Redesenha pelo menos a cada 2 s (garante que mudanca de tema/estilo aparece)
+            if (!ed)
+            {
+                StringBuilder sg = new StringBuilder(256);
+                sg.Append(Left).Append(',').Append(Top).Append(',').Append(Width).Append(',').Append(Height).Append(',').Append(sc).Append(',').Append(op).Append('|');
+                foreach (Overlay.Row x in r)
+                {
+                    sg.Append(x.Key).Append('\x1F').Append(x.Label).Append('\x1F').Append(x.Value).Append('\x1F').Append(x.Hot ? 1 : 0).Append(x.HasCol ? x.Col.ToArgb() : 0).Append(',').Append(x.HasNCol ? x.NCol.ToArgb() : 0).Append(x.Tag);
+                    if (x.Hist != null && x.GSlots <= 1) { sg.Append('#').Append(x.Hist.Length); foreach (float v in x.Hist) sg.Append(',').Append(v.ToString("R", CultureInfo.InvariantCulture)); }
+                    sg.Append('\x1E');
+                }
+                string sig = sg.ToString();
+                if (sig == lastSig && (DateTime.UtcNow - lastFull).TotalSeconds < 2 && cache != null) { if (ftRowKeep(r)) Render1(true); return; }
+                lastSig = sig; lastFull = DateTime.UtcNow;
+            }
+            else lastSig = null;
             Render();
+        }
+        string lastSig; DateTime lastFull = DateTime.MinValue;
+        // a linha do frametime continua sendo da linha nova (a Row foi recriada nesta atualizacao)
+        bool ftRowKeep(List<Overlay.Row> r)
+        {
+            if (ftRow == null) return false;
+            foreach (Overlay.Row x in r) if (x.Key == ftRow.Key && x.GSlots > 1) { ftRow = x; return true; }
+            return false;
         }
 
         // grafico de linha com o historico recente do sensor (escala automatica entre minimo e maximo)
