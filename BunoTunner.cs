@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.52.0.0")]
-[assembly: AssemblyFileVersion("1.52.0.0")]
-[assembly: AssemblyInformationalVersion("1.52")]
+[assembly: AssemblyVersion("1.53.0.0")]
+[assembly: AssemblyFileVersion("1.53.0.0")]
+[assembly: AssemblyInformationalVersion("1.53")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -1881,13 +1881,12 @@ namespace BunoTunner
             "Placa-mãe\nModelo, fabricante, chipset, BIOS, slots, memória suportada e portas; página oficial, BIOS mais recente e cópia (dump) da BIOS instalada", "Motherboard\nModel, maker, chipset, BIOS, slots, supported memory and ports; official page, latest BIOS and a copy (dump) of the installed BIOS",
             "Especificações da placa-mãe", "Motherboard specifications",
             "Lendo informações da placa-mãe...", "Reading motherboard information...",
-            "Salvar BIOS (dump)", "Save BIOS (dump)",
             "Erro ao ler a placa-mãe", "Error reading the motherboard",
             "Abre a página oficial da placa-mãe no site do fabricante", "Opens the motherboard's official page on the maker's website",
             "BIOS mais recente\nProcura no site do fabricante a BIOS mais nova desta placa (inclusive beta) e baixa para Downloads\\BunoTunner\\BIOS. Só baixa: a atualização é feita pela própria BIOS (EZ Flash, M-Flash, Q-Flash, Instant Flash...).", "Latest BIOS\nSearches the maker's website for this board's newest BIOS (betas included) and downloads it to Downloads\\BunoTunner\\BIOS. It only downloads: the update is done by the BIOS itself (EZ Flash, M-Flash, Q-Flash, Instant Flash...).",
-            "Salvar BIOS (dump)\nCopia a BIOS que está gravada na placa-mãe para um arquivo .rom (backup). Usa o AFU da AMI (BIOS AMI/Aptio).", "Save BIOS (dump)\nCopies the BIOS stored on the motherboard to a .rom file (backup). Uses AMI's AFU (AMI/Aptio BIOS).",
-            "Salvar BIOS (dump)\nCopia a BIOS gravada na placa de vídeo para um arquivo .rom (backup). NVIDIA: NVFlash; AMD: AMDVBFlash.", "Save BIOS (dump)\nCopies the BIOS stored on the graphics card to a .rom file (backup). NVIDIA: NVFlash; AMD: AMDVBFlash.",
-            "Não foi possível abrir o navegador:", "Could not open the browser:",
+            // v1.53: botao "Painel da GPU" (no lugar da copia da VBIOS)
+            "Painel da GPU", "GPU panel",
+            "Painel da GPU\nAbre o painel do fabricante da placa selecionada: Painel de Controle NVIDIA (ou NVIDIA App), AMD Software: Adrenalin Edition ou Intel Graphics Software / Arc Control.", "GPU panel\nOpens the maker's panel for the selected card: NVIDIA Control Panel (or NVIDIA App), AMD Software: Adrenalin Edition or Intel Graphics Software / Arc Control.",
             "Fabricante do sistema", "System maker",
             "Modelo do sistema", "System model",
             "Família do sistema", "System family",
@@ -2718,7 +2717,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.52";
+        public const string Version = "v1.53";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -36843,27 +36842,38 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public bool Beta;
     }
 
+    // resultado da procura de BIOS no site do fabricante
+    class BiosFind
+    {
+        public List<BiosFile> Files = new List<BiosFile>();
+        public string Page = "";    // pagina oficial de BIOS da placa (ou uma busca no site oficial)
+        public bool Search;         // Page e uma busca: pode nao ser a pagina de download da BIOS
+        public string Rev = "";     // Gigabyte: revisao da pagina usada (ex.: "Rev. 1.0/1.1")
+        public bool RevGuess;       // Gigabyte: o Windows nao informou a revisao da placa
+    }
+
     // internet: pagina oficial da placa, lista de BIOS no site do fabricante e download
+    // (v1.53: enderecos conferidos nos sites da ASUS, MSI, Gigabyte e ASRock)
     static class MoboWeb
     {
         public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-        public const string WikiUA = "BunoTunner/1.52 (https://github.com/Buno-o/BunoTunner)";
-        static HttpWebResponse Open(string url, int ms, string ua)
+        public const string WikiUA = "BunoTunner/1.53 (https://github.com/Buno-o/BunoTunner)";
+        static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
             HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
-            rq.UserAgent = ua ?? UA; rq.Timeout = ms; rq.ReadWriteTimeout = ms; rq.AllowAutoRedirect = true;
+            rq.Method = method; rq.UserAgent = ua ?? UA; rq.Timeout = ms; rq.ReadWriteTimeout = ms; rq.AllowAutoRedirect = true;
             rq.Accept = "text/html,application/json,*/*";
             rq.Headers["Accept-Language"] = "en-US,en;q=0.8";
             rq.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
-            return (HttpWebResponse)rq.GetResponse();
+            return rq;
         }
         public static string TryGet(string url, int ms) { return TryGet(url, ms, null); }
         public static string TryGet(string url, int ms, string ua)
         {
             try
             {
-                using (HttpWebResponse rs = Open(url, ms, ua))
+                using (HttpWebResponse rs = (HttpWebResponse)Req(url, ms, ua, "GET").GetResponse())
                 using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8))
                     return sr.ReadToEnd();
             }
@@ -36873,7 +36883,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             try
             {
-                using (HttpWebResponse rs = Open(url, ms, ua))
+                using (HttpWebResponse rs = (HttpWebResponse)Req(url, ms, ua, "GET").GetResponse())
                 using (Stream st = rs.GetResponseStream())
                 using (MemoryStream ms2 = new MemoryStream())
                 {
@@ -36883,16 +36893,39 @@ float4 PF(FO i) : SV_Target { return i.c; }
             }
             catch (Exception) { return null; }
         }
+        // a pagina existe? devolve o endereco final (depois dos redirecionamentos) ou null (404, erro...)
+        public static string Resolve(string url, int ms)
+        {
+            foreach (string method in new string[] { "HEAD", "GET" })
+            {
+                try
+                {
+                    using (HttpWebResponse rs = (HttpWebResponse)Req(url, ms, null, method).GetResponse())
+                        return rs.StatusCode == HttpStatusCode.OK ? rs.ResponseUri.AbsoluteUri : null;
+                }
+                catch (WebException ex)
+                {
+                    HttpWebResponse er = ex.Response as HttpWebResponse;
+                    int sc = er != null ? (int)er.StatusCode : 0;
+                    if (er != null) er.Close();
+                    if (sc != 405 && sc != 501 && sc != 403) return null;   // HEAD recusado: tenta com GET
+                }
+                catch (Exception) { return null; }
+            }
+            return null;
+        }
         public static void OpenUrl(IWin32Window owner, string url)
         {
             try { ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Process.Start(psi); }
-            catch (Exception ex) { Dlg.Show(owner, "Não foi possível abrir o navegador: " + ex.Message, "BunoTunner"); }
+            catch (Exception ex) { Dlg.Show(owner, Lang.Pick("Não foi possível abrir o navegador: ", "Could not open the browser: ") + ex.Message, "BunoTunner"); }
         }
+        public static void Reveal(string file) { try { Process.Start("explorer.exe", "/select,\"" + file + "\""); } catch (Exception) { } }
         public static string Safe(string s)
         {
             string r = Regex.Replace(s ?? "", @"[\\/:*?""<>|]+", "_").Trim().Trim('.');
             return r.Length > 0 ? r : "placa";
         }
+        static string Esc(string s) { return Uri.EscapeDataString(s ?? ""); }
         public static string Domain(string brand)
         {
             switch (brand ?? "")
@@ -36908,38 +36941,105 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 case "Huawei": return "huawei.com"; case "Xiaomi": return "mi.com"; case "LG": return "lg.com"; case "Medion": return "medion.com";
                 case "Avell": return "avell.com.br"; case "Multilaser": return "multilaser.com.br"; case "Framework": return "frame.work"; case "AMD": return "amd.com";
                 case "Clevo": return "clevo.com.tw"; case "GPD": return "gpd.hk"; case "Minisforum": return "minisforum.com"; case "Beelink": return "bee-link.com";
-                case "Chuwi": return "chuwi.com"; case "Machinist": return ""; case "JGINYUE": return ""; case "Onda": return "onda.cn";
+                case "Chuwi": return "chuwi.com"; case "Onda": return "onda.cn";
             }
             return "";
         }
-        // "\" no comeco da busca do DuckDuckGo abre direto o primeiro resultado (normalmente a pagina do produto)
+        // "\" no comeco da busca do DuckDuckGo abre direto o primeiro resultado
         static string Ducky(string q) { return "https://duckduckgo.com/?q=" + Uri.EscapeDataString("\\" + q); }
-        static string Site(MoboData d) { string dm = Domain(d.Brand); return dm.Length > 0 ? "site:" + dm + " " : d.Brand + " "; }
         public static bool MsiCodeOnly(string model) { return Regex.IsMatch((model ?? "").Trim(), @"^MS-\w+$", RegexOptions.IgnoreCase); }
         public static string MsiSlug(string model)
         {
             string m = Regex.Replace(model ?? "", @"\(MS-\w+\)", "", RegexOptions.IgnoreCase);
             return Regex.Replace(m, @"[^A-Za-z0-9]+", "-").Trim('-');
         }
-        static string AsrUrl(MoboData d) { return "https://www.asrock.com/mb/" + (d.CpuVendor == "AMD" ? "AMD" : "Intel") + "/" + Uri.EscapeDataString(d.Board) + "/index.asp"; }
+        // marcas/modelos em que o BunoTunner le a lista de BIOS do site (nas outras, so uma busca no site oficial, com aviso)
+        public static bool HasReader(MoboData d)
+        {
+            string b = d.Board ?? "";
+            if (b.Length == 0) return false;
+            if (d.Brand == "ASUS") return true;
+            if (d.Brand == "MSI") return !MsiCodeOnly(b);
+            if (d.Brand == "Gigabyte" || d.Brand == "ASRock") return !d.Laptop;
+            return false;
+        }
+        // busca da BIOS so dentro do site oficial; marca sem site conhecido = "" (nao abre busca na internet inteira)
+        public static string SearchBios(MoboData d)
+        {
+            string dm = Domain(d.Brand);
+            return dm.Length > 0 ? Ducky("site:" + dm + " " + d.Model + " BIOS download") : "";
+        }
+
+        // ---- ASRock: /mb/AMD|Intel/<modelo>/ ; a lista de BIOS fica em BIOS.html (placas novas) ou BIOS1.html/BIOS2.html (antigas) ----
+        static string AsrBase(MoboData d) { return "https://www.asrock.com/mb/" + (d.CpuVendor == "AMD" ? "AMD" : "Intel") + "/" + Esc(d.Board) + "/"; }
+        static string AsrHash(MoboData d)
+        {
+            string h = TryGet(AsrBase(d) + "index.asp", 20000);
+            if (h == null) return "BIOS";
+            string first = null;
+            foreach (Match m in Regex.Matches(h, @"value\s*=\s*[""']([^""']+)[""'][^>]*?onclick\s*=\s*[""']\s*window\.location\.hash\s*=\s*'(BIOS\w*)'", RegexOptions.IgnoreCase))
+            {
+                string label = m.Groups[1].Value.Trim(), hash = m.Groups[2].Value;
+                if (first == null) first = hash;
+                if (string.Equals(label, "BIOS", StringComparison.OrdinalIgnoreCase)) return hash;   // "BIOS (Pink Edition)" fica de fora
+            }
+            return first ?? "BIOS";
+        }
+
+        // ---- Gigabyte: /Motherboard/<modelo>-rev-XY redireciona para a pagina certa (ex.: rev-10-11); a lista fica em <pagina>/support ----
+        static string GigaSlug(MoboData d) { return Regex.Replace(d.Board ?? "", @"[^A-Za-z0-9]+", "-").Trim('-'); }
+        static string GigaProduct(MoboData d, out bool guessed)
+        {
+            guessed = true;
+            List<string> revs = new List<string>();
+            int known = 0;
+            Match m = Regex.Match(d.RevRaw ?? "", @"(\d)\.(\w)");
+            if (m.Success)
+            {
+                string a = m.Groups[1].Value, b = m.Groups[2].Value.ToLowerInvariant();
+                revs.Add("-rev-" + a + b); if (b != "x") revs.Add("-rev-" + a + "x");
+                known = revs.Count;
+            }
+            foreach (string r in new string[] { "", "-rev-10", "-rev-1x", "-rev-11", "-rev-12", "-rev-13", "-rev-20", "-rev-2x" }) if (!revs.Contains(r)) revs.Add(r);
+            string slug = GigaSlug(d);
+            if (slug.Length == 0) return null;
+            for (int i = 0; i < revs.Count; i++)
+            {
+                string f = Resolve("https://www.gigabyte.com/Motherboard/" + slug + revs[i], 15000);
+                if (f == null) continue;
+                guessed = i >= known;
+                f = f.Split('#', '?')[0].TrimEnd('/');
+                if (f.EndsWith("/support", StringComparison.OrdinalIgnoreCase)) f = f.Substring(0, f.Length - 8);
+                return f;
+            }
+            return null;
+        }
+        static string GigaRevLabel(string url)
+        {
+            Match m = Regex.Match(url ?? "", @"-rev-([0-9x\-]+)$", RegexOptions.IgnoreCase);
+            if (!m.Success) return "";
+            List<string> l = new List<string>();
+            foreach (string p in m.Groups[1].Value.Split('-')) if (p.Length == 2) l.Add(p.Substring(0, 1) + "." + p.Substring(1));
+            return l.Count > 0 ? "Rev. " + string.Join("/", l.ToArray()) : "";
+        }
+
+        // LookUp: pagina oficial da placa (roda em segundo plano: ASUS e Gigabyte precisam conferir o endereco)
         public static string ProductPage(MoboData d)
         {
-            if (!d.Laptop && d.Board.Length > 0)
+            string b = d.Board ?? "";
+            if (b.Length > 0)
             {
-                if (d.Brand == "MSI" && !MsiCodeOnly(d.Board)) return "https://www.msi.com/Motherboard/" + MsiSlug(d.Board);
-                if (d.Brand == "ASRock") return AsrUrl(d);
+                if (d.Brand == "MSI" && !d.Laptop && !MsiCodeOnly(b)) return "https://www.msi.com/Motherboard/" + MsiSlug(b);
+                if (d.Brand == "ASRock" && !d.Laptop) return AsrBase(d) + "index.asp";
+                if (d.Brand == "Gigabyte" && !d.Laptop) { bool g; string p = GigaProduct(d, out g); if (p != null) return p; }
+                if (d.Brand == "ASUS")
+                {
+                    string u = "https://www.asus.com/supportonly/" + Esc(b) + "/helpdesk_knowledge/";
+                    if (Resolve(u, 15000) != null) return u;
+                }
             }
-            return Ducky(Site(d) + d.Model);
-        }
-        public static string BiosPage(MoboData d)
-        {
-            if (d.Brand == "ASUS" && d.Board.Length > 0) return "https://www.asus.com/supportonly/" + Uri.EscapeDataString(d.Board) + "/helpdesk_bios/";
-            if (!d.Laptop && d.Board.Length > 0)
-            {
-                if (d.Brand == "MSI" && !MsiCodeOnly(d.Board)) return "https://www.msi.com/Motherboard/" + MsiSlug(d.Board) + "/support#bios";
-                if (d.Brand == "ASRock") return AsrUrl(d) + "#BIOS";
-            }
-            return Ducky(Site(d) + d.Model + " BIOS download");
+            string dm = Domain(d.Brand);
+            return Ducky((dm.Length > 0 ? "site:" + dm + " " : d.Brand + " ") + d.Model);
         }
 
         static IEnumerable<string> AsusNames(string b)
@@ -36947,17 +37047,6 @@ float4 PF(FO i) : SV_Target { return i.c; }
             List<string> l = new List<string>();
             foreach (string s in new string[] { b, Regex.Replace(b, @"\s*\([^)]*\)", "").Trim(), b.Replace("(WI-FI)", "WIFI").Replace("(WIFI)", "WIFI") })
                 if (s.Length > 0 && !l.Contains(s)) l.Add(s);
-            return l;
-        }
-        static IEnumerable<string> GigaPages(MoboData d)
-        {
-            string slug = Regex.Replace(d.Board, @"[^A-Za-z0-9]+", "-").Trim('-');
-            List<string> revs = new List<string>();
-            Match m = Regex.Match(d.RevRaw ?? "", @"(\d)\.(\d)");
-            if (m.Success) { revs.Add("rev-" + m.Groups[1].Value + m.Groups[2].Value); revs.Add("rev-" + m.Groups[1].Value + "x"); }
-            foreach (string r in new string[] { "rev-1x", "rev-10", "rev-11", "rev-12", "rev-13", "rev-20", "" }) if (!revs.Contains(r)) revs.Add(r);
-            List<string> l = new List<string>();
-            foreach (string r in revs) l.Add("https://www.gigabyte.com/Motherboard/" + slug + (r.Length > 0 ? "-" + r : "") + "/support");
             return l;
         }
 
@@ -36973,6 +37062,14 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 }
             }
             return "";
+        }
+        static string Mb(long bytes) { return (bytes / 1048576.0).ToString("0.##", CultureInfo.InvariantCulture) + " MB"; }
+        // a MSI manda o tamanho em bytes (18311669); a ASUS ja manda "16.59 MB"
+        static string FmtSize(string s)
+        {
+            long n;
+            if (long.TryParse((s ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && n > 100000) return Mb(n);
+            return s ?? "";
         }
         static bool IsFileUrl(string s)
         {
@@ -36992,17 +37089,29 @@ float4 PF(FO i) : SV_Target { return i.c; }
             }
             return null;
         }
+        static readonly string[] Months = { "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec" };
+        const string DateRx = @"\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?,?\s+\d{4}";
         public static DateTime ParseDate(string s)
         {
-            Match m = Regex.Match(s ?? "", @"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})");
+            s = s ?? "";
             int y, mo, da;
+            Match m = Regex.Match(s, @"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})");
             if (m.Success && int.TryParse(m.Groups[1].Value, out y) && int.TryParse(m.Groups[2].Value, out mo) && int.TryParse(m.Groups[3].Value, out da))
                 try { return new DateTime(y, mo, da); } catch (Exception) { }
-            m = Regex.Match(s ?? "", @"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})");
+            m = Regex.Match(s, @"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})");
             if (m.Success && int.TryParse(m.Groups[3].Value, out y) && int.TryParse(m.Groups[1].Value, out mo) && int.TryParse(m.Groups[2].Value, out da))
             {
                 if (mo > 12) { int t = mo; mo = da; da = t; }
                 try { return new DateTime(y, mo, da); } catch (Exception) { }
+            }
+            // datas em ingles: "Nov 17, 2026" (Gigabyte) ou "17 Nov 2026"
+            m = Regex.Match(s, @"([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})");
+            if (!m.Success) { Match m2 = Regex.Match(s, @"(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})"); if (m2.Success) m = Regex.Match(m2.Groups[2].Value + " " + m2.Groups[1].Value + " " + m2.Groups[3].Value, @"([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})"); }
+            if (m.Success)
+            {
+                mo = Array.IndexOf(Months, m.Groups[1].Value.ToLowerInvariant()) + 1;
+                if (mo > 0 && int.TryParse(m.Groups[2].Value, out da) && int.TryParse(m.Groups[3].Value, out y))
+                    try { return new DateTime(y, mo, da); } catch (Exception) { }
             }
             return DateTime.MinValue;
         }
@@ -37013,9 +37122,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
             Dictionary<string, object> d = o as Dictionary<string, object>;
             if (d != null)
             {
-                string nm = Field(d, "Name", "type_title");
-                if (nm.Length > 0 && UrlIn(d) == null) ctx = nm;
                 string url = UrlIn(d);
+                string nm = Field(d, "Name", "type_title");
+                if (nm.Length > 0 && url == null) ctx = nm;
                 string title = Field(d, "Title", "download_title", "title", "FileName", "name");
                 bool utility = Regex.IsMatch(ctx + " " + title, @"Utilit|Renamer|EZ ?Flash|Flashback|Tool|Driver|Manual", RegexOptions.IgnoreCase);
                 if (url != null && !utility)
@@ -37025,7 +37134,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     f.Version = NoTags(Field(d, "Version", "download_version", "version", "FileVersion", "biosVersion"));
                     f.Desc = NoTags(Field(d, "Description", "download_description", "description", "desc"));
                     f.DateText = Field(d, "ReleaseDate", "download_release", "release_date", "releaseDate", "date", "Date", "PublishDate");
-                    f.Size = Field(d, "FileSize", "download_size", "size", "fileSize");
+                    f.Size = FmtSize(Field(d, "FileSize", "download_size", "size", "fileSize"));
                     f.Date = ParseDate(f.DateText);
                     f.Beta = Regex.IsMatch(f.Version + " " + f.Title + " " + f.Desc + " " + url, @"beta", RegexOptions.IgnoreCase);
                     bool dup = false;
@@ -37040,7 +37149,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
         static void FromJson(string j, List<BiosFile> l) { object o = MiniJson.Parse(j); if (o != null) Walk(o, l, ""); }
 
-        // ASRock e Gigabyte: os links da BIOS estao no HTML da pagina (ou no JSON embutido dela)
+        // ASRock e Gigabyte: links "/BIOS/" no HTML da pagina; versao, data, tamanho e "[Beta]" ficam no texto da linha, antes do link
         static void FromHtml(string h, List<BiosFile> l)
         {
             string s = h.Replace("\\u002F", "/").Replace("\\/", "/");
@@ -37049,21 +37158,27 @@ float4 PF(FO i) : SV_Target { return i.c; }
             foreach (Match m in Regex.Matches(s, @"[""'](https?://[^""'<>]+?\.(?:zip|rar|7z|exe|cap|rom|bin)(?:\?[^""'<>]*)?)[""']", RegexOptions.IgnoreCase))
             {
                 string u = m.Groups[1].Value.Replace("&amp;", "&").Replace(" ", "%20");
-                if (u.IndexOf("bios", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (u.IndexOf("/BIOS/", StringComparison.OrdinalIgnoreCase) < 0) continue;
                 string file = u.Substring(u.LastIndexOf('/') + 1);
                 int qm = file.IndexOf('?'); if (qm >= 0) file = file.Substring(0, qm);
                 try { file = Uri.UnescapeDataString(file); } catch (Exception) { }
-                if (Regex.IsMatch(file, @"Utilit|Tool|Flash(Back)?Tool|Renamer|Driver", RegexOptions.IgnoreCase)) continue;
+                if (Regex.IsMatch(file, @"Utilit|Tool|Renamer|Driver", RegexOptions.IgnoreCase)) continue;
                 int a = Math.Max(prevEnd, m.Index - 900);
                 if (m.Index - a < 60) a = Math.Max(0, m.Index - 400);
                 string ctx = NoTags(s.Substring(a, m.Index - a));
                 prevEnd = m.Index + m.Length;
                 BiosFile f = new BiosFile(); f.Url = u; f.Title = file;
-                Match v = Regex.Match(file, @"\(([^)]+)\)");
+                Match v = Regex.Match(file, @"\(([^)]+)\)");                                   // ASRock: "B550M Steel Legend(4.00)ROM.zip"
                 if (v.Success) f.Version = v.Groups[1].Value;
-                else { v = Regex.Match(file, @"_(f\w+?)\.\w+$", RegexOptions.IgnoreCase); if (v.Success) f.Version = v.Groups[1].Value.ToUpperInvariant(); }
-                MatchCollection ds = Regex.Matches(ctx, @"\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4}");
+                else
+                {
+                    v = Regex.Match(file, @"_(f\d+[a-z]*)\.\w+$", RegexOptions.IgnoreCase);    // Gigabyte: "..._f20d.zip"
+                    if (v.Success) f.Version = "F" + v.Groups[1].Value.Substring(1).ToLowerInvariant();
+                }
+                MatchCollection ds = Regex.Matches(ctx, DateRx);
                 if (ds.Count > 0) { f.DateText = ds[ds.Count - 1].Value; f.Date = ParseDate(f.DateText); }
+                MatchCollection ss = Regex.Matches(ctx, @"(\d+(?:[.,]\d+)?)\s?MB\b", RegexOptions.IgnoreCase);
+                if (ss.Count > 0) f.Size = ss[ss.Count - 1].Groups[1].Value.Replace(',', '.') + " MB";
                 string tail = ctx.Length > 400 ? ctx.Substring(ctx.Length - 400) : ctx;
                 f.Beta = Regex.IsMatch(file + " " + tail, @"beta", RegexOptions.IgnoreCase);
                 string key = f.Version.Length > 0 ? f.Version : file;
@@ -37085,51 +37200,58 @@ float4 PF(FO i) : SV_Target { return i.c; }
             }
             return o;
         }
-        public static List<BiosFile> Find(MoboData d, Action<string> log)
+        // lista de BIOS no site do fabricante (so para HasReader = true)
+        public static BiosFind Find(MoboData d)
         {
-            List<BiosFile> l = new List<BiosFile>();
+            BiosFind r = new BiosFind();
             string b = d.Board ?? "";
-            if (b.Length == 0) return l;
             try
             {
-                if (d.Brand == "ASUS")
+                if (d.Brand == "ASUS" && b.Length > 0)
                 {
+                    r.Page = "https://www.asus.com/supportonly/" + Esc(b) + "/helpdesk_bios/";
                     foreach (string m in AsusNames(b))
                     {
-                        foreach (string host in new string[] { "https://www.asus.com/support/api/product.asmx/GetPDBIOS?website=global&pdhashedid=&cpu=&model=",
-                                                               "https://rog.asus.com/support/webapi/product/GetPDBIOS?website=global&pdhashedid=&cpu=&model=" })
-                        {
-                            string j = TryGet(host + Uri.EscapeDataString(m), 20000);
-                            if (j != null) FromJson(j, l);
-                            if (l.Count > 0) return Sorted(l);
-                        }
+                        string j = TryGet("https://www.asus.com/support/api/product.asmx/GetPDBIOS?website=global&pdhashedid=&cpu=&model=" + Esc(m), 20000);
+                        if (j != null) FromJson(j, r.Files);
+                        if (r.Files.Count > 0) { r.Page = "https://www.asus.com/supportonly/" + Esc(m) + "/helpdesk_bios/"; break; }
                     }
                 }
-                else if (d.Brand == "MSI" && !MsiCodeOnly(b))
+                else if (d.Brand == "MSI" && b.Length > 0 && !MsiCodeOnly(b))
                 {
-                    string j = TryGet("https://www.msi.com/api/v1/product/support/panel?product=" + Uri.EscapeDataString(MsiSlug(b)) + "&type=bios", 20000);
-                    if (j != null) FromJson(j, l);
+                    r.Page = "https://www.msi.com/Motherboard/" + MsiSlug(b) + "/support#bios";
+                    string j = TryGet("https://www.msi.com/api/v1/product/support/panel?product=" + Esc(MsiSlug(b)) + "&type=bios", 20000);
+                    if (j != null) FromJson(j, r.Files);
                 }
-                else if (d.Brand == "ASRock" && !d.Laptop)
+                else if (d.Brand == "Gigabyte" && !d.Laptop && b.Length > 0)
                 {
-                    string h = TryGet(AsrUrl(d), 25000);
-                    if (h != null) FromHtml(h, l);
-                    if (l.Count == 0) { h = TryGet(AsrUrl(d).Replace("index.asp", "BIOS.html"), 25000); if (h != null) FromHtml(h, l); }
-                }
-                else if (d.Brand == "Gigabyte" && !d.Laptop)
-                {
-                    foreach (string u in GigaPages(d))
+                    bool guessed;
+                    string prod = GigaProduct(d, out guessed);
+                    if (prod != null)
                     {
-                        if (log != null) log(u);
-                        string h = TryGet(u, 20000);
-                        if (h == null) continue;
-                        FromHtml(h, l);
-                        if (l.Count > 0) break;
+                        r.Page = prod + "/support#support-dl-bios";
+                        r.Rev = GigaRevLabel(prod); r.RevGuess = guessed;
+                        string h = TryGet(prod + "/support", 30000);
+                        if (h != null) FromHtml(h, r.Files);
+                    }
+                }
+                else if (d.Brand == "ASRock" && !d.Laptop && b.Length > 0)
+                {
+                    string hash = AsrHash(d);
+                    r.Page = AsrBase(d) + "index.asp#" + hash;
+                    string h = TryGet(AsrBase(d) + hash + ".html", 25000);
+                    if (h != null) FromHtml(h, r.Files);
+                    if (r.Files.Count == 0 && hash != "BIOS1")
+                    {
+                        h = TryGet(AsrBase(d) + "BIOS1.html", 25000);
+                        if (h != null) { FromHtml(h, r.Files); if (r.Files.Count > 0) r.Page = AsrBase(d) + "index.asp#BIOS1"; }
                     }
                 }
             }
             catch (Exception) { }
-            return Sorted(l);
+            if (r.Page.Length == 0) { r.Page = SearchBios(d); r.Search = true; }
+            r.Files = Sorted(r.Files);
+            return r;
         }
         public static string BiosDir(MoboData d)
         {
@@ -37137,6 +37259,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             try { Directory.CreateDirectory(dir); } catch (Exception) { }
             return dir;
         }
+        // download com a identificacao de navegador (alguns servidores dos fabricantes recusam programas)
         public static string Download(BiosFile f, MoboData d, Action<string> log)
         {
             string name = "";
@@ -37144,7 +37267,22 @@ float4 PF(FO i) : SV_Target { return i.c; }
             name = Safe(name);
             if (name == "placa" || name.IndexOf('.') < 0) name = Safe(d.Model + "_BIOS_" + f.Version) + ".zip";
             string dst = Path.Combine(BiosDir(d), name), part = dst + ".part";
-            MuCatalog.Download(f.Url, part, log);
+            using (HttpWebResponse rs = (HttpWebResponse)Req(f.Url, 30000, null, "GET").GetResponse())
+            using (Stream st = rs.GetResponseStream())
+            using (FileStream fs = new FileStream(part, FileMode.Create, FileAccess.Write))
+            {
+                long total = rs.ContentLength, have = 0; byte[] buf = new byte[81920]; int n; DateTime last = DateTime.MinValue;
+                while ((n = st.Read(buf, 0, buf.Length)) > 0)
+                {
+                    fs.Write(buf, 0, n); have += n;
+                    if (log != null && (DateTime.UtcNow - last).TotalMilliseconds > 400)
+                    {
+                        last = DateTime.UtcNow;
+                        log(total > 0 ? (have * 100 / total) + "%  (" + Mb(have) + " / " + Mb(total) + ")" : Mb(have));
+                    }
+                }
+                if (total > 0 && have < total) throw new IOException(Lang.Pick("o download parou no meio", "the download stopped midway"));
+            }
             if (File.Exists(dst)) File.Delete(dst);
             File.Move(part, dst);
             return dst;
@@ -37275,254 +37413,89 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
     }
 
-    // ferramentas de copia da BIOS: AFU (AMI), NVFlash (NVIDIA) e AMDVBFlash (AMD). Nao vem com o BunoTunner:
-    // o usuario baixa no site e escolhe o .exe ou o .zip (o .zip e extraido, inclusive zips dentro do zip)
-    static class BiosTools
+    // v1.53: abre o painel do fabricante da placa de video (no lugar da antiga copia da VBIOS)
+    static class GpuPanel
     {
-        public static string ToolDir(string sub) { return Path.Combine(Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BunoTunner"), "tools"), sub); }
-        static string Search(string dir, string[] names, bool deep)
+        class App { public string Exe, IdRx, NameRx; public App(string exe, string idRx, string nameRx) { Exe = exe; IdRx = idRx; NameRx = nameRx; } }
+        static string PF(string sub) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), sub); }
+        public static string Vendor(Gpu g)
         {
-            try
-            {
-                if (!Directory.Exists(dir)) return null;
-                foreach (string n in names)
-                {
-                    string[] f = Directory.GetFiles(dir, n, deep ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly);
-                    if (f.Length > 0) return f[0];
-                }
-            }
-            catch (Exception) { }
-            return null;
+            if (g == null) return "";
+            if (g.Nv || g.Vendor == "NVIDIA") return "NVIDIA";
+            if (g.Vendor == "AMD" || g.Vendor == "Intel") return g.Vendor;
+            return "";
         }
-        public static string Find(string key, string sub, string[] names)
+        // em ordem de preferencia: o painel classico primeiro, depois o app novo do fabricante
+        static App[] Apps(string v)
         {
-            string p = Settings.Get("tool." + key, "");
-            if (p.Length > 0 && File.Exists(p)) return p;
-            string ad = Path.GetDirectoryName(Application.ExecutablePath);
-            return Search(ad, names, false) ?? Search(Path.Combine(ad, "libs"), names, false) ?? Search(Path.Combine(Path.Combine(ad, "libs"), sub), names, true)
-                ?? Search(Path.Combine(ad, sub), names, true) ?? Search(ToolDir(sub), names, true);
+            if (v == "NVIDIA") return new App[] {
+                new App(PF(@"NVIDIA Corporation\Control Panel Client\nvcplui.exe"), @"NVIDIACorp\.NVIDIAControlPanel", @"NVIDIA Control Panel|Painel de controle( da)? NVIDIA"),
+                new App(PF(@"NVIDIA Corporation\NVIDIA App\CEF\NVIDIA App.exe"), @"NVIDIA App\.exe", @"^NVIDIA App$") };
+            if (v == "AMD") return new App[] {
+                new App(PF(@"AMD\CNext\CNext\RadeonSoftware.exe"), @"RadeonSoftware\.exe|AMD\.RadeonSoftware", @"AMD Software|Radeon Software") };
+            if (v == "Intel") return new App[] {
+                new App(null, @"IntelGraphicsSoftware", @"Intel.*Graphics Software"),
+                new App(null, @"Arc ?Control", @"Arc Control"),
+                new App(null, @"AppUp\.IntelGraphicsExperience", @"Graphics Command Center") };
+            return new App[0];
         }
-        static void Expand(string zip, string dst)
+        // apps do menu Iniciar (nome | AppID): acha tambem os da Microsoft Store (o Painel de Controle NVIDIA atual vem de la)
+        static List<string[]> StartApps()
         {
+            List<string[]> l = new List<string[]>();
             int c;
-            Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"$ProgressPreference='SilentlyContinue'; Expand-Archive -LiteralPath '" + zip.Replace("'", "''") + "' -DestinationPath '" + dst.Replace("'", "''") + "' -Force\"", 180000, out c);
-        }
-        static string Install(string file, string sub, string[] names)
-        {
-            if (!file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return file;
-            string dir = Path.Combine(ToolDir(sub), Regex.Replace(Path.GetFileNameWithoutExtension(file), @"[^\w.-]+", "_"));
-            try { Directory.CreateDirectory(dir); } catch (Exception) { return null; }
-            Expand(file, dir);
-            List<string> done = new List<string>();
-            for (int depth = 0; depth < 4; depth++)
+            string o = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"Get-StartApps | ForEach-Object { $_.Name + '|' + $_.AppID }\"", 30000, out c);
+            foreach (string line in o.Replace("\r", "").Split('\n'))
             {
-                string f = Search(dir, names, true);
-                if (f != null) return f;
-                string[] zips;
-                try { zips = Directory.GetFiles(dir, "*.zip", SearchOption.AllDirectories); } catch (Exception) { break; }
-                bool any = false;
-                foreach (string z in zips)
-                {
-                    if (done.Contains(z)) continue;
-                    done.Add(z); any = true;
-                    Expand(z, Path.Combine(Path.GetDirectoryName(z), Path.GetFileNameWithoutExtension(z) + "_zip"));
-                }
-                if (!any) break;
+                int p = line.LastIndexOf('|');
+                if (p > 0) l.Add(new string[] { line.Substring(0, p).Trim(), line.Substring(p + 1).Trim() });
             }
-            return Search(dir, names, true);
+            return l;
         }
-        // pergunta onde esta a ferramenta: abre a pagina oficial de download ou deixa escolher o .exe/.zip ja baixado
-        public static string Ask(IWin32Window owner, string key, string sub, string[] names, string tool, string site, string page)
+        static string Names(string v)
         {
-            DialogResult r = Dlg.Show(owner, Lang.Pick(
-                "Para salvar a BIOS é preciso o " + tool + " (" + site + "). Ele não vem com o BunoTunner.\n\nSim = abrir a página de download\nNão = já baixei, escolher o arquivo (.exe ou .zip)",
-                "Saving the BIOS needs " + tool + " (" + site + "). It does not ship with BunoTunner.\n\nYes = open the download page\nNo = I already downloaded it, pick the file (.exe or .zip)"),
-                "BunoTunner", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Information);
-            if (r == DialogResult.Yes) { MoboWeb.OpenUrl(owner, page); return null; }
-            if (r != DialogResult.No) return null;
-            string path = null;
-            using (OpenFileDialog od = new OpenFileDialog())
-            {
-                od.Title = tool; od.Filter = tool + " (*.exe;*.zip)|*.exe;*.zip";
-                if (od.ShowDialog(owner) != DialogResult.OK) return null;
-                Cursor.Current = Cursors.WaitCursor;
-                path = Install(od.FileName, sub, names);
-                Cursor.Current = Cursors.Default;
-            }
-            if (path == null) { Dlg.Show(owner, Lang.Pick("Não achei o " + names[0] + " dentro do arquivo escolhido.", "Could not find " + names[0] + " inside the chosen file."), "BunoTunner"); return null; }
-            Settings.Set("tool." + key, path);
-            return path;
+            if (v == "NVIDIA") return Lang.Pick("Painel de Controle NVIDIA ou NVIDIA App", "NVIDIA Control Panel or NVIDIA App");
+            if (v == "AMD") return "AMD Software: Adrenalin Edition";
+            return "Intel Graphics Software, Arc Control " + Lang.Pick("ou", "or") + " Graphics Command Center";
         }
-        // roda na pasta da ferramenta (o AFU e o AMDVBFlash usam o driver que fica ao lado do .exe)
-        public static string RunIn(string exe, string args, int ms, out int code)
+        public static void Open(Control owner, Gpu g, Action done)
         {
-            code = -1;
-            try
-            {
-                ProcessStartInfo psi = new ProcessStartInfo(exe, args);
-                psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.WorkingDirectory = Path.GetDirectoryName(exe);
-                psi.RedirectStandardOutput = true; psi.RedirectStandardError = true; psi.RedirectStandardInput = true;
-                using (Process p = Process.Start(psi))
-                {
-                    try { p.StandardInput.Close(); } catch (Exception) { }
-                    StringBuilder sb = new StringBuilder(); object lk = new object();
-                    p.OutputDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (lk) sb.AppendLine(e.Data); };
-                    p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (lk) sb.AppendLine(e.Data); };
-                    p.BeginOutputReadLine(); p.BeginErrorReadLine();
-                    if (!p.WaitForExit(ms)) { try { p.Kill(); } catch (Exception) { } lock (lk) return sb + "\n(tempo esgotado)"; }
-                    p.WaitForExit();
-                    code = p.ExitCode;
-                    lock (lk) return sb.ToString().Trim();
-                }
-            }
-            catch (Exception ex) { return "Erro ao executar " + exe + ": " + ex.Message; }
-        }
-        static string Tail(string s, int n) { s = (s ?? "").Trim(); return s.Length > n ? "..." + s.Substring(s.Length - n) : s; }
-        static string Mb(string file) { try { return (new FileInfo(file).Length / 1048576.0).ToString("0.##", CultureInfo.InvariantCulture) + " MB"; } catch (Exception) { return ""; } }
-        public static void Reveal(string file) { try { Process.Start("explorer.exe", "/select,\"" + file + "\""); } catch (Exception) { } }
-        static void Ui(Control c, Action a) { try { if (c.IsHandleCreated && !c.IsDisposed) c.BeginInvoke(a); } catch (Exception) { } }
-        static string AskSave(IWin32Window owner, string dir, string name)
-        {
-            using (SaveFileDialog sd = new SaveFileDialog())
-            {
-                sd.Title = Lang.Pick("Salvar BIOS (dump)", "Save BIOS (dump)");
-                sd.Filter = "ROM (*.rom)|*.rom|" + Lang.Pick("Todos os arquivos", "All files") + " (*.*)|*.*";
-                try { Directory.CreateDirectory(dir); sd.InitialDirectory = dir; } catch (Exception) { }
-                sd.FileName = name;
-                return sd.ShowDialog(owner) == DialogResult.OK ? sd.FileName : null;
-            }
-        }
-
-        // placa-mae: AFU da AMI ("AFUWINx64 arquivo.rom /O" salva a ROM atual)
-        public static void DumpBoard(Control owner, MoboData d, Action<string, bool> status, Action done)
-        {
-            if (d == null) { done(); return; }
-            if (!d.Ami)
-            {
-                Dlg.Show(owner, Lang.Pick("A cópia da BIOS da placa-mãe usa o AFU da AMI e só funciona em BIOS AMI (Aptio). Fabricante desta BIOS: ",
-                    "Saving the motherboard BIOS uses AMI's AFU and only works on AMI (Aptio) BIOS. This BIOS is from: ") + (d.BiosVendor.Length > 0 ? d.BiosVendor : "?"), "BunoTunner");
-                done(); return;
-            }
-            string[] names = { "AFUWINx64.exe", "AFUWIN64.exe", "AFUWINx64.EXE" };
-            string tool = Find("afu", "afu", names) ?? Ask(owner, "afu", "afu", names, "AFU (AMI Firmware Update)", "AMI", "https://www.ami.com/?p=236970");
-            if (tool == null) { done(); return; }
-            string file = AskSave(owner, MoboWeb.BiosDir(d), MoboWeb.Safe(d.Model + "_" + d.BiosVer) + "_backup.rom");
-            if (file == null) { done(); return; }
-            status(Lang.Pick("Lendo a BIOS da placa-mãe com o AFU (pode levar até 1 minuto)...", "Reading the motherboard BIOS with AFU (may take up to 1 minute)..."), false);
-            Th.ThreadPool.QueueUserWorkItem(delegate
-            {
-                try { if (File.Exists(file)) File.Delete(file); } catch (Exception) { }
-                int code; string o = RunIn(tool, "\"" + file + "\" /O", 240000, out code);
-                bool ok = File.Exists(file) && new FileInfo(file).Length > 0;
-                Ui(owner, delegate
-                {
-                    if (ok) { status(Lang.Pick("BIOS salva: ", "BIOS saved: ") + file + " (" + Mb(file) + ")", false); Reveal(file); }
-                    else
-                    {
-                        status(Lang.Pick("Não foi possível salvar a BIOS.", "Could not save the BIOS."), true);
-                        Dlg.Show(owner, Lang.Pick("O AFU não conseguiu ler a BIOS (código ", "AFU could not read the BIOS (code ") + code + ").\n\n" + Tail(o, 700) +
-                            Lang.Pick("\n\nAlgumas placas bloqueiam a leitura pelo Windows. Rode o BunoTunner como administrador e desative o antivírus/HVCI se ele bloquear o driver do AFU.",
-                                      "\n\nSome boards block reading from Windows. Run BunoTunner as administrator and disable the antivirus/HVCI if it blocks the AFU driver."), "BunoTunner");
-                    }
-                    done();
-                });
-            });
-        }
-
-        static string VideoPnp(string name)
-        {
-            try
-            {
-                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, PNPDeviceID FROM Win32_VideoController"))
-                using (ManagementObjectCollection col = s.Get())
-                    foreach (ManagementBaseObject mo in col)
-                    {
-                        string n = CpuInfo.P(mo, "Name") ?? "", id = CpuInfo.P(mo, "PNPDeviceID") ?? "";
-                        mo.Dispose();
-                        if (id.Length > 0 && (string.Equals(n, name, StringComparison.OrdinalIgnoreCase) || Bench.GpuNameMatch(n, name))) return id;
-                    }
-            }
-            catch (Exception) { }
-            return null;
-        }
-
-        // placa de video: NVFlash (NVIDIA) ou AMDVBFlash (AMD). Intel Arc e outras: o fabricante nao oferece ferramenta publica
-        public static void DumpGpu(Control owner, Gpu g, Action<string, bool> status, Action done)
-        {
+            string v = Vendor(g);
             if (g == null) { Dlg.Show(owner, "Nenhuma GPU selecionada.", "BunoTunner"); done(); return; }
-            bool nv = g.Nv || g.Vendor == "NVIDIA", amd = !nv && g.Vendor == "AMD";
-            if (!nv && !amd)
+            if (v.Length == 0)
             {
-                Dlg.Show(owner, Lang.Pick("Salvar a BIOS da placa de vídeo funciona só em placas NVIDIA (NVFlash) e AMD (AMDVBFlash). ",
-                    "Saving the graphics card BIOS only works on NVIDIA (NVFlash) and AMD (AMDVBFlash) cards. ") + g.Name, "BunoTunner");
+                Dlg.Show(owner, Lang.Pick("Não conheço um painel de controle para esta placa de vídeo: ", "I don't know a control panel for this graphics card: ") + g.Name, "BunoTunner");
                 done(); return;
             }
-            string[] names = nv ? new string[] { "nvflash64.exe", "nvflash.exe" } : new string[] { "amdvbflash.exe", "AMDVbFlash.exe", "amdvbflash64.exe" };
-            string key = nv ? "nvflash" : "amdvbflash";
-            string tool = Find(key, key, names) ?? Ask(owner, key, key, names, nv ? "NVFlash" : "AMDVBFlash", "TechPowerUp",
-                nv ? "https://www.techpowerup.com/download/nvidia-nvflash/" : "https://www.techpowerup.com/download/ati-atiflash/");
-            if (tool == null) { done(); return; }
-            string dir = Path.Combine(Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), "BunoTunner"), "VBIOS");
-            string file = AskSave(owner, dir, MoboWeb.Safe(g.Name) + "_" + DateTime.Now.ToString("yyyyMMdd") + ".rom");
-            if (file == null) { done(); return; }
-            // indice da placa quando ha mais de uma do mesmo fabricante
-            int pos = 0, same = 0;
-            foreach (Gpu x in SensorHub.Gpus) { bool xn = x.Nv || x.Vendor == "NVIDIA"; if ((nv && xn) || (amd && x.Vendor == "AMD")) { if (x == g) pos = same; same++; } }
-            status(Lang.Pick("Lendo a BIOS da placa de vídeo...", "Reading the graphics card BIOS..."), false);
             Th.ThreadPool.QueueUserWorkItem(delegate
             {
-                string o; int code;
-                Func<string> run = delegate
+                string err = null; bool ok = false;
+                try
                 {
-                    try { if (File.Exists(file)) File.Delete(file); } catch (Exception) { }
-                    if (nv)
+                    App[] apps = Apps(v);
+                    List<string[]> start = null;
+                    foreach (App a in apps)
                     {
-                        string idx = "";
-                        if (same > 1)
-                        {
-                            int lc; string list = RunIn(tool, "--list", 60000, out lc);
-                            foreach (Match m in Regex.Matches(list, @"<(\d+)>\s*([^(\r\n]+)"))
-                                if (Bench.GpuNameMatch(m.Groups[2].Value.Trim(), g.Name)) { idx = "--index=" + m.Groups[1].Value + " "; break; }
-                            if (idx.Length == 0) idx = "--index=" + pos + " ";
-                        }
-                        return RunIn(tool, idx + "--save \"" + file + "\"", 180000, out code);
+                        if (a.Exe != null && File.Exists(a.Exe)) { Process.Start(a.Exe); ok = true; break; }
+                        if (start == null) start = StartApps();
+                        string id = null;
+                        foreach (string[] s in start)
+                            if (Regex.IsMatch(s[1], a.IdRx, RegexOptions.IgnoreCase) || Regex.IsMatch(s[0], a.NameRx, RegexOptions.IgnoreCase)) { id = s[1]; break; }
+                        if (id != null) { Process.Start("explorer.exe", "shell:AppsFolder\\" + id); ok = true; break; }
                     }
-                    return RunIn(tool, "-s " + pos + " \"" + file + "\"", 180000, out code);
-                };
-                code = -1;
-                o = run();
-                bool ok = File.Exists(file) && new FileInfo(file).Length > 0;
-                Ui(owner, delegate
+                }
+                catch (Exception ex) { err = ex.Message; }
+                try
                 {
-                    if (ok) { status(Lang.Pick("BIOS da placa de vídeo salva: ", "Graphics card BIOS saved: ") + file + " (" + Mb(file) + ")", false); Reveal(file); done(); return; }
-                    string pnp = nv ? VideoPnp(g.Name) : null;
-                    bool drv = nv && pnp != null && Regex.IsMatch(o ?? "", @"driver|disable|desativ", RegexOptions.IgnoreCase);
-                    if (drv && Dlg.Show(owner, Lang.Pick(
-                        "O NVFlash pediu para desligar o driver de vídeo para ler a BIOS.\n\nPosso desativar a placa por alguns segundos (a tela pisca e fica em baixa resolução), salvar a BIOS e reativar em seguida. Feche jogos e programas de vídeo antes.\n\nContinuar?",
-                        "NVFlash asked for the display driver to be disabled to read the BIOS.\n\nI can disable the card for a few seconds (the screen flickers and drops to a low resolution), save the BIOS and enable it right after. Close games and video apps first.\n\nContinue?"),
-                        "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
-                    {
-                        status(Lang.Pick("Desativando o driver de vídeo e lendo a BIOS...", "Disabling the display driver and reading the BIOS..."), false);
-                        Th.ThreadPool.QueueUserWorkItem(delegate
+                    if (owner.IsHandleCreated && !owner.IsDisposed)
+                        owner.BeginInvoke(new Action(delegate
                         {
-                            int c1, c2; string o2 = "";
-                            Proc.Run("pnputil.exe", "/disable-device \"" + pnp + "\"", 60000, out c1);
-                            try { Th.Thread.Sleep(2500); o2 = run(); }
-                            finally { Proc.Run("pnputil.exe", "/enable-device \"" + pnp + "\"", 60000, out c2); }
-                            bool ok2 = File.Exists(file) && new FileInfo(file).Length > 0;
-                            Ui(owner, delegate
-                            {
-                                if (ok2) { status(Lang.Pick("BIOS da placa de vídeo salva: ", "Graphics card BIOS saved: ") + file + " (" + Mb(file) + ")", false); Reveal(file); }
-                                else { status(Lang.Pick("Não foi possível salvar a BIOS da placa de vídeo.", "Could not save the graphics card BIOS."), true); Dlg.Show(owner, Tail(o2, 700), "BunoTunner"); }
-                                done();
-                            });
-                        });
-                        return;
-                    }
-                    status(Lang.Pick("Não foi possível salvar a BIOS da placa de vídeo.", "Could not save the graphics card BIOS."), true);
-                    Dlg.Show(owner, (nv ? "NVFlash" : "AMDVBFlash") + Lang.Pick(" não conseguiu ler a BIOS (código ", " could not read the BIOS (code ") + code + ").\n\n" + Tail(o, 700), "BunoTunner");
-                    done();
-                });
+                            if (!ok) Dlg.Show(owner, err != null ? Lang.Pick("Não foi possível abrir o painel: ", "Could not open the panel: ") + err
+                                : Lang.Pick("Não encontrei o painel de controle da " + v + " instalado (" + Names(v) + ").", "The " + v + " control panel was not found (" + Names(v) + ")."), "BunoTunner");
+                            done();
+                        }));
+                }
+                catch (Exception) { }
             });
         }
     }
@@ -37533,7 +37506,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         readonly BrandHeader hdr = new BrandHeader();
         readonly ListView lv = new XpList();
         readonly LTip tip = new LTip();
-        XpButton bCopy, bDump; Label lblMsg;
+        XpButton bCopy; Label lblMsg;
         MoboData data; bool loaded, busy;
 
         public MoboPage()
@@ -37547,28 +37520,20 @@ float4 PF(FO i) : SV_Target { return i.c; }
             g.Controls.Add(lv);
             hdr.Dock = DockStyle.Top; hdr.HasExtra = true; hdr.Extra.Text = "BIOS"; g.Controls.Add(hdr);
             bCopy = new XpButton(); bCopy.Text = "Copiar tudo"; bCopy.SetBounds(10, 0, 110, 24); bCopy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left; g.Controls.Add(bCopy);
-            bDump = new XpButton(); bDump.Text = "Salvar BIOS (dump)"; bDump.SetBounds(126, 0, 140, 24); bDump.Anchor = AnchorStyles.Bottom | AnchorStyles.Left; g.Controls.Add(bDump);
             lblMsg = new Label(); lblMsg.Tag = "nolang"; lblMsg.BackColor = Color.Transparent; lblMsg.Font = Xp.Ui; lblMsg.ForeColor = Xp.Dim;
             lblMsg.AutoSize = false; lblMsg.AutoEllipsis = true; lblMsg.TextAlign = ContentAlignment.MiddleLeft;
-            lblMsg.SetBounds(274, 0, 380, 24); lblMsg.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; g.Controls.Add(lblMsg);
-            g.Resize += delegate { int y = g.Height - 32; bCopy.Top = y; bDump.Top = y; lblMsg.Top = y; lblMsg.Width = Math.Max(60, g.Width - lblMsg.Left - 10); };
+            lblMsg.SetBounds(128, 0, 520, 24); lblMsg.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; g.Controls.Add(lblMsg);
+            g.Resize += delegate { int y = g.Height - 32; bCopy.Top = y; lblMsg.Top = y; lblMsg.Width = Math.Max(60, g.Width - lblMsg.Left - 10); };
             Controls.Add(g);
             tip.SetToolTip(hdr.Look, "Abre a página oficial da placa-mãe no site do fabricante");
             tip.SetToolTip(hdr.Extra, "BIOS mais recente\nProcura no site do fabricante a BIOS mais nova desta placa (inclusive beta) e baixa para Downloads\\BunoTunner\\BIOS. Só baixa: a atualização é feita pela própria BIOS (EZ Flash, M-Flash, Q-Flash, Instant Flash...).");
-            tip.SetToolTip(bDump, "Salvar BIOS (dump)\nCopia a BIOS que está gravada na placa-mãe para um arquivo .rom (backup). Usa o AFU da AMI (BIOS AMI/Aptio).");
-            hdr.Look.Click += delegate { if (data == null) return; MoboWeb.OpenUrl(this, MoboWeb.ProductPage(data)); };
+            hdr.Look.Click += delegate { LookUp(); };
             hdr.Extra.Click += delegate { LatestBios(); };
             bCopy.Click += delegate
             {
                 StringBuilder sb = new StringBuilder();
                 foreach (ListViewItem it in lv.Items) sb.AppendLine(it.Text + ": " + it.SubItems[1].Text);
                 try { Clipboard.SetText(sb.ToString()); } catch (Exception) { }
-            };
-            bDump.Click += delegate
-            {
-                if (busy || data == null) return;
-                busy = true;
-                BiosTools.DumpBoard(this, data, Msg, delegate { busy = false; });
             };
         }
 
@@ -37613,29 +37578,78 @@ float4 PF(FO i) : SV_Target { return i.c; }
             lv.EndUpdate();
         }
 
+        // LookUp: ASUS e Gigabyte conferem o endereco pela internet (segundo plano)
+        void LookUp()
+        {
+            if (data == null) return;
+            MoboData d = data;
+            hdr.Look.Enabled = false;
+            Th.ThreadPool.QueueUserWorkItem(delegate
+            {
+                string u = null;
+                try { u = MoboWeb.ProductPage(d); } catch (Exception) { }
+                Ui(delegate { hdr.Look.Enabled = true; if (!string.IsNullOrEmpty(u)) MoboWeb.OpenUrl(this, u); });
+            });
+        }
+
+        // marca/modelo sem leitor de BIOS: aviso; com site oficial conhecido, oferece uma busca SO dentro dele
+        void OtherBrand(MoboData d)
+        {
+            string dm = MoboWeb.Domain(d.Brand);
+            string who = (d.Brand.Length > 0 ? d.Brand + " " : "") + d.Model;
+            if (dm.Length == 0)
+            {
+                Dlg.Show(this, Lang.Pick(
+                    "O BunoTunner não consegue ler a lista de BIOS de " + who.Trim() + " e não conhece o site oficial desta marca.\n\nPor segurança, nada foi aberto: uma busca na internet pode levar a sites de terceiros com BIOS modificada ou falsa. Procure a BIOS só no site oficial do fabricante da placa.",
+                    "BunoTunner can't read the BIOS list for " + who.Trim() + " and doesn't know this brand's official website.\n\nFor safety, nothing was opened: a web search may lead to third-party sites with modified or fake BIOS files. Look for the BIOS only on the board maker's official website."),
+                    "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (Dlg.Show(this, Lang.Pick(
+                    "O BunoTunner não consegue ler a lista de BIOS de " + who.Trim() + " sozinho.\n\nPosso abrir uma busca no site oficial (" + dm + ") pelo modelo, mas a página que abrir pode NÃO ser a de download da BIOS. Confira o modelo exato e a versão antes de baixar qualquer arquivo.\n\nAbrir a busca no site oficial?",
+                    "BunoTunner can't read the BIOS list for " + who.Trim() + " by itself.\n\nI can open a search on the official website (" + dm + ") for the model, but the page that opens may NOT be the BIOS download page. Check the exact model and version before downloading any file.\n\nOpen the search on the official website?"),
+                    "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                MoboWeb.OpenUrl(this, MoboWeb.SearchBios(d));
+        }
+
         void LatestBios()
         {
             if (busy || data == null) return;
             MoboData d = data;
-            if (d.Board.Length == 0) { MoboWeb.OpenUrl(this, MoboWeb.BiosPage(d)); return; }
+            if (!MoboWeb.HasReader(d)) { OtherBrand(d); return; }
             busy = true; hdr.Extra.Enabled = false;
             Msg(Lang.Pick("Procurando a BIOS mais recente no site da ", "Looking for the latest BIOS on the website of ") + d.Brand + "...", false);
             Th.ThreadPool.QueueUserWorkItem(delegate
             {
-                List<BiosFile> l = null;
-                try { l = MoboWeb.Find(d, null); } catch (Exception) { }
-                Ui(delegate { Offer(d, l ?? new List<BiosFile>()); });
+                BiosFind r = null;
+                try { r = MoboWeb.Find(d); } catch (Exception) { }
+                if (r == null) { r = new BiosFind(); r.Page = MoboWeb.SearchBios(d); r.Search = true; }
+                Ui(delegate { Offer(d, r); });
             });
         }
-        void Offer(MoboData d, List<BiosFile> l)
+        string RevNote(BiosFind r)
         {
+            if (r.Rev.Length == 0) return "";
+            return r.RevGuess
+                ? Lang.Pick("Atenção: o Windows não informou a revisão da placa; usei a página da " + r.Rev + ". Confira na etiqueta da placa (Rev. x.x) se é a mesma: BIOS de outra revisão pode não servir.\n",
+                            "Note: Windows didn't report the board revision; I used the " + r.Rev + " page. Check the board's label (Rev. x.x) to confirm it matches: a BIOS for another revision may not fit.\n")
+                : Lang.Pick("Página da revisão: ", "Revision page: ") + r.Rev + "\n";
+        }
+        void Offer(MoboData d, BiosFind r)
+        {
+            List<BiosFile> l = r.Files;
             if (l.Count == 0)
             {
                 Msg("", false);
-                Dlg.Show(this, Lang.Pick("Não consegui ler a lista de BIOS do site da " + d.Brand + " automaticamente.\nVou abrir a página oficial de BIOS da placa para você baixar por lá.",
-                    "I could not read the BIOS list from the " + d.Brand + " website automatically.\nI will open the board's official BIOS page so you can download it there."), "BunoTunner");
-                MoboWeb.OpenUrl(this, MoboWeb.BiosPage(d));
-                busy = false; hdr.Extra.Enabled = true; return;
+                busy = false; hdr.Extra.Enabled = true;
+                if (r.Page.Length == 0) { OtherBrand(d); return; }
+                string t = Lang.Pick("Não consegui ler a lista de BIOS do site da " + d.Brand + " automaticamente.\n", "I could not read the BIOS list from the " + d.Brand + " website automatically.\n")
+                    + RevNote(r)
+                    + (r.Search
+                        ? Lang.Pick("\nPosso abrir uma busca no site oficial, mas a página pode NÃO ser a de download da BIOS: confira o modelo e a versão antes de baixar.\n\nAbrir?", "\nI can open a search on the official website, but the page may NOT be the BIOS download page: check the model and version before downloading.\n\nOpen it?")
+                        : Lang.Pick("\nAbrir a página oficial de BIOS da placa para baixar por lá?", "\nOpen the board's official BIOS page to download it there?"));
+                if (Dlg.Show(this, t, "BunoTunner", MessageBoxButtons.YesNo, r.Search ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes) MoboWeb.OpenUrl(this, r.Page);
+                return;
             }
             BiosFile f = l[0], stable = null;
             foreach (BiosFile x in l) if (!x.Beta) { stable = x; break; }
@@ -37651,29 +37665,32 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (f.Beta && stable != null) sb.AppendLine(Lang.Pick("   Última estável: ", "   Latest stable: ") + desc(stable));
             sb.AppendLine(Lang.Pick("   Instalada agora: ", "   Installed now: ") + d.BiosVer + (d.BiosDate.Length > 0 ? " — " + d.BiosDate : ""));
             sb.AppendLine();
+            string rn = RevNote(r);
+            if (rn.Length > 0) sb.Append(rn);
             if (f.Beta) sb.AppendLine(Lang.Pick("Atenção: é uma BIOS beta (de teste).", "Note: this is a beta (test) BIOS."));
             sb.AppendLine(Lang.Pick("O BunoTunner só baixa o arquivo; a atualização é feita pela própria BIOS (EZ Flash, M-Flash, Q-Flash, Instant Flash...).",
                 "BunoTunner only downloads the file; the update is done by the BIOS itself (EZ Flash, M-Flash, Q-Flash, Instant Flash...)."));
             sb.AppendLine();
             sb.Append(Lang.Pick("Sim = baixar para Downloads\\BunoTunner\\BIOS\nNão = abrir a página oficial de BIOS", "Yes = download to Downloads\\BunoTunner\\BIOS\nNo = open the official BIOS page"));
-            DialogResult r = Dlg.Show(this, sb.ToString(), "BunoTunner", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-            if (r == DialogResult.No) MoboWeb.OpenUrl(this, MoboWeb.BiosPage(d));
-            if (r != DialogResult.Yes) { Msg("", false); busy = false; hdr.Extra.Enabled = true; return; }
+            DialogResult res = Dlg.Show(this, sb.ToString(), "BunoTunner", MessageBoxButtons.YesNoCancel, r.RevGuess ? MessageBoxIcon.Warning : MessageBoxIcon.Question);
+            if (res == DialogResult.No) MoboWeb.OpenUrl(this, r.Page);
+            if (res != DialogResult.Yes) { Msg("", false); busy = false; hdr.Extra.Enabled = true; return; }
             Msg(Lang.Pick("Baixando a BIOS ", "Downloading BIOS ") + (f.Version.Length > 0 ? f.Version : f.Title) + "...", false);
             Th.ThreadPool.QueueUserWorkItem(delegate
             {
                 string file = null, err = null;
-                try { file = MoboWeb.Download(f, d, delegate(string s) { string t = s.Trim(); Ui(delegate { Msg(Lang.Pick("Baixando a BIOS: ", "Downloading the BIOS: ") + Lang.T(t), false); }); }); }
+                try { file = MoboWeb.Download(f, d, delegate(string s) { Ui(delegate { Msg(Lang.Pick("Baixando a BIOS: ", "Downloading the BIOS: ") + s, false); }); }); }
                 catch (Exception ex) { err = ex.Message; }
                 Ui(delegate
                 {
                     busy = false; hdr.Extra.Enabled = true;
-                    if (file != null) { Msg(Lang.Pick("BIOS baixada: ", "BIOS downloaded: ") + file, false); BiosTools.Reveal(file); }
+                    if (file != null) { Msg(Lang.Pick("BIOS baixada: ", "BIOS downloaded: ") + file, false); MoboWeb.Reveal(file); }
                     else
                     {
                         Msg(Lang.Pick("Falha ao baixar a BIOS.", "BIOS download failed."), true);
-                        Dlg.Show(this, Lang.Pick("Não foi possível baixar a BIOS: ", "Could not download the BIOS: ") + err + Lang.Pick("\n\nVou abrir a página oficial de BIOS.", "\n\nI will open the official BIOS page."), "BunoTunner");
-                        MoboWeb.OpenUrl(this, MoboWeb.BiosPage(d));
+                        if (Dlg.Show(this, Lang.Pick("Não foi possível baixar a BIOS: ", "Could not download the BIOS: ") + err + Lang.Pick("\n\nAbrir a página oficial de BIOS para baixar por lá?", "\n\nOpen the official BIOS page to download it there?"),
+                                "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Error) == DialogResult.Yes)
+                            MoboWeb.OpenUrl(this, r.Page);
                     }
                 });
             });
@@ -38141,21 +38158,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
             XpButton copy = new XpButton(); copy.Text = "Copiar tudo"; copy.SetBounds(10, 0, 110, 24);
             copy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             g.Controls.Add(copy);
-            // v1.52: copia (dump) da BIOS gravada na placa de video
-            XpButton dump = new XpButton(); dump.Text = "Salvar BIOS (dump)"; dump.SetBounds(126, 0, 140, 24);
-            dump.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            g.Controls.Add(dump);
-            Label lblVb = new Label(); lblVb.Tag = "nolang"; lblVb.BackColor = Color.Transparent; lblVb.Font = Xp.Ui; lblVb.ForeColor = Xp.Dim;
-            lblVb.AutoSize = false; lblVb.AutoEllipsis = true; lblVb.TextAlign = ContentAlignment.MiddleLeft;
-            lblVb.SetBounds(274, 0, 380, 24); lblVb.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; g.Controls.Add(lblVb);
-            g.Resize += delegate { int y = g.Height - 32; copy.Top = y; dump.Top = y; lblVb.Top = y; lblVb.Width = Math.Max(60, g.Width - lblVb.Left - 10); };
-            tip.SetToolTip(dump, "Salvar BIOS (dump)\nCopia a BIOS gravada na placa de vídeo para um arquivo .rom (backup). NVIDIA: NVFlash; AMD: AMDVBFlash.");
-            bool vbBusy = false;
-            dump.Click += delegate
+            // v1.53: botao ao lado do "Copiar tudo" abre o painel do fabricante (antes era a copia da VBIOS, removida)
+            XpButton panelBtn = new XpButton(); panelBtn.Text = "Painel da GPU"; panelBtn.SetBounds(126, 0, 140, 24);
+            panelBtn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            g.Controls.Add(panelBtn);
+            g.Resize += delegate { int y = g.Height - 32; copy.Top = y; panelBtn.Top = y; };
+            tip.SetToolTip(panelBtn, "Painel da GPU\nAbre o painel do fabricante da placa selecionada: Painel de Controle NVIDIA (ou NVIDIA App), AMD Software: Adrenalin Edition ou Intel Graphics Software / Arc Control.");
+            panelBtn.Click += delegate
             {
-                if (vbBusy) return;
-                vbBusy = true;
-                BiosTools.DumpGpu(this, cur, delegate(string t, bool err) { lblVb.ForeColor = err ? Xp.Bad : Xp.Dim; lblVb.Text = t; tip.SetToolTip(lblVb, t); }, delegate { vbBusy = false; });
+                panelBtn.Enabled = false;
+                GpuPanel.Open(this, cur, delegate { panelBtn.Enabled = true; });
             };
             hdrGpu.Look.Click += delegate { if (cur == null) { Dlg.Show(this, "Nenhuma GPU selecionada.", "BunoTunner"); return; } Tpu.Open(cur.Name, true, this); };
             copy.Click += delegate

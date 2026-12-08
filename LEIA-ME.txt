@@ -1019,3 +1019,16 @@ Saude dos discos (S.M.A.R.T. revisado):
 - RAID do Windows: as letras de volumes em discos dinamicos (espelhado, distribuido, RAID-5) e de Espacos de Armazenamento aparecem nos discos que formam o volume.
 - Atributos com filtro mostram "(1 de 22)". Nomes dos atributos e motivos traduzidos para o ingles.
 - CORRIGIDO: "Disco Local" aparecia "Location Disk" em ingles; no cartao, "100%" encostava na temperatura ("100%32 °C").
+
+v1.53 (TESTE)
+Copia (dump) da BIOS removida:
+- Saiu tudo da copia da BIOS: o botao "Salvar BIOS (dump)" da placa-mae, o AFU da AMI, o NVFlash, o AMDVBFlash e os links/downloads dessas ferramentas.
+- Placa de video: o botao ao lado de "Copiar tudo" virou "Painel da GPU" e abre o painel do fabricante da placa selecionada (Painel de Controle NVIDIA ou NVIDIA App; AMD Software: Adrenalin Edition; Intel Graphics Software, Arc Control ou Graphics Command Center). Se nao estiver instalado, so avisa (sem link de download).
+Placa-mae - BIOS mais recente e LookUp (enderecos conferidos nos sites):
+- Gigabyte: CORRIGIDO (antes nunca achava a lista): usa a pagina certa do modelo e da revisao (ex.: Rev. 1.0/1.1) e mostra qual revisao usou; se o Windows nao informar a revisao da placa, avisa para conferir a etiqueta antes de atualizar.
+- ASRock: CORRIGIDO nas placas antigas (lista em BIOS1/BIOS2; a "Pink Edition" fica de fora); a pagina oficial de BIOS abre na aba certa.
+- MSI: tamanho em MB (vinha em bytes). ASUS: tirado o endereco reserva da ROG (o da ASUS ja cobre as ROG).
+- Datas em ingles ("Nov 17, 2026") e tamanho da Gigabyte/ASRock lidos da pagina.
+- Download da BIOS com a identificacao de navegador (alguns servidores recusam programas).
+- LookUp: Gigabyte abre a pagina do modelo e ASUS a pagina oficial de suporte do modelo (antes era uma busca).
+- Outras marcas (Dell, HP, Lenovo, Acer, Samsung, Biostar, Positivo...): aviso de que o BunoTunner nao le a lista de BIOS delas; oferece uma busca SO no site oficial, avisando que a pagina pode nao ser a de download. Marca sem site oficial conhecido: nada e aberto (uma busca na internet pode levar a BIOS de terceiros).
