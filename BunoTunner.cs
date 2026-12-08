@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.50.0.0")]
-[assembly: AssemblyFileVersion("1.50.0.0")]
-[assembly: AssemblyInformationalVersion("1.50")]
+[assembly: AssemblyVersion("1.51.0.0")]
+[assembly: AssemblyFileVersion("1.51.0.0")]
+[assembly: AssemblyInformationalVersion("1.51")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -1617,7 +1617,267 @@ namespace BunoTunner
             "MainForm: páginas criadas", "MainForm: pages created",
             "SensorHub.Open concluído", "SensorHub.Open done",
             "tema e PawnIO verificados", "theme and PawnIO checked",
-            "ns x tamanho do bloco", "ns x block size" };
+            "ns x tamanho do bloco", "ns x block size",
+            // v1.51: tensao da GPU, desinstalador, saude dos discos e regras da afinidade
+            "Editar regra automática", "Edit automatic rule",
+            "Processo:", "Process:",
+            "Escolher .exe...", "Choose .exe...",
+            "Regra ligada", "Rule enabled",
+            "— carregar de um preset —", "— load from a preset —",
+            "(opcional: copia os ajustes de um preset)", "(optional: copies a preset's settings)",
+            "Última vez aplicada:", "Last applied:",
+            "os ajustes abaixo ficam só nesta regra (não aparecem na lista de presets).", "the settings below belong to this rule only (they don't show in the preset list).",
+            "Testar agora (aplicar nos abertos)", "Test now (apply to running)",
+            "Salvar regra", "Save rule",
+            "abrir (salva só uma regra automática)", "opens (saves an automatic rule only)",
+            "Regra atualizada para", "Rule updated for",
+            "Regra removida de", "Rule removed from",
+            "Informe o nome do processo (ex.: game.exe).", "Enter the process name (e.g. game.exe).",
+            "Processos do sistema não podem ter regra.", "System processes can't have a rule.",
+            "Já existe uma regra para", "There is already a rule for",
+            "Nenhum processo", "No process",
+            "está aberto agora.", "is running right now.",
+            "Configuração da regra", "Rule settings",
+            "Última vez", "Last time",
+            "Nova regra: botão direito num processo › Configurar › \"Aplicar sempre que abrir\"", "New rule: right-click a process › Configure › \"Apply every time it opens\"",
+            "Editar regra...", "Edit rule...",
+            "Ligada", "Enabled",
+            "Aplicar agora nos processos abertos", "Apply now to running processes",
+            "Esta regra não tem ajustes. Use Editar.", "This rule has no settings. Use Edit.",
+            "Editar regra de", "Edit rule for",
+            "Programas (*.exe)|*.exe", "Programs (*.exe)|*.exe",
+            "Adicionar pasta/.exe...", "Add folder/.exe...",
+            "Botão direito = mais opções", "Right-click = more options",
+            "Desinstalar...", "Uninstall...",
+            "Opções ▾", "Options ▾",
+            "Remover marcados", "Remove checked",
+            "Botão direito num disco = relatório e ferramentas.", "Right-click a disk = report and tools.",
+            "Atributos e sensores", "Attributes and sensors",
+            "Mexer na tensão da placa de vídeo é arriscado.", "Changing the graphics card voltage is risky.",
+            "• Mais tensão = mais calor e consumo, e pode reduzir a vida útil da GPU.\n• Valores errados podem travar o PC, dar tela preta, artefatos ou danificar a placa de forma permanente.\n• Cada placa é diferente: pesquise o seu modelo (VRM, BIOS, limites seguros) antes de mexer.\n• Pode anular a garantia do fabricante.\n• Se der problema: reinicie o PC ou use \"Zerar tudo\".", "• More voltage = more heat and power, and it can shorten the GPU's life.\n• Wrong values can freeze the PC, cause a black screen, artifacts or permanently damage the card.\n• Every card is different: research your model (VRM, BIOS, safe limits) before changing anything.\n• It may void the manufacturer's warranty.\n• If something goes wrong: restart the PC or use \"Reset all\".",
+            "Li, entendi e assumo os riscos", "I have read, understood and accept the risks",
+            "Baixar / escolher mVolt+...", "Download / choose mVolt+...",
+            "Abrir mVolt+ › BIOS override", "Open mVolt+ › BIOS override",
+            "NVVDD (núcleo)", "NVVDD (core)",
+            "Valores em mV (offset sobre o limite que o driver usa). VMIN = tensão mínima · REL = limite de confiabilidade · ALT/OP = limite de operação · OV = teto de sobretensão.", "Values in mV (offset over the limit the driver uses). VMIN = minimum voltage · REL = reliability limit · ALT/OP = operating limit · OV = overvoltage ceiling.",
+            "Editar REL e ALT/OP juntos", "Edit REL and ALT/OP together",
+            "Modo XOC (teto estendido acima de 1,15 V — só para quem sabe o que faz)", "XOC mode (extended ceiling above 1.15 V — experts only)",
+            "Aplicar tensões", "Apply voltages",
+            "Zerar tudo", "Reset all",
+            "Ler status", "Read status",
+            "Abrir mVolt+...", "Open mVolt+...",
+            "Remoção forçada...", "Forced removal...",
+            "Só procurar restos", "Only search leftovers",
+            "Encerrar processos do programa", "End the program's processes",
+            "Abrir pasta de instalação", "Open install folder",
+            "Abrir chave no Regedit", "Open key in Regedit",
+            "Pesquisar na internet", "Search the web",
+            "Pasta de instalação", "Install folder",
+            "Comando de desinstalação", "Uninstall command",
+            "Tudo (nome, versão, pasta...)", "Everything (name, version, folder...)",
+            "Detalhes...", "Details...",
+            "Abrir local (Explorer / Regedit)", "Open location (Explorer / Regedit)",
+            "Marcar selecionados", "Check selected",
+            "Desmarcar selecionados", "Uncheck selected",
+            "Marcar só os de certeza alta", "Check only high certainty",
+            "Copiar caminho", "Copy path",
+            "Tirar da lista (não remover)", "Remove from list (don't delete)",
+            "Propriedades da unidade", "Drive properties",
+            "Otimizar unidade (TRIM / desfragmentar)...", "Optimize drive (TRIM / defragment)...",
+            "Verificar erros (chkdsk, só leitura)...", "Check for errors (chkdsk, read-only)...",
+            "Número de série", "Serial number",
+            "Salvar relatório (.txt)...", "Save report (.txt)...",
+            "Abrir no Gerenciamento de Disco", "Open in Disk Management",
+            "O que significa?", "What does it mean?",
+            "Copiar linha", "Copy line",
+            "Buscar programa ou editora...", "Search program or publisher...",
+            "Todos os programas", "All programs",
+            "Maiores que 500 MB", "Larger than 500 MB",
+            "Instalados nos últimos 30 dias", "Installed in the last 30 days",
+            "Adicionados manualmente", "Added manually",
+            "Programa:", "Program:",
+            "Editora:", "Publisher:",
+            "Versão:", "Version:",
+            "Instalado em:", "Installed on:",
+            "Pasta:", "Folder:",
+            "Desinstalador:", "Uninstaller:",
+            "Registro:", "Registry:",
+            "Já terminei", "I'm done",
+            "Nenhum programa selecionado", "No program selected",
+            "Escolha um programa na lista (ou adicione uma pasta/.exe).", "Pick a program from the list (or add a folder/.exe).",
+            "adicionado manualmente", "added manually",
+            "sem desinstalador (use Remoção forçada)", "no uninstaller (use Forced removal)",
+            "desinstalador:", "uninstaller:",
+            "(pasta desconhecida)", "(unknown folder)",
+            "Nenhum item marcado", "No item checked",
+            "Restos encontrados", "Leftovers found",
+            "no total", "in total",
+            "Escolha um na lista (botão direito = mais opções).", "Pick one from the list (right-click = more options).",
+            "Adicionado:", "Added:",
+            "Use 'Remoção forçada' ou 'Só procurar restos' (botão direito).", "Use 'Forced removal' or 'Only search leftovers' (right-click).",
+            "Encerrando processos e procurando restos...", "Ending processes and searching leftovers...",
+            "Falha ao abrir o desinstalador:", "Failed to open the uninstaller:",
+            "Finalizar estes processos de", "End these processes of",
+            "Trabalho não salvo neles será perdido.", "Unsaved work in them will be lost.",
+            "processo(s) finalizado(s).", "process(es) ended.",
+            "Nenhum processo desse programa está aberto.", "No process of this program is running.",
+            "Erro na busca:", "Search error:",
+            "Nada sobrou: nenhum resto encontrado para", "Nothing left: no leftovers found for",
+            "item(ns) encontrado(s). Revise (só os de certeza alta vêm marcados) e clique em 'Remover marcados'.", "item(s) found. Review them (only high-certainty ones come checked) and click 'Remove checked'.",
+            "item(ns) marcado(s)?", "checked item(s)?",
+            "Estes programas abertos serão encerrados antes:", "These running programs will be closed first:",
+            "ATENÇÃO: você marcou itens do programa que ainda está instalado. Ele vai parar de funcionar.", "WARNING: you checked items of a program that is still installed. It will stop working.",
+            "item(ns) removido(s)", "item(s) removed",
+            "com falha.", "failed.",
+            "arquivo(s) em uso serão apagados no próximo reinício do Windows.", "file(s) in use will be deleted on the next Windows restart.",
+            "Cópias do registro em BunoTunner_backup.", "Registry copies in BunoTunner_backup.",
+            "Não foi possível remover:", "Could not remove:",
+            "Se o arquivo está em uso, feche o programa (ou use 'Remoção forçada') e tente de novo; ou reinicie o PC.", "If the file is in use, close the program (or use 'Forced removal') and try again; or restart the PC.",
+            "Filtrar...", "Filter...",
+            "Otimizar a unidade", "Optimize drive",
+            "O Windows escolhe sozinho: TRIM em SSD e desfragmentação em HD (o mesmo que \"Desfragmentar e Otimizar Unidades\"). Pode demorar e deixar o disco mais lento enquanto roda; a janela mostra o andamento.", "Windows decides on its own: TRIM on SSDs and defragmentation on HDDs (the same as \"Defragment and Optimize Drives\"). It may take a while and slow the disk down while it runs; the window shows the progress.",
+            "Verificar erros na unidade", "Check drive for errors",
+            "Roda o chkdsk em modo SÓ LEITURA (não corrige nada, não pede reinício). A janela mostra o resultado.", "Runs chkdsk in READ-ONLY mode (fixes nothing, asks for no restart). The window shows the result.",
+            "O que o próprio Windows diz do disco (Healthy = sem problemas conhecidos). Ele quase nunca acusa um HD ruim, por isso o BunoTunner também lê os atributos S.M.A.R.T.", "What Windows itself says about the disk (Healthy = no known problems). It almost never flags a bad HDD, so BunoTunner also reads the S.M.A.R.T. attributes.",
+            "Quanto da vida útil prevista o SSD já usou (gravações). 0% = novo; perto de 100% = fim da garantia de gravação.", "How much of its rated life the SSD has used (writes). 0% = new; near 100% = end of the write warranty.",
+            "Total de horas que o disco ficou ligado desde que saiu de fábrica.", "Total hours the disk has been powered on since it left the factory.",
+            "Quantas vezes o disco foi ligado e desligado.", "How many times the disk was powered on and off.",
+            "A maior temperatura que o disco registrou.", "The highest temperature the disk recorded.",
+            "Erros de leitura/gravação que o Windows contou. Qualquer valor acima de 0 merece atenção: faça backup e acompanhe.", "Read/write errors counted by Windows. Anything above 0 deserves attention: back up and keep an eye on it.",
+            "Blocos de reserva que o SSD NVMe ainda tem para trocar células gastas. Abaixo do limite = o SSD está no fim da vida.", "Spare blocks the NVMe SSD still has to replace worn cells. Below the threshold = the SSD is at the end of its life.",
+            "Erros de dados que o SSD NVMe não conseguiu corrigir. O normal é 0; acima disso, faça backup.", "Data errors the NVMe SSD could not correct. Normal is 0; above that, back up.",
+            "Vezes em que o PC desligou sem avisar o SSD (queda de energia, desligar no botão). Não é defeito, mas muitas podem corromper dados.", "Times the PC shut down without warning the SSD (power loss, holding the power button). Not a defect, but many can corrupt data.",
+            "Aviso crítico do próprio controlador NVMe (temperatura, reserva, somente leitura...). 0 = nenhum aviso.", "Critical warning from the NVMe controller itself (temperature, spare, read-only...). 0 = no warning.",
+            "Total de dados gravados no SSD desde novo. A garantia costuma limitar isso (TBW).", "Total data written to the SSD since new. Warranties usually limit this (TBW).",
+            "Total de dados lidos do disco desde novo.", "Total data read from the disk since new.",
+            "Quantos registros de erro o controlador NVMe guardou. Pode subir sem problema real; vale olhar junto com os erros de mídia.", "How many error log entries the NVMe controller stored. It can grow without a real problem; check it together with media errors.",
+            "Temperatura de um sensor interno do disco.", "Temperature of an internal disk sensor.",
+            "Informação de identificação do disco.", "Disk identification information.",
+            "Setores ruins que o disco já trocou por reservas. Subindo = o disco está se degradando; faça backup.", "Bad sectors the disk already replaced with spares. Rising = the disk is degrading; back up.",
+            "Total de horas ligado.", "Total power-on hours.",
+            "Erros que o disco não conseguiu corrigir. Acima de 0 merece atenção.", "Errors the disk could not correct. Above 0 deserves attention.",
+            "Comandos que demoraram demais (pode ser cabo, fonte ou o disco).", "Commands that took too long (may be the cable, power supply or the disk).",
+            "Temperatura do disco.", "Disk temperature.",
+            "Quantas vezes o disco remapeou setores ruins.", "How many times the disk remapped bad sectors.",
+            "Setores instáveis esperando ser remapeados. Acima de 0 = risco de perder dados.", "Unstable sectors waiting to be remapped. Above 0 = risk of losing data.",
+            "Setores que não puderam ser lidos nem corrigidos. Acima de 0 = faça backup.", "Sectors that could not be read or corrected. Above 0 = back up.",
+            "Erros de comunicação no cabo SATA. Troque o cabo ou a porta se estiver subindo.", "Communication errors on the SATA cable. Replace the cable or port if it keeps rising.",
+            "Total gravado/lido, em blocos (LBAs) do fabricante.", "Total written/read, in the manufacturer's blocks (LBAs).",
+            "Atributo S.M.A.R.T. do fabricante. 'Atual' e 'pior' são notas de 0 a 255 (maior = melhor); abaixo do 'limite' o disco é considerado com falha.", "Manufacturer S.M.A.R.T. attribute. 'Current' and 'worst' are scores from 0 to 255 (higher = better); below the 'threshold' the disk is considered failing.",
+            "Lendo os discos...", "Reading the disks...",
+            "Atualizado às", "Updated at",
+            "Não foi possível ler:", "Could not read:",
+            "Botão direito num disco = relatório e ferramentas. Discos USB/RAID podem não informar S.M.A.R.T.", "Right-click a disk = report and tools. USB/RAID disks may not report S.M.A.R.T.",
+            "Nenhum disco", "No disk",
+            "Selecione um disco na lista.", "Select a disk in the list.",
+            "disco na memória RAM", "disk in RAM",
+            "não informado", "not reported",
+            "Disco Local", "Local Disk",
+            "livres de", "free of",
+            "(sem letra)", "(no letter)",
+            "Temperatura do sensor", "Sensor temperature",
+            "Não foi possível copiar:", "Could not copy:",
+            "Texto (*.txt)|*.txt", "Text (*.txt)|*.txt",
+            "Não foi possível salvar:", "Could not save:",
+            "ideal abaixo de 70 °C", "ideal below 70 °C",
+            "ideal abaixo de 50 °C", "ideal below 50 °C",
+            "mVolt+ não encontrado", "mVolt+ not found",
+            "Use por sua conta e risco. O BunoTunner e o autor do mVolt+ não se responsabilizam por danos ao hardware, perda de garantia ou perda de dados.", "Use at your own risk. BunoTunner and the mVolt+ author are not responsible for hardware damage, voided warranty or data loss.",
+            "AVISO — controle de tensão: pode causar travamentos, tela preta, artefatos, desgaste acelerado e até danificar a placa. Pesquise os limites da sua placa antes de usar. Vale até reiniciar ou clicar em \"Zerar tudo\". Use por sua conta e risco: o BunoTunner e o autor do mVolt+ não se responsabilizam por danos.", "WARNING — voltage control: it can cause freezes, black screens, artifacts, faster wear and even damage the card. Research your card's limits before using it. Lasts until restart or until you click \"Reset all\". Use at your own risk: BunoTunner and the mVolt+ author are not responsible for damage.",
+            "Nenhuma placa de vídeo selecionada.", "No graphics card selected.",
+            "Tensão", "Voltage",
+            "Indisponível:", "Unavailable:",
+            "Sem acesso de overclock para esta GPU.", "No overclock access for this GPU.",
+            "Tensão do núcleo agora:", "Core voltage now:",
+            ": a NVIDIA ignora estes offsets até você ligar \"Voltage offsets\" no BIOS override do mVolt+ (é só software, não grava a BIOS).", ": NVIDIA ignores these offsets until you turn on \"Voltage offsets\" in mVolt+'s BIOS override (software only, it doesn't flash the BIOS).",
+            "mVolt+ não encontrado: clique em \"Baixar / escolher mVolt+...\".", "mVolt+ not found: click \"Download / choose mVolt+...\".",
+            "encontrado em", "found at",
+            "mVolt+ não encontrado.", "mVolt+ not found.",
+            "não consegui identificar esta placa no mVolt+ (há mais de uma NVIDIA). Use \"Abrir mVolt+...\" e escolha a placa nele.", "couldn't identify this card in mVolt+ (there is more than one NVIDIA). Use \"Open mVolt+...\" and pick the card there.",
+            "mVolt+ (mVolt*.exe)|mVolt*.exe|Programas (*.exe)|*.exe", "mVolt+ (mVolt*.exe)|mVolt*.exe|Programs (*.exe)|*.exe",
+            "mVolt+ escolhido:", "mVolt+ chosen:",
+            "Consultando o tamanho do mVolt+.exe no GitHub...", "Checking the size of mVolt+.exe on GitHub...",
+            "Não foi possível acessar o GitHub:", "Could not reach GitHub:",
+            "Baixar o mVolt+.exe oficial", "Download the official mVolt+.exe",
+            "tamanho não informado", "size not reported",
+            "Baixando o mVolt+.exe...", "Downloading mVolt+.exe...",
+            "Baixando o mVolt+.exe:", "Downloading mVolt+.exe:",
+            "o arquivo baixado não é um .exe válido", "the downloaded file is not a valid .exe",
+            "mVolt+ baixado em", "mVolt+ downloaded to",
+            "Falha ao baixar o mVolt+:", "Failed to download mVolt+:",
+            "Modo XOC ligado", "XOC mode on",
+            "Nada mudou: os valores já estão aplicados.", "Nothing changed: the values are already applied.",
+            "Aplicar estes valores na", "Apply these values to the",
+            "Algum valor SOBE acima do padrão (mais tensão = mais calor e risco). Tem certeza?", "Some value goes ABOVE default (more voltage = more heat and risk). Are you sure?",
+            "Confirmar tensões", "Confirm voltages",
+            "Aplicado:", "Applied:",
+            "mVolt+ recusou", "mVolt+ refused",
+            "Para voltar ao padrão: \"Zerar tudo\".", "To go back to default: \"Reset all\".",
+            "Tensões voltaram ao padrão.", "Voltages are back to default.",
+            "Tensões voltaram ao padrão (Voltage Boost 0% e offsets NVVDD/MSVDD zerados).", "Voltages are back to default (Voltage Boost 0% and NVVDD/MSVDD offsets cleared).",
+            "Status lido do mVolt+.", "Status read from mVolt+.",
+            "Dica: itens de certeza 'alta' são ligados ao programa; os de certeza 'média' vêm desmarcados — confira antes.", "Tip: 'high' certainty items belong to the program; 'medium' ones come unchecked — check them first.",
+            "Desinstalador aberto: conclua as telas dele. A busca de restos começa quando ele terminar (ou clique em 'Já terminei').", "Uninstaller open: finish its screens. The leftover search starts when it ends (or click 'I'm done').",
+            "O desinstalador terminou, mas o programa ainda aparece como instalado (cancelado ou pede reinício). Nada foi procurado; se quiser, use botão direito › Só procurar restos.", "The uninstaller finished, but the program still shows as installed (cancelled or needs a restart). Nothing was searched; if you want, use right-click › Only search leftovers.",
+            "Não sei qual é a pasta deste programa; use 'Adicionar pasta/.exe' para informar.", "I don't know this program's folder; use 'Add folder/.exe' to point to it.",
+            "O programa ainda está instalado: nada vem marcado. Para remover de verdade use Desinstalar ou Remoção forçada.", "The program is still installed: nothing comes checked. To really remove it use Uninstall or Forced removal.",
+            "Essa pasta é protegida pelo sistema e não pode ser usada aqui:\n", "This folder is protected by the system and can't be used here:\n",
+            "Instalado em", "Installed on",
+            "Partições deste disco", "Partitions on this disk",
+            "RTX 50 — tensões escondidas (via mVolt+) — EXPERIMENTAL", "RTX 50 — hidden voltages (via mVolt+) — EXPERIMENTAL",
+            "Escolha um programa e clique em Desinstalar... (ou botão direito › Só procurar restos).", "Pick a program and click Uninstall... (or right-click › Only search leftovers).",
+            "As tensões escondidas da RTX 50 usam o mVolt+, programa gratuito do b00nz (github.com/b00nz/mVolt).\n\nEle não vem junto com o BunoTunner. Quer baixar agora o mVolt+.exe oficial (página de releases do GitHub)? O tamanho aparece antes de baixar.", "The RTX 50 hidden voltages use mVolt+, a free program by b00nz (github.com/b00nz/mVolt).\n\nIt doesn't ship with BunoTunner. Download the official mVolt+.exe now (GitHub releases page)? The size is shown before downloading.",
+            "Baixar do GitHub", "Download from GitHub",
+            "Já tenho: escolher mVolt+.exe...", "I have it: choose mVolt+.exe...",
+            "Deixa a placa usar os degraus mais altos da curva de tensão (o mesmo \"Core Voltage %\" do Afterburner). Não fixa uma tensão.", "Lets the card use the highest steps of the voltage curve (the same \"Core Voltage %\" as Afterburner). It doesn't lock a voltage.",
+            "ATENÇÃO: o disco indica falha iminente ou pouca vida útil", "WARNING: the disk indicates imminent failure or little remaining life",
+            "Há sinais de desgaste, erros ou temperatura alta", "There are signs of wear, errors or high temperature",
+            "Disco virtual na memória RAM: muito rápido, mas o conteúdo some ao reiniciar.", "Virtual disk in RAM: very fast, but the content disappears on restart.",
+            "Vida útil", "Life",
+            "Tempo ligado", "Power-on time",
+            "Gravado", "Written",
+            "S.M.A.R.T. detalhado", "Detailed S.M.A.R.T.",
+            "Aviso crítico do controlador", "Controller critical warning",
+            "Reserva disponível (spare)", "Available spare",
+            "Erros de mídia", "Media errors",
+            "Registros de erro do controlador", "Controller error log entries",
+            "Desligamentos inseguros", "Unsafe shutdowns",
+            "Dados gravados", "Data written",
+            "Dados lidos", "Data read",
+            "O desinstalador oficial terminou (o BunoTunner também esperou o que ele abriu no %TEMP%). Procurando restos...", "The official uninstaller finished (BunoTunner also waited for what it opened in %TEMP%). Searching leftovers...",
+            "O desinstalador oficial terminou. Procurando restos...", "The official uninstaller finished. Searching leftovers...",
+            "Pastas e arquivos irão para a Lixeira.", "Folders and files will go to the Recycle Bin.",
+            "Pastas e arquivos serão APAGADOS de vez.", "Folders and files will be PERMANENTLY DELETED.",
+            "não se aplica a HD", "not applicable to HDD",
+            "✓ Tudo certo. SSDs perdem vida conforme a quantidade gravada; abaixo de 30% pede atenção.", "✓ All good. SSDs lose life as data is written; below 30% needs attention.",
+            "✓ Tudo certo. Em HDs, observe erros e temperatura (ideal abaixo de 50 °C).", "✓ All good. On HDDs, watch errors and temperature (ideally below 50 °C).",
+            "Recuperação", "Recovery",
+            "Sistema (EFI)", "System (EFI)",
+            "Nenhuma partição com letra.", "No partition with a letter.",
+            "não se aplica (disco virtual na memória RAM; some ao reiniciar)", "not applicable (virtual disk in RAM; disappears on restart)",
+            "não disponível (disco USB/RAID ou NVMe sem acesso ao log)", "not available (USB/RAID disk or NVMe without log access)",
+            "Alertas", "Alerts",
+            "Intel IGCL — tensão", "Intel IGCL — voltage",
+            "AMD Overdrive8 — tensão", "AMD Overdrive8 — voltage",
+            "Básico — Voltage Boost (todas as NVIDIA, GTX 10 em diante)", "Basic — Voltage Boost (all NVIDIA, GTX 10 and newer)",
+            "Trocar / atualizar...", "Change / update...",
+            "Clocks e limites", "Clocks and limits",
+            "Tensão da GPU", "GPU voltage",
+            "Tensão da GPU — leia antes de usar", "GPU voltage — read before using",
+            "Offset de tensão", "Voltage offset",
+            "Tensão máxima", "Maximum voltage",
+            "Trilho (rail)", "Rail",
+            "Máximo aplicado", "Applied maximum",
+            "Usar REL", "Use REL",
+            "O driver não liberou nenhum controle de tensão para esta placa.", "The driver didn't expose any voltage control for this card.",
+            "O driver Intel não liberou o offset de tensão para esta placa (atualize o driver; só Arc dedicadas).", "The Intel driver didn't expose the voltage offset for this card (update the driver; dedicated Arc only).",
+            "Offset sobre a curva de tensão do driver (negativo = undervolt). Igual ao \"Offset de tensão\" do AMD Adrenalin.", "Offset over the driver's voltage curve (negative = undervolt). Same as \"Voltage Offset\" in AMD Adrenalin.",
+            "Teto de tensão do núcleo. Igual à \"Tensão máxima\" do AMD Adrenalin.", "Core voltage ceiling. Same as \"Max Voltage\" in AMD Adrenalin.",
+            "Mesmo controle \"Voltage Offset\" do Intel Graphics Software / Arc Control. Unidade e faixa vêm do driver.", "Same \"Voltage Offset\" control as Intel Graphics Software / Arc Control. Units and range come from the driver.",
+            "Volta todos os controles de tensão desta aba ao padrão (offsets 0 e Voltage Boost 0%).", "Returns every voltage control on this tab to default (offsets 0 and Voltage Boost 0%).",
+            "Limite máximo que o driver está usando agora (lido do --status do mVolt+, quando ele informa).", "Maximum limit the driver is using now (read from mVolt+ --status, when it reports it).",
+            "Abre o desinstalador oficial do programa e depois procura o que sobrou para você revisar.", "Opens the program's official uninstaller and then searches what was left for you to review.",
+        };
 
         static Lang()
         {
@@ -2357,7 +2617,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.50";
+        public const string Version = "v1.51";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -7655,6 +7915,92 @@ namespace BunoTunner
             }
         }
 
+        // ---- Voltage Boost (NvAPI_GPU_ClientVoltRails*: o "Core Voltage %" do Afterburner) e tensao atual do nucleo ----
+        static DSet vStatus, vGet, vSet; static bool vTried;
+        static bool InitVolt(out string err)
+        {
+            if (!Init(out err)) return false;
+            if (!vTried)
+            {
+                vTried = true;
+                try
+                {
+                    IntPtr a = QueryInterface(0x465F9BCF), b = QueryInterface(0x9DF23CA1), c = QueryInterface(0xB9306D9B);
+                    if (a != IntPtr.Zero) vStatus = (DSet)Marshal.GetDelegateForFunctionPointer(a, typeof(DSet));
+                    if (b != IntPtr.Zero) vGet = (DSet)Marshal.GetDelegateForFunctionPointer(b, typeof(DSet));
+                    if (c != IntPtr.Zero) vSet = (DSet)Marshal.GetDelegateForFunctionPointer(c, typeof(DSet));
+                }
+                catch (Exception) { }
+            }
+            return true;
+        }
+        static IntPtr Phys(int gpuIndex, out string err)
+        {
+            err = null;
+            IntPtr handles = Marshal.AllocHGlobal(64 * IntPtr.Size);
+            try
+            {
+                for (int i = 0; i < 64 * IntPtr.Size; i++) Marshal.WriteByte(handles, i, 0);
+                uint cnt = 0; int r = enumGpu(handles, ref cnt);
+                if (r != 0 || gpuIndex < 0 || gpuIndex >= (int)cnt) { err = "NvAPI EnumGPUs erro " + r; return IntPtr.Zero; }
+                return Marshal.ReadIntPtr(handles, gpuIndex * IntPtr.Size);
+            }
+            finally { Marshal.FreeHGlobal(handles); }
+        }
+        // NV_GPU_CLIENT_VOLT_RAILS_CONTROL_V1 = { version, percent, unknown[8] } (40 bytes)
+        public static int? GetBoost(int gpuIndex, out string err)
+        {
+            if (!InitVolt(out err)) return null;
+            if (vGet == null) { err = "o driver não tem o controle de Voltage Boost"; return null; }
+            IntPtr gpu = Phys(gpuIndex, out err); if (gpu == IntPtr.Zero) return null;
+            IntPtr b = Marshal.AllocHGlobal(40);
+            try
+            {
+                for (int i = 0; i < 40; i += 4) Marshal.WriteInt32(b, i, 0);
+                Marshal.WriteInt32(b, 0, 40 | (1 << 16));
+                int r = vGet(gpu, b);
+                if (r != 0) { err = "NvAPI erro " + r + " (" + Name(r) + ")"; return null; }
+                return Marshal.ReadInt32(b, 4);
+            }
+            catch (Exception ex) { err = ex.Message; return null; }
+            finally { Marshal.FreeHGlobal(b); }
+        }
+        public static string SetBoost(int gpuIndex, int pct)
+        {
+            string err;
+            if (!InitVolt(out err)) return err;
+            if (vSet == null) return "o driver não tem o controle de Voltage Boost";
+            IntPtr gpu = Phys(gpuIndex, out err); if (gpu == IntPtr.Zero) return err;
+            IntPtr b = Marshal.AllocHGlobal(40);
+            try
+            {
+                for (int i = 0; i < 40; i += 4) Marshal.WriteInt32(b, i, 0);
+                Marshal.WriteInt32(b, 0, 40 | (1 << 16)); Marshal.WriteInt32(b, 4, Math.Max(0, Math.Min(100, pct)));
+                int r = vSet(gpu, b);
+                return r == 0 ? null : "NvAPI erro " + r + " (" + Name(r) + ")";
+            }
+            catch (Exception ex) { return ex.Message; }
+            finally { Marshal.FreeHGlobal(b); }
+        }
+        // NV_GPU_CLIENT_VOLT_RAILS_STATUS_V1 = { version, flags, zero[8], value_uV, unknown[8] } (76 bytes). Volts
+        public static double? CoreVolt(int gpuIndex)
+        {
+            string err;
+            if (!InitVolt(out err) || vStatus == null) return null;
+            IntPtr gpu = Phys(gpuIndex, out err); if (gpu == IntPtr.Zero) return null;
+            IntPtr b = Marshal.AllocHGlobal(76);
+            try
+            {
+                for (int i = 0; i < 76; i += 4) Marshal.WriteInt32(b, i, 0);
+                Marshal.WriteInt32(b, 0, 76 | (1 << 16));
+                if (vStatus(gpu, b) != 0) return null;
+                int uv = Marshal.ReadInt32(b, 40);
+                return uv > 200000 && uv < 2000000 ? uv / 1e6 : (double?)null;
+            }
+            catch (Exception) { return null; }
+            finally { Marshal.FreeHGlobal(b); }
+        }
+
         // domainId: 0 = nucleo, 4 = memoria. Retorna null se deu certo, ou o erro.
         public static string SetOffset(int gpuIndex, int domainId, int deltaKHz)
         {
@@ -7942,6 +8288,465 @@ namespace BunoTunner
         public virtual int? FanPct() { return null; }
         public virtual int? FanRpm() { return null; }
         public static bool IsOk(string s) { return s != null && s.StartsWith("OK"); }
+        // ---- tensao (submenu "Tensao da GPU"): so o que o driver liberar ----
+        public virtual List<VoltCtl> Volts() { return new List<VoltCtl>(); }
+        public virtual string SetVolts(List<KeyValuePair<string, int>> v) { return "não suportado"; }
+        public virtual string ResetVolts() { return "não suportado"; }
+        public virtual double? CoreVolt() { return null; }
+        public virtual string VoltNote() { return ""; }
+    }
+    // um controle de tensao (slider) que o driver liberou
+    class VoltCtl { public string Key = "", Name = "", Unit = "mV", Tip = "", Why = ""; public int Min, Max, Cur, Def; public bool Ok; }
+
+    // ------------------------------------------------------------------
+    //  mVolt+ (github.com/b00nz/mVolt, gratis, codigo fechado): usado so pela linha de comando PUBLICA dele
+    //  (--version, --list-gpus, --status, --nvvdd-offsets, --msvdd-offsets, --xoc). Nao vem junto: baixa do release oficial se o usuario pedir.
+    // ------------------------------------------------------------------
+    static class MVolt
+    {
+        public const string Url = "https://github.com/b00nz/mVolt/releases/latest/download/mVolt+.exe";
+        public static string Dir { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Tools\mVolt+"); } }
+        static readonly Dictionary<string, string> verCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public static string Exe()
+        {
+            string s = Settings.Get("mvolt.path", "");
+            try { if (s.Length > 0 && File.Exists(s)) return s; } catch (Exception) { }
+            foreach (string f in new string[] { Path.Combine(Dir, "mVolt+.exe"), Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mVolt+.exe") })
+                try { if (File.Exists(f)) return f; } catch (Exception) { }
+            return null;
+        }
+        public static string Run(string args, int ms, out int code)
+        {
+            code = -1; string e = Exe();
+            if (e == null) return Lang.T("mVolt+ não encontrado");
+            return Proc.Run(e, args, ms, out code);
+        }
+        public static string Version()
+        {
+            string e = Exe(); if (e == null) return "";
+            string v; lock (verCache) if (verCache.TryGetValue(e, out v)) return v;
+            int c; string o = Run("--version", 20000, out c);
+            Match m = Regex.Match(o ?? "", @"\d+\.\d+(\.\d+)*");
+            v = m.Success ? m.Value : "";
+            lock (verCache) verCache[e] = v;
+            return v;
+        }
+        public static void Forget() { lock (verCache) verCache.Clear(); }
+        public static bool IsRtx50(string name) { return Regex.IsMatch(name ?? "", @"RTX\s*(PRO\s*)?50[5-9]0|RTX\s*5090|Blackwell", RegexOptions.IgnoreCase); }
+        // driver 621.01 ou mais novo: offsets de tensao so funcionam com o BIOS override "Voltage offsets" do mVolt+
+        public static bool NewDriver(out string ver)
+        {
+            ver = Nvml.Driver() ?? "";
+            double v; return double.TryParse(ver, NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v >= 621.01;
+        }
+        // "--gpu-id <adapter_id>" da placa certa (vazio = so ha uma NVIDIA; null = nao deu para identificar)
+        public static string GpuArg(string name, int nvCount)
+        {
+            int c; string o = Run("--list-gpus", 20000, out c);
+            List<string> ids = new List<string>(), names = new List<string>();
+            foreach (Match m in Regex.Matches(o ?? "", "\"adapter_id\"\\s*:\\s*\"([^\"]+)\"")) ids.Add(m.Groups[1].Value);
+            foreach (Match m in Regex.Matches(o ?? "", "\"name\"\\s*:\\s*\"([^\"]+)\"")) names.Add(m.Groups[1].Value);
+            if (ids.Count == 1) return "--gpu-id \"" + ids[0] + "\" ";
+            string n = Regex.Replace((name ?? "").ToLower(), "[^a-z0-9]", "");
+            int hit = -1, hits = 0;
+            for (int i = 0; i < ids.Count && i < names.Count; i++)
+            {
+                string x = Regex.Replace(names[i].ToLower(), "[^a-z0-9]", "");
+                if (x.Length > 0 && (x.Contains(n) || n.Contains(x))) { hit = i; hits++; }
+            }
+            if (hits == 1) return "--gpu-id \"" + ids[hit] + "\" ";
+            if (ids.Count == 0 && nvCount <= 1) return "";
+            return null;
+        }
+        // "maximo aplicado" do trilho, se o --status trouxer um valor de tensao plausivel (senao null)
+        public static string MaxOf(string json, string rail)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            int i = json.IndexOf("\"" + rail, StringComparison.OrdinalIgnoreCase); if (i < 0) return null;
+            string seg = json.Substring(i, Math.Min(800, json.Length - i));
+            foreach (Match m in Regex.Matches(seg, "\"([a-z_]*max[a-z_]*)\"\\s*:\\s*(-?[0-9.]+)", RegexOptions.IgnoreCase))
+            {
+                string k = m.Groups[1].Value.ToLower();
+                if (k.Contains("offset") || k.Contains("range") || k.Contains("allowed") || k.Contains("step") || k.Contains("ocp") || k.Contains("amp")) continue;
+                double v; if (!double.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) continue;
+                if (k.Contains("uv") && v >= 500000 && v <= 2000000) return (v / 1e6).ToString("0.000") + " V";
+                if ((k.Contains("mv") || k.Contains("volt")) && v >= 500 && v <= 2000) return (v / 1000.0).ToString("0.000") + " V";
+            }
+            return null;
+        }
+    }
+
+    // aviso obrigatorio antes de usar o controle de tensao (1 vez cada vez que o programa abre)
+    class VoltWarnForm : XpForm
+    {
+        public VoltWarnForm()
+        {
+            Text = "Tensão da GPU — leia antes de usar"; Size = new Size(520, 420); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; MaximizeBox = false; MinimizeBox = false;
+            Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
+            UI.Lbl(body, "⚠", 10, 6, new Font("Segoe UI Symbol", 22f), Color.FromArgb(192, 96, 0));
+            UI.Lbl(body, "Mexer na tensão da placa de vídeo é arriscado.", 58, 12, new Font(Xp.UiBold.FontFamily, Xp.UiBold.Size + 1.5f, FontStyle.Bold));
+            Label t = UI.Lbl(body, "• Mais tensão = mais calor e consumo, e pode reduzir a vida útil da GPU.\n• Valores errados podem travar o PC, dar tela preta, artefatos ou danificar a placa de forma permanente.\n• Cada placa é diferente: pesquise o seu modelo (VRM, BIOS, limites seguros) antes de mexer.\n• Pode anular a garantia do fabricante.\n• Se der problema: reinicie o PC ou use \"Zerar tudo\".", 58, 38, Xp.Ui, Xp.Text);
+            t.AutoSize = false; t.SetBounds(58, 38, 430, 128);
+            DNote n = new DNote(); n.Kind = 2; n.SetBounds(58, 170, 430, 50); body.Controls.Add(n);
+            n.Text = Lang.T("Use por sua conta e risco. O BunoTunner e o autor do mVolt+ não se responsabilizam por danos ao hardware, perda de garantia ou perda de dados.");
+            XpOption chk = UI.Opt(body, "Li, entendi e assumo os riscos", 58, 232, 360, false); chk.Font = Xp.UiBold;
+            XpButton ok = UI.Btn(body, "Continuar", 302, 266, 90, delegate { DialogResult = DialogResult.OK; Close(); }); ok.Enabled = false;
+            UI.Btn(body, "Cancelar", 398, 266, 90, delegate { DialogResult = DialogResult.Cancel; Close(); });
+            chk.CheckedChanged += delegate { ok.Enabled = chk.Checked; };
+            Height = 266 + 24 + 16 + TB + 12;
+        }
+    }
+
+    // aba "Tensao da GPU" do menu Overclock
+    class VoltPanel : Panel
+    {
+        Gpu g; GpuOc oc; List<VoltCtl> ctls = new List<VoltCtl>(); List<XpSlider> sl = new List<XpSlider>();
+        DNote warn, drvNote; Label lblGpu, lblNow, lblMsg, lblMvSt, lblMvDesc, lblNvMax, lblMsMax; Label[] heads = new Label[6]; Label lblNv, lblMs;
+        XpGroup gBasic, gMv; NumericUpDown[] nv = new NumericUpDown[4], ms = new NumericUpDown[4];
+        XpOption chkLink, chkXoc; XpButton bApply, bZero, bStatus, bOpen, bGet, bBios;
+        Timer tm = new Timer(); bool rtx50, drvShown, linking, mvBusy; static bool accepted;
+        LTip tip = new LTip();
+
+        public VoltPanel()
+        {
+            Size = new Size(676, 560);
+            warn = new DNote(); warn.Kind = 2; warn.SetBounds(0, 0, 676, 50); Controls.Add(warn);
+            warn.Text = Lang.T("AVISO — controle de tensão: pode causar travamentos, tela preta, artefatos, desgaste acelerado e até danificar a placa. Pesquise os limites da sua placa antes de usar. Vale até reiniciar ou clicar em \"Zerar tudo\". Use por sua conta e risco: o BunoTunner e o autor do mVolt+ não se responsabilizam por danos.");
+            lblGpu = UI.Lbl(this, "", 0, 58, Xp.UiBold, Xp.GroupText); lblGpu.AutoSize = false; lblGpu.AutoEllipsis = true; lblGpu.SetBounds(0, 58, 420, 16);
+            lblNow = UI.Lbl(this, "", 420, 58, Xp.Ui); lblNow.AutoSize = false; lblNow.TextAlign = ContentAlignment.TopRight; lblNow.SetBounds(420, 58, 256, 16);
+            gBasic = new XpGroup(); gBasic.SetBounds(0, 80, 676, 80); Controls.Add(gBasic);
+
+            gMv = new XpGroup(); gMv.Title = "RTX 50 — tensões escondidas (via mVolt+) — EXPERIMENTAL"; gMv.SetBounds(0, 170, 676, 236); Controls.Add(gMv);
+            lblMvSt = UI.Lbl(gMv, "", 14, 24, Xp.Ui); lblMvSt.AutoSize = false; lblMvSt.AutoEllipsis = true; lblMvSt.SetBounds(14, 24, 476, 16);
+            bGet = UI.Btn(gMv, "Baixar / escolher mVolt+...", 496, 20, 166, delegate { GetMv(); });
+            drvNote = new DNote(); drvNote.Kind = 1; drvNote.SetBounds(14, 46, 470, 40); gMv.Controls.Add(drvNote);
+            bBios = UI.Btn(gMv, "Abrir mVolt+ › BIOS override", 490, 54, 172, delegate { OpenMv(); });
+            string[] hd = { "Trilho (rail)", "VMIN", "REL", "ALT/OP", "OV", "Máximo aplicado" };
+            int[] hx = { 14, 176, 268, 360, 452, 552 };
+            for (int i = 0; i < 6; i++) heads[i] = UI.Lbl(gMv, hd[i], hx[i], 0, Xp.UiBold);
+            lblNv = UI.Lbl(gMv, "NVVDD (núcleo)", 14, 0, Xp.UiBold); lblMs = UI.Lbl(gMv, "MSVDD (fabric/cache)", 14, 0, Xp.UiBold);
+            for (int i = 0; i < 4; i++) { nv[i] = Num(gMv, hx[i + 1]); ms[i] = Num(gMv, hx[i + 1]); }
+            lblNvMax = UI.Lbl(gMv, "—", 552, 0, Xp.UiBold, Xp.GroupText); lblMsMax = UI.Lbl(gMv, "—", 552, 0, Xp.UiBold, Xp.GroupText);
+            tip.SetToolTip(lblNvMax, "Limite máximo que o driver está usando agora (lido do --status do mVolt+, quando ele informa)."); tip.SetToolTip(lblMsMax, "Limite máximo que o driver está usando agora (lido do --status do mVolt+, quando ele informa).");
+            lblMvDesc = UI.Lbl(gMv, "Valores em mV (offset sobre o limite que o driver usa). VMIN = tensão mínima · REL = limite de confiabilidade · ALT/OP = limite de operação · OV = teto de sobretensão.", 14, 0, Xp.Ui, Xp.Dim);
+            lblMvDesc.AutoSize = false; lblMvDesc.SetBounds(14, 0, 648, 30);
+            chkLink = UI.Opt(gMv, "Editar REL e ALT/OP juntos", 14, 0, 200, false); chkLink.Checked = true;
+            chkXoc = UI.Opt(gMv, "Modo XOC (teto estendido acima de 1,15 V — só para quem sabe o que faz)", 222, 0, 440, false);
+            // REL e ALT/OP juntos
+            for (int k = 0; k < 2; k++)
+            {
+                NumericUpDown[] r = k == 0 ? nv : ms;
+                r[1].ValueChanged += delegate { if (chkLink.Checked && !linking) { linking = true; r[2].Value = r[1].Value; linking = false; } };
+                r[2].ValueChanged += delegate { if (chkLink.Checked && !linking) { linking = true; r[1].Value = r[2].Value; linking = false; } };
+            }
+
+            bApply = UI.Btn(this, "Aplicar tensões", 0, 0, 124, delegate { Apply(); }); bApply.Height = 28; bApply.Font = Xp.UiBold;
+            bZero = UI.Btn(this, "Zerar tudo", 130, 0, 100, delegate { Zero(); }); bZero.Height = 28;
+            bStatus = UI.Btn(this, "Ler status", 236, 0, 90, delegate { Status(); }); bStatus.Height = 28;
+            bOpen = UI.Btn(this, "Abrir mVolt+...", 332, 0, 110, delegate { OpenMv(); }); bOpen.Height = 28;
+            tip.SetToolTip(bZero, "Volta todos os controles de tensão desta aba ao padrão (offsets 0 e Voltage Boost 0%).");
+            lblMsg = UI.Lbl(this, "", 0, 0, Xp.UiBold, Xp.Good); lblMsg.AutoSize = false; lblMsg.SetBounds(0, 0, 676, 44);
+            tm.Interval = 2000; tm.Tick += delegate { if (Visible) UpdateNow(); };
+            VisibleChanged += delegate { tm.Enabled = Visible; };
+            Relayout();
+        }
+        NumericUpDown Num(Control p, int x)
+        {
+            NumericUpDown n = new NumericUpDown(); n.Minimum = -500; n.Maximum = 500; n.Increment = 5; n.SetBounds(x, 0, 80, 22);
+            n.Font = Xp.Ui; n.BackColor = Xp.EditBg; n.ForeColor = Xp.Text; n.TextAlign = HorizontalAlignment.Right; n.BorderStyle = BorderStyle.FixedSingle;
+            p.Controls.Add(n); return n;
+        }
+        static int[] Vals(NumericUpDown[] r) { int[] v = new int[4]; for (int i = 0; i < 4; i++) v[i] = (int)r[i].Value; return v; }
+        static string Csv(int[] v) { string[] s = new string[v.Length]; for (int i = 0; i < v.Length; i++) s[i] = v[i].ToString(CultureInfo.InvariantCulture); return string.Join(",", s); }
+        static string Desc(int[] v) { return "VMIN " + Sg(v[0]) + " · REL " + Sg(v[1]) + " · ALT/OP " + Sg(v[2]) + " · OV " + Sg(v[3]) + " mV"; }
+        static string Sg(int v) { return v > 0 ? "+" + v : v.ToString(); }
+        void Msg(string t, bool bad) { lblMsg.ForeColor = bad ? Xp.Bad : Xp.Good; lblMsg.Text = t; }
+
+        // aviso obrigatorio: true = pode usar
+        public bool EnsureAccepted(IWin32Window owner)
+        {
+            if (accepted) return true;
+            using (VoltWarnForm f = new VoltWarnForm()) if (f.ShowDialog(owner) == DialogResult.OK) accepted = true;
+            return accepted;
+        }
+
+        void Relayout()
+        {
+            int y = gBasic.Bottom + 10;
+            if (rtx50)
+            {
+                bool nd = drvShown;
+                int gy = nd ? 92 : 48;
+                for (int i = 0; i < 6; i++) heads[i].Top = gy;
+                lblNv.Top = gy + 26; lblMs.Top = gy + 56;
+                for (int i = 0; i < 4; i++) { nv[i].Top = gy + 22; ms[i].Top = gy + 52; }
+                lblNvMax.Top = gy + 26; lblMsMax.Top = gy + 56;
+                lblMvDesc.Top = gy + 82; chkLink.Top = chkXoc.Top = gy + 114;
+                gMv.Top = y; gMv.Height = gy + 140;
+                y = gMv.Bottom + 10;
+            }
+            bApply.Top = bZero.Top = bStatus.Top = bOpen.Top = y;
+            bStatus.Visible = bOpen.Visible = rtx50;
+            lblMsg.Top = y + 34;
+        }
+
+        public void Bind(Gpu gpu)
+        {
+            g = gpu; oc = gpu == null ? null : gpu.Oc;
+            List<Control> old = new List<Control>(); foreach (Control c in gBasic.Controls) old.Add(c);
+            foreach (Control c in old) { gBasic.Controls.Remove(c); c.Dispose(); }
+            ctls.Clear(); sl.Clear();
+            if (g == null)
+            {
+                lblGpu.Text = Lang.T("Nenhuma placa de vídeo selecionada."); gBasic.Title = Lang.T("Tensão"); gBasic.Height = 40; rtx50 = false; gMv.Visible = false; Relayout(); return;
+            }
+            string drv = g.Nv ? (Nvml.Driver() ?? "") : "";
+            lblGpu.Text = Lang.Pick("Placa:", "Card:") + " " + g.Name + (drv.Length > 0 ? "  ·  driver " + drv : "");
+            gBasic.Title = Lang.T(g.Nv ? "Básico — Voltage Boost (todas as NVIDIA, GTX 10 em diante)" : oc is AmdOc ? "AMD Overdrive8 — tensão" : oc is IntelOc ? "Intel IGCL — tensão" : "Tensão");
+            if (oc != null) try { ctls = oc.Volts(); } catch (Exception) { ctls = new List<VoltCtl>(); }
+            int y = 24;
+            foreach (VoltCtl c in ctls)
+            {
+                UI.Lbl(gBasic, c.Name, 14, y + 9, Xp.UiBold);
+                XpSlider s = new XpSlider(); s.SetBounds(150, y, 300, 34); s.Maximum = c.Ok ? c.Max : 1; s.Minimum = c.Ok ? c.Min : 0; s.Value = c.Ok ? c.Cur : 0; s.Enabled = c.Ok; gBasic.Controls.Add(s);
+                XpText t = UI.Txt(gBasic, 460, y + 6, 56, c.Ok ? c.Cur.ToString() : "-"); t.Enabled = c.Ok;
+                UI.Bind(s, t);
+                UI.Lbl(gBasic, c.Unit, 522, y + 10);
+                UI.Lbl(gBasic, c.Ok ? "(" + c.Min + Lang.Pick(" a ", " to ") + c.Max + ")" : "(" + Lang.T("indisponível") + ")", 556, y + 10, Xp.Ui, Xp.Dim);
+                tip.SetToolTip(s, c.Ok ? Lang.T(c.Tip) : Lang.T("Indisponível:") + " " + c.Why);
+                sl.Add(s);
+                y += 38;
+                if (c.Tip.Length > 0) { Label d = UI.Lbl(gBasic, c.Tip, 14, y, Xp.Ui, Xp.Dim); d.AutoSize = false; d.SetBounds(14, y, 648, 16); y += 20; }
+                if (!c.Ok && c.Why.Length > 0) { UI.Lbl(gBasic, Lang.T("Indisponível:") + " " + c.Why, 14, y, Xp.Ui, Xp.Bad); y += 20; }
+            }
+            if (ctls.Count == 0)
+            {
+                string why = oc == null ? Lang.T("Sem acesso de overclock para esta GPU.") + " " + g.OcWhy : (oc.VoltNote().Length > 0 ? oc.VoltNote() : "O driver não liberou nenhum controle de tensão para esta placa.");
+                Label l = UI.Lbl(gBasic, why, 14, y, Xp.Ui, Xp.Dim); l.AutoSize = false; l.SetBounds(14, y, 648, 32); y += 34;
+            }
+            gBasic.Height = y + 6;
+            rtx50 = g.Nv && MVolt.IsRtx50(g.Name);
+            gMv.Visible = rtx50;
+            if (rtx50) RefreshMv();
+            bApply.Enabled = ctls.Exists(delegate(VoltCtl c) { return c.Ok; }) || rtx50;
+            bZero.Enabled = bApply.Enabled;
+            Relayout();
+            UpdateNow();
+        }
+        void UpdateNow()
+        {
+            double? v = null;
+            try { if (oc != null) v = oc.CoreVolt(); } catch (Exception) { }
+            lblNow.Text = v.HasValue ? Lang.T("Tensão do núcleo agora:") + " " + v.Value.ToString("0.000") + " V" : "";
+        }
+
+        // ---------- mVolt+ ----------
+        void RefreshMv()
+        {
+            string exe = MVolt.Exe(), drv;
+            bool nd = MVolt.NewDriver(out drv);
+            drvShown = nd && exe != null; drvNote.Visible = bBios.Visible = drvShown;
+            drvNote.Text = Lang.T("Driver") + " " + drv + Lang.T(": a NVIDIA ignora estes offsets até você ligar \"Voltage offsets\" no BIOS override do mVolt+ (é só software, não grava a BIOS).");
+            int[] a = Parse(Settings.Get("mvolt.nv", "0,0,0,0")), b = Parse(Settings.Get("mvolt.ms", "0,0,0,0"));
+            linking = true; for (int i = 0; i < 4; i++) { nv[i].Value = Clamp(a[i]); ms[i].Value = Clamp(b[i]); } linking = false;
+            chkLink.Checked = a[1] == a[2] && b[1] == b[2];
+            chkXoc.Checked = false;
+            bool have = exe != null;
+            foreach (NumericUpDown n in nv) n.Enabled = have; foreach (NumericUpDown n in ms) n.Enabled = have;
+            chkLink.Enabled = chkXoc.Enabled = bOpen.Enabled = bStatus.Enabled = have;
+            bGet.Text = Lang.T(have ? "Trocar / atualizar..." : "Baixar / escolher mVolt+...");
+            if (!have) { lblMvSt.ForeColor = Xp.Bad; lblMvSt.Text = "● " + Lang.T("mVolt+ não encontrado: clique em \"Baixar / escolher mVolt+...\"."); }
+            else
+            {
+                lblMvSt.ForeColor = Xp.Good; lblMvSt.Text = "● mVolt+ " + Lang.T("encontrado em") + " " + exe;
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    string v = ""; try { v = MVolt.Version(); } catch (Exception) { }
+                    try { BeginInvoke(new Action(delegate { if (v.Length > 0 && MVolt.Exe() == exe) lblMvSt.Text = "● mVolt+ v" + v + " " + Lang.T("encontrado em") + " " + exe; })); } catch (Exception) { }
+                });
+            }
+        }
+        static decimal Clamp(int v) { return Math.Max(-500, Math.Min(500, v)); }
+        static int[] Parse(string s)
+        {
+            int[] r = new int[4]; string[] p = (s ?? "").Split(',');
+            for (int i = 0; i < 4 && i < p.Length; i++) int.TryParse(p[i].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out r[i]);
+            return r;
+        }
+        int NvCount() { int n = 0; try { foreach (Gpu x in SensorHub.Gpus) if (x.Nv) n++; } catch (Exception) { } return n; }
+        // roda o mVolt+ em segundo plano com o --gpu-id da placa certa
+        void RunMv(string args, string what, Action<int, string> done)
+        {
+            if (mvBusy) return;
+            if (MVolt.Exe() == null) { Msg(Lang.T("mVolt+ não encontrado."), true); return; }
+            mvBusy = true; Cursor = Cursors.WaitCursor; Msg(Lang.T("mVolt+:") + " " + Lang.T(what) + "...", false);
+            string name = g != null ? g.Name : ""; int cnt = NvCount();
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                int code = -1; string o;
+                string ga = MVolt.GpuArg(name, cnt);
+                if (ga == null) o = Lang.T("não consegui identificar esta placa no mVolt+ (há mais de uma NVIDIA). Use \"Abrir mVolt+...\" e escolha a placa nele.");
+                else o = MVolt.Run(ga + args, 90000, out code);
+                try { BeginInvoke(new Action(delegate { mvBusy = false; Cursor = Cursors.Default; done(code, (o ?? "").Trim()); })); } catch (Exception) { }
+            });
+        }
+        void OpenMv()
+        {
+            string e = MVolt.Exe(); if (e == null) { GetMv(); return; }
+            try { ProcessStartInfo p = new ProcessStartInfo(e); p.UseShellExecute = true; p.WorkingDirectory = Path.GetDirectoryName(e); Process.Start(p); }
+            catch (Exception ex) { Msg(ex.Message, true); }
+        }
+        // mVolt+ ausente: baixar do release oficial ou escolher um ja baixado
+        void GetMv()
+        {
+            int r = 0;
+            using (Form f = new Form())
+            {
+                f.Text = Lang.T("mVolt+"); f.FormBorderStyle = FormBorderStyle.FixedDialog; f.StartPosition = FormStartPosition.CenterParent;
+                f.MaximizeBox = false; f.MinimizeBox = false; f.ShowInTaskbar = false; f.ClientSize = new Size(470, 150); f.BackColor = Xp.Face; f.Font = Xp.Ui;
+                Label l = new Label(); l.ForeColor = Xp.Text; l.SetBounds(14, 12, 442, 86);
+                l.Text = "As tensões escondidas da RTX 50 usam o mVolt+, programa gratuito do b00nz (github.com/b00nz/mVolt).\n\nEle não vem junto com o BunoTunner. Quer baixar agora o mVolt+.exe oficial (página de releases do GitHub)? O tamanho aparece antes de baixar.";
+                f.Controls.Add(l);
+                XpButton b1 = new XpButton(); b1.Text = "Baixar do GitHub"; b1.SetBounds(14, 108, 130, 28); b1.Click += delegate { r = 1; f.Close(); }; f.Controls.Add(b1);
+                XpButton b2 = new XpButton(); b2.Text = "Já tenho: escolher mVolt+.exe..."; b2.SetBounds(150, 108, 200, 28); b2.Click += delegate { r = 2; f.Close(); }; f.Controls.Add(b2);
+                XpButton b3 = new XpButton(); b3.Text = "Cancelar"; b3.SetBounds(356, 108, 100, 28); b3.Click += delegate { r = 0; f.Close(); }; f.Controls.Add(b3);
+                Lang.Apply(f, null);
+                f.ShowDialog(FindForm());
+            }
+            if (r == 2)
+            {
+                using (OpenFileDialog od = new OpenFileDialog())
+                {
+                    od.Filter = Lang.T("mVolt+ (mVolt*.exe)|mVolt*.exe|Programas (*.exe)|*.exe");
+                    if (od.ShowDialog(FindForm()) != DialogResult.OK) return;
+                    Settings.Set("mvolt.path", od.FileName); MVolt.Forget(); RefreshMv(); Relayout();
+                    Msg(Lang.T("mVolt+ escolhido:") + " " + od.FileName, false);
+                }
+            }
+            else if (r == 1) Download();
+        }
+        void Download()
+        {
+            Msg(Lang.T("Consultando o tamanho do mVolt+.exe no GitHub..."), false);
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                long size = -1; string err = null;
+                try
+                {
+                    try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
+                    HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(MVolt.Url); rq.Method = "HEAD"; rq.UserAgent = "BunoTunner"; rq.Timeout = 20000;
+                    using (WebResponse rs = rq.GetResponse()) size = rs.ContentLength;
+                }
+                catch (Exception ex) { err = ex.Message; }
+                try
+                {
+                    BeginInvoke(new Action(delegate
+                    {
+                        if (err != null) { Msg(Lang.T("Não foi possível acessar o GitHub:") + " " + err, true); return; }
+                        string q = Lang.T("Baixar o mVolt+.exe oficial") + " (" + (size > 0 ? (size / 1048576.0).ToString("0.0") + " MB" : Lang.T("tamanho não informado")) + ")\n" + Lang.Pick("de", "from") + " github.com/b00nz/mVolt\n" + Lang.Pick("para", "to") + " " + MVolt.Dir + " ?";
+                        if (Dlg.Show(FindForm(), q, "BunoTunner - mVolt+", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) { Msg("", false); return; }
+                        DoDownload();
+                    }));
+                }
+                catch (Exception) { }
+            });
+        }
+        void DoDownload()
+        {
+            Msg(Lang.T("Baixando o mVolt+.exe..."), false); mvBusy = true;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                string err = null, dst = Path.Combine(MVolt.Dir, "mVolt+.exe"), part = dst + ".part";
+                try
+                {
+                    Directory.CreateDirectory(MVolt.Dir);
+                    try { if (File.Exists(part)) File.Delete(part); } catch (Exception) { }
+                    MuCatalog.Download(MVolt.Url, part, delegate(string t) { try { BeginInvoke(new Action(delegate { Msg(Lang.T("Baixando o mVolt+.exe:") + " " + t.Trim(), false); })); } catch (Exception) { } });
+                    byte[] head = new byte[2];
+                    using (FileStream fs = File.OpenRead(part)) fs.Read(head, 0, 2);
+                    if (head[0] != (byte)'M' || head[1] != (byte)'Z' || new FileInfo(part).Length < 100000) throw new Exception(Lang.T("o arquivo baixado não é um .exe válido"));
+                    if (File.Exists(dst)) File.Delete(dst);
+                    File.Move(part, dst);
+                    Settings.Set("mvolt.path", dst);
+                }
+                catch (Exception ex) { err = ex.Message; try { if (File.Exists(part)) File.Delete(part); } catch (Exception) { } }
+                try
+                {
+                    BeginInvoke(new Action(delegate
+                    {
+                        mvBusy = false; MVolt.Forget(); RefreshMv(); Relayout();
+                        Msg(err == null ? Lang.T("mVolt+ baixado em") + " " + dst : Lang.T("Falha ao baixar o mVolt+:") + " " + err, err != null);
+                    }));
+                }
+                catch (Exception) { }
+            });
+        }
+
+        // ---------- aplicar / zerar / status ----------
+        void Apply()
+        {
+            if (g == null) return;
+            List<KeyValuePair<string, int>> ch = new List<KeyValuePair<string, int>>(); List<string> lines = new List<string>(); bool raise = false;
+            for (int i = 0; i < ctls.Count && i < sl.Count; i++)
+            {
+                VoltCtl c = ctls[i]; if (!c.Ok) continue;
+                int v = sl[i].Value; if (v == c.Cur) continue;
+                ch.Add(new KeyValuePair<string, int>(c.Key, v)); lines.Add(c.Name + ": " + v + " " + c.Unit);
+                if (v > c.Def) raise = true;
+            }
+            int[] a = Vals(nv), b = Vals(ms); bool xoc = chkXoc.Checked;
+            bool mv = rtx50 && MVolt.Exe() != null && (Csv(a) != Settings.Get("mvolt.nv", "0,0,0,0") || Csv(b) != Settings.Get("mvolt.ms", "0,0,0,0") || xoc);
+            if (mv)
+            {
+                lines.Add("NVVDD  " + Desc(a)); lines.Add("MSVDD  " + Desc(b)); if (xoc) lines.Add(Lang.T("Modo XOC ligado"));
+                foreach (int x in a) if (x > 0) raise = true; foreach (int x in b) if (x > 0) raise = true; if (xoc) raise = true;
+            }
+            if (ch.Count == 0 && !mv) { Msg(Lang.T("Nada mudou: os valores já estão aplicados."), false); return; }
+            if (raise && Dlg.Show(FindForm(), Lang.T("Aplicar estes valores na") + " " + g.Name + "?\n\n" + string.Join("\n", lines.ToArray()) + "\n\n" + Lang.T("Algum valor SOBE acima do padrão (mais tensão = mais calor e risco). Tem certeza?"), "BunoTunner - " + Lang.T("Confirmar tensões"), MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            List<string> res = new List<string>(); bool bad = false;
+            if (ch.Count > 0 && oc != null)
+            {
+                string r = oc.SetVolts(ch); res.Add(r); if (!GpuOc.IsOk(r)) bad = true;
+                else foreach (KeyValuePair<string, int> k in ch) foreach (VoltCtl c in ctls) if (c.Key == k.Key) c.Cur = k.Value;
+            }
+            if (!mv) { Msg(Lang.T("Aplicado:") + " " + string.Join(" · ", lines.ToArray()) + " — " + string.Join(" | ", res.ToArray()), bad); return; }
+            string done = string.Join(" | ", res.ToArray());
+            RunMv("--nvvdd-offsets " + Csv(a) + " --msvdd-offsets " + Csv(b) + (xoc ? " --xoc" : ""), "aplicando os offsets", delegate(int code, string o)
+            {
+                if (code == 0) { Settings.Set("mvolt.nv", Csv(a)); Settings.Set("mvolt.ms", Csv(b)); }
+                string mvR = code == 0 ? Lang.T("mVolt+ OK") : Lang.T("mVolt+ recusou") + " (" + code + "): " + Short(o);
+                Msg(Lang.T("Aplicado:") + " NVVDD " + Desc(a) + " · MSVDD " + Desc(b) + (done.Length > 0 ? " — " + done : "") + " — " + mvR + (code == 0 ? " · " + Lang.T("Para voltar ao padrão: \"Zerar tudo\".") : ""), bad || code != 0);
+            });
+        }
+        static string Short(string o) { o = Regex.Replace(o ?? "", @"\s+", " ").Trim(); return o.Length > 260 ? o.Substring(0, 260) + "..." : o; }
+        void Zero()
+        {
+            if (g == null) return;
+            string r = oc != null ? oc.ResetVolts() : "";
+            if (!rtx50 || MVolt.Exe() == null) { Bind(g); Msg(Lang.T("Tensões voltaram ao padrão.") + (r.Length > 0 ? " (" + r + ")" : ""), r.Length > 0 && !GpuOc.IsOk(r) && r != "não suportado"); return; }
+            RunMv("--nvvdd-offsets 0,0,0,0 --msvdd-offsets 0,0,0,0", "zerando os offsets", delegate(int code, string o)
+            {
+                if (code == 0) { Settings.Set("mvolt.nv", "0,0,0,0"); Settings.Set("mvolt.ms", "0,0,0,0"); }
+                Bind(g);
+                Msg(code == 0 ? Lang.T("Tensões voltaram ao padrão (Voltage Boost 0% e offsets NVVDD/MSVDD zerados).") : Lang.T("mVolt+ recusou") + " (" + code + "): " + Short(o), code != 0);
+            });
+        }
+        void Status()
+        {
+            RunMv("--status", "lendo o status", delegate(int code, string o)
+            {
+                string a = MVolt.MaxOf(o, "nvvdd"), b = MVolt.MaxOf(o, "msvdd");
+                lblNvMax.Text = a ?? "—"; lblMsMax.Text = b ?? "—";
+                Msg(code == 0 ? Lang.T("Status lido do mVolt+.") : Lang.T("mVolt+ recusou") + " (" + code + ")", code != 0);
+                using (Form f = new Form())
+                {
+                    f.Text = "mVolt+ --status"; f.StartPosition = FormStartPosition.CenterParent; f.ShowInTaskbar = false; f.ClientSize = new Size(620, 440); f.BackColor = Xp.Face; f.MinimizeBox = false;
+                    TextBox t = new TextBox(); t.Multiline = true; t.ReadOnly = true; t.ScrollBars = ScrollBars.Both; t.WordWrap = false; t.Font = new Font(FontFamily.GenericMonospace, 9f);
+                    t.Dock = DockStyle.Fill; t.Text = (o ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n"); f.Controls.Add(t);
+                    f.ShowDialog(FindForm());
+                }
+            });
+        }
     }
 
     // ---------- NVIDIA (desktop e notebook) ----------
@@ -8020,6 +8825,24 @@ namespace BunoTunner
             Nvml.UnlockGpu(g.H); Nvml.UnlockMem(g.H);
             return "OK";
         }
+        public override List<VoltCtl> Volts()
+        {
+            List<VoltCtl> l = new List<VoltCtl>();
+            VoltCtl c = new VoltCtl(); c.Key = "boost"; c.Name = "Voltage Boost"; c.Unit = "%"; c.Min = 0; c.Max = 100; c.Def = 0;
+            c.Tip = "Deixa a placa usar os degraus mais altos da curva de tensão (o mesmo \"Core Voltage %\" do Afterburner). Não fixa uma tensão.";
+            string e; int? b = NvApi.GetBoost(g.NvIndex, out e);
+            if (b.HasValue) { c.Ok = true; c.Cur = Math.Max(0, Math.Min(100, b.Value)); } else c.Why = e ?? "não suportado";
+            l.Add(c);
+            return l;
+        }
+        public override string SetVolts(List<KeyValuePair<string, int>> v)
+        {
+            foreach (KeyValuePair<string, int> k in v)
+                if (k.Key == "boost") { string e = NvApi.SetBoost(g.NvIndex, k.Value); return e == null ? "OK (NvAPI)" : "Falhou: " + e; }
+            return "não suportado";
+        }
+        public override string ResetVolts() { string e = NvApi.SetBoost(g.NvIndex, 0); return e == null ? "OK" : "Falhou: " + e; }
+        public override double? CoreVolt() { return NvApi.CoreVolt(g.NvIndex); }
     }
 
     // ---------- AMD: biblioteca ADL (atiadlxx.dll, instalada junto do driver Radeon) ----------
@@ -8422,6 +9245,47 @@ namespace BunoTunner
             if (!Temp.Ok) Temp.Why = why;
         }
 
+        // ---------- tensao (Overdrive8): so os IDs que o driver liberar com faixa ----------
+        // 37 = offset de tensao (RDNA), 46 = limite de tensao, 3/5/7 = pontos V1-V3 (Vega/RX 5000), 39-44 = offsets por zona
+        static readonly int[] VIds = { 37, 46, 3, 5, 7, 39, 40, 41, 42, 43, 44 };
+        public override List<VoltCtl> Volts()
+        {
+            List<VoltCtl> l = new List<VoltCtl>();
+            if (ad.Od != 8) return l;
+            Adl.Od8 o; if (Adl.ReadOd8(ad, out o) != null) return l;
+            foreach (int id in VIds)
+            {
+                if (id >= o.Count) continue;
+                int mn = o.Min[id], mx = o.Max[id];
+                if (mx <= mn || Math.Abs(mn) > 5000 || Math.Abs(mx) > 5000) continue;
+                VoltCtl c = new VoltCtl(); c.Key = id.ToString(); c.Unit = "mV"; c.Ok = true;
+                c.Min = mn; c.Max = mx; c.Def = Math.Max(mn, Math.Min(mx, o.Def[id])); c.Cur = Math.Max(mn, Math.Min(mx, o.Cur[id]));
+                c.Name = id == 37 ? "Offset de tensão" : id == 46 ? "Tensão máxima" : id >= 3 && id <= 7 ? "Ponto de tensão V" + ((id - 1) / 2) : "Offset da zona " + (id - 38);
+                c.Tip = id == 37 ? "Offset sobre a curva de tensão do driver (negativo = undervolt). Igual ao \"Offset de tensão\" do AMD Adrenalin." : id == 46 ? "Teto de tensão do núcleo. Igual à \"Tensão máxima\" do AMD Adrenalin." : "";
+                l.Add(c);
+            }
+            return l;
+        }
+        public override string SetVolts(List<KeyValuePair<string, int>> v)
+        {
+            if (ad.Od != 8) return "não suportado";
+            Adl.Od8 o; string e = Adl.ReadOd8(ad, out o); if (e != null) return "Falhou: " + e;
+            int[] ids = new int[v.Count], vals = new int[v.Count];
+            for (int i = 0; i < v.Count; i++) { int id; if (!int.TryParse(v[i].Key, out id)) return "não suportado"; ids[i] = id; vals[i] = v[i].Value; }
+            string r = Adl.SetOd8(ad, o, ids, vals);
+            return r == null ? "OK (ADL)" : "Falhou: " + r;
+        }
+        public override string ResetVolts()
+        {
+            List<KeyValuePair<string, int>> v = new List<KeyValuePair<string, int>>();
+            foreach (VoltCtl c in Volts()) v.Add(new KeyValuePair<string, int>(c.Key, c.Def));
+            return v.Count == 0 ? "OK" : SetVolts(v);
+        }
+        public override string VoltNote()
+        {
+            return ad.Od == 8 ? "O driver AMD não liberou controle de tensão para esta placa (ative \"Ajuste manual\" no AMD Adrenalin)." : "Nesta placa (Overdrive " + ad.Od + ") a tensão só pode ser ajustada no AMD Adrenalin.";
+        }
+
         // ---------- OverdriveN (RX 400/500, Vega) ----------
         static int TopClk(int[] lv) { return lv == null || lv.Length < 3 ? 0 : lv[lv.Length - 3]; }
         bool OdnLoad(out string e)
@@ -8552,6 +9416,7 @@ namespace BunoTunner
         public static DFans EnumFans; public static DFanSet FanFixed; public static DFanDef FanDefault; public static DFanGet FanGet;
         // funcoes V2 (drivers novos / Arc B-series): unidades vem de ctl_oc_properties_t
         public static DSetD SetGpuF2, SetVramSpd2, SetPow2, SetTemp2; public static DGetD GetGpuF2, GetVramSpd2, GetPow2, GetTemp2;
+        public static DSetD SetVolt, SetVolt2; public static DGetD GetVolt, GetVolt2;   // offset de tensao do nucleo
         static List<IntPtr> devs = new List<IntPtr>();
         static HashSet<IntPtr> usedDev = new HashSet<IntPtr>();
 
@@ -8602,6 +9467,8 @@ namespace BunoTunner
                 SetVramSpd2 = Fn<DSetD>(lib, "ctlOverclockVramMemSpeedLimitSetV2"); GetVramSpd2 = Fn<DGetD>(lib, "ctlOverclockVramMemSpeedLimitGetV2");
                 SetPow2 = Fn<DSetD>(lib, "ctlOverclockPowerLimitSetV2"); GetPow2 = Fn<DGetD>(lib, "ctlOverclockPowerLimitGetV2");
                 SetTemp2 = Fn<DSetD>(lib, "ctlOverclockTemperatureLimitSetV2"); GetTemp2 = Fn<DGetD>(lib, "ctlOverclockTemperatureLimitGetV2");
+                SetVolt = Fn<DSetD>(lib, "ctlOverclockGpuVoltageOffsetSet"); GetVolt = Fn<DGetD>(lib, "ctlOverclockGpuVoltageOffsetGet");
+                SetVolt2 = Fn<DSetD>(lib, "ctlOverclockGpuMaxVoltageOffsetSetV2"); GetVolt2 = Fn<DGetD>(lib, "ctlOverclockGpuMaxVoltageOffsetGetV2");
                 if (init == null || en == null) { Error = "IGCL incompleta"; return false; }
 
                 IntPtr args = Marshal.AllocHGlobal(64);
@@ -8790,6 +9657,42 @@ namespace BunoTunner
         }
         public override string SetPower(int v) { return Power.Ok ? Do2(Igcl.SetPow2, Igcl.SetPow, v * pScale, "PowerLimit") : "não suportado"; }
         public override string SetTemp(int v) { return Temp.Ok ? Do2(Igcl.SetTemp2, Igcl.SetTemp, v, "TemperatureLimit") : "não suportado"; }
+        // offset de tensao do nucleo (ctl_oc_properties_t.gpuVoltageOffset, logo depois do gpuFrequencyOffset)
+        public override List<VoltCtl> Volts()
+        {
+            List<VoltCtl> l = new List<VoltCtl>();
+            if (Igcl.SetVolt2 == null && Igcl.SetVolt == null) return l;
+            IntPtr buf = Marshal.AllocHGlobal(2048);
+            try
+            {
+                for (int i = 0; i < 2048; i += 8) Marshal.WriteInt64(buf, i, 0);
+                Marshal.WriteInt32(buf, 0, propSize); Marshal.WriteByte(buf, 4, 0);
+                if (Igcl.GetProps(dev, buf) != 0) return l;
+                double mn, mx, df; int u;
+                if (!Igcl.Info(buf, 56, out mn, out mx, out df, out u) || mx <= mn) return l;
+                VoltCtl c = new VoltCtl(); c.Key = "v"; c.Name = "Offset de tensão"; c.Unit = u == 11 ? "%" : "mV"; c.Ok = true;
+                c.Min = (int)Math.Round(mn); c.Max = (int)Math.Round(mx); c.Def = (int)Math.Round(df); c.Cur = c.Def;
+                double v; Igcl.DGetD gv = Igcl.GetVolt2 ?? Igcl.GetVolt;
+                try { if (gv != null && gv(dev, out v) == 0) c.Cur = Math.Max(c.Min, Math.Min(c.Max, (int)Math.Round(v))); } catch (Exception) { }
+                c.Tip = "Mesmo controle \"Voltage Offset\" do Intel Graphics Software / Arc Control. Unidade e faixa vêm do driver.";
+                l.Add(c);
+            }
+            catch (Exception) { }
+            finally { Marshal.FreeHGlobal(buf); }
+            return l;
+        }
+        public override string SetVolts(List<KeyValuePair<string, int>> v)
+        {
+            foreach (KeyValuePair<string, int> k in v) if (k.Key == "v") return Do2(Igcl.SetVolt2, Igcl.SetVolt, k.Value, "GpuVoltageOffset");
+            return "não suportado";
+        }
+        public override string ResetVolts()
+        {
+            List<VoltCtl> l = Volts(); if (l.Count == 0) return "OK";
+            List<KeyValuePair<string, int>> v = new List<KeyValuePair<string, int>>(); v.Add(new KeyValuePair<string, int>("v", l[0].Def));
+            return SetVolts(v);
+        }
+        public override string VoltNote() { return "O driver Intel não liberou o offset de tensão para esta placa (atualize o driver; só Arc dedicadas)."; }
         public override string ResetAll()
         {
             try { if (Igcl.ResetDef != null && Igcl.ResetDef(dev) == 0) return "OK"; } catch (Exception) { }
@@ -28491,7 +29394,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public string Name, Sel = ""; public int Prio, Mem, Io, GPrio, GPref = -1, Eco = -1, Boost = -1; public bool Auto;
         public AffPreset Clone() { return (AffPreset)MemberwiseClone(); }
     }
-    class AffRule { public string Proc, Preset; public bool On = true; public DateTime Last = DateTime.MinValue; }
+    // regra automatica: guarda os PROPRIOS ajustes (Cfg); Preset = so o nome de onde vieram (informativo, versoes antigas)
+    class AffRule { public string Proc, Preset = ""; public bool On = true; public DateTime Last = DateTime.MinValue; public AffPreset Cfg; }
 
     // presets e regras (salvos nas configuracoes) e a aplicacao automatica das regras
     static class AffStore
@@ -28528,6 +29432,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 List<KeyValuePair<string, bool[]>> au = new List<KeyValuePair<string, bool[]>>();
                 bool smt = false; foreach (CpuTopo.Lp l in CpuTopo.Lps) if (!l.First) smt = true;
                 if (CpuTopo.Ok && smt) au.Add(new KeyValuePair<string, bool[]>(Lang.Pick("Auto: Núcleos físicos", "Auto: Physical cores"), CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.First; })));
+                if (CpuTopo.Ok) au.Add(new KeyValuePair<string, bool[]>(Lang.Pick("Auto: Threads (físicos + threads)", "Auto: Threads (physical + threads)"), CpuTopo.All()));
                 if (CpuTopo.Hybrid)
                 {
                     au.Add(new KeyValuePair<string, bool[]>("Auto: P-cores", CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.P && l.First; })));
@@ -28551,20 +29456,75 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 foreach (string e in Settings.Get("aff.rules", "").Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     string[] p = e.Split(new string[] { "~=~" }, StringSplitOptions.None);
-                    if (p.Length >= 2) { AffRule r = new AffRule(); r.Proc = p[0]; r.Preset = p[1]; r.On = p.Length < 3 || p[2] != "0"; Rules.Add(r); }
+                    if (p.Length < 2) continue;
+                    AffRule r = new AffRule(); r.Proc = p[0]; r.Preset = p[1]; r.On = p.Length < 3 || p[2] != "0";
+                    if (p.Length >= 11 && p[3] == "cfg")
+                    {
+                        AffPreset c = new AffPreset(); c.Name = ""; c.Sel = p[4]; int v;
+                        if (int.TryParse(p[5], out v)) c.Prio = v; if (int.TryParse(p[6], out v)) c.Mem = v; if (int.TryParse(p[7], out v)) c.Io = v; if (int.TryParse(p[8], out v)) c.GPrio = v;
+                        if (int.TryParse(p[9], out v)) c.GPref = v; if (int.TryParse(p[10], out v)) c.Eco = v; if (p.Length >= 12 && int.TryParse(p[11], out v)) c.Boost = v;
+                        r.Cfg = c;
+                    }
+                    Rules.Add(r);
                 }
+                // v1.50 criava um preset "Regra: X" para cada regra: agora a regra guarda os proprios ajustes e o preset sai da lista
+                bool mig = false;
+                foreach (AffRule r in Rules)
+                {
+                    if (r.Cfg != null) continue;
+                    AffPreset src = null; foreach (AffPreset x in Presets) if (x.Name == r.Preset) src = x;
+                    if (src == null) continue;
+                    r.Cfg = src.Clone(); r.Cfg.Name = ""; r.Cfg.Auto = false; mig = true;
+                }
+                int removed = Presets.RemoveAll(delegate(AffPreset x) { return !x.Auto && (x.Name.StartsWith("Regra: ") || x.Name.StartsWith("Rule: ")); });
+                if (mig || removed > 0) SaveLocked();
             }
         }
-        public static void EnsureLoaded() { if (!loaded) Load(); }
-        public static void Save()
+        public static AffPreset CfgOf(AffRule r) { return r.Cfg ?? Find(r.Preset); }
+        static string Lv(string[] names, int i) { return i >= 1 && i < names.Length ? Lang.T(names[i]) : null; }
+        // resumo dos ajustes (coluna "Configuracao da regra")
+        public static string Summary(AffPreset a)
         {
-            lock (Lk)
+            if (a == null) return Lang.Pick("(sem ajustes — edite a regra)", "(no settings — edit the rule)");
+            List<string> l = new List<string>();
+            bool[] sel = CpuTopo.Dec(a.Sel);
+            if (sel != null && CpuTopo.Bits(sel) > 0)
+            {
+                string nm = null;
+                if (CpuTopo.IsAll(sel)) nm = Lang.Pick("Todos os núcleos", "All cores");
+                else lock (Lk) foreach (AffPreset p in Presets) if (p.Auto && CpuTopo.Same(CpuTopo.Dec(p.Sel), sel)) { nm = p.Name.Replace("Auto: ", "") + " (" + CpuTopo.Ranges(sel) + ")"; break; }
+                l.Add(nm ?? CpuTopo.Bits(sel) + Lang.Pick(" núcleos (", " cores (") + CpuTopo.Ranges(sel) + ")");
+            }
+            string t;
+            if ((t = Lv(ProcTune.PrioNames, a.Prio)) != null) l.Add("CPU " + t);
+            if ((t = Lv(ProcTune.MemNames, a.Mem)) != null) l.Add("RAM " + t);
+            if ((t = Lv(ProcTune.IoNames, a.Io)) != null) l.Add(Lang.Pick("Disco ", "Disk ") + t);
+            if (a.GPref == 0) l.Add("GPU " + Lang.Pick("Windows decide", "Windows decides")); else if (a.GPref == 1) l.Add("GPU " + Lang.Pick("Economia", "Power saving")); else if (a.GPref == 2) l.Add("GPU " + Lang.Pick("Alto desemp.", "High perf."));
+            if ((t = Lv(ProcTune.PrioNames, a.GPrio)) != null) l.Add(Lang.Pick("Prior. GPU ", "GPU prio. ") + t);
+            if (a.Eco == 1) l.Add("EcoQoS");
+            return l.Count == 0 ? Lang.Pick("Sem mudanças", "No changes") : string.Join(" · ", l.ToArray());
+        }
+        public static AffRule RuleFor(string proc)
+        {
+            string pn = (proc ?? "").ToLower(); if (!pn.EndsWith(".exe")) pn += ".exe";
+            lock (Lk) foreach (AffRule r in Rules) if (r.Proc.ToLower() == pn || r.Proc.ToLower() + ".exe" == pn) return r;
+            return null;
+        }
+        public static void EnsureLoaded() { if (!loaded) Load(); }
+        public static void Save() { lock (Lk) SaveLocked(); }
+        static void SaveLocked()
+        {
             {
                 List<string> l = new List<string>();
                 foreach (AffPreset a in Presets) if (!a.Auto) l.Add(a.Name + "~=~" + a.Sel + "~=~" + a.Prio + "~=~" + a.Mem + "~=~" + a.Io + "~=~" + a.GPrio + "~=~" + a.GPref + "~=~" + a.Eco + "~=~" + a.Boost);
                 Settings.Set("aff.presets", string.Join("~|~", l.ToArray()));
                 List<string> r = new List<string>();
-                foreach (AffRule x in Rules) r.Add(x.Proc + "~=~" + x.Preset + "~=~" + (x.On ? "1" : "0"));
+                foreach (AffRule x in Rules)
+                {
+                    string e = x.Proc + "~=~" + (x.Preset ?? "") + "~=~" + (x.On ? "1" : "0");
+                    AffPreset c = x.Cfg; if (c != null) e += "~=~cfg~=~" + c.Sel + "~=~" + c.Prio + "~=~" + c.Mem + "~=~" + c.Io + "~=~" + c.GPrio + "~=~" + c.GPref + "~=~" + c.Eco + "~=~" + c.Boost;
+                    r.Add(e);
+                }
                 Settings.Set("aff.rules", string.Join("~|~", r.ToArray()));
             }
         }
@@ -28597,10 +29557,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
                         if (!rule.On) continue;
                         string pn = rule.Proc.ToLower(); if (pn.EndsWith(".exe")) pn = pn.Substring(0, pn.Length - 4);
                         if (pn != r.Name.ToLower()) continue;
-                        AffPreset a = Find(rule.Preset); if (a == null) continue;
+                        AffPreset a = CfgOf(rule); if (a == null) continue;
                         string e = ProcTune.Apply(r.Pid, a);
                         rule.Last = DateTime.Now; applied.Add(r.Pid);
-                        msg = Lang.Pick("Regra aplicada: ", "Rule applied: ") + r.Name + " (PID " + r.Pid + ") -> " + a.Name + (e != null ? " (" + e + ")" : "");
+                        msg = Lang.Pick("Regra aplicada: ", "Rule applied: ") + r.Name + " (PID " + r.Pid + ")" + (e != null ? " (" + e + ")" : "");
                     }
                 }
             }
@@ -28797,7 +29757,13 @@ float4 PF(FO i) : SV_Target { return i.c; }
             m.Items.Add(pc); m.Items.Add(pg); m.Items.Add(pp);
             m.Items.Add(new ToolStripSeparator());
             ToolStripMenuItem same = new ToolStripMenuItem("", null, delegate { SelectSameName(); });
-            ToolStripMenuItem rule = new ToolStripMenuItem("", null, delegate { Configure(true); });
+            ToolStripMenuItem rule = new ToolStripMenuItem("", null, delegate
+            {
+                List<ProcRow> t = Sel(); AffRule ex = t.Count > 0 ? AffStore.RuleFor(t[0].Name) : null;
+                if (ex == null) { Configure(true); return; }
+                using (ProcConfigForm f = new ProcConfigForm(ex)) f.ShowDialog(FindForm());
+                RulesText(); Refresh2();
+            });
             m.Items.Add(same); m.Items.Add(rule);
             m.Items.Add(new ToolStripMenuItem("Restaurar padrão", null, delegate { Restore(Targets()); }));
             m.Items.Add(new ToolStripSeparator());
@@ -28813,7 +29779,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 List<ProcRow> t = Sel(); if (t.Count == 0) { e.Cancel = true; return; }
                 string n = t[0].Name; int c = 0; foreach (ProcRow r in lastRows) if (string.Equals(r.Name, n, StringComparison.OrdinalIgnoreCase)) c++;
                 same.Text = Lang.T("Selecionar todos") + " \"" + n + "\" (" + c + ")"; same.Enabled = c > 1;
-                rule.Text = Lang.T("Criar regra para") + " " + n + ".exe...";
+                rule.Text = AffStore.RuleFor(n) != null ? Lang.T("Editar regra de") + " " + n + ".exe..." : Lang.T("Criar regra para") + " " + n + ".exe...";
                 foreach (ToolStripMenuItem x in new ToolStripMenuItem[] { pc, pg })
                     for (int i = 0; i < x.DropDownItems.Count; i++) ((ToolStripMenuItem)x.DropDownItems[i]).Checked = (x == pc ? t[0].St.Cpu : t[0].St.Gpu) == i + 1;
                 pp.DropDownItems.Clear();
@@ -28967,24 +29933,59 @@ float4 PF(FO i) : SV_Target { return i.c; }
     {
         List<ProcRow> targets, all; AffPreset editing; public string Result; public bool ResultErr;
         XpOption chkSame, chkRule; XpOption[] cpu; Label lblCnt; XpText txName;
+        AffRule ruleEdit; bool ruleExisted;
         ComboBox cbCpu, cbMem, cbIo, cbGpu; XpOption chkEco, chkBoost; XpOption[] rbPref; XpProgress[] bars; Label[] barTxt; Label lblVram;
         Panel[] pages; Timer tm = new Timer(); string exe = ""; LTip tip = new LTip();
         static readonly string[] Eng = { "3D", "Copy", "VideoEncode", "VideoDecode" };
         static readonly string[] EngName = { "3D", "Cópia", "Codificar vídeo", "Decodificar vídeo" };
 
-        public ProcConfigForm(List<ProcRow> t, List<ProcRow> allRows, AffPreset preset, bool ruleOn)
+        public ProcConfigForm(List<ProcRow> t, List<ProcRow> allRows, AffPreset preset, bool ruleOn) : this(t, allRows, preset, ruleOn, null) { }
+        // editor de uma regra automatica (os ajustes ficam so na regra, nao viram preset)
+        public ProcConfigForm(AffRule rule) : this(null, null, (rule.Cfg ?? AffStore.CfgOf(rule) ?? ProcTune.Defaults()).Clone(), false, rule) { }
+        ProcConfigForm(List<ProcRow> t, List<ProcRow> allRows, AffPreset preset, bool ruleOn, AffRule rule)
         {
-            targets = t ?? new List<ProcRow>(); all = allRows ?? new List<ProcRow>(); editing = preset;
+            targets = t ?? new List<ProcRow>(); all = allRows ?? new List<ProcRow>(); editing = preset; ruleEdit = rule;
             bool pm = editing != null;
             ProcRow p0 = targets.Count > 0 ? targets[0] : null;
             ProcTune.St st = p0 != null ? ProcTune.Read(p0.Pid) : new ProcTune.St();
             exe = st.Path;
-            Text = pm ? Lang.T("Preset") + " — " + (editing.Name ?? "") : Lang.T("Configurar processo") + " — " + (targets.Count == 1 ? p0.Name + ".exe" : targets.Count + " " + Lang.T("processos"));
+            Text = ruleEdit != null ? Lang.T("Editar regra automática") + " — " + ruleEdit.Proc : pm ? Lang.T("Preset") + " — " + (editing.Name ?? "") : Lang.T("Configurar processo") + " — " + (targets.Count == 1 ? p0.Name + ".exe" : targets.Count + " " + Lang.T("processos"));
             Size = new Size(640, 610); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
             Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
             tip.InitialDelay = 300; tip.AutoPopDelay = 9000;
             int y = 6;
-            if (pm)
+            if (ruleEdit != null)
+            {
+                PictureBox pic = new PictureBox(); pic.SetBounds(8, y + 4, 32, 32); pic.SizeMode = PictureBoxSizeMode.Zoom; pic.BackColor = Color.Transparent;
+                try { string ep = RuleExe(ruleEdit.Proc); if (ep.Length > 0) using (Icon ic = Icon.ExtractAssociatedIcon(ep)) pic.Image = ic.ToBitmap(); } catch (Exception) { }
+                if (pic.Image == null) pic.Image = AppIcons.Letter(ruleEdit.Proc.Length > 0 ? ruleEdit.Proc : "?", 32);
+                body.Controls.Add(pic);
+                UI.Lbl(body, "Processo:", 48, y + 4, Xp.UiBold);
+                txName = UI.Txt(body, 116, y, 200, ruleEdit.Proc);
+                UI.Btn(body, "Escolher .exe...", 322, y - 1, 104, delegate
+                {
+                    using (OpenFileDialog od = new OpenFileDialog())
+                    {
+                        od.Filter = Lang.T("Programas (*.exe)|*.exe");
+                        if (od.ShowDialog(this) == DialogResult.OK) txName.Text = Path.GetFileName(od.FileName);
+                    }
+                });
+                chkRule = UI.Opt(body, "Regra ligada", 440, y + 2, 150, false); chkRule.Font = Xp.UiBold; chkRule.Checked = ruleEdit.On;
+                y += 30;
+                UI.Lbl(body, "Base:", 48, y + 4, Xp.UiBold);
+                ComboBox cbBase = new ComboBox(); cbBase.DropDownStyle = ComboBoxStyle.DropDownList; cbBase.Font = Xp.Ui; cbBase.SetBounds(116, y, 200, 22);
+                cbBase.Items.Add(Lang.T("— carregar de um preset —"));
+                List<AffPreset> pres = new List<AffPreset>(); lock (AffStore.Lk) pres.AddRange(AffStore.Presets);
+                foreach (AffPreset a in pres) cbBase.Items.Add(a.Name);
+                cbBase.SelectedIndex = 0; body.Controls.Add(cbBase);
+                cbBase.SelectedIndexChanged += delegate { int i = cbBase.SelectedIndex - 1; if (i >= 0 && i < pres.Count) SetUi(pres[i]); };
+                UI.Lbl(body, "(opcional: copia os ajustes de um preset)", 322, y + 4, Xp.Ui, Xp.Dim);
+                y += 28;
+                Label info = UI.Lbl(body, Lang.T("Última vez aplicada:") + " " + (ruleEdit.Last == DateTime.MinValue ? "—" : ruleEdit.Last.ToString("dd/MM HH:mm")) + " · " + Lang.T("os ajustes abaixo ficam só nesta regra (não aparecem na lista de presets)."), 8, y, Xp.Ui, Xp.Dim);
+                info.AutoSize = false; info.SetBounds(8, y, 608, 16);
+                y += 22;
+            }
+            else if (pm)
             {
                 UI.Lbl(body, "Nome do preset:", 8, y + 4, Xp.UiBold);
                 txName = UI.Txt(body, 116, y, 300, editing.Name ?? ""); y += 32;
@@ -29017,10 +30018,17 @@ float4 PF(FO i) : SV_Target { return i.c; }
             BuildCores(pages[0], pm ? (CpuTopo.Dec(editing.Sel) ?? CpuTopo.All()) : (st.Sel ?? CpuTopo.All()));
             BuildPrio(pages[1], pm ? editing : null, st);
             BuildGpu(pages[2], pm ? editing : null, st, p0);
-            if (!pm)
+            if (ruleEdit != null)
             {
-                chkRule = UI.Opt(body, Lang.T("Aplicar sempre que") + " " + p0.Name + ".exe " + Lang.T("abrir (cria uma regra automática)"), 8, y, 560, false);
-                chkRule.Checked = ruleOn; y += 26;
+                UI.Btn(body, "Testar agora (aplicar nos abertos)", 8, y, 210, delegate { TestRule(); });
+                UI.Btn(body, "Salvar regra", 424, y, 100, delegate { SaveRule(); }).Font = Xp.UiBold;
+                UI.Btn(body, "Cancelar", 530, y, 86, delegate { Close(); });
+            }
+            else if (!pm)
+            {
+                ruleExisted = AffStore.RuleFor(p0.Name) != null;
+                chkRule = UI.Opt(body, Lang.T("Aplicar sempre que") + " " + p0.Name + ".exe " + Lang.T("abrir (salva só uma regra automática)"), 8, y, 560, false);
+                chkRule.Checked = ruleOn || ruleExisted; y += 26;
                 UI.Btn(body, "Salvar como preset...", 8, y, 140, delegate { SaveAsPreset(); });
                 UI.Btn(body, "Restaurar padrão", 154, y, 120, delegate { Restore(); });
                 UI.Btn(body, "Aplicar", 438, y, 86, delegate { Apply(); });
@@ -29271,24 +30279,82 @@ float4 PF(FO i) : SV_Target { return i.c; }
             Run(a);
             if (chkRule != null && chkRule.Checked && targets.Count > 0)
             {
-                string pn = targets[0].Name + ".exe", nm = Lang.Pick("Regra: ", "Rule: ") + targets[0].Name;
+                // so a regra (com os proprios ajustes); nada vai para a lista de presets
+                string pn = targets[0].Name + ".exe";
+                AffRule rr = AffStore.RuleFor(pn);
                 lock (AffStore.Lk)
                 {
-                    AffPreset ex = null; foreach (AffPreset x in AffStore.Presets) if (x.Name == nm) ex = x;
-                    if (ex == null) { ex = new AffPreset(); AffStore.Presets.Add(ex); }
-                    AffPreset c = a.Clone(); c.Name = nm; c.Auto = false; AffStore.Presets[AffStore.Presets.IndexOf(ex)] = c;
-                    AffRule rr = null; foreach (AffRule r in AffStore.Rules) if (string.Equals(r.Proc, pn, StringComparison.OrdinalIgnoreCase)) rr = r;
                     if (rr == null) { rr = new AffRule(); rr.Proc = pn; AffStore.Rules.Add(rr); }
-                    rr.Preset = nm; rr.On = true;
+                    AffPreset c = a.Clone(); c.Name = ""; c.Auto = false; rr.Cfg = c; rr.Preset = ""; rr.On = true;
                 }
                 AffStore.Save(); AffStore.RulesOn = true;
-                Result += " " + Lang.T("Regra criada para") + " " + pn + ".";
+                Result += " " + Lang.T(ruleExisted ? "Regra atualizada para" : "Regra criada para") + " " + pn + ".";
+            }
+            else if (chkRule != null && !chkRule.Checked && ruleExisted && targets.Count > 0)
+            {
+                AffRule rr = AffStore.RuleFor(targets[0].Name);
+                if (rr != null) { lock (AffStore.Lk) AffStore.Rules.Remove(rr); AffStore.Save(); Result += " " + Lang.T("Regra removida de") + " " + rr.Proc + "."; }
             }
             DialogResult = DialogResult.OK; Close();
         }
         void Restore()
         {
             Run(ProcTune.Defaults());
+            DialogResult = DialogResult.OK; Close();
+        }
+        // carrega os ajustes de um preset na tela (editor de regra: "Base")
+        void SetUi(AffPreset a)
+        {
+            bool[] sel = CpuTopo.Dec(a.Sel) ?? CpuTopo.All();
+            for (int i = 0; i < cpu.Length; i++) cpu[i].Checked = i < sel.Length && sel[i];
+            Count();
+            cbCpu.SelectedIndex = Clamp(a.Prio, 5); cbMem.SelectedIndex = Clamp(a.Mem, 5); cbIo.SelectedIndex = Clamp(a.Io, 3); cbGpu.SelectedIndex = Clamp(a.GPrio, 5);
+            chkEco.Checked = a.Eco == 1; chkBoost.Checked = a.Boost != 0;
+            int g = a.GPref < 0 || a.GPref > 2 ? 3 : a.GPref;
+            if (rbPref[g] != null) rbPref[g].Checked = true;
+        }
+        AffPreset RuleUi() { AffPreset a = FromUi(); if (rbPref[3] != null && rbPref[3].Checked) a.GPref = -1; a.Name = ""; return a; }
+        static string ProcName(string s)
+        {
+            s = (s ?? "").Trim().Trim('"'); try { s = Path.GetFileName(s); } catch (Exception) { }
+            if (s.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) s = s.Substring(0, s.Length - 4);
+            return s;
+        }
+        static string RuleExe(string proc)
+        {
+            string n = ProcName(proc); if (n.Length == 0) return "";
+            Process[] ps = new Process[0];
+            try { ps = Process.GetProcessesByName(n); } catch (Exception) { }
+            string r = "";
+            foreach (Process x in ps) { try { if (r.Length == 0) r = ProcTune.PathOf(x.Id); } catch (Exception) { } x.Dispose(); }
+            return r;
+        }
+        void TestRule()
+        {
+            string n = ProcName(txName.Text);
+            if (n.Length == 0) { Dlg.Show(this, "Informe o nome do processo (ex.: game.exe).", "BunoTunner"); return; }
+            if (CpuTopo.Bits(CpuSel()) == 0) { Dlg.Show(this, "Marque pelo menos um CPU na aba Núcleos.", "BunoTunner"); return; }
+            AffPreset a = RuleUi(); int ok = 0, fail = 0; string err = "";
+            Process[] ps = new Process[0];
+            try { ps = Process.GetProcessesByName(n); } catch (Exception) { }
+            foreach (Process x in ps)
+            {
+                try { if (!AffStore.IsBlocked(n)) { string e = ProcTune.Apply(x.Id, a); if (e == null) ok++; else { fail++; if (err.Length == 0) err = e; } } } catch (Exception) { }
+                x.Dispose();
+            }
+            Dlg.Show(this, ps.Length == 0 ? Lang.T("Nenhum processo") + " \"" + n + ".exe\" " + Lang.T("está aberto agora.") : ok + " " + Lang.T("processo(s) alterado(s)") + (fail > 0 ? ", " + fail + " " + Lang.T("com falha") + " (" + err + ")" : "") + ".", "BunoTunner");
+        }
+        void SaveRule()
+        {
+            string n = ProcName(txName.Text);
+            if (n.Length == 0) { Dlg.Show(this, "Informe o nome do processo (ex.: game.exe).", "BunoTunner"); return; }
+            if (AffStore.IsBlocked(n)) { Dlg.Show(this, "Processos do sistema não podem ter regra.", "BunoTunner"); return; }
+            if (CpuTopo.Bits(CpuSel()) == 0) { Dlg.Show(this, "Marque pelo menos um CPU na aba Núcleos.", "BunoTunner"); return; }
+            string pn = n + ".exe";
+            AffRule other = AffStore.RuleFor(pn);
+            if (other != null && other != ruleEdit) { Dlg.Show(this, Lang.T("Já existe uma regra para") + " " + pn + ".", "BunoTunner"); return; }
+            lock (AffStore.Lk) { ruleEdit.Proc = pn; ruleEdit.Cfg = RuleUi(); ruleEdit.Preset = ""; ruleEdit.On = chkRule.Checked; }
+            AffStore.Save();
             DialogResult = DialogResult.OK; Close();
         }
         void SaveAsPreset()
@@ -29345,13 +30411,25 @@ float4 PF(FO i) : SV_Target { return i.c; }
             chkOn = UI.Opt(g2, "Aplicar as regras automaticamente (quando o processo abrir)", 10, 22, 500, false);
             chkOn.Checked = AffStore.RulesOn; chkOn.CheckedChanged += delegate { AffStore.RulesOn = chkOn.Checked; };
             lvRule.SetBounds(10, 46, 628, 128); lvRule.View = View.Details; lvRule.FullRowSelect = true; lvRule.GridLines = true; lvRule.CheckBoxes = true; lvRule.MultiSelect = false; lvRule.HideSelection = false; lvRule.BackColor = Xp.EditBg; lvRule.Font = Xp.Ui;
-            lvRule.Columns.Add("Processo", 200); lvRule.Columns.Add("Preset", 220); lvRule.Columns.Add("Última vez aplicada", 180);
+            lvRule.Columns.Add("Processo", 150); lvRule.Columns.Add("Configuração da regra", 340); lvRule.Columns.Add("Última vez", 110);
             lvRule.ItemChecked += delegate(object o, ItemCheckedEventArgs e) { AffRule r = e.Item.Tag as AffRule; if (r != null && r.On != e.Item.Checked) { r.On = e.Item.Checked; AffStore.Save(); } };
+            lvRule.DoubleClick += delegate { EditRule(); };
             g2.Controls.Add(lvRule);
-            UI.Btn(g2, "Nova regra...", 10, 180, 96, delegate { NewRule(); });
-            UI.Btn(g2, "Editar...", 110, 180, 70, delegate { EditRule(); });
-            UI.Btn(g2, "Remover", 184, 180, 70, delegate { DelRule(); });
-            UI.Lbl(g2, "A regra usa o preset selecionado na lista de cima.", 262, 185, Xp.Ui, Xp.Dim);
+            UI.Btn(g2, "Editar...", 10, 180, 80, delegate { EditRule(); });
+            UI.Btn(g2, "Remover", 94, 180, 80, delegate { DelRule(); });
+            Label hint = UI.Lbl(g2, "Nova regra: botão direito num processo › Configurar › \"Aplicar sempre que abrir\"", 182, 185, Xp.Ui, Xp.Dim);
+            hint.AutoSize = false; hint.SetBounds(182, 185, 456, 16); hint.TextAlign = ContentAlignment.TopRight;
+            ContextMenuStrip rm = new ContextMenuStrip();
+            ToolStripMenuItem rEdit = new ToolStripMenuItem("Editar regra...", null, delegate { EditRule(); }); rEdit.Font = new Font(rm.Font, FontStyle.Bold);
+            ToolStripMenuItem rOn = new ToolStripMenuItem("Ligada", null, delegate { AffRule r = SelRule(); if (r == null) return; r.On = !r.On; AffStore.Save(); ShowAll(); });
+            rm.Items.Add(rEdit); rm.Items.Add(rOn);
+            rm.Items.Add(new ToolStripMenuItem("Aplicar agora nos processos abertos", null, delegate { RunRule(); }));
+            rm.Items.Add(new ToolStripSeparator());
+            rm.Items.Add(new ToolStripMenuItem("Salvar como preset...", null, delegate { RuleToPreset(); }));
+            rm.Items.Add(new ToolStripSeparator());
+            rm.Items.Add(new ToolStripMenuItem("Remover", null, delegate { DelRule(); }));
+            rm.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e) { AffRule r = SelRule(); if (r == null) { e.Cancel = true; return; } rOn.Checked = r.On; Lang.Menu(rm); };
+            lvRule.ContextMenuStrip = rm;
             UI.Btn(body, "Fechar", 570, 486, 86, delegate { Close(); });
             Height = 486 + 30 + TB + 12;
             ShowAll();
@@ -29373,7 +30451,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             lock (AffStore.Lk)
                 foreach (AffRule r in AffStore.Rules)
                 {
-                    ListViewItem it = new ListViewItem(new string[] { r.Proc, r.Preset, r.Last == DateTime.MinValue ? "—" : r.Last.ToString("dd/MM HH:mm") });
+                    ListViewItem it = new ListViewItem(new string[] { r.Proc, AffStore.Summary(AffStore.CfgOf(r)), r.Last == DateTime.MinValue ? "—" : (r.Last.Date == DateTime.Today ? Lang.Pick("hoje ", "today ") + r.Last.ToString("HH:mm") : r.Last.ToString("dd/MM HH:mm")) });
                     it.Tag = r; it.Checked = r.On; lvRule.Items.Add(it);
                 }
             lvRule.EndUpdate();
@@ -29400,29 +30478,42 @@ float4 PF(FO i) : SV_Target { return i.c; }
             lock (AffStore.Lk) AffStore.Presets.Remove(a);
             AffStore.Save(); ShowAll();
         }
-        void NewRule()
-        {
-            AffPreset a = SelPre();
-            if (a == null) { Dlg.Show(this, "Escolha (ou salve) um preset antes de criar a regra.", "BunoTunner"); return; }
-            string n = PromptForm.Ask(this, "Nova regra", Lang.T("Nome do processo (ex.: game.exe). Preset: ") + a.Name, "");
-            if (string.IsNullOrEmpty(n)) return;
-            AffRule r = new AffRule(); r.Proc = n.Trim(); r.Preset = a.Name;
-            lock (AffStore.Lk) AffStore.Rules.Add(r);
-            AffStore.Save(); ShowAll();
-        }
+        AffRule SelRule() { return lvRule.SelectedItems.Count > 0 ? lvRule.SelectedItems[0].Tag as AffRule : null; }
+        // abre o editor completo da regra (nucleos, prioridades e GPU)
         void EditRule()
         {
-            if (lvRule.SelectedItems.Count == 0) return;
-            AffRule r = (AffRule)lvRule.SelectedItems[0].Tag;
-            string n = PromptForm.Ask(this, "Editar regra", Lang.T("Nome do processo (ex.: game.exe). Preset: ") + (SelPre() != null ? SelPre().Name : r.Preset), r.Proc);
+            AffRule r = SelRule(); if (r == null) return;
+            using (ProcConfigForm f = new ProcConfigForm(r)) f.ShowDialog(this);
+            ShowAll();
+        }
+        void RunRule()
+        {
+            AffRule r = SelRule(); if (r == null) return;
+            AffPreset a = AffStore.CfgOf(r); if (a == null) { Dlg.Show(this, "Esta regra não tem ajustes. Use Editar.", "BunoTunner"); return; }
+            string n = r.Proc; if (n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 4);
+            int ok = 0; Process[] ps = new Process[0];
+            try { ps = Process.GetProcessesByName(n); } catch (Exception) { }
+            foreach (Process x in ps) { try { if (!AffStore.IsBlocked(n) && ProcTune.Apply(x.Id, a) == null) ok++; } catch (Exception) { } x.Dispose(); }
+            if (ok > 0) { r.Last = DateTime.Now; ShowAll(); }
+            Dlg.Show(this, ps.Length == 0 ? Lang.T("Nenhum processo") + " \"" + r.Proc + "\" " + Lang.T("está aberto agora.") : ok + " " + Lang.T("processo(s) alterado(s)") + ".", "BunoTunner");
+        }
+        void RuleToPreset()
+        {
+            AffRule r = SelRule(); if (r == null) return;
+            AffPreset a = AffStore.CfgOf(r); if (a == null) return;
+            string n = PromptForm.Ask(this, "Preset", "Nome do preset (ex.: Jogo competitivo):", r.Proc.Replace(".exe", ""));
             if (string.IsNullOrEmpty(n)) return;
-            r.Proc = n.Trim(); if (SelPre() != null) r.Preset = SelPre().Name;
+            AffPreset c = a.Clone(); c.Name = n.Trim(); c.Auto = false;
+            lock (AffStore.Lk)
+            {
+                int i = -1; for (int k = 0; k < AffStore.Presets.Count; k++) if (AffStore.Presets[k].Name == c.Name && !AffStore.Presets[k].Auto) i = k;
+                if (i >= 0) AffStore.Presets[i] = c; else AffStore.Presets.Add(c);
+            }
             AffStore.Save(); ShowAll();
         }
         void DelRule()
         {
-            if (lvRule.SelectedItems.Count == 0) return;
-            AffRule r = (AffRule)lvRule.SelectedItems[0].Tag;
+            AffRule r = SelRule(); if (r == null) return;
             lock (AffStore.Lk) AffStore.Rules.Remove(r);
             AffStore.Save(); ShowAll();
         }
@@ -29436,101 +30527,401 @@ float4 PF(FO i) : SV_Target { return i.c; }
     // ------------------------------------------------------------------
     class UProg
     {
-        public string Name = "", Publisher = "", Version = "", Loc = "", Uninst = "", KeyFull = "", Date = "";
+        public string Name = "", Publisher = "", Version = "", Loc = "", Uninst = "", KeyFull = "", Date = "", Icon = "";
         public long SizeKb;
         public bool Manual;
+        public int Img = -1;
     }
     class ULeft
     {
         public string Kind = "", Target = "", Extra = "", Why = "";
         public long Size = -1;
-        public bool Strong;
+        public bool Strong, Installed;   // Installed: e o proprio programa, que ainda esta instalado (vem desmarcado)
+    }
+
+    // faixa com os detalhes do programa escolhido (fundo em degrade claro e borda arredondada)
+    class UStrip : Panel
+    {
+        public UStrip() { DoubleBuffered = true; BackColor = Xp.Face; }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            Xp.ClearBack(this, g);
+            Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+            if (r.Width < 4 || r.Height < 4) return;
+            using (GraphicsPath gp = Xp.Round(r, 4))
+            {
+                using (LinearGradientBrush b = new LinearGradientBrush(r, Xp.EditBg, Xp.Face, 90f)) g.FillPath(b, gp);
+                using (Pen p = new Pen(Xp.GroupLine)) g.DrawPath(p, gp);
+            }
+        }
     }
 
     class UninstallPage : Panel
     {
-        static readonly string[] Generic = { "windows", "microsoft", "system", "common", "program", "programs", "update", "updates", "software", "data", "temp", "cache", "setup", "install", "installer", "drivers", "driver", "intel", "amd", "nvidia", "google", "apps", "app", "files", "microsoftedge", "internet", "explorer", "defender", "visual", "runtime" };
+        // nomes que nunca podem ser tratados como "pasta/chave do programa": palavras genericas, pastas do sistema e de fabricantes
+        static readonly string[] Generic = { "windows", "microsoft", "system", "common", "program", "programs", "update", "updates", "software", "data", "temp", "cache", "setup", "install", "installer", "drivers", "driver", "intel", "amd", "nvidia", "google", "apps", "app", "files", "microsoftedge", "internet", "explorer", "defender", "visual", "runtime",
+            "nvidiacorporation", "intelcorporation", "microsoftcorporation", "advancedmicrodevices", "amdsoftware", "ati", "atitechnologies", "realtek", "mozilla", "packages", "commonfiles", "tmp", "logs", "log", "crashdumps", "crashreports",
+            "users", "public", "default", "appdata", "local", "locallow", "roaming", "documents", "downloads", "desktop", "programdata", "oem", "windowsapps", "windowspowershell", "dotnet", "packagecache", "googlellc", "microsoftnet", "classes", "policies" };
         ListView lvP = new XpList(), lvL = new XpList();
-        XpText txFind; Label lblInfo, lblMsg, lblSel; XpProgress pb;
-        XpOption chkBin, chkReg, chkRestore;
-        XpButton bUn, bForce, bScan, bDel, bKill;
+        ImageList imgP = new ImageList(), imgL = new ImageList();
+        XpText txFind; ComboBox cbShow; Label lblMsg, lblSum, lblSelName, lblSelInfo, lblSelPath, lblHint, lblEmpty; PictureBox picSel;
+        XpProgress pb; XpGroup g2;
+        XpButton bUn, bOpt, bDel;
+        ContextMenuStrip mOpt; ToolStripMenuItem oBin, oReg, oRestore;
         LTip tipU = new LTip();
         UProg lastProg; static int rebootN;
         List<UProg> progs = new List<UProg>();
-        UProg sel; bool busy; int sortCol; bool sortAsc = true;
+        UProg sel; bool busy, waiting, filling; volatile bool stopWait; int sortCol; bool sortAsc = true;
+        static readonly int MyPid = Process.GetCurrentProcess().Id;
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, string l);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern uint ExtractIconEx(string file, int index, IntPtr[] large, IntPtr[] small, uint n);
+        [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
 
         public UninstallPage()
         {
             Dock = DockStyle.Fill;
-            XpGroup g1 = new XpGroup(); g1.Title = "1. Escolha o programa que quer remover"; g1.SetBounds(0, 0, 676, 262);
-            UI.Lbl(g1, "Buscar:", 14, 30, Xp.UiBold);
-            txFind = UI.Txt(g1, 66, 26, 200, "");
+            // ---- barra de cima: busca, filtro, atualizar e adicionar manualmente ----
+            txFind = UI.Txt(this, 0, 2, 230, "");
+            Cue(txFind.Box, Lang.T("Buscar programa ou editora..."));
             txFind.Box.TextChanged += delegate { FillProgs(); };
-            UI.Btn(g1, "Atualizar lista", 276, 25, 100, delegate { LoadProgs(); });
-            UI.Btn(g1, "Escolher pasta ou .exe...", 382, 25, 160, delegate { PickManual(); });
-            lblSel = UI.Lbl(g1, "", 548, 30, Xp.Ui, Xp.Dim);
-            lvP.SetBounds(12, 56, 652, 156); lvP.View = View.Details; lvP.FullRowSelect = true; lvP.GridLines = true; lvP.HideSelection = false; lvP.MultiSelect = false;
-            lvP.BackColor = Xp.EditBg; lvP.Font = Xp.Ui;
-            lvP.Columns.Add("Programa", 250); lvP.Columns.Add("Editora", 130); lvP.Columns.Add("Versão", 80); lvP.Columns.Add("Tamanho", 70); lvP.Columns.Add("Instalado", 80);
+            UI.Lbl(this, "Mostrar:", 240, 6);
+            cbShow = new ComboBox(); cbShow.DropDownStyle = ComboBoxStyle.DropDownList; cbShow.Font = Xp.Ui; cbShow.SetBounds(290, 2, 178, 22);
+            cbShow.Items.AddRange(new object[] { Lang.T("Todos os programas"), Lang.T("Maiores que 500 MB"), Lang.T("Instalados nos últimos 30 dias"), Lang.T("Adicionados manualmente") });
+            cbShow.SelectedIndex = 0; cbShow.SelectedIndexChanged += delegate { if (!filling) FillProgs(); };
+            Controls.Add(cbShow);
+            UI.Btn(this, "Atualizar", 474, 1, 72, delegate { LoadProgs(); });
+            UI.Btn(this, "Adicionar pasta/.exe...", 550, 1, 126, delegate { PickManual(); });
+
+            // ---- lista de programas ----
+            imgP.ColorDepth = ColorDepth.Depth32Bit; imgP.ImageSize = new Size(16, 16);
+            lvP.SetBounds(0, 30, 676, 230); lvP.View = View.Details; lvP.FullRowSelect = true; lvP.GridLines = true; lvP.HideSelection = false; lvP.MultiSelect = false;
+            lvP.BackColor = Xp.EditBg; lvP.Font = Xp.Ui; lvP.SmallImageList = imgP;
+            lvP.Columns.Add("Programa", 236); lvP.Columns.Add("Editora", 150); lvP.Columns.Add("Versão", 100); lvP.Columns.Add("Tamanho", 74, HorizontalAlignment.Right); lvP.Columns.Add("Instalado em", 92);
             UI.DoubleBuffer(lvP);
-            lvP.ColumnClick += delegate(object o, ColumnClickEventArgs e) { if (sortCol == e.Column) sortAsc = !sortAsc; else { sortCol = e.Column; sortAsc = true; } FillProgs(); };
+            lvP.ColumnClick += delegate(object o, ColumnClickEventArgs e) { if (sortCol == e.Column) sortAsc = !sortAsc; else { sortCol = e.Column; sortAsc = e.Column != 3 && e.Column != 4; } FillProgs(); };
             lvP.SelectedIndexChanged += delegate
             {
                 sel = lvP.SelectedItems.Count > 0 ? lvP.SelectedItems[0].Tag as UProg : null;
-                lblSel.Text = sel == null ? "" : "Selecionado";
-                UpdateButtons();
+                ShowSel(); UpdateButtons();
             };
-            lvP.DoubleClick += delegate { if (sel != null) DoUninstall(false); };
-            g1.Controls.Add(lvP);
-            bUn = UI.Btn(g1, "Desinstalar e limpar restos", 12, 222, 178, delegate { DoUninstall(false); });
-            bForce = UI.Btn(g1, "Remoção forçada", 194, 222, 112, delegate { DoUninstall(true); });
-            bScan = UI.Btn(g1, "So procurar restos", 310, 222, 112, delegate { StartScan(sel, "Procurando restos..."); });
-            bKill = UI.Btn(g1, "Encerrar processos", 426, 222, 118, delegate { KillNow(); });
-            bUn.Height = bForce.Height = bScan.Height = bKill.Height = 28;
-            tipU.SetToolTip(bKill, "Finaliza todos os programas abertos que rodam da pasta do programa selecionado (e para os serviços dele). Use antes de desinstalar se ele estiver aberto.");
-            lblInfo = UI.Lbl(g1, "Duplo clique desinstala.", 550, 228, Xp.Ui, Xp.Dim);
-            lblInfo.AutoSize = false; lblInfo.SetBounds(550, 218, 114, 40);
-            Controls.Add(g1);
+            lvP.DoubleClick += delegate { if (sel != null) MainAction(); };
+            lvP.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter && sel != null) { e.Handled = true; e.SuppressKeyPress = true; MainAction(); } };
+            Controls.Add(lvP);
+            BuildProgMenu();
 
-            XpGroup g2 = new XpGroup(); g2.Title = "2. Restos encontrados (revise e remova)"; g2.SetBounds(0, 270, 676, 258);
-            lvL.SetBounds(12, 26, 652, 148); lvL.View = View.Details; lvL.CheckBoxes = true; lvL.FullRowSelect = true; lvL.GridLines = true; lvL.HideSelection = false;
-            lvL.BackColor = Xp.EditBg; lvL.Font = Xp.Ui;
-            lvL.Columns.Add("Tipo", 90); lvL.Columns.Add("Local", 380); lvL.Columns.Add("Tamanho", 70); lvL.Columns.Add("Certeza", 60);
+            // ---- faixa do programa escolhido + botao principal ----
+            UStrip st = new UStrip(); st.SetBounds(0, 266, 676, 44); Controls.Add(st);
+            picSel = new PictureBox(); picSel.SetBounds(7, 6, 32, 32); picSel.SizeMode = PictureBoxSizeMode.Zoom; picSel.BackColor = Color.Transparent; st.Controls.Add(picSel);
+            lblSelName = UI.Lbl(st, "", 46, 6, Xp.UiBold);
+            lblSelInfo = UI.Lbl(st, "", 120, 6, Xp.Ui, Xp.Dim);
+            lblSelPath = UI.Lbl(st, "", 46, 23, Xp.Ui, Xp.Dim); lblSelPath.AutoSize = false; lblSelPath.AutoEllipsis = true; lblSelPath.SetBounds(46, 23, 366, 16);
+            lblHint = UI.Lbl(st, "Botão direito = mais opções", 0, 15, Xp.Ui, Xp.Dim); lblHint.AutoSize = false; lblHint.TextAlign = ContentAlignment.TopRight; lblHint.SetBounds(414, 15, 136, 16);
+            bUn = UI.Btn(st, "Desinstalar...", 556, 9, 112, delegate { if (waiting) { stopWait = true; return; } MainAction(); });
+            bUn.Height = 26; bUn.Font = Xp.UiBold;
+            tipU.SetToolTip(bUn, "Abre o desinstalador oficial do programa e depois procura o que sobrou para você revisar.");
+
+            // ---- restos encontrados ----
+            g2 = new XpGroup(); g2.Title = "Restos encontrados"; g2.SetBounds(0, 316, 676, 196);
+            imgL.ColorDepth = ColorDepth.Depth32Bit; imgL.ImageSize = new Size(16, 16);
+            foreach (string k in new string[] { "Pasta", "Arquivo", "Atalho", "Registro", "Inicialização", "Serviço", "Tarefa" }) imgL.Images.Add(k, KindIcon(k));
+            lvL.SetBounds(10, 22, 656, 164); lvL.View = View.Details; lvL.CheckBoxes = true; lvL.FullRowSelect = true; lvL.GridLines = true; lvL.HideSelection = false; lvL.MultiSelect = true;
+            lvL.BackColor = Xp.EditBg; lvL.Font = Xp.Ui; lvL.SmallImageList = imgL;
+            lvL.Columns.Add("Tipo", 112); lvL.Columns.Add("Local", 352); lvL.Columns.Add("Tamanho", 70, HorizontalAlignment.Right); lvL.Columns.Add("Certeza", 100);
             UI.DoubleBuffer(lvL);
+            lvL.ItemChecked += delegate { UpdateSum(); };
+            lvL.DoubleClick += delegate { OpenLeft(); };
             g2.Controls.Add(lvL);
-            chkBin = UI.Opt(g2, "Pastas e arquivos vão para a Lixeira (podem ser recuperados)", 12, 182, 400, false); chkBin.Checked = true;
-            chkReg = UI.Opt(g2, "Salvar cópia (.reg) das chaves do registro antes de apagar", 12, 202, 400, false); chkReg.Checked = true;
-            chkRestore = UI.Opt(g2, "Criar ponto de restauração do Windows antes", 12, 222, 400, false);
-            UI.Btn(g2, "Marcar tudo", 420, 180, 110, delegate { foreach (ListViewItem it in lvL.Items) it.Checked = true; });
-            UI.Btn(g2, "Desmarcar tudo", 536, 180, 128, delegate { foreach (ListViewItem it in lvL.Items) it.Checked = false; });
-            bDel = UI.Btn(g2, "Remover itens marcados", 420, 214, 244, delegate { DoRemove(); });
-            bDel.Height = 30;
+            lblEmpty = new Label(); lblEmpty.AutoSize = false; lblEmpty.TextAlign = ContentAlignment.MiddleCenter; lblEmpty.ForeColor = Xp.Dim; lblEmpty.BackColor = Xp.EditBg; lblEmpty.Font = Xp.Ui;
+            lblEmpty.Text = "Escolha um programa e clique em Desinstalar... (ou botão direito › Só procurar restos).";
+            lblEmpty.SetBounds(12, 80, 652, 40); g2.Controls.Add(lblEmpty); lblEmpty.BringToFront();
             Controls.Add(g2);
+            BuildLeftMenu();
 
-            pb = new XpProgress(); pb.SetBounds(0, 534, 676, 14); Controls.Add(pb);
-            lblMsg = UI.Lbl(this, "Dica: itens com 'Certeza: alta' são ligados ao programa; os de certeza 'media' vêm desmarcados - confira antes.", 0, 552, Xp.Ui, Xp.Dim);
-            lblMsg.AutoSize = false; lblMsg.SetBounds(0, 550, 676, 34);
-            UpdateButtons();
+            // ---- status, total marcado, opcoes e remover ----
+            lblMsg = UI.Lbl(this, "", 0, 518, Xp.UiBold, Xp.Dim); lblMsg.AutoSize = false; lblMsg.AutoEllipsis = true; lblMsg.SetBounds(0, 517, 676, 16);
+            lblSum = UI.Lbl(this, "", 0, 546, Xp.UiBold, Xp.GroupText); lblSum.AutoSize = false; lblSum.SetBounds(0, 545, 400, 18);
+            bOpt = UI.Btn(this, "Opções ▾", 414, 539, 96, delegate { mOpt.Show(bOpt, new Point(0, bOpt.Height)); }); bOpt.Height = 26;
+            bDel = UI.Btn(this, "Remover marcados", 516, 539, 160, delegate { DoRemove(); }); bDel.Height = 26; bDel.Red = true;
+            mOpt = new ContextMenuStrip();
+            oBin = new ToolStripMenuItem("Pastas e arquivos vão para a Lixeira (podem ser recuperados)"); oBin.CheckOnClick = true; oBin.Checked = Settings.Get("unin.bin", "1") == "1";
+            oReg = new ToolStripMenuItem("Salvar cópia (.reg) das chaves do registro antes de apagar"); oReg.CheckOnClick = true; oReg.Checked = Settings.Get("unin.reg", "1") == "1";
+            oRestore = new ToolStripMenuItem("Criar ponto de restauração do Windows antes"); oRestore.CheckOnClick = true; oRestore.Checked = Settings.Get("unin.restore", "0") == "1";
+            oBin.CheckedChanged += delegate { Settings.Set("unin.bin", oBin.Checked ? "1" : "0"); };
+            oReg.CheckedChanged += delegate { Settings.Set("unin.reg", oReg.Checked ? "1" : "0"); };
+            oRestore.CheckedChanged += delegate { Settings.Set("unin.restore", oRestore.Checked ? "1" : "0"); };
+            mOpt.Items.Add(oBin); mOpt.Items.Add(oReg); mOpt.Items.Add(oRestore);
+            mOpt.Opening += delegate { Lang.Menu(mOpt); };
+            pb = new XpProgress(); pb.SetBounds(0, 572, 676, 12); Controls.Add(pb);
+
+            Msg("Dica: itens de certeza 'alta' são ligados ao programa; os de certeza 'média' vêm desmarcados — confira antes.", 0);
+            ShowSel(); UpdateSum(); UpdateButtons();
             Timer tk = new Timer(); tk.Interval = 100; tk.Tick += delegate { if (busy) pb.Step(); }; tk.Start();
             VisibleChanged += delegate { if (Visible && progs.Count == 0 && !busy) LoadProgs(); };
+        }
+
+        static void Cue(TextBox b, string t)
+        {
+            EventHandler set = delegate { try { SendMessage(b.Handle, 0x1501, (IntPtr)1, t); } catch (Exception) { } };
+            if (b.IsHandleCreated) set(b, EventArgs.Empty); else b.HandleCreated += set;
+        }
+
+        // ---------- menus do botao direito ----------
+        void BuildProgMenu()
+        {
+            ContextMenuStrip m = new ContextMenuStrip();
+            ToolStripMenuItem miUn = new ToolStripMenuItem("Desinstalar e limpar restos", null, delegate { DoUninstall(false); }); miUn.Font = new Font(m.Font, FontStyle.Bold); miUn.ShortcutKeyDisplayString = "Enter";
+            ToolStripMenuItem miForce = new ToolStripMenuItem("Remoção forçada...", null, delegate { DoUninstall(true); });
+            ToolStripMenuItem miScan = new ToolStripMenuItem("Só procurar restos", null, delegate { StartScan(sel, false, false, Lang.T("Procurando restos...")); });
+            ToolStripMenuItem miKill = new ToolStripMenuItem("Encerrar processos do programa", null, delegate { KillNow(); });
+            ToolStripMenuItem miDir = new ToolStripMenuItem("Abrir pasta de instalação", null, delegate { if (sel != null && Directory.Exists(sel.Loc)) try { Process.Start("explorer.exe", "\"" + sel.Loc + "\""); } catch (Exception) { } });
+            ToolStripMenuItem miReg = new ToolStripMenuItem("Abrir chave no Regedit", null, delegate { if (sel != null && sel.KeyFull.Length > 0) OpenRegedit(sel.KeyFull); });
+            ToolStripMenuItem miWeb = new ToolStripMenuItem("Pesquisar na internet", null, delegate
+            {
+                if (sel == null) return;
+                try { Process.Start("https://www.google.com/search?q=" + Uri.EscapeDataString(sel.Name + (sel.Publisher.Length > 0 ? " " + sel.Publisher : ""))); } catch (Exception) { }
+            });
+            ToolStripMenuItem miCopy = new ToolStripMenuItem("Copiar"); miCopy.Tag = "xpcopy";
+            miCopy.DropDownItems.Add(new ToolStripMenuItem("Nome", null, delegate { if (sel != null) Clip(sel.Name); }));
+            ToolStripMenuItem cDir = new ToolStripMenuItem("Pasta de instalação", null, delegate { if (sel != null) Clip(sel.Loc); });
+            ToolStripMenuItem cCmd = new ToolStripMenuItem("Comando de desinstalação", null, delegate { if (sel != null) Clip(sel.Uninst); });
+            miCopy.DropDownItems.Add(cDir); miCopy.DropDownItems.Add(cCmd);
+            miCopy.DropDownItems.Add(new ToolStripMenuItem("Tudo (nome, versão, pasta...)", null, delegate { if (sel != null) Clip(Details(sel)); }));
+            ToolStripMenuItem miInfo = new ToolStripMenuItem("Detalhes...", null, delegate { if (sel != null) Dlg.Show(FindForm(), Details(sel), "BunoTunner - " + sel.Name, MessageBoxButtons.OK, MessageBoxIcon.Information); });
+            m.Items.Add(miUn); m.Items.Add(miForce); m.Items.Add(miScan); m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(miKill); m.Items.Add(miDir); m.Items.Add(miReg); m.Items.Add(miWeb); m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(miCopy); m.Items.Add(miInfo);
+            m.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e)
+            {
+                if (sel == null) { e.Cancel = true; return; }
+                bool free = !busy;
+                bool hasLoc = sel.Loc.Length > 0 && Directory.Exists(sel.Loc);
+                miUn.Enabled = free && !sel.Manual && sel.Uninst.Length > 0;
+                miForce.Enabled = miScan.Enabled = free;
+                miKill.Enabled = free && hasLoc && SafeFolder(sel.Loc);
+                miDir.Enabled = hasLoc; miReg.Enabled = sel.KeyFull.Length > 0;
+                cDir.Enabled = sel.Loc.Length > 0; cCmd.Enabled = sel.Uninst.Length > 0;
+                Lang.Menu(m);
+            };
+            lvP.ContextMenuStrip = m;
+        }
+        void BuildLeftMenu()
+        {
+            ContextMenuStrip m = new ContextMenuStrip();
+            ToolStripMenuItem lOpen = new ToolStripMenuItem("Abrir local (Explorer / Regedit)", null, delegate { OpenLeft(); }); lOpen.Font = new Font(m.Font, FontStyle.Bold);
+            ToolStripMenuItem lChk = new ToolStripMenuItem("Marcar selecionados", null, delegate { foreach (ListViewItem it in lvL.SelectedItems) it.Checked = true; });
+            ToolStripMenuItem lUnchk = new ToolStripMenuItem("Desmarcar selecionados", null, delegate { foreach (ListViewItem it in lvL.SelectedItems) it.Checked = false; });
+            ToolStripMenuItem lHigh = new ToolStripMenuItem("Marcar só os de certeza alta", null, delegate { foreach (ListViewItem it in lvL.Items) { ULeft l = (ULeft)it.Tag; it.Checked = l.Strong && !l.Installed; } });
+            ToolStripMenuItem lAll = new ToolStripMenuItem("Marcar tudo", null, delegate { foreach (ListViewItem it in lvL.Items) it.Checked = true; });
+            ToolStripMenuItem lNone = new ToolStripMenuItem("Desmarcar tudo", null, delegate { foreach (ListViewItem it in lvL.Items) it.Checked = false; });
+            ToolStripMenuItem lCopy = new ToolStripMenuItem("Copiar caminho", null, delegate
+            {
+                List<string> t = new List<string>(); foreach (ListViewItem it in lvL.SelectedItems) { ULeft l = (ULeft)it.Tag; t.Add(l.Target + (l.Extra.Length > 0 && l.Kind == "Inicialização" ? "  [" + l.Extra + "]" : "")); }
+                Clip(string.Join("\r\n", t.ToArray()));
+            });
+            lCopy.Tag = "xpcopy";
+            ToolStripMenuItem lDrop = new ToolStripMenuItem("Tirar da lista (não remover)", null, delegate
+            {
+                List<ListViewItem> rm = new List<ListViewItem>(); foreach (ListViewItem it in lvL.SelectedItems) rm.Add(it);
+                foreach (ListViewItem it in rm) lvL.Items.Remove(it);
+                UpdateSum();
+            });
+            m.Items.Add(lOpen); m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(lChk); m.Items.Add(lUnchk); m.Items.Add(lHigh); m.Items.Add(lAll); m.Items.Add(lNone); m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(lCopy); m.Items.Add(lDrop);
+            m.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e)
+            {
+                if (lvL.Items.Count == 0 || busy) { e.Cancel = true; return; }
+                bool s = lvL.SelectedItems.Count > 0;
+                lOpen.Enabled = lvL.SelectedItems.Count == 1; lChk.Enabled = lUnchk.Enabled = lCopy.Enabled = lDrop.Enabled = s;
+                Lang.Menu(m);
+            };
+            lvL.ContextMenuStrip = m;
+        }
+        static void Clip(string t) { if (string.IsNullOrEmpty(t)) return; try { Clipboard.SetText(t); } catch (Exception) { } }
+        static string Details(UProg p)
+        {
+            return Lang.T("Programa:") + " " + p.Name + "\r\n" + Lang.T("Editora:") + " " + (p.Publisher.Length > 0 ? p.Publisher : "-") + "\r\n" + Lang.T("Versão:") + " " + (p.Version.Length > 0 ? p.Version : "-") + "\r\n" +
+                   Lang.T("Tamanho:") + " " + (p.SizeKb > 0 ? Sz(p.SizeKb * 1024) : "-") + "\r\n" + Lang.T("Instalado em:") + " " + (p.Date.Length > 0 ? p.Date : "-") + "\r\n" +
+                   Lang.T("Pasta:") + " " + (p.Loc.Length > 0 ? p.Loc : "-") + "\r\n" + Lang.T("Desinstalador:") + " " + (p.Uninst.Length > 0 ? p.Uninst : "-") + "\r\n" + Lang.T("Registro:") + " " + (p.KeyFull.Length > 0 ? p.KeyFull : "-");
+        }
+        // abre o Regedit ja na chave (usa o nome da raiz no idioma do Windows, ex.: "Computador")
+        static void OpenRegedit(string full)
+        {
+            string k = full;
+            if (k.StartsWith("HKLM\\")) k = "HKEY_LOCAL_MACHINE\\" + k.Substring(5);
+            else if (k.StartsWith("HKCU\\")) k = "HKEY_CURRENT_USER\\" + k.Substring(5);
+            try
+            {
+                using (RegistryKey rk = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Applets\Regedit"))
+                {
+                    string last = (rk.GetValue("LastKey") as string) ?? "";
+                    int i = last.IndexOf('\\');
+                    string rootName = "Computer";
+                    if (last.Length > 0 && !last.StartsWith("HKEY_", StringComparison.OrdinalIgnoreCase)) rootName = i > 0 ? last.Substring(0, i) : last;
+                    rk.SetValue("LastKey", rootName + "\\" + k);
+                }
+                Process.Start("regedit.exe", "-m");
+            }
+            catch (Exception) { }
+        }
+        void OpenLeft()
+        {
+            if (lvL.SelectedItems.Count != 1) return;
+            ULeft l = (ULeft)lvL.SelectedItems[0].Tag;
+            try
+            {
+                switch (l.Kind)
+                {
+                    case "Pasta": if (Directory.Exists(l.Target)) Process.Start("explorer.exe", "\"" + l.Target + "\""); break;
+                    case "Arquivo": case "Atalho": if (File.Exists(l.Target)) Process.Start("explorer.exe", "/select,\"" + l.Target + "\""); break;
+                    case "Registro": case "Inicialização": OpenRegedit(l.Target); break;
+                    case "Serviço": Process.Start("services.msc"); break;
+                    case "Tarefa": Process.Start("taskschd.msc"); break;
+                }
+            }
+            catch (Exception) { }
+        }
+
+        // icones 16x16 dos tipos de resto
+        static Bitmap KindIcon(string k)
+        {
+            Bitmap b = new Bitmap(16, 16);
+            using (Graphics g = Graphics.FromImage(b))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                switch (k)
+                {
+                    case "Pasta":
+                        using (SolidBrush t = new SolidBrush(Color.FromArgb(232, 180, 40))) g.FillRectangle(t, 1, 3, 6, 3);
+                        using (LinearGradientBrush f = new LinearGradientBrush(new Rectangle(1, 4, 14, 10), Color.FromArgb(255, 222, 120), Color.FromArgb(236, 176, 40), 90f)) g.FillRectangle(f, 1, 5, 14, 9);
+                        using (Pen p = new Pen(Color.FromArgb(170, 120, 20))) g.DrawRectangle(p, 1, 5, 13, 8);
+                        break;
+                    case "Arquivo": case "Atalho":
+                        g.FillRectangle(Brushes.White, 3, 1, 10, 14);
+                        using (Pen p = new Pen(Color.FromArgb(120, 120, 120))) g.DrawRectangle(p, 3, 1, 9, 13);
+                        using (Pen p = new Pen(Color.FromArgb(170, 170, 170))) for (int y = 5; y <= 11; y += 3) g.DrawLine(p, 5, y, 10, y);
+                        if (k == "Atalho")
+                        {
+                            g.FillRectangle(Brushes.White, 1, 8, 7, 7);
+                            using (Pen p = new Pen(Color.FromArgb(30, 90, 200), 1.6f)) { g.DrawLine(p, 2, 14, 6, 10); g.DrawLine(p, 3, 10, 6, 10); g.DrawLine(p, 6, 10, 6, 13); }
+                        }
+                        break;
+                    case "Registro":
+                        Color[] cs = { Color.FromArgb(40, 110, 210), Color.FromArgb(60, 160, 200), Color.FromArgb(90, 90, 200) };
+                        Rectangle[] rs = { new Rectangle(1, 8, 6, 6), new Rectangle(8, 8, 6, 6), new Rectangle(4, 1, 6, 6) };
+                        for (int i = 0; i < 3; i++) { using (SolidBrush s = new SolidBrush(cs[i])) g.FillRectangle(s, rs[i]); using (Pen p = new Pen(Color.FromArgb(30, 50, 110))) g.DrawRectangle(p, rs[i]); }
+                        break;
+                    case "Inicialização":
+                        using (SolidBrush s = new SolidBrush(Color.FromArgb(46, 154, 72))) g.FillEllipse(s, 1, 1, 14, 14);
+                        g.FillPolygon(Brushes.White, new Point[] { new Point(6, 4), new Point(12, 8), new Point(6, 12) });
+                        break;
+                    case "Serviço":
+                        using (SolidBrush s = new SolidBrush(Color.FromArgb(110, 110, 120)))
+                        {
+                            for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4; g.FillEllipse(s, (float)(8 + Math.Cos(a) * 5.5 - 2), (float)(8 + Math.Sin(a) * 5.5 - 2), 4, 4); }
+                            g.FillEllipse(s, 2, 2, 12, 12);
+                        }
+                        g.FillEllipse(Brushes.White, 6, 6, 4, 4);
+                        break;
+                    case "Tarefa":
+                        g.FillEllipse(Brushes.White, 1, 1, 14, 14);
+                        using (Pen p = new Pen(Color.FromArgb(40, 90, 170), 1.4f)) { g.DrawEllipse(p, 1, 1, 13, 13); g.DrawLine(p, 8, 8, 8, 4); g.DrawLine(p, 8, 8, 11, 9); }
+                        break;
+                }
+            }
+            return b;
+        }
+        // icone do programa: "arquivo.exe,indice" ou .ico do DisplayIcon
+        static Bitmap IconOf(string spec, bool large)
+        {
+            if (string.IsNullOrEmpty(spec)) return null;
+            string f = spec.Trim(); int idx = 0;
+            int c = f.LastIndexOf(',');
+            if (c > 2) { int v; if (int.TryParse(f.Substring(c + 1).Trim(), out v)) { idx = v; f = f.Substring(0, c); } }
+            f = Environment.ExpandEnvironmentVariables(f.Trim().Trim('"'));
+            try { if (!File.Exists(f)) return null; } catch (Exception) { return null; }
+            IntPtr[] h = new IntPtr[1];
+            try
+            {
+                uint n = large ? ExtractIconEx(f, idx, h, null, 1) : ExtractIconEx(f, idx, null, h, 1);
+                if (n > 0 && h[0] != IntPtr.Zero) using (Icon ic = System.Drawing.Icon.FromHandle(h[0])) return ic.ToBitmap();
+            }
+            catch (Exception) { }
+            finally { if (h[0] != IntPtr.Zero) DestroyIcon(h[0]); }
+            return null;
+        }
+        static string Sz(long b)
+        {
+            if (b >= 1073741824L) return (b / 1073741824.0).ToString("0.00") + " GB";
+            if (b >= 1048576L) return (b / 1048576.0).ToString(b >= 104857600L ? "0" : "0.#") + " MB";
+            return Math.Max(1, b / 1024) + " KB";
         }
 
         void UpdateButtons()
         {
             bool ok = sel != null && !busy;
-            bUn.Enabled = ok && !sel.Manual && sel.Uninst.Length > 0;
-            bForce.Enabled = ok; bScan.Enabled = ok; bKill.Enabled = ok; bDel.Enabled = !busy;
+            if (waiting) { bUn.Enabled = true; bUn.Text = Lang.T("Já terminei"); }
+            else { bUn.Enabled = ok; bUn.Text = Lang.T(sel != null && (sel.Manual || sel.Uninst.Length == 0) ? "Remoção forçada..." : "Desinstalar..."); }
+            bDel.Enabled = !busy && lvL.CheckedItems.Count > 0;
         }
-        void Msg(string t) { lblMsg.Text = t; }
+        // 0 = normal, 1 = deu certo (verde), 2 = problema (vermelho)
+        void Msg(string t, int kind) { lblMsg.Text = Lang.T(t); lblMsg.ForeColor = kind == 1 ? Xp.Good : kind == 2 ? Xp.Bad : Xp.Dim; }
         void Busy(bool b, string t)
         {
-            busy = b; pb.Marquee = b; pb.Value = 0; if (t != null) Msg(t);
+            busy = b; pb.Marquee = b; pb.Value = 0; if (t != null) Msg(t, 0);
+            UpdateButtons();
+        }
+        void MainAction()
+        {
+            if (sel == null || busy) return;
+            DoUninstall(sel.Manual || sel.Uninst.Length == 0);
+        }
+        void ShowSel()
+        {
+            UProg p = sel;
+            if (p == null)
+            {
+                picSel.Image = null; lblSelName.Text = Lang.T("Nenhum programa selecionado"); lblSelInfo.Text = "";
+                lblSelPath.Text = Lang.T("Escolha um programa na lista (ou adicione uma pasta/.exe).");
+                return;
+            }
+            Bitmap ic = IconOf(p.Icon, true);
+            if (ic == null) ic = AppIcons.Letter(p.Name.Length > 0 ? p.Name : "?", 32);
+            Image old = picSel.Image; picSel.Image = ic; if (old != null) old.Dispose();
+            lblSelName.Text = p.Name;
+            List<string> inf = new List<string>();
+            if (p.Publisher.Length > 0) inf.Add(p.Publisher);
+            if (p.Version.Length > 0) inf.Add(p.Version == "(manual)" ? Lang.T("adicionado manualmente") : "v" + p.Version);
+            if (p.SizeKb > 0) inf.Add(Sz(p.SizeKb * 1024));
+            lblSelInfo.Text = inf.Count > 0 ? "· " + string.Join(" · ", inf.ToArray()) : "";
+            lblSelInfo.Left = lblSelName.Right + 2;
+            string un = p.Uninst.Length == 0 ? Lang.T("sem desinstalador (use Remoção forçada)") : Lang.T("desinstalador:") + " " + UninstExe(p.Uninst);
+            lblSelPath.Text = (p.Loc.Length > 0 ? p.Loc : Lang.T("(pasta desconhecida)")) + " · " + un;
+        }
+        static string UninstExe(string cmd)
+        {
+            string c = cmd.Trim();
+            if (Regex.IsMatch(c, "msiexec", RegexOptions.IgnoreCase)) return "Windows Installer (MSI)";
+            Match m = Regex.Match(c, "^\"([^\"]+)\"|^(\\S+\\.exe)", RegexOptions.IgnoreCase);
+            string f = m.Success ? (m.Groups[1].Success && m.Groups[1].Value.Length > 0 ? m.Groups[1].Value : m.Groups[2].Value) : c;
+            try { return Path.GetFileName(f); } catch (Exception) { return f; }
+        }
+        void UpdateSum()
+        {
+            int n = lvL.CheckedItems.Count; long t = 0;
+            foreach (ListViewItem it in lvL.CheckedItems) { ULeft l = (ULeft)it.Tag; if (l.Size > 0) t += l.Size; }
+            lblSum.Text = lvL.Items.Count == 0 ? "" : n == 0 ? Lang.T("Nenhum item marcado") : n + Lang.Pick(" de ", " of ") + lvL.Items.Count + Lang.Pick(" marcados", " checked") + (t > 0 ? " · " + Sz(t) : "");
+            lblEmpty.Visible = lvL.Items.Count == 0;
+            g2.Title = Lang.T("Restos encontrados") + (lastProg != null && lvL.Items.Count > 0 ? " — " + lastProg.Name + " (" + lvL.Items.Count + ")" : "");
             UpdateButtons();
         }
 
         // ----- lista de programas instalados -----
         void LoadProgs()
         {
+            if (busy) return;
             Busy(true, "Lendo a lista de programas instalados...");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
@@ -29542,13 +30933,37 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     ReadUninstall(Registry.CurrentUser, "HKCU", @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", l);
                 }
                 catch (Exception) { }
+                // icones (um por arquivo, em segundo plano)
+                Dictionary<string, Bitmap> ics = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+                foreach (UProg p in l)
+                {
+                    if (p.Icon.Length == 0 || ics.ContainsKey(p.Icon)) continue;
+                    Bitmap b = null; try { b = IconOf(p.Icon, false); } catch (Exception) { }
+                    ics[p.Icon] = b;
+                }
                 try
                 {
                     BeginInvoke(new Action(delegate
                     {
                         List<UProg> manual = progs.FindAll(delegate(UProg x) { return x.Manual; });
                         progs = l; progs.AddRange(manual);
-                        FillProgs(); Busy(false, "Pronto: " + l.Count + " programas. Escolha um na lista.");
+                        lvP.SmallImageList = null; imgP.Images.Clear();
+                        Dictionary<string, int> at = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                        foreach (UProg p in progs)
+                        {
+                            Bitmap b; int ix;
+                            if (p.Icon.Length > 0 && at.TryGetValue(p.Icon, out ix)) { p.Img = ix; continue; }
+                            if (p.Icon.Length > 0 && ics.TryGetValue(p.Icon, out b) && b != null) { imgP.Images.Add(b); p.Img = imgP.Images.Count - 1; at[p.Icon] = p.Img; continue; }
+                            if (p.Manual && p.Icon.Length > 0) { Bitmap mb = IconOf(p.Icon, false); if (mb != null) { imgP.Images.Add(mb); p.Img = imgP.Images.Count - 1; continue; } }
+                            imgP.Images.Add(AppIcons.Letter(p.Name.Length > 0 ? p.Name : "?", 16)); p.Img = imgP.Images.Count - 1;
+                        }
+                        lvP.SmallImageList = imgP;
+                        long tot = 0; foreach (UProg p in l) tot += p.SizeKb;
+                        filling = true;
+                        int si = cbShow.SelectedIndex; cbShow.Items[0] = Lang.T("Todos os programas") + " (" + progs.Count + ")"; if (cbShow.SelectedIndex != si) cbShow.SelectedIndex = si;
+                        filling = false;
+                        FillProgs(); Busy(false, null);
+                        Msg(Lang.T("Pronto:") + " " + l.Count + " " + Lang.Pick("programas", "programs") + (tot > 0 ? " · " + Sz(tot * 1024) + " " + Lang.T("no total") : "") + ". " + Lang.T("Escolha um na lista (botão direito = mais opções)."), 0);
                     }));
                 }
                 catch (Exception) { }
@@ -29574,12 +30989,13 @@ float4 PF(FO i) : SV_Target { return i.c; }
                             p.Name = name; p.Publisher = V(k, "Publisher"); p.Version = V(k, "DisplayVersion");
                             p.Loc = V(k, "InstallLocation").Trim('"').TrimEnd('\\');
                             p.Uninst = V(k, "UninstallString"); p.KeyFull = hive + "\\" + path + "\\" + sn;
+                            p.Icon = V(k, "DisplayIcon");
                             long kb; if (long.TryParse(V(k, "EstimatedSize"), out kb)) p.SizeKb = kb;
                             string d = V(k, "InstallDate");
                             if (d.Length == 8) p.Date = d.Substring(6, 2) + "/" + d.Substring(4, 2) + "/" + d.Substring(0, 4);
                             if (p.Loc.Length == 0)
                             {
-                                string ico = V(k, "DisplayIcon").Trim('"');
+                                string ico = p.Icon.Trim('"');
                                 int c = ico.IndexOf(','); if (c > 0) ico = ico.Substring(0, c);
                                 try { if (ico.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(ico)) p.Loc = Path.GetDirectoryName(ico); } catch (Exception) { }
                             }
@@ -29593,13 +31009,21 @@ float4 PF(FO i) : SV_Target { return i.c; }
         void FillProgs()
         {
             string f = txFind.Box.Text.Trim().ToLower();
-            List<UProg> l = progs.FindAll(delegate(UProg x) { return f.Length == 0 || x.Name.ToLower().Contains(f) || x.Publisher.ToLower().Contains(f); });
+            int show = cbShow.SelectedIndex; string lim = DateTime.Today.AddDays(-30).ToString("yyyyMMdd");
+            List<UProg> l = progs.FindAll(delegate(UProg x)
+            {
+                if (f.Length > 0 && !x.Name.ToLower().Contains(f) && !x.Publisher.ToLower().Contains(f)) return false;
+                if (show == 1) return x.SizeKb >= 500L * 1024;
+                if (show == 2) { string k = DateKey(x.Date); return k.Length > 0 && string.CompareOrdinal(k, lim) >= 0; }
+                if (show == 3) return x.Manual;
+                return true;
+            });
             int sc = sortCol; bool asc = sortAsc;
             l.Sort(delegate(UProg a, UProg b)
             {
                 int r;
                 if (sc == 3) r = a.SizeKb.CompareTo(b.SizeKb);
-                else if (sc == 4) r = DateKey(a.Date).CompareTo(DateKey(b.Date));
+                else if (sc == 4) r = string.CompareOrdinal(DateKey(a.Date), DateKey(b.Date));
                 else
                 {
                     string x = sc == 1 ? a.Publisher : sc == 2 ? a.Version : a.Name, y = sc == 1 ? b.Publisher : sc == 2 ? b.Version : b.Name;
@@ -29607,20 +31031,27 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 }
                 return asc ? r : -r;
             });
-            string keep = sel != null ? sel.Name : null;
+            UProg keep = sel;
             lvP.BeginUpdate(); lvP.Items.Clear();
             foreach (UProg p in l)
             {
-                ListViewItem it = new ListViewItem(p.Name);
+                ListViewItem it = new ListViewItem(p.Name, p.Img);
                 it.SubItems.Add(p.Publisher); it.SubItems.Add(p.Version);
-                it.SubItems.Add(p.SizeKb > 0 ? (p.SizeKb >= 1024 ? (p.SizeKb / 1024.0).ToString("0.#") + " MB" : p.SizeKb + " KB") : "");
+                it.SubItems.Add(p.SizeKb > 0 ? Sz(p.SizeKb * 1024) : "");
                 it.SubItems.Add(p.Date);
                 it.Tag = p;
                 if (p.Manual) it.ForeColor = Xp.Good;
                 lvP.Items.Add(it);
-                if (keep != null && p.Name == keep) { it.Selected = true; }
+                if (keep != null && p == keep) it.Selected = true;
             }
             lvP.EndUpdate();
+            for (int i = 0; i < lvP.Columns.Count; i++)
+            {
+                string t = lvP.Columns[i].Text.TrimEnd(' ', '▲', '▼');
+                lvP.Columns[i].Text = t + (i == sortCol ? (sortAsc ? " ▲" : " ▼") : "");
+            }
+            if (lvP.SelectedItems.Count == 0 && sel != null) { sel = null; ShowSel(); UpdateButtons(); }
+            else if (lvP.SelectedItems.Count > 0) lvP.SelectedItems[0].EnsureVisible();
         }
         static string DateKey(string d) { return d.Length == 10 ? d.Substring(6, 4) + d.Substring(3, 2) + d.Substring(0, 2) : ""; }
 
@@ -29650,13 +31081,15 @@ float4 PF(FO i) : SV_Target { return i.c; }
             UProg p = new UProg(); p.Manual = true;
             string folder = Directory.Exists(path) ? path : Path.GetDirectoryName(path);
             string nm = Directory.Exists(path) ? new DirectoryInfo(path).Name : Path.GetFileNameWithoutExtension(path);
-            try { if (File.Exists(path)) { FileVersionInfo vi = FileVersionInfo.GetVersionInfo(path); if (!string.IsNullOrEmpty(vi.ProductName)) nm = vi.ProductName.Trim(); if (!string.IsNullOrEmpty(vi.CompanyName)) p.Publisher = vi.CompanyName.Trim(); } } catch (Exception) { }
+            try { if (File.Exists(path)) { p.Icon = path; FileVersionInfo vi = FileVersionInfo.GetVersionInfo(path); if (!string.IsNullOrEmpty(vi.ProductName)) nm = vi.ProductName.Trim(); if (!string.IsNullOrEmpty(vi.CompanyName)) p.Publisher = vi.CompanyName.Trim(); } } catch (Exception) { }
             p.Name = nm; p.Loc = folder.TrimEnd('\\'); p.Version = "(manual)";
-            if (!SafeFolder(p.Loc)) { Dlg.Show("Essa pasta e protegida pelo sistema e não pode ser usada aqui:\n" + p.Loc, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            if (!SafeFolder(p.Loc)) { Dlg.Show("Essa pasta é protegida pelo sistema e não pode ser usada aqui:\n" + p.Loc, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            Bitmap ib = IconOf(p.Icon, false);
+            imgP.Images.Add(ib ?? AppIcons.Letter(p.Name.Length > 0 ? p.Name : "?", 16)); p.Img = imgP.Images.Count - 1;
             progs.Insert(0, p);
-            sortCol = -1; txFind.Box.Text = ""; FillProgs();
-            if (lvP.Items.Count > 0) { sel = null; foreach (ListViewItem it in lvP.Items) if (it.Tag == p) { it.Selected = true; it.EnsureVisible(); break; } }
-            Msg("Adicionado: " + p.Name + ". Use 'Remoção forçada' ou 'So procurar restos'.");
+            sortCol = -1; txFind.Box.Text = ""; if (cbShow.SelectedIndex != 0 && cbShow.SelectedIndex != 3) cbShow.SelectedIndex = 0;
+            sel = p; FillProgs(); ShowSel(); UpdateButtons();
+            Msg(Lang.T("Adicionado:") + " " + p.Name + ". " + Lang.T("Use 'Remoção forçada' ou 'Só procurar restos' (botão direito)."), 0);
         }
 
         // pergunta com botoes Pasta / Exe / Cancelar: 1 = pasta, 2 = exe, 0 = cancelar
@@ -29688,10 +31121,21 @@ float4 PF(FO i) : SV_Target { return i.c; }
             s = Regex.Replace(s, @"\b(x64|x86|64-bit|32-bit|64bit|32bit|edition|version|versao)\b", " ", RegexOptions.IgnoreCase);
             return Regex.Replace(s, @"\s+", " ").Trim();
         }
-        static bool WeakName(string nc)
+        static bool IsGeneric(string n) { foreach (string g in Generic) if (n == g) return true; return false; }
+        static bool WeakName(string nc) { return nc.Length < 4 || IsGeneric(nc); }
+        // pasta/chave da EMPRESA (ex.: "Corsair" para o "Corsair iCUE"): olha um nivel dentro dela, nunca apaga ela inteira
+        static bool VendorDir(string n, string np) { return np.Length >= 4 && (n == np || n.Length >= 4 && np.StartsWith(n) && !IsGeneric(n)); }
+        // o texto cita a pasta do programa (com separador depois: "C:\Jogos\Steam" nao casa com "C:\Jogos\SteamVR")
+        static bool InDir(string text, string loc)
         {
-            if (nc.Length < 4) return true;
-            foreach (string g in Generic) if (nc == g) return true;
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(loc)) return false;
+            int i = 0;
+            while ((i = text.IndexOf(loc, i, StringComparison.OrdinalIgnoreCase)) >= 0)
+            {
+                int e = i + loc.Length;
+                if (e >= text.Length || "\\\"' <;,/".IndexOf(text[e]) >= 0) return true;
+                i = e;
+            }
             return false;
         }
         static string[] ProtectedDirs()
@@ -29708,12 +31152,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
             l.Add(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
             l.Add(Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
             l.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles));
+            l.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFilesX86));
             l.Add(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu));
             l.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu));
+            l.Add(Environment.GetFolderPath(Environment.SpecialFolder.Programs));
+            l.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms));
             l.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"));
+            try { l.Add(Path.Combine(Directory.GetParent(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)).FullName, "LocalLow")); } catch (Exception) { }
             return l.ToArray();
         }
-        // pasta valida para apagar: nao e raiz de disco, nem pasta do sistema, nem uma das pastas-mae protegidas
+        // pasta valida para apagar: nao e raiz de disco, nem pasta do sistema, nem uma das pastas-mae protegidas, nem pasta generica/de fabricante dentro delas
         static bool SafeFolder(string p)
         {
             try
@@ -29723,8 +31171,14 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 if (full.Length < 4 || Path.GetPathRoot(full).TrimEnd('\\').Equals(full, StringComparison.OrdinalIgnoreCase)) return false;
                 string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
                 if (full.StartsWith(win, StringComparison.OrdinalIgnoreCase)) return false;
+                string parent = Path.GetDirectoryName(full) ?? "", nm = Norm(Path.GetFileName(full));
                 foreach (string d in ProtectedDirs())
-                    if (!string.IsNullOrEmpty(d) && full.Equals(d.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return false;
+                {
+                    if (string.IsNullOrEmpty(d)) continue;
+                    string dd = d.TrimEnd('\\');
+                    if (full.Equals(dd, StringComparison.OrdinalIgnoreCase)) return false;
+                    if (parent.Equals(dd, StringComparison.OrdinalIgnoreCase) && IsGeneric(nm)) return false;
+                }
                 string[] parts = full.Split('\\');
                 return parts.Length >= 3;
             }
@@ -29740,6 +31194,32 @@ float4 PF(FO i) : SV_Target { return i.c; }
             }
             catch (Exception) { return false; }
         }
+        // chaves que nunca sao apagadas: fora de SOFTWARE, Classes/Policies, a chave inteira de um fabricante e tudo do SOFTWARE\Microsoft
+        // (menos a entrada do proprio programa em ...\CurrentVersion\Uninstall\<id>)
+        static bool ProtectedKey(string full)
+        {
+            string sub; RegistryKey root = RegRoot(full, out sub);
+            if (root == null || sub.Length < 12 || sub.IndexOf('\\') < 0) return true;
+            string[] p = sub.Split('\\');
+            if (!p[0].Equals("SOFTWARE", StringComparison.OrdinalIgnoreCase)) return true;
+            int i = 1;
+            if (p.Length > 1 && p[1].Equals("WOW6432Node", StringComparison.OrdinalIgnoreCase)) i = 2;
+            if (p.Length <= i) return true;
+            string top = p[i];
+            foreach (string b in new string[] { "Classes", "Policies", "RegisteredApplications", "Clients", "Wow6432Node" })
+                if (top.Equals(b, StringComparison.OrdinalIgnoreCase)) return true;
+            if (top.Equals("Microsoft", StringComparison.OrdinalIgnoreCase))
+                return !(p.Length > i + 4 && p[i + 1].Equals("Windows", StringComparison.OrdinalIgnoreCase) && p[i + 2].Equals("CurrentVersion", StringComparison.OrdinalIgnoreCase) && p[i + 3].Equals("Uninstall", StringComparison.OrdinalIgnoreCase));
+            if (p.Length == i + 1 && IsGeneric(Norm(top))) return true;
+            return false;
+        }
+        static bool KeyExists(string full)
+        {
+            if (string.IsNullOrEmpty(full)) return false;
+            string sub; RegistryKey root = RegRoot(full, out sub);
+            if (root == null) return false;
+            try { using (RegistryKey k = root.OpenSubKey(sub)) return k != null; } catch (Exception) { return true; }
+        }
 
         // ----- desinstalar -----
         void DoUninstall(bool force)
@@ -29748,40 +31228,107 @@ float4 PF(FO i) : SV_Target { return i.c; }
             UProg p = sel;
             if (!force)
             {
-                if (p.Uninst.Length == 0) { Msg("Este item não tem desinstalador. Use 'Remoção forçada'."); return; }
-                if (Dlg.Show("Desinstalar \"" + p.Name + "\"?\n\n1) O desinstalador oficial será aberto (siga as telas dele).\n2) Depois o BunoTunner procura o que sobrou para você revisar.", "BunoTunner - Desinstalar", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
-                if (chkRestore.Checked) MakeRestorePoint(p.Name);
-                Busy(true, "Desinstalador aberto: conclua as telas dele... (a busca de restos começa quando ele terminar)");
-                string cmd = p.Uninst;
-                if (Regex.IsMatch(cmd, @"msiexec", RegexOptions.IgnoreCase)) cmd = Regex.Replace(cmd, @"/I(\s*\{)", "/X$1", RegexOptions.IgnoreCase);
-                System.Threading.ThreadPool.QueueUserWorkItem(delegate
-                {
-                    string err = null;
-                    try
-                    {
-                        ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c \"" + cmd + "\"");
-                        psi.UseShellExecute = false; psi.CreateNoWindow = true;
-                        using (Process pr = Process.Start(psi)) pr.WaitForExit();
-                    }
-                    catch (Exception ex) { err = ex.Message; }
-                    try { BeginInvoke(new Action(delegate { Busy(false, err == null ? "Desinstalador terminou." : "Falha ao abrir o desinstalador: " + err); StartScan(p, "Procurando restos de " + p.Name + "..."); })); } catch (Exception) { }
-                });
+                if (p.Uninst.Length == 0) { Msg("Este item não tem desinstalador. Use 'Remoção forçada'.", 2); return; }
+                if (Dlg.Show("Desinstalar \"" + p.Name + "\"?\n\n1) O desinstalador oficial será aberto (siga as telas dele).\n2) Quando ele terminar (inclusive as cópias que ele abre no %TEMP%), o BunoTunner procura o que sobrou para você revisar.", "BunoTunner - Desinstalar", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                Action go = delegate { LaunchUninstaller(p); };
+                if (oRestore.Checked) RestorePoint(p.Name, go); else go();
             }
             else
             {
-                if (Dlg.Show("REMOÇÃO FORÇADA de \"" + p.Name + "\"\n\nIsto NÃO usa o desinstalador: encerra os processos do programa, para os serviços dele e lista tudo o que for dele (pasta, registro, inicialização, tarefas) para você apagar.\n\nNada e apagado antes de você revisar e confirmar a lista. Continuar?", "BunoTunner - Remoção forçada", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
-                if (chkRestore.Checked) MakeRestorePoint(p.Name);
-                int k = KillProcs(p);
-                StartScan(p, k > 0 ? k + " processo(s) encerrado(s). Procurando restos..." : "Procurando restos...");
+                if (Dlg.Show("REMOÇÃO FORÇADA de \"" + p.Name + "\"\n\nIsto NÃO usa o desinstalador: encerra os processos do programa, para os serviços dele e lista tudo o que for dele (pasta, registro, inicialização, tarefas) para você apagar.\n\nNada é apagado antes de você revisar e confirmar a lista. Continuar?", "BunoTunner - Remoção forçada", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+                Action go = delegate { StartScan(p, true, true, Lang.T("Encerrando processos e procurando restos...")); };
+                if (oRestore.Checked) RestorePoint(p.Name, go); else go();
             }
+        }
+        static readonly Regex UnRx = new Regex(@"^(au_|un_a|un_\w*|unins\d*|uninst\w*|uninstall\w*|_iu\w*|.*\.tmp)$", RegexOptions.IgnoreCase);
+        void LaunchUninstaller(UProg p)
+        {
+            Busy(true, null); waiting = true; stopWait = false; UpdateButtons();
+            Msg("Desinstalador aberto: conclua as telas dele. A busca de restos começa quando ele terminar (ou clique em 'Já terminei').", 0);
+            string cmd = p.Uninst;
+            if (Regex.IsMatch(cmd, @"msiexec", RegexOptions.IgnoreCase)) cmd = Regex.Replace(cmd, @"/I(\s*\{)", "/X$1", RegexOptions.IgnoreCase);
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                string err = null; bool waitedKids = false;
+                HashSet<int> before = new HashSet<int>();
+                foreach (Process x in Process.GetProcesses()) { before.Add(x.Id); x.Dispose(); }
+                try
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c \"" + cmd + "\"");
+                    psi.UseShellExecute = false; psi.CreateNoWindow = true;
+                    using (Process pr = Process.Start(psi)) { while (!pr.WaitForExit(500)) if (stopWait) break; }
+                    // muitos desinstaladores (NSIS, Inno...) se copiam para o %TEMP% e fecham na hora: espera essas copias tambem
+                    if (!stopWait) waitedKids = WaitChildren(before, p);
+                }
+                catch (Exception ex) { err = ex.Message; }
+                try
+                {
+                    BeginInvoke(new Action(delegate
+                    {
+                        waiting = false; Busy(false, null);
+                        if (err != null) { Msg(Lang.T("Falha ao abrir o desinstalador:") + " " + err, 2); return; }
+                        if (!p.Manual && KeyExists(p.KeyFull))
+                        {
+                            Msg("O desinstalador terminou, mas o programa ainda aparece como instalado (cancelado ou pede reinício). Nada foi procurado; se quiser, use botão direito › Só procurar restos.", 2);
+                            return;
+                        }
+                        progs.Remove(p); if (sel == p) sel = null; FillProgs(); ShowSel();
+                        StartScan(p, false, false, Lang.T(waitedKids ? "O desinstalador oficial terminou (o BunoTunner também esperou o que ele abriu no %TEMP%). Procurando restos..." : "O desinstalador oficial terminou. Procurando restos..."));
+                    }));
+                }
+                catch (Exception) { }
+            });
+        }
+        // espera os processos que o desinstalador abriu (copia no %TEMP%, unins000, Un_A.exe, coisas da pasta do programa). true = esperou algum
+        bool WaitChildren(HashSet<int> before, UProg p)
+        {
+            string tmp = Path.GetTempPath().TrimEnd('\\') + "\\", wtmp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp") + "\\";
+            string loc = string.IsNullOrEmpty(p.Loc) ? null : p.Loc.TrimEnd('\\') + "\\";
+            DateTime limit = DateTime.Now.AddHours(3); int quiet = 0; bool saw = false;
+            while (!stopWait && DateTime.Now < limit)
+            {
+                bool any = false;
+                foreach (Process x in Process.GetProcesses())
+                {
+                    try
+                    {
+                        if (!any && !before.Contains(x.Id) && x.Id != MyPid)
+                        {
+                            string f = ProcTune.PathOf(x.Id);
+                            if ((f.Length > 0 && (f.StartsWith(tmp, StringComparison.OrdinalIgnoreCase) || f.StartsWith(wtmp, StringComparison.OrdinalIgnoreCase) || (loc != null && f.StartsWith(loc, StringComparison.OrdinalIgnoreCase)))) || UnRx.IsMatch(x.ProcessName)) any = true;
+                        }
+                    }
+                    catch (Exception) { }
+                    finally { x.Dispose(); }
+                }
+                if (any) { saw = true; quiet = 0; } else if (++quiet >= 3) break;   // 3 s seguidos sem nenhum: terminou
+                System.Threading.Thread.Sleep(1000);
+            }
+            return saw;
         }
         void KillNow()
         {
             if (sel == null) return;
-            if (string.IsNullOrEmpty(sel.Loc) || !SafeFolder(sel.Loc)) { Msg("Não sei qual é a pasta deste programa; use 'Escolher pasta ou .exe' para informar."); return; }
-            if (Dlg.Show("Finalizar todos os processos de \"" + sel.Name + "\" (pasta " + sel.Loc + ")?\nTrabalho não salvo nele será perdido.", "BunoTunner", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            if (string.IsNullOrEmpty(sel.Loc) || !SafeFolder(sel.Loc)) { Msg("Não sei qual é a pasta deste programa; use 'Adicionar pasta/.exe' para informar.", 2); return; }
+            List<string> run = RunningIn(sel);
+            if (run.Count == 0) { Msg("Nenhum processo desse programa está aberto.", 0); return; }
+            if (Dlg.Show(Lang.T("Finalizar estes processos de") + " \"" + sel.Name + "\"?\n\n" + string.Join(", ", run.ToArray()) + "\n\n" + Lang.T("Trabalho não salvo neles será perdido."), "BunoTunner", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
             int n = KillProcs(sel);
-            Msg(n > 0 ? n + " processo(s) finalizado(s)." : "Nenhum processo desse programa esta aberto.");
+            Msg(n > 0 ? n + " " + Lang.T("processo(s) finalizado(s).") : Lang.T("Nenhum processo desse programa está aberto."), n > 0 ? 1 : 0);
+        }
+        // nomes dos processos abertos que rodam da pasta do programa
+        static List<string> RunningIn(UProg p)
+        {
+            List<string> l = new List<string>();
+            if (p == null || string.IsNullOrEmpty(p.Loc) || !SafeFolder(p.Loc)) return l;
+            string root = p.Loc.TrimEnd('\\') + "\\";
+            foreach (Process pr in Process.GetProcesses())
+            {
+                try { if (pr.Id != MyPid) { string f = ProcTune.PathOf(pr.Id); if (f.StartsWith(root, StringComparison.OrdinalIgnoreCase)) { string n = Path.GetFileName(f); if (!l.Contains(n)) l.Add(n); } } }
+                catch (Exception) { }
+                finally { pr.Dispose(); }
+            }
+            return l;
         }
         static int KillProcs(UProg p)
         {
@@ -29794,42 +31341,57 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     if (sk != null)
                         foreach (string sn in sk.GetSubKeyNames())
                             using (RegistryKey k = sk.OpenSubKey(sn))
-                                if (k != null && V(k, "ImagePath").IndexOf(p.Loc, StringComparison.OrdinalIgnoreCase) >= 0) { int c; Proc.Run("sc.exe", "stop \"" + sn + "\"", 10000, out c); }
+                                if (k != null && InDir(V(k, "ImagePath"), p.Loc.TrimEnd('\\'))) { int c; Proc.Run("sc.exe", "stop \"" + sn + "\"", 10000, out c); }
             }
             catch (Exception) { }
             foreach (Process pr in Process.GetProcesses())
             {
                 try
                 {
-                    string f = pr.MainModule.FileName;
-                    if (f.StartsWith(root, StringComparison.OrdinalIgnoreCase) && pr.Id != Process.GetCurrentProcess().Id) { pr.Kill(); pr.WaitForExit(2000); n++; }
+                    if (pr.Id == MyPid) continue;
+                    string f = ProcTune.PathOf(pr.Id);
+                    if (f.StartsWith(root, StringComparison.OrdinalIgnoreCase)) { pr.Kill(); pr.WaitForExit(2000); n++; }
                 }
                 catch (Exception) { }
                 finally { pr.Dispose(); }
             }
             return n;
         }
-        void MakeRestorePoint(string name)
+        // ponto de restauracao em segundo plano (antes travava a janela por ate 2 minutos)
+        void RestorePoint(string name, Action then)
         {
             Busy(true, "Criando ponto de restauração (pode levar um minuto)...");
-            Update();
-            int code;
-            string o = Proc.Run("powershell.exe", "-NoProfile -Command \"Checkpoint-Computer -Description 'Buno Tunner - antes de remover " + name.Replace("'", "").Replace("\"", "") + "' -RestorePointType MODIFY_SETTINGS\"", 120000, out code);
-            Busy(false, code == 0 ? "Ponto de restauração criado." : "Não foi possível criar o ponto de restauração (o Windows limita 1 a cada 24 h, ou a proteção do sistema está desligada). Continuando.");
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                int code;
+                Proc.Run("powershell.exe", "-NoProfile -Command \"Checkpoint-Computer -Description 'Buno Tunner - antes de remover " + name.Replace("'", "").Replace("\"", "") + "' -RestorePointType MODIFY_SETTINGS\"", 120000, out code);
+                try
+                {
+                    BeginInvoke(new Action(delegate
+                    {
+                        Busy(false, null);
+                        Msg(code == 0 ? "Ponto de restauração criado." : "Não foi possível criar o ponto de restauração (o Windows limita 1 a cada 24 h, ou a proteção do sistema está desligada). Continuando.", code == 0 ? 1 : 2);
+                        then();
+                    }));
+                }
+                catch (Exception) { }
+            });
         }
 
         // ----- busca de restos -----
-        void StartScan(UProg p, string msg)
+        // forced = remocao forcada (o programa vai ser apagado mesmo); kill = encerra os processos antes de procurar
+        void StartScan(UProg p, bool forced, bool kill, string msg)
         {
             if (p == null || busy) return;
             Busy(true, msg);
             lastProg = p;
-            lvL.Items.Clear();
+            lvL.Items.Clear(); UpdateSum();
+            bool installed = !forced && !p.Manual && KeyExists(p.KeyFull);
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 List<ULeft> res = new List<ULeft>();
-                string err = null;
-                try { res = Scan(p); } catch (Exception ex) { err = ex.Message; }
+                string err = null; int killed = 0;
+                try { if (kill) killed = KillProcs(p); res = Scan(p, installed); } catch (Exception ex) { err = ex.Message; }
                 try
                 {
                     BeginInvoke(new Action(delegate
@@ -29837,22 +31399,27 @@ float4 PF(FO i) : SV_Target { return i.c; }
                         lvL.BeginUpdate();
                         foreach (ULeft l in res)
                         {
-                            ListViewItem it = new ListViewItem(l.Kind);
+                            ListViewItem it = new ListViewItem(Lang.T(l.Kind), l.Kind);
+                            it.UseItemStyleForSubItems = false;
                             it.SubItems.Add(l.Target + (l.Extra.Length > 0 ? "   [" + l.Extra + "]" : ""));
-                            it.SubItems.Add(l.Size >= 0 ? Fmt(l.Size) : "");
-                            it.SubItems.Add(l.Strong ? "alta" : "media");
-                            it.Tag = l; it.Checked = l.Strong;
-                            if (!l.Strong) it.ForeColor = Xp.Dim;
+                            it.SubItems.Add(l.Size >= 0 ? Sz(l.Size) : "");
+                            ListViewItem.ListViewSubItem cs = it.SubItems.Add(l.Installed ? Lang.Pick("ainda instalado", "still installed") : l.Strong ? Lang.Pick("alta", "high") : Lang.Pick("média", "medium"));
+                            cs.Font = Xp.UiBold; cs.ForeColor = l.Installed ? Xp.Bad : l.Strong ? Xp.Good : Color.FromArgb(214, 140, 0);
+                            it.Tag = l; it.Checked = l.Strong && !installed;
+                            if (!l.Strong || installed) { it.ForeColor = Xp.Dim; it.SubItems[1].ForeColor = Xp.Dim; }
                             lvL.Items.Add(it);
                         }
                         lvL.EndUpdate();
-                        Busy(false, err != null ? "Erro na busca: " + err : res.Count == 0 ? "Nada sobrou: nenhum resto encontrado para " + p.Name + "." : res.Count + " item(ns) encontrado(s). Revise a lista (só os de certeza alta vêm marcados) e clique em 'Remover itens marcados'.");
+                        Busy(false, null); UpdateSum();
+                        if (err != null) Msg(Lang.T("Erro na busca:") + " " + err, 2);
+                        else if (res.Count == 0) Msg(Lang.T("Nada sobrou: nenhum resto encontrado para") + " " + p.Name + ".", 1);
+                        else if (installed) Msg("O programa ainda está instalado: nada vem marcado. Para remover de verdade use Desinstalar ou Remoção forçada.", 2);
+                        else Msg((killed > 0 ? killed + " " + Lang.T("processo(s) encerrado(s).") + " " : "") + res.Count + " " + Lang.T("item(ns) encontrado(s). Revise (só os de certeza alta vêm marcados) e clique em 'Remover marcados'."), 1);
                     }));
                 }
                 catch (Exception) { }
             });
         }
-        static string Fmt(long b) { return b >= 1073741824 ? (b / 1073741824.0).ToString("0.0") + " GB" : b >= 1048576 ? (b / 1048576.0).ToString("0.0") + " MB" : (b / 1024) + " KB"; }
         static long DirSize(string d, ref int budget)
         {
             long t = 0;
@@ -29869,13 +31436,14 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             strong = false;
             string n = Norm(fname);
-            if (n.Length == 0 || WeakName(nc)) return false;
+            if (n.Length == 0 || WeakName(nc) || IsGeneric(n)) return false;
             if (n == nc) { strong = true; return true; }
+            if (np.Length >= 4 && n.Length < nc.Length && np.StartsWith(n)) return false;   // nome da empresa, nao do programa
             if (nc.Length >= 6 && (n.StartsWith(nc) || nc.StartsWith(n) && n.Length >= 6)) return true;
             return false;
         }
 
-        static List<ULeft> Scan(UProg p)
+        static List<ULeft> Scan(UProg p, bool installed)
         {
             List<ULeft> res = new List<ULeft>();
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -29887,7 +31455,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (locOk && Directory.Exists(loc))
             {
                 int bud = 40000;
-                ULeft l = new ULeft(); l.Kind = "Pasta"; l.Target = loc; l.Strong = true; l.Why = "pasta de instalação"; l.Size = DirSize(loc, ref bud);
+                ULeft l = new ULeft(); l.Kind = "Pasta"; l.Target = loc; l.Strong = true; l.Installed = installed; l.Why = "pasta de instalação"; l.Size = DirSize(loc, ref bud);
                 res.Add(l); seen.Add(loc);
             }
             // pastas/arquivos com o nome do programa
@@ -29908,7 +31476,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 ScanDir(root, nc, np, res, seen, 0);
             }
             // registro
-            ScanReg(p, nc, np, loc, locOk, res, seen);
+            ScanReg(p, nc, np, loc, locOk, installed, res, seen);
             // servicos
             try
             {
@@ -29921,9 +31489,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
                                 using (RegistryKey k = sk.OpenSubKey(sn))
                                 {
                                     string img = V(k, "ImagePath"), dn = V(k, "DisplayName");
-                                    bool byPath = locOk && img.IndexOf(loc, StringComparison.OrdinalIgnoreCase) >= 0;
+                                    bool byPath = locOk && InDir(img, loc);
                                     bool st; bool byName = NameHit(sn, nc, np, out st) || NameHit(dn, nc, np, out st);
                                     if (!byPath && !byName) continue;
+                                    if (img.IndexOf(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase) >= 0 && !byPath) continue;   // driver/servico do Windows com nome parecido
                                     ULeft l = new ULeft(); l.Kind = "Serviço"; l.Target = sn; l.Extra = img.Length > 60 ? img.Substring(0, 60) + "..." : img; l.Strong = byPath;
                                     res.Add(l);
                                 }
@@ -29942,11 +31511,11 @@ float4 PF(FO i) : SV_Target { return i.c; }
                         try
                         {
                             string rel = f.Substring(td.Length);
+                            if (rel.StartsWith("\\Microsoft\\", StringComparison.OrdinalIgnoreCase)) continue;
                             bool st; bool byName = NameHit(Path.GetFileName(f), nc, np, out st);
                             bool byPath = false;
-                            if (!byName && locOk && new FileInfo(f).Length < 200000) byPath = File.ReadAllText(f).IndexOf(loc, StringComparison.OrdinalIgnoreCase) >= 0;
+                            if (!byName && locOk && new FileInfo(f).Length < 200000) byPath = InDir(File.ReadAllText(f), loc);
                             if (!byName && !byPath) continue;
-                            if (rel.StartsWith("\\Microsoft\\", StringComparison.OrdinalIgnoreCase)) continue;
                             ULeft l = new ULeft(); l.Kind = "Tarefa"; l.Target = rel; l.Strong = byPath || st;
                             res.Add(l);
                         }
@@ -29972,18 +31541,18 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     if (isDir) { int bud = 30000; l.Size = DirSize(e, ref bud); } else { try { l.Size = new FileInfo(e).Length; } catch (Exception) { } }
                     res.Add(l); seen.Add(e);
                 }
-                else if (isDir && depth == 0 && np.Length >= 4 && Norm(name) == np)
+                else if (isDir && depth == 0 && VendorDir(Norm(name), np))
                 {
                     // pasta da editora (ex.: ...\Editora\Programa): olha um nivel dentro dela
                     ScanDir(e, nc, np, res, seen, 1);
                 }
             }
         }
-        static void ScanReg(UProg p, string nc, string np, string loc, bool locOk, List<ULeft> res, HashSet<string> seen)
+        static void ScanReg(UProg p, string nc, string np, string loc, bool locOk, bool installed, List<ULeft> res, HashSet<string> seen)
         {
-            if (p.KeyFull.Length > 0 && seen.Add(p.KeyFull))
+            if (p.KeyFull.Length > 0 && KeyExists(p.KeyFull) && seen.Add(p.KeyFull))
             {
-                ULeft u = new ULeft(); u.Kind = "Registro"; u.Target = p.KeyFull; u.Strong = true; u.Extra = "entrada em Programas e Recursos"; res.Add(u);
+                ULeft u = new ULeft(); u.Kind = "Registro"; u.Target = p.KeyFull; u.Strong = true; u.Installed = installed; u.Extra = "entrada em Programas e Recursos"; res.Add(u);
             }
             string[] sw = { @"SOFTWARE", @"SOFTWARE\WOW6432Node" };
             RegistryKey[] hv = { Registry.CurrentUser, Registry.LocalMachine };
@@ -30002,9 +31571,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
                                 if (NameHit(sn, nc, np, out st))
                                 {
                                     string full = hn[h] + "\\" + b + "\\" + sn;
-                                    if (seen.Add(full)) { ULeft l = new ULeft(); l.Kind = "Registro"; l.Target = full; l.Strong = st; res.Add(l); }
+                                    if (!ProtectedKey(full) && seen.Add(full)) { ULeft l = new ULeft(); l.Kind = "Registro"; l.Target = full; l.Strong = st; res.Add(l); }
                                 }
-                                else if (np.Length >= 4 && Norm(sn) == np)
+                                else if (VendorDir(Norm(sn), np))
                                 {
                                     using (RegistryKey pk = k.OpenSubKey(sn))
                                         if (pk != null)
@@ -30013,7 +31582,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                                                 bool st2;
                                                 if (!NameHit(cn, nc, np, out st2)) continue;
                                                 string full = hn[h] + "\\" + b + "\\" + sn + "\\" + cn;
-                                                if (seen.Add(full)) { ULeft l = new ULeft(); l.Kind = "Registro"; l.Target = full; l.Strong = st2; res.Add(l); }
+                                                if (!ProtectedKey(full) && seen.Add(full)) { ULeft l = new ULeft(); l.Kind = "Registro"; l.Target = full; l.Strong = st2; res.Add(l); }
                                             }
                                 }
                             }
@@ -30034,7 +31603,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                             foreach (string vn in k.GetValueNames())
                             {
                                 string data = V(k, vn);
-                                bool byPath = locOk && data.IndexOf(loc, StringComparison.OrdinalIgnoreCase) >= 0;
+                                bool byPath = locOk && InDir(data, loc);
                                 bool st; bool byName = NameHit(vn, nc, np, out st);
                                 if (!byPath && !byName) continue;
                                 ULeft l = new ULeft(); l.Kind = "Inicialização"; l.Target = hn[h] + "\\" + rp; l.Extra = vn; l.Strong = byPath || st; res.Add(l);
@@ -30050,15 +31619,20 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             List<ULeft> items = new List<ULeft>();
             foreach (ListViewItem it in lvL.CheckedItems) items.Add((ULeft)it.Tag);
-            if (items.Count == 0) { Msg("Nenhum item marcado."); return; }
-            bool bin = chkBin.Checked, bak = chkReg.Checked;
-            if (Dlg.Show("Remover " + items.Count + " item(ns) marcado(s)?\n\n" + (bin ? "Pastas e arquivos irão para a Lixeira.\n" : "Pastas e arquivos serão APAGADOS de vez.\n") + (bak ? "Uma cópia das chaves do registro será salva em BunoTunner_backup." : "Sem cópia do registro."), "BunoTunner - Remover", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
-            Busy(true, "Removendo...");
+            if (items.Count == 0) { Msg("Nenhum item marcado.", 2); return; }
+            bool bin = oBin.Checked, bak = oReg.Checked;
             UProg kp = lastProg;
+            List<string> run = RunningIn(kp);
+            int inst = 0; foreach (ULeft l in items) if (l.Installed) inst++;
+            string q = Lang.T("Remover") + " " + items.Count + " " + Lang.T("item(ns) marcado(s)?") + "\n\n" + Lang.T(bin ? "Pastas e arquivos irão para a Lixeira." : "Pastas e arquivos serão APAGADOS de vez.") + "\n" + Lang.T(bak ? "Uma cópia das chaves do registro será salva em BunoTunner_backup." : "Sem cópia do registro.");
+            if (run.Count > 0) q += "\n\n" + Lang.T("Estes programas abertos serão encerrados antes:") + "\n" + string.Join(", ", run.ToArray());
+            if (inst > 0) q += "\n\n" + Lang.T("ATENÇÃO: você marcou itens do programa que ainda está instalado. Ele vai parar de funcionar.");
+            if (Dlg.Show(FindForm(), q, "BunoTunner - Remover", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            Busy(true, "Removendo...");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 int ok = 0; rebootN = 0; List<string> fails = new List<string>();
-                if (kp != null) KillProcs(kp);
+                if (kp != null && run.Count > 0) KillProcs(kp);
                 string bdir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BunoTunner_backup\\" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
                 int regN = 0;
                 foreach (ULeft l in items)
@@ -30066,19 +31640,20 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     try
                     {
                         string err = RemoveOne(l, bin, bak, bdir, ref regN);
-                        if (err == null) ok++; else fails.Add(l.Kind + " " + l.Target + " -> " + err);
+                        if (err == null) ok++; else fails.Add(Lang.T(l.Kind) + " " + l.Target + " -> " + err);
                     }
-                    catch (Exception ex) { fails.Add(l.Kind + " " + l.Target + " -> " + ex.Message); }
+                    catch (Exception ex) { fails.Add(Lang.T(l.Kind) + " " + l.Target + " -> " + ex.Message); }
                 }
                 try
                 {
                     BeginInvoke(new Action(delegate
                     {
-                        Busy(false, ok + " item(ns) removido(s)" + (fails.Count > 0 ? ", " + fails.Count + " com falha." : ".") + (rebootN > 0 ? " " + rebootN + " arquivo(s) em uso serão apagados no próximo reinicio do Windows." : "") + (bak && regN > 0 ? " Copias do registro em BunoTunner_backup." : ""));
+                        Busy(false, null);
+                        lvL.Items.Clear(); UpdateSum();
+                        Msg(ok + " " + Lang.T("item(ns) removido(s)") + (fails.Count > 0 ? ", " + fails.Count + " " + Lang.T("com falha.") : ".") + (rebootN > 0 ? " " + rebootN + " " + Lang.T("arquivo(s) em uso serão apagados no próximo reinício do Windows.") : "") + (bak && regN > 0 ? " " + Lang.T("Cópias do registro em BunoTunner_backup.") : ""), fails.Count > 0 ? 2 : 1);
                         if (fails.Count > 0)
-                            Dlg.Show("Não foi possível remover:\n\n" + string.Join("\n", fails.GetRange(0, Math.Min(12, fails.Count)).ToArray()) + "\n\nSe o arquivo está em uso, feche o programa (ou use 'Remoção forçada') e tente de novo; ou reinicie o PC.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            Dlg.Show(FindForm(), Lang.T("Não foi possível remover:") + "\n\n" + string.Join("\n", fails.GetRange(0, Math.Min(12, fails.Count)).ToArray()) + "\n\n" + Lang.T("Se o arquivo está em uso, feche o programa (ou use 'Remoção forçada') e tente de novo; ou reinicie o PC."), "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         LoadProgs();
-                        lvL.Items.Clear();
                     }));
                 }
                 catch (Exception) { }
@@ -30113,9 +31688,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     return ForceDelete(l.Target, false);
                 case "Registro":
                     {
+                        if (ProtectedKey(l.Target)) return "chave protegida";
                         if (bak) { Directory.CreateDirectory(bdir); int c; Proc.Run("reg.exe", "export \"" + l.Target + "\" \"" + Path.Combine(bdir, "chave_" + (++regN) + ".reg") + "\" /y", 20000, out c); }
                         string sub; RegistryKey root = RegRoot(l.Target, out sub);
-                        if (root == null || sub.Length < 12 || sub.IndexOf('\\') < 0) return "chave protegida";
+                        if (root == null) return "chave protegida";
                         try { root.DeleteSubKeyTree(sub, false); return null; }
                         catch (Exception)
                         {
@@ -30618,7 +32194,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
     // ------------------------------------------------------------------
     class DiskInfo
     {
-        public string Id = "", Name = "", Media = "", Bus = "", Health = "", Fw = "";
+        public string Id = "", Name = "", Media = "", Bus = "", Health = "", Fw = "", Serial = "";
         public long Size;
         public double Temp = double.NaN, TempMax = double.NaN, Wear = double.NaN, Hours = double.NaN, ReadErr = double.NaN, WriteErr = double.NaN, Cycles = double.NaN;
         public bool IsSsd { get { return Media == "SSD" || Bus == "NVMe"; } }
@@ -30626,6 +32202,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public List<Attr> Smart = new List<Attr>();
         public bool Predict;                 // o proprio disco previu falha (FailurePredictStatus)
         public string Reason = "";           // motivo do estado Ruim/Atencao, vindo dos atributos S.M.A.R.T.
+        // log de saude NVMe (lido direto do disco); -1 = nao lido
+        public int NvCrit = -1, NvSpare = -1, NvSpareThr = -1, NvUsed = -1; public long NvMediaErr = -1, NvUnsafe = -1, NvWritten = -1, NvRead = -1, NvErrLog = -1; public double[] NvTemps = new double[0];
+        public class Part { public string Letter = "", Label = "", Fs = "", Type = ""; public long Size, Free = -1; }
+        public List<Part> Parts = new List<Part>();
         static readonly Dictionary<int, string> AttrNames = new Dictionary<int, string> {
             {1,"Taxa de erros de leitura"},{2,"Desempenho (throughput)"},{3,"Tempo de spin-up"},{4,"Partidas/paradas"},{5,"Setores realocados"},{7,"Taxa de erros de busca"},{9,"Horas ligado"},
             {10,"Tentativas de spin-up"},{11,"Tentativas de recalibração"},{12,"Ciclos liga/desliga"},{183,"Blocos ruins em execução"},{184,"Erros fim-a-fim"},{187,"Erros incorrigíveis reportados"},
@@ -30648,65 +32228,382 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     case 10: case 184: case 183: case 199: if (r > 0) { warn = true; why.Add(r + " - " + AttrName(a.Id).ToLower()); } break;
                 }
             }
+            // NVMe: aviso critico do controlador, reserva abaixo do limite e erros de midia
+            if (NvCrit > 0) { bad = true; why.Add("aviso crítico do controlador NVMe (0x" + NvCrit.ToString("X2") + ")"); }
+            if (NvSpare >= 0 && NvSpareThr > 0 && NvSpare < NvSpareThr) { bad = true; why.Add("reserva disponível abaixo do limite"); }
+            if (NvMediaErr > 0) { warn = true; why.Add(NvMediaErr + " erro(s) de mídia"); }
             Reason = string.Join("; ", why.ToArray());
         }
         static long Raw32(Attr a) { return a.Raw & 0xFFFFFFFFL; }
         public double Life { get { return double.IsNaN(Wear) ? double.NaN : Math.Max(0, 100 - Wear); } }
         public string Kind { get { return (Bus.Length > 0 ? Bus + " " : "") + (Media == "SSD" ? "SSD" : Media == "HDD" ? "HDD" : Media); } }
+        // capacidade como o fabricante anuncia (1 TB, 480 GB)
+        public static string Cap(long b) { return b >= 1000000000000L ? (b / 1e12).ToString("0.##") + " TB" : b >= 1000000000L ? (b / 1e9).ToString("0") + " GB" : (b / 1e6).ToString("0") + " MB"; }
+        // espaco como o Windows mostra (base 1024)
+        public static string Bin(long b) { return b >= 1099511627776L ? (b / 1099511627776.0).ToString("0.0#") + " TB" : b >= 1073741824L ? (b / 1073741824.0).ToString(b >= 107374182400L ? "0" : "0.#") + " GB" : b >= 1048576L ? (b / 1048576.0).ToString("0") + " MB" : Math.Max(0, b / 1024) + " KB"; }
+        public string Letters { get { List<string> l = new List<string>(); foreach (Part p in Parts) if (p.Letter.Length > 0) l.Add(p.Letter + ":"); return string.Join(" ", l.ToArray()); } }
+
+        // ----- log de saude NVMe (IOCTL_STORAGE_QUERY_PROPERTY, protocolo NVMe, pagina 02h), sem driver extra -----
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateFile(string name, uint access, uint share, IntPtr sa, uint disp, uint flags, IntPtr tmpl);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool DeviceIoControl(IntPtr h, uint code, IntPtr inBuf, int inSize, IntPtr outBuf, int outSize, out int ret, IntPtr ov);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+        public void ReadNvme()
+        {
+            int num; if (!int.TryParse(Id, out num)) return;
+            IntPtr h = CreateFile(@"\\.\PhysicalDrive" + num, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h == IntPtr.Zero || h == new IntPtr(-1)) return;
+            const int size = 8 + 40 + 512;
+            IntPtr b = Marshal.AllocHGlobal(size);
+            try
+            {
+                for (int i = 0; i < size; i++) Marshal.WriteByte(b, i, 0);
+                Marshal.WriteInt32(b, 0, 50);       // StorageDeviceProtocolSpecificProperty
+                Marshal.WriteInt32(b, 4, 0);        // PropertyStandardQuery
+                Marshal.WriteInt32(b, 8, 3);        // ProtocolTypeNvme
+                Marshal.WriteInt32(b, 12, 2);       // NVMeDataTypeLogPage
+                Marshal.WriteInt32(b, 16, 2);       // log 02h: SMART / Health Information
+                Marshal.WriteInt32(b, 20, 0);
+                Marshal.WriteInt32(b, 24, 40);      // dados logo depois do STORAGE_PROTOCOL_SPECIFIC_DATA
+                Marshal.WriteInt32(b, 28, 512);
+                int ret;
+                if (!DeviceIoControl(h, 0x002D1400, b, size, b, size, out ret, IntPtr.Zero) || ret < 48 + 216) return;
+                int off = 8 + Marshal.ReadInt32(b, 8 + 16);
+                if (off < 8 || off + 216 > size) return;
+                NvCrit = Marshal.ReadByte(b, off);
+                int k = Marshal.ReadByte(b, off + 1) | (Marshal.ReadByte(b, off + 2) << 8);
+                NvSpare = Marshal.ReadByte(b, off + 3); NvSpareThr = Marshal.ReadByte(b, off + 4); NvUsed = Marshal.ReadByte(b, off + 5);
+                NvRead = Marshal.ReadInt64(b, off + 32); NvWritten = Marshal.ReadInt64(b, off + 48);
+                long cyc = Marshal.ReadInt64(b, off + 112), poh = Marshal.ReadInt64(b, off + 128);
+                NvUnsafe = Marshal.ReadInt64(b, off + 144); NvMediaErr = Marshal.ReadInt64(b, off + 160); NvErrLog = Marshal.ReadInt64(b, off + 176);
+                List<double> ts = new List<double>();
+                for (int i = 0; i < 8; i++) { int t = Marshal.ReadByte(b, off + 200 + i * 2) | (Marshal.ReadByte(b, off + 201 + i * 2) << 8); if (t > 200 && t < 400) ts.Add(t - 273.15); }
+                NvTemps = ts.ToArray();
+                if (k > 200 && k < 400 && double.IsNaN(Temp)) Temp = k - 273.15;
+                if (double.IsNaN(Wear) && NvUsed >= 0) Wear = Math.Min(100, NvUsed);
+                if (double.IsNaN(Hours) && poh > 0) Hours = poh;
+                if (double.IsNaN(Cycles) && cyc > 0) Cycles = cyc;
+            }
+            catch (Exception) { }
+            finally { Marshal.FreeHGlobal(b); CloseHandle(h); }
+        }
+    }
+
+    // ----- pecas visuais da pagina de saude dos discos -----
+    class DPill : Control
+    {
+        public Color Fill = Color.Gray;
+        public DPill() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor | ControlStyles.ResizeRedraw, true); BackColor = Color.Transparent; }
+        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); Invalidate(); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (GraphicsPath gp = Xp.Round(r, Height / 2)) using (SolidBrush b = new SolidBrush(Fill)) g.FillPath(b, gp);
+            TextRenderer.DrawText(g, Lang.T(Text), Font, r, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+        }
+    }
+    class DStat : Control
+    {
+        public string Caption = "", Value = "-", Sub = ""; public Color Accent = Color.SteelBlue; public int Bar = -1;
+        public DStat() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
+        public void Set(string v, string sub, int bar, Color ac) { Value = v; Sub = sub ?? ""; Bar = bar; Accent = ac; Invalidate(); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            Xp.ClearBack(this, g);
+            Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (GraphicsPath gp = Xp.Round(r, 4))
+            {
+                using (LinearGradientBrush b = new LinearGradientBrush(r, Xp.EditBg, Xp.Face, 90f)) g.FillPath(b, gp);
+                g.SetClip(gp); using (SolidBrush a = new SolidBrush(Accent)) g.FillRectangle(a, 0, 0, 5, Height); g.ResetClip();
+                using (Pen p = new Pen(Xp.TextBorder)) g.DrawPath(p, gp);
+            }
+            TextRenderer.DrawText(g, Lang.T(Caption), Xp.UiBold, new Rectangle(11, 4, Width - 14, 15), Xp.GroupText, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            using (Font f = new Font(Xp.UiBold.FontFamily, 13f, FontStyle.Bold))
+                TextRenderer.DrawText(g, Value, f, new Rectangle(10, 19, Width - 12, 22), Xp.Text, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            if (Bar >= 0)
+            {
+                Rectangle br = new Rectangle(11, Height - 13, Width - 20, 7);
+                using (SolidBrush w = new SolidBrush(Xp.EditBg)) g.FillRectangle(w, br);
+                int fw = (int)Math.Round(br.Width * Math.Min(100, Bar) / 100.0);
+                if (fw > 0) using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(br.X, br.Y, Math.Max(1, fw), br.Height), ControlPaint.Light(Accent), Accent, 90f)) g.FillRectangle(lb, br.X, br.Y, fw, br.Height);
+                using (Pen p = new Pen(Xp.Dim)) g.DrawRectangle(p, br);
+            }
+            else if (Sub.Length > 0) TextRenderer.DrawText(g, Lang.T(Sub), Xp.Ui, new Rectangle(11, Height - 17, Width - 14, 15), Xp.Dim, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
+    }
+    class DBar : Control
+    {
+        public int Value; public Color Fill = Color.FromArgb(49, 106, 197);
+        public DBar() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; Xp.ClearBack(this, g);
+            Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (SolidBrush w = new SolidBrush(Xp.EditBg)) g.FillRectangle(w, r);
+            int fw = (int)Math.Round((Width - 2) * Math.Max(0, Math.Min(100, Value)) / 100.0);
+            if (fw > 0) using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(1, 1, fw, Math.Max(1, Height - 2)), ControlPaint.Light(Fill), Fill, 90f)) g.FillRectangle(lb, 1, 1, fw, Height - 2);
+            using (Pen p = new Pen(Xp.Dim)) g.DrawRectangle(p, r);
+        }
+    }
+    class DNote : Control
+    {
+        public int Kind;   // 0 boa, 1 atencao, 2 ruim, 3 neutro
+        public DNote() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
+        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); Invalidate(); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; Xp.ClearBack(this, g);
+            Color bd = Kind == 0 ? Color.FromArgb(150, 205, 150) : Kind == 1 ? Color.FromArgb(225, 180, 80) : Kind == 2 ? Color.FromArgb(220, 120, 110) : Xp.GroupLine;
+            Color bg = Kind == 0 ? Color.FromArgb(236, 248, 236) : Kind == 1 ? Color.FromArgb(255, 246, 220) : Kind == 2 ? Color.FromArgb(255, 234, 230) : Xp.EditBg;
+            Color fg = Kind == 0 ? Color.FromArgb(0, 100, 0) : Kind == 1 ? Color.FromArgb(140, 80, 0) : Kind == 2 ? Color.FromArgb(170, 30, 20) : Xp.Dim;
+            if (Xp.EditBg.GetBrightness() < 0.4f) { bg = Xp.EditBg; fg = Kind == 0 ? Xp.Good : Kind == 3 ? Xp.Dim : Xp.Bad; }
+            Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (GraphicsPath gp = Xp.Round(r, 4)) { using (SolidBrush b = new SolidBrush(bg)) g.FillPath(b, gp); using (Pen p = new Pen(bd)) g.DrawPath(p, gp); }
+            TextRenderer.DrawText(g, Text, Xp.Ui, new Rectangle(8, 3, Width - 14, Height - 5), fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+        }
+    }
+    // cartao de um disco na coluna da esquerda
+    class DiskCard : Control
+    {
+        public DiskInfo Disk; public bool Sel; public string Health = "", Life = "", Temp = ""; public Color HCol = Color.Gray; public int LifeV = -1; public string Note = "";
+        bool hot;
+        public DiskCard() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); Cursor = Cursors.Hand; }
+        protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button == MouseButtons.Right) OnClick(EventArgs.Empty); }
+        public static void KindBox(DiskInfo d, out string t, out Color c)
+        {
+            if (d.Media == "RAM") { t = "RAM"; c = Color.FromArgb(122, 63, 160); }
+            else if (d.Bus.Equals("USB", StringComparison.OrdinalIgnoreCase)) { t = "USB"; c = Color.FromArgb(176, 122, 0); }
+            else if (d.Bus == "NVMe") { t = "NVMe"; c = Color.FromArgb(47, 111, 214); }
+            else if (d.IsSsd) { t = "SSD"; c = Color.FromArgb(46, 154, 72); }
+            else if (d.Media == "HDD") { t = "HDD"; c = Color.FromArgb(106, 106, 106); }
+            else { t = "DISK"; c = Color.FromArgb(120, 120, 130); }
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; Xp.ClearBack(this, g);
+            if (Disk == null) return;
+            Rectangle r = new Rectangle(Sel ? 1 : 0, Sel ? 1 : 0, Width - (Sel ? 3 : 1), Height - (Sel ? 3 : 1));
+            using (GraphicsPath gp = Xp.Round(r, 5))
+            {
+                Color a = Sel ? Color.FromArgb(238, 244, 255) : Xp.EditBg, b = Sel ? Color.FromArgb(214, 228, 251) : (hot ? Color.FromArgb(246, 246, 240) : Xp.Face);
+                if (Xp.EditBg.GetBrightness() < 0.4f) { a = Xp.EditBg; b = Sel ? ControlPaint.Light(Xp.Face) : Xp.Face; }
+                using (LinearGradientBrush br = new LinearGradientBrush(r, a, b, 90f)) g.FillPath(br, gp);
+                using (Pen p = new Pen(Sel ? Xp.Sel : (hot ? Xp.Hot : Xp.GroupLine), Sel ? 2f : 1f)) g.DrawPath(p, gp);
+            }
+            string kt; Color kc; KindBox(Disk, out kt, out kc);
+            Rectangle ib = new Rectangle(8, 9, 32, 32);
+            using (GraphicsPath gp = Xp.Round(ib, 5)) using (SolidBrush b = new SolidBrush(kc)) g.FillPath(b, gp);
+            using (Font f = new Font(Xp.UiBold.FontFamily, kt.Length > 3 ? 6.8f : 7.5f, FontStyle.Bold))
+                TextRenderer.DrawText(g, kt, f, ib, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            int x = 46, w = Width - x - 6;
+            TextRenderer.DrawText(g, Disk.Name, Xp.UiBold, new Rectangle(x, 6, w, 15), Xp.Text, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            string sub = Disk.Media == "RAM" ? Lang.T("Virtual") : (Disk.Bus.Length > 0 ? Disk.Bus + " " : "") + (Disk.Bus == "NVMe" ? "SSD" : Disk.Media == "SSD" || Disk.Media == "HDD" ? Disk.Media : "").Trim();
+            sub = sub.Trim() + " · " + DiskInfo.Cap(Disk.Size) + (Disk.Letters.Length > 0 ? " · " + Disk.Letters : "");
+            TextRenderer.DrawText(g, sub, Xp.Ui, new Rectangle(x, 21, w, 15), Xp.Dim, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            // linha 3: saude, vida e temperatura
+            string ht = Lang.T(Health);
+            Size hs = TextRenderer.MeasureText(ht, Xp.UiBold);
+            Rectangle pr = new Rectangle(x, 39, hs.Width + 8, 15);
+            using (GraphicsPath gp = Xp.Round(pr, 7)) using (SolidBrush b = new SolidBrush(HCol)) g.FillPath(b, gp);
+            TextRenderer.DrawText(g, ht, Xp.UiBold, pr, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+            int cx = pr.Right + 6;
+            Size ts = TextRenderer.MeasureText(Temp, Xp.Ui);
+            int tx = Width - 8 - ts.Width;
+            if (Temp.Length > 0) TextRenderer.DrawText(g, Temp, Xp.Ui, new Point(tx, 40), Xp.Text, TextFormatFlags.NoPrefix);
+            if (LifeV >= 0)
+            {
+                Rectangle br = new Rectangle(cx, 43, 44, 7);
+                using (SolidBrush wb = new SolidBrush(Xp.EditBg)) g.FillRectangle(wb, br);
+                int fw = (int)Math.Round(br.Width * Math.Min(100, LifeV) / 100.0);
+                Color lc = LifeV < 10 ? Xp.Bad : LifeV < 30 ? Color.FromArgb(214, 140, 0) : Color.FromArgb(46, 170, 60);
+                if (fw > 0) using (SolidBrush lb = new SolidBrush(lc)) g.FillRectangle(lb, br.X, br.Y, fw, br.Height);
+                using (Pen p = new Pen(Xp.Dim)) g.DrawRectangle(p, br);
+                TextRenderer.DrawText(g, LifeV + "%", Xp.Ui, new Point(br.Right + 3, 40), Xp.Text, TextFormatFlags.NoPrefix);
+            }
+            else if (Note.Length > 0)
+                TextRenderer.DrawText(g, Lang.T(Note), Xp.Ui, new Rectangle(cx, 40, Math.Max(10, tx - cx - 4), 15), Xp.Dim, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
     }
 
     class StoragePage : Panel
     {
-        ListView lvD = new XpList(), lvA = new XpList();
-        Label lblHealth, lblLife, lblTemp, lblAdvice, lblMsg;
-        XpProgress pbLife, pbTemp;
-        XpOption chkAlert; XpText txFilter; List<string[]> allRows = new List<string[]>();
+        Panel diskBox = new Panel(); List<DiskCard> cards = new List<DiskCard>(); ContextMenuStrip mDisk;
+        Label lblDisks, lblUpd, lblMsg, lblModel, lblSub, lblAttr; DPill pill; DStat stLife, stTemp, stHours, stWritten; DNote note;
+        XpGroup gPart; Panel partBox = new Panel(); ListView lvA = new XpList(); XpText txFilter; bool onlyAlerts;
+        List<string[]> allRows = new List<string[]>();
         List<DiskInfo> disks = new List<DiskInfo>();
-        DiskInfo cur; bool loading, loadedOnce;
+        DiskInfo cur; bool loading, loadedOnce; DateTime loadedAt = DateTime.MinValue;
         Timer tm = new Timer();
+        ToolStripMenuItem miProps, miOpt, miChk, miSerial;
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, string l);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern bool SHObjectProperties(IntPtr hwnd, uint type, string name, string page);
 
         public StoragePage()
         {
             Size = new Size(676, 586); Dock = DockStyle.Fill;   // tamanho inicial = o da area da pagina, para os ancoramentos funcionarem
-            XpGroup g1 = new XpGroup(); g1.Title = "Seus discos"; g1.SetBounds(0, 0, 676, 156); g1.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            ((XpList)lvD).AutoFit = true; lvD.SetBounds(12, 24, 652, 88); lvD.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; lvD.View = View.Details; lvD.FullRowSelect = true; lvD.GridLines = true; lvD.HideSelection = false; lvD.MultiSelect = false;
-            lvD.BackColor = Xp.EditBg; lvD.Font = Xp.Ui;
-            lvD.Columns.Add("Disco", 232); lvD.Columns.Add("Tipo", 90); lvD.Columns.Add("Tamanho", 70); lvD.Columns.Add("Saúde", 70); lvD.Columns.Add("Vida", 60); lvD.Columns.Add("Temp.", 60); lvD.Columns.Add("Horas", 60);
-            UI.DoubleBuffer(lvD);
-            lvD.SelectedIndexChanged += delegate { cur = lvD.SelectedItems.Count > 0 ? lvD.SelectedItems[0].Tag as DiskInfo : null; ShowDetail(); };
-            g1.Controls.Add(lvD);
-            UI.Btn(g1, "Atualizar", 12, 120, 90, delegate { Load(); });
-            UI.Btn(g1, "Copiar relatório", 108, 120, 120, delegate { CopyReport(); });
-            UI.Btn(g1, "Salvar relatório...", 234, 120, 130, delegate { SaveReport(); });
-            lblMsg = UI.Lbl(g1, "", 374, 118, Xp.Ui, Xp.Dim);
-            lblMsg.AutoSize = false; lblMsg.SetBounds(374, 116, 290, 32);
-            Controls.Add(g1);
+            // ---- esquerda: cartoes dos discos ----
+            lblDisks = UI.Lbl(this, "Seus discos", 0, 0, Xp.UiBold, Xp.GroupText);
+            diskBox.SetBounds(0, 20, 216, 500); diskBox.AutoScroll = true; diskBox.BackColor = Xp.Face; diskBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom;
+            Controls.Add(diskBox);
+            lblUpd = UI.Lbl(this, "", 0, 526, Xp.Ui, Xp.Dim); lblUpd.AutoSize = false; lblUpd.SetBounds(0, 526, 216, 16); lblUpd.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
+            lblMsg = UI.Lbl(this, "Botão direito num disco = relatório e ferramentas.", 0, 544, Xp.Ui, Xp.Dim); lblMsg.AutoSize = false; lblMsg.SetBounds(0, 544, 216, 40); lblMsg.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
+            BuildDiskMenu();
 
-            XpGroup g2 = new XpGroup(); g2.Title = "Detalhes do disco selecionado"; g2.SetBounds(0, 162, 676, 424); g2.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
-            UI.Lbl(g2, "Saúde geral:", 14, 28, Xp.UiBold);
-            lblHealth = UI.Lbl(g2, "-", 130, 24, Xp.Big, Xp.GroupText);
-            UI.Lbl(g2, "Vida útil restante:", 14, 62, Xp.UiBold);
-            pbLife = new XpProgress(); pbLife.SetBounds(150, 60, 330, 18); g2.Controls.Add(pbLife);
-            lblLife = UI.Lbl(g2, "-", 490, 62, Xp.UiBold, Xp.GroupText);
-            UI.Lbl(g2, "Temperatura:", 14, 92, Xp.UiBold);
-            pbTemp = new XpProgress(); pbTemp.SetBounds(150, 90, 330, 18); g2.Controls.Add(pbTemp);
-            lblTemp = UI.Lbl(g2, "-", 490, 92, Xp.UiBold, Xp.GroupText);
-            lblAdvice = UI.Lbl(g2, "Selecione um disco na lista acima.", 14, 120, Xp.Ui, Xp.Dim);
-            lblAdvice.AutoSize = false; lblAdvice.SetBounds(14, 120, 648, 44);
-            chkAlert = UI.Opt(g2, "Mostrar só alertas", 14, 166, 170, false);
-            UI.Lbl(g2, "Filtrar:", 220, 170);
-            txFilter = UI.Txt(g2, 266, 165, 200, "");
-            chkAlert.CheckedChanged += delegate { FillAttrs(); };
+            // ---- direita: resumo do disco escolhido ----
+            int X = 226, W = 450;
+            pill = new DPill(); pill.Font = new Font(Xp.UiBold.FontFamily, 11f, FontStyle.Bold); pill.SetBounds(X, 2, 84, 26); Controls.Add(pill);
+            lblModel = UI.Lbl(this, "-", X + 92, 1, new Font(Xp.UiBold.FontFamily, Xp.UiBold.Size + 2f, FontStyle.Bold));
+            lblSub = UI.Lbl(this, "", X + 92, 19, Xp.Ui, Xp.Dim); lblSub.AutoSize = false; lblSub.AutoEllipsis = true; lblSub.SetBounds(X + 92, 19, W - 92, 15);
+            int sw = (W - 18) / 4;
+            stLife = Stat("Vida útil", X, sw); stTemp = Stat("Temperatura", X + (sw + 6), sw); stHours = Stat("Tempo ligado", X + (sw + 6) * 2, sw); stWritten = Stat("Gravado", X + (sw + 6) * 3, sw);
+            note = new DNote(); note.SetBounds(X, 102, W, 34); Controls.Add(note);
+            gPart = new XpGroup(); gPart.Title = "Partições deste disco"; gPart.SetBounds(X, 142, W, 60); Controls.Add(gPart);
+            partBox.SetBounds(8, 20, W - 16, 36); partBox.BackColor = Xp.Face; gPart.Controls.Add(partBox);
+            lblAttr = UI.Lbl(this, "Atributos e sensores", X, 212, Xp.UiBold, Xp.GroupText);
+            txFilter = UI.Txt(this, X + W - 160, 208, 160, "");
+            Cue(txFilter.Box, Lang.T("Filtrar..."));
             txFilter.Box.TextChanged += delegate { FillAttrs(); };
-            lvA.SetBounds(12, 194, 652, 220); lvA.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom; lvA.View = View.Details; lvA.FullRowSelect = true; lvA.GridLines = true;
+            lvA.SetBounds(X, 232, W, 354); lvA.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom; lvA.View = View.Details; lvA.FullRowSelect = true; lvA.GridLines = true; lvA.HideSelection = false; lvA.MultiSelect = true;
             lvA.BackColor = Xp.EditBg; lvA.Font = Xp.Ui;
-            lvA.Columns.Add("Atributo / sensor", 290); lvA.Columns.Add("Valor", 270); lvA.Columns.Add("Situação", 80);
+            lvA.Columns.Add("Atributo / sensor", 196); lvA.Columns.Add("Valor", 160); lvA.Columns.Add("Situação", 72);
             UI.DoubleBuffer(lvA);
-            g2.Controls.Add(lvA);
-            Controls.Add(g2);
+            Controls.Add(lvA);
+            BuildAttrMenu();
 
             VisibleChanged += delegate { if (Visible && !loadedOnce) { loadedOnce = true; Load(); } tm.Enabled = Visible; };
             tm.Interval = 3000; tm.Tick += delegate { LiveTemp(); };
+            ShowDetail();
+        }
+        DStat Stat(string cap, int x, int w) { DStat s = new DStat(); s.Caption = cap; s.SetBounds(x, 40, w, 56); Controls.Add(s); return s; }
+        static void Cue(TextBox b, string t)
+        {
+            EventHandler set = delegate { try { SendMessage(b.Handle, 0x1501, (IntPtr)1, t); } catch (Exception) { } };
+            if (b.IsHandleCreated) set(b, EventArgs.Empty); else b.HandleCreated += set;
+        }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.F5 && Visible) { Load(); return true; }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        // ---------- menus do botao direito ----------
+        void BuildDiskMenu()
+        {
+            mDisk = new ContextMenuStrip();
+            ToolStripMenuItem miUp = new ToolStripMenuItem("Atualizar", null, delegate { Load(); }); miUp.Font = new Font(mDisk.Font, FontStyle.Bold); miUp.ShortcutKeyDisplayString = "F5";
+            miProps = new ToolStripMenuItem("Propriedades da unidade");
+            miOpt = new ToolStripMenuItem("Otimizar unidade (TRIM / desfragmentar)...");
+            miChk = new ToolStripMenuItem("Verificar erros (chkdsk, só leitura)...");
+            ToolStripMenuItem miCopy = new ToolStripMenuItem("Copiar");
+            miCopy.DropDownItems.Add(new ToolStripMenuItem("Modelo", null, delegate { if (cur != null) Clip(cur.Name); }));
+            miSerial = new ToolStripMenuItem("Número de série", null, delegate { if (cur != null) Clip(cur.Serial); });
+            miCopy.DropDownItems.Add(miSerial);
+            miCopy.DropDownItems.Add(new ToolStripMenuItem("Firmware", null, delegate { if (cur != null) Clip(cur.Fw); }));
+            mDisk.Items.Add(miUp);
+            mDisk.Items.Add(new ToolStripMenuItem("Copiar relatório", null, delegate { CopyReport(); }));
+            mDisk.Items.Add(new ToolStripMenuItem("Salvar relatório (.txt)...", null, delegate { SaveReport(); }));
+            mDisk.Items.Add(new ToolStripSeparator());
+            mDisk.Items.Add(new ToolStripMenuItem("Abrir no Gerenciamento de Disco", null, delegate { try { Process.Start("diskmgmt.msc"); } catch (Exception) { } }));
+            mDisk.Items.Add(miProps); mDisk.Items.Add(miOpt); mDisk.Items.Add(miChk);
+            mDisk.Items.Add(new ToolStripSeparator());
+            mDisk.Items.Add(miCopy);
+            mDisk.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e)
+            {
+                if (cur == null) { e.Cancel = true; return; }
+                List<string> lt = new List<string>(); foreach (DiskInfo.Part p in cur.Parts) if (p.Letter.Length > 0) lt.Add(p.Letter);
+                bool ram = cur.Media == "RAM";
+                Lang.Menu(mDisk);
+                Fill(miProps, Lang.T("Propriedades da unidade"), lt, delegate(string l) { try { SHObjectProperties(Handle, 2, l + ":\\", null); } catch (Exception) { } });
+                Fill(miOpt, Lang.T("Otimizar unidade (TRIM / desfragmentar)..."), ram ? new List<string>() : lt, delegate(string l) { RunTool(l, true); });
+                Fill(miChk, Lang.T("Verificar erros (chkdsk, só leitura)..."), ram ? new List<string>() : lt, delegate(string l) { RunTool(l, false); });
+                miSerial.Enabled = cur.Serial.Length > 0;
+            };
+        }
+        // um item por letra (uma letra: item direto; varias: submenu)
+        static void Fill(ToolStripMenuItem it, string title, List<string> letters, Action<string> act)
+        {
+            it.DropDownItems.Clear();
+            EventHandler old = it.Tag as EventHandler; if (old != null) { it.Click -= old; it.Tag = null; }
+            it.Text = title; it.Enabled = letters.Count > 0;
+            if (letters.Count == 1)
+            {
+                string l = letters[0]; bool dots = title.EndsWith("...");
+                it.Text = (dots ? title.Substring(0, title.Length - 3) : title) + " " + l + ":" + (dots ? "..." : "");
+                EventHandler h = delegate { act(l); }; it.Click += h; it.Tag = h;
+            }
+            else if (letters.Count > 1)
+                foreach (string l in letters) { string k = l; it.DropDownItems.Add(new ToolStripMenuItem(k + ":", null, delegate { act(k); })); }
+        }
+        void RunTool(string letter, bool optimize)
+        {
+            string q = optimize
+                ? Lang.T("Otimizar a unidade") + " " + letter + ":?\n\n" + Lang.T("O Windows escolhe sozinho: TRIM em SSD e desfragmentação em HD (o mesmo que \"Desfragmentar e Otimizar Unidades\"). Pode demorar e deixar o disco mais lento enquanto roda; a janela mostra o andamento.")
+                : Lang.T("Verificar erros na unidade") + " " + letter + ":?\n\n" + Lang.T("Roda o chkdsk em modo SÓ LEITURA (não corrige nada, não pede reinício). A janela mostra o resultado.");
+            if (Dlg.Show(FindForm(), q, "BunoTunner", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            try { Process.Start("cmd.exe", "/k " + (optimize ? "defrag " + letter + ": /O /U /V" : "chkdsk " + letter + ":")); } catch (Exception ex) { lblMsg.Text = ex.Message; }
+        }
+        void BuildAttrMenu()
+        {
+            ContextMenuStrip m = new ContextMenuStrip();
+            ToolStripMenuItem miWhat = new ToolStripMenuItem("O que significa?", null, delegate
+            {
+                if (lvA.SelectedItems.Count == 0) return;
+                string n = lvA.SelectedItems[0].Text;
+                Dlg.Show(FindForm(), n + "\n\n" + Explain(lvA.SelectedItems[0].Tag as string), "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            });
+            miWhat.Font = new Font(m.Font, FontStyle.Bold);
+            ToolStripMenuItem miLine = new ToolStripMenuItem("Copiar linha", null, delegate { ((XpList)lvA).CopySelected(); }); miLine.Tag = "xpcopy";
+            ToolStripMenuItem miVal = new ToolStripMenuItem("Copiar valor", null, delegate { List<string> v = new List<string>(); foreach (ListViewItem it in lvA.SelectedItems) v.Add(it.SubItems[1].Text); Clip(string.Join("\r\n", v.ToArray())); });
+            ToolStripMenuItem miAll = new ToolStripMenuItem("Copiar tudo", null, delegate { Clip(Report()); });
+            ToolStripMenuItem miAlerts = new ToolStripMenuItem("Mostrar só alertas", null, delegate { onlyAlerts = !onlyAlerts; FillAttrs(); });
+            m.Items.Add(miWhat); m.Items.Add(new ToolStripSeparator()); m.Items.Add(miLine); m.Items.Add(miVal); m.Items.Add(miAll); m.Items.Add(new ToolStripSeparator()); m.Items.Add(miAlerts);
+            m.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e)
+            {
+                if (cur == null) { e.Cancel = true; return; }
+                bool s = lvA.SelectedItems.Count > 0;
+                miWhat.Enabled = lvA.SelectedItems.Count == 1; miLine.Enabled = miVal.Enabled = s; miAlerts.Checked = onlyAlerts;
+                Lang.Menu(m);
+            };
+            lvA.ContextMenuStrip = m;
+        }
+        static void Clip(string t) { if (string.IsNullOrEmpty(t)) return; try { Clipboard.SetText(t); } catch (Exception) { } }
+        // explicacao curta de cada linha (chave = Tag da linha)
+        static string Explain(string key)
+        {
+            switch (key ?? "")
+            {
+                case "win": return Lang.T("O que o próprio Windows diz do disco (Healthy = sem problemas conhecidos). Ele quase nunca acusa um HD ruim, por isso o BunoTunner também lê os atributos S.M.A.R.T.");
+                case "wear": return Lang.T("Quanto da vida útil prevista o SSD já usou (gravações). 0% = novo; perto de 100% = fim da garantia de gravação.");
+                case "hours": return Lang.T("Total de horas que o disco ficou ligado desde que saiu de fábrica.");
+                case "cycles": return Lang.T("Quantas vezes o disco foi ligado e desligado.");
+                case "tmax": return Lang.T("A maior temperatura que o disco registrou.");
+                case "rerr": case "werr": return Lang.T("Erros de leitura/gravação que o Windows contou. Qualquer valor acima de 0 merece atenção: faça backup e acompanhe.");
+                case "spare": return Lang.T("Blocos de reserva que o SSD NVMe ainda tem para trocar células gastas. Abaixo do limite = o SSD está no fim da vida.");
+                case "media": return Lang.T("Erros de dados que o SSD NVMe não conseguiu corrigir. O normal é 0; acima disso, faça backup.");
+                case "unsafe": return Lang.T("Vezes em que o PC desligou sem avisar o SSD (queda de energia, desligar no botão). Não é defeito, mas muitas podem corromper dados.");
+                case "crit": return Lang.T("Aviso crítico do próprio controlador NVMe (temperatura, reserva, somente leitura...). 0 = nenhum aviso.");
+                case "written": return Lang.T("Total de dados gravados no SSD desde novo. A garantia costuma limitar isso (TBW).");
+                case "read": return Lang.T("Total de dados lidos do disco desde novo.");
+                case "errlog": return Lang.T("Quantos registros de erro o controlador NVMe guardou. Pode subir sem problema real; vale olhar junto com os erros de mídia.");
+                case "temp": return Lang.T("Temperatura de um sensor interno do disco.");
+                case "model": case "kind": case "cap": case "fw": return Lang.T("Informação de identificação do disco.");
+                case "5": return Lang.T("Setores ruins que o disco já trocou por reservas. Subindo = o disco está se degradando; faça backup.");
+                case "9": return Lang.T("Total de horas ligado.");
+                case "12": return Lang.T("Quantas vezes o disco foi ligado e desligado.");
+                case "187": return Lang.T("Erros que o disco não conseguiu corrigir. Acima de 0 merece atenção.");
+                case "188": return Lang.T("Comandos que demoraram demais (pode ser cabo, fonte ou o disco).");
+                case "194": case "190": return Lang.T("Temperatura do disco.");
+                case "196": return Lang.T("Quantas vezes o disco remapeou setores ruins.");
+                case "197": return Lang.T("Setores instáveis esperando ser remapeados. Acima de 0 = risco de perder dados.");
+                case "198": return Lang.T("Setores que não puderam ser lidos nem corrigidos. Acima de 0 = faça backup.");
+                case "199": return Lang.T("Erros de comunicação no cabo SATA. Troque o cabo ou a porta se estiver subindo.");
+                case "241": case "242": return Lang.T("Total gravado/lido, em blocos (LBAs) do fabricante.");
+            }
+            return Lang.T("Atributo S.M.A.R.T. do fabricante. 'Atual' e 'pior' são notas de 0 a 255 (maior = melhor); abaixo do 'limite' o disco é considerado com falha.");
         }
 
         static double D(string s) { double v; return double.TryParse((s ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
@@ -30715,28 +32612,46 @@ float4 PF(FO i) : SV_Target { return i.c; }
         void Load()
         {
             if (loading) return;
-            loading = true; lblMsg.Text = "Lendo os discos (Windows Storage + S.M.A.R.T.)...";
+            loading = true; lblUpd.Text = Lang.T("Lendo os discos..."); lblMsg.Text = Lang.T("Windows Storage + S.M.A.R.T.");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 List<DiskInfo> l = new List<DiskInfo>(); string err = null;
                 try
                 {
                     int c;
-                    string cmd = "-NoProfile -NonInteractive -Command \"Get-PhysicalDisk | ForEach-Object { $r = $_ | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue; ('DISK',$_.DeviceId,$_.FriendlyName,$_.MediaType,$_.BusType,$_.HealthStatus,$_.Size,$_.FirmwareVersion,$r.Temperature,$r.TemperatureMax,$r.Wear,$r.PowerOnHours,$r.ReadErrorsTotal,$r.WriteErrorsTotal,$r.StartStopCycleCount) -join '|' }\"";
+                    string cmd = "-NoProfile -NonInteractive -Command \"Get-PhysicalDisk | ForEach-Object { $r = $_ | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue; ('DISK',$_.DeviceId,$_.FriendlyName,$_.MediaType,$_.BusType,$_.HealthStatus,$_.Size,$_.FirmwareVersion,$r.Temperature,$r.TemperatureMax,$r.Wear,$r.PowerOnHours,$r.ReadErrorsTotal,$r.WriteErrorsTotal,$r.StartStopCycleCount,$_.SerialNumber) -join '|' }; "
+                               + "Get-Partition -ErrorAction SilentlyContinue | ForEach-Object { ('PART',$_.DiskNumber,$_.DriveLetter,$_.Size,$_.Type) -join '|' }\"";
                     string o = Proc.Run("powershell.exe", cmd, 45000, out c);
+                    List<string[]> parts = new List<string[]>();
                     foreach (string line in o.Replace("\r", "").Split('\n'))
                     {
+                        if (line.StartsWith("PART|")) { string[] q = line.Split('|'); if (q.Length >= 5) parts.Add(q); continue; }
                         if (!line.StartsWith("DISK|")) continue;
                         string[] p = line.Split('|');
                         if (p.Length < 15) continue;
                         DiskInfo d = new DiskInfo();
                         d.Id = p[1]; d.Name = p[2].Trim(); d.Media = p[3].Trim(); d.Bus = p[4].Trim(); d.Health = p[5].Trim(); d.Fw = p[7].Trim();
+                        if (p.Length > 15) d.Serial = p[15].Trim().Trim('.');
                         long sz; long.TryParse(p[6], out sz); d.Size = sz;
                         d.Temp = D(p[8]); d.TempMax = D(p[9]); d.Wear = D(p[10]); d.Hours = D(p[11]); d.ReadErr = D(p[12]); d.WriteErr = D(p[13]); d.Cycles = D(p[14]);
                         if (d.Temp <= 0) d.Temp = double.NaN;
                         l.Add(d);
                     }
                     if (l.Count == 0) err = o.Length > 0 && !o.StartsWith("DISK") ? o : "o Windows não informou discos";
+                    // particoes: letra, rotulo, sistema de arquivos e espaco livre
+                    foreach (string[] q in parts)
+                    {
+                        DiskInfo d = null; foreach (DiskInfo x in l) if (x.Id == q[1].Trim()) d = x;
+                        if (d == null) continue;
+                        DiskInfo.Part pt = new DiskInfo.Part(); pt.Letter = q[2].Trim().Trim('\0'); if (pt.Letter.Length > 1 || (pt.Letter.Length == 1 && !char.IsLetter(pt.Letter[0]))) pt.Letter = "";
+                        long ps; long.TryParse(q[3], out ps); pt.Size = ps; pt.Type = q[4].Trim();
+                        if (pt.Letter.Length == 0 && !pt.Type.Equals("Recovery", StringComparison.OrdinalIgnoreCase) && !pt.Type.Equals("System", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (pt.Letter.Length > 0) try { DriveInfo di = new DriveInfo(pt.Letter); if (di.IsReady) { pt.Label = di.VolumeLabel; pt.Fs = di.DriveFormat; pt.Free = di.AvailableFreeSpace; pt.Size = di.TotalSize; } } catch (Exception) { }
+                        d.Parts.Add(pt);
+                    }
+                    foreach (DiskInfo d in l) d.Parts.Sort(delegate(DiskInfo.Part a, DiskInfo.Part b) { return string.Compare(a.Letter.Length == 0 ? "~" : a.Letter, b.Letter.Length == 0 ? "~" : b.Letter, StringComparison.Ordinal); });
+                    // log de saude NVMe direto do disco (erros de midia, desligamentos inseguros, reserva, dados gravados)
+                    foreach (DiskInfo d in l) if (d.Bus == "NVMe") try { d.ReadNvme(); } catch (Exception) { }
                     // atributos S.M.A.R.T. reais (WMI root\wmi): o 'Healthy' do Windows quase nunca acusa um HDD ruim
                     try
                     {
@@ -30771,7 +32686,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                         foreach (string[] rd in XFastRam.RamDisks())
                         {
                             DiskInfo d = new DiskInfo(); long rsz; long.TryParse(rd[1], out rsz);
-                            d.Id = "RAM:" + rd[0] + rd[2]; d.Name = "RAM Disk (ImDisk)" + (rd[0].Length > 0 ? " - " + rd[0] + ":" : ""); d.Media = "RAM"; d.Bus = "Virtual"; d.Health = "Healthy"; d.Size = rsz; d.Fw = "-";
+                            d.Id = "RAM:" + rd[0] + rd[2]; d.Name = "RAM Disk (ImDisk)"; d.Media = "RAM"; d.Bus = "Virtual"; d.Health = "Healthy"; d.Size = rsz; d.Fw = "-";
+                            if (rd[0].Length == 1) { DiskInfo.Part pt = new DiskInfo.Part(); pt.Letter = rd[0]; pt.Size = rsz; try { DriveInfo di = new DriveInfo(rd[0]); if (di.IsReady) { pt.Label = di.VolumeLabel; pt.Fs = di.DriveFormat; pt.Free = di.AvailableFreeSpace; } } catch (Exception) { } d.Parts.Add(pt); }
                             l.Add(d); err = null;
                         }
                     }
@@ -30782,8 +32698,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 {
                     BeginInvoke(new Action(delegate
                     {
-                        loading = false; disks = l; FillList();
-                        lblMsg.Text = err != null ? "Não foi possível ler: " + err : l.Count + " disco(s). Alguns discos USB/RAID não informam S.M.A.R.T. ao Windows.";
+                        loading = false; disks = l; loadedAt = DateTime.Now; FillList();
+                        lblUpd.Text = Lang.T("Atualizado às") + " " + loadedAt.ToString("HH:mm") + ".";
+                        lblMsg.Text = err != null ? Lang.T("Não foi possível ler:") + " " + err : Lang.T("Botão direito num disco = relatório e ferramentas. Discos USB/RAID podem não informar S.M.A.R.T.");
                     }));
                 }
                 catch (Exception) { }
@@ -30792,31 +32709,52 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
         static string HealthText(DiskInfo d)
         {
+            if (d.Media == "RAM") return "RAM";
             double life = d.Life; bool sb, sw; d.Judge(out sb, out sw);
             if (sb || d.Health.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase) || (!double.IsNaN(life) && life < 10)) return "Ruim";
             if (sw || d.Health.Equals("Warning", StringComparison.OrdinalIgnoreCase) || (!double.IsNaN(life) && life < 30) || (!double.IsNaN(d.Temp) && d.Temp >= 70) || (!double.IsNaN(d.ReadErr) && d.ReadErr > 0) || (!double.IsNaN(d.WriteErr) && d.WriteErr > 0)) return "Atenção";
-            if ((d.Health.Length == 0 || d.Health.Equals("Unknown", StringComparison.OrdinalIgnoreCase)) && d.Smart.Count == 0) return "Sem dados";
+            if ((d.Health.Length == 0 || d.Health.Equals("Unknown", StringComparison.OrdinalIgnoreCase)) && d.Smart.Count == 0 && d.NvCrit < 0) return "Sem dados";
             return "Boa";
         }
-        Color HealthColor(string h) { return h == "Boa" ? Xp.Good : h == "Sem dados" ? Xp.Dim : Xp.Bad; }
-
-        string Fmt(double v, string unit) { return double.IsNaN(v) ? "-" : v.ToString("0.#") + unit; }
+        static Color HealthColor(string h) { return h == "Boa" ? Color.FromArgb(46, 154, 72) : h == "Atenção" ? Color.FromArgb(216, 140, 0) : h == "Ruim" ? Color.FromArgb(192, 57, 43) : h == "RAM" ? Color.FromArgb(47, 111, 214) : Color.FromArgb(138, 138, 138); }
+        static string Deg(double t) { return t.ToString("0") + " °C"; }
 
         void FillList()
         {
             string keep = cur != null ? cur.Id : null;
-            lvD.Items.Clear();
+            diskBox.SuspendLayout();
+            foreach (DiskCard c in cards) { diskBox.Controls.Remove(c); c.Dispose(); }
+            cards.Clear();
+            int y = 0; int w = diskBox.ClientSize.Width - (disks.Count * 68 > diskBox.Height ? SystemInformation.VerticalScrollBarWidth + 2 : 2);
+            cur = null;
             foreach (DiskInfo d in disks)
             {
-                string h = HealthText(d);
-                ListViewItem it = new ListViewItem(d.Name);
-                it.SubItems.Add(d.Kind); it.SubItems.Add((d.Size / 1073741824L) + " GB"); it.SubItems.Add(h);
-                it.SubItems.Add(double.IsNaN(d.Life) ? "-" : d.Life.ToString("0") + "%"); it.SubItems.Add(Fmt(d.Temp, " C")); it.SubItems.Add(double.IsNaN(d.Hours) ? "-" : d.Hours.ToString("0"));
-                it.Tag = d; it.SubItems[3].ForeColor = HealthColor(h);
-                lvD.Items.Add(it);
-                if (keep != null && d.Id == keep) it.Selected = true;
+                DiskCard c = new DiskCard(); c.Disk = d; c.SetBounds(0, y, w, 62); y += 68;
+                CardData(c);
+                c.Click += delegate { SelectDisk(c.Disk); };
+                c.ContextMenuStrip = mDisk;
+                diskBox.Controls.Add(c); cards.Add(c);
+                if (keep != null && d.Id == keep) cur = d;
             }
-            if (lvD.SelectedItems.Count == 0 && lvD.Items.Count > 0) lvD.Items[0].Selected = true;
+            diskBox.ResumeLayout();
+            lblDisks.Text = Lang.T("Seus discos") + " (" + disks.Count + ")";
+            if (cur == null && disks.Count > 0) cur = disks[0];
+            SelectDisk(cur);
+        }
+        void CardData(DiskCard c)
+        {
+            DiskInfo d = c.Disk; string h = HealthText(d);
+            c.Health = h; c.HCol = HealthColor(h);
+            double t = TempOf(d); c.Temp = double.IsNaN(t) ? "" : Deg(t);
+            c.LifeV = double.IsNaN(d.Life) || d.Media == "RAM" ? -1 : (int)Math.Round(d.Life);
+            c.Note = d.Media == "RAM" ? "some ao reiniciar" : h == "Sem dados" ? "sem S.M.A.R.T." : h != "Boa" && d.Reason.Length > 0 ? d.Reason : "";
+            c.Invalidate();
+        }
+        void SelectDisk(DiskInfo d)
+        {
+            cur = d;
+            foreach (DiskCard c in cards) { bool s = c.Disk == d; if (c.Sel != s) { c.Sel = s; c.Invalidate(); } }
+            ShowDetail();
         }
 
         // sensores do LibreHardwareMonitor para o disco (temperatura ao vivo, vida, dados gravados...)
@@ -30825,47 +32763,128 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             List<Sn> r = new List<Sn>(); string n = Norm(d.Name);
             if (n.Length == 0) return r;
+            // varios discos do MESMO modelo: o 1o disco fica com o 1o grupo de sensores, o 2o com o 2o... (antes todos pegavam os do primeiro)
+            int k = 0; foreach (DiskInfo x in disks) { if (x == d) break; if (Norm(x.Name) == n) k++; }
+            List<string> groups = new List<string>();
             foreach (Sn s in SensorHub.PcSensors)
-                if (s.Group.StartsWith("Armazenamento") && (Norm(s.Group).Contains(n) || n.Contains(Norm(s.Group.Substring(Math.Min(s.Group.Length, 24)))) )) r.Add(s);
+                if (s.Group.StartsWith("Armazenamento") && (Norm(s.Group).Contains(n) || n.Contains(Norm(s.Group.Substring(Math.Min(s.Group.Length, 24))))) && !groups.Contains(s.Group)) groups.Add(s.Group);
+            if (groups.Count == 0) return r;
+            if (k >= groups.Count) return r;
+            string g = groups[k];
+            foreach (Sn s in SensorHub.PcSensors) if (s.Group == g) r.Add(s);
             return r;
+        }
+        double TempOf(DiskInfo d)
+        {
+            foreach (Sn s in Sensors(d)) if (s.Type == "Temperature" && s.IsRealTemp && s.Last.HasValue) return s.Last.Value;
+            return d.Temp;
+        }
+        long WrittenOf(DiskInfo d, out long read)
+        {
+            read = -1;
+            if (d.NvWritten >= 0) { read = d.NvRead * 512000L; return d.NvWritten * 512000L; }
+            long w = -1;
+            foreach (Sn s in Sensors(d))
+            {
+                if (s.Type != "Data" || !s.Last.HasValue) continue;
+                string n = s.Name.ToLower();
+                if (n.Contains("written")) w = (long)(s.Last.Value * 1073741824.0);
+                else if (n.Contains("read")) read = (long)(s.Last.Value * 1073741824.0);
+            }
+            return w;
         }
 
         void ShowDetail()
         {
-            lvA.Items.Clear();
-            if (cur == null) { lblHealth.Text = "-"; lblLife.Text = "-"; lblTemp.Text = "-"; pbLife.Value = 0; pbTemp.Value = 0; allRows.Clear(); return; }
+            lvA.Items.Clear(); allRows.Clear();
+            foreach (Control c in partBox.Controls) c.Dispose();
+            partBox.Controls.Clear();
+            if (cur == null)
+            {
+                pill.Text = "-"; pill.Fill = HealthColor("Sem dados"); lblModel.Text = Lang.T("Nenhum disco"); lblSub.Text = "";
+                stLife.Set("-", "", -1, Color.Gray); stTemp.Set("-", "", -1, Color.Gray); stHours.Set("-", "", -1, Color.Gray); stWritten.Set("-", "", -1, Color.Gray);
+                note.Kind = 3; note.Text = Lang.T("Selecione um disco na lista."); gPart.Height = 44; Relayout(); return;
+            }
             DiskInfo d = cur; string h = HealthText(d);
-            lblHealth.Text = h; lblHealth.ForeColor = HealthColor(h);
-            if (double.IsNaN(d.Life)) { pbLife.Value = 0; lblLife.Text = d.IsSsd ? "indisponível" : (d.Media == "RAM" ? "n/a (RAM Disk)" : "n/a (HDD)"); } else { pbLife.Value = (int)d.Life; lblLife.Text = d.Life.ToString("0") + "% restante"; }
+            pill.Text = h; pill.Fill = HealthColor(h); pill.Width = TextRenderer.MeasureText(Lang.T(h), pill.Font).Width + 22; pill.Invalidate();
+            lblModel.Left = pill.Right + 8; lblSub.Left = lblModel.Left; lblSub.Width = 676 - lblSub.Left;
+            lblModel.Text = d.Name;
+            lblSub.Text = d.Kind.Trim() + (d.Fw.Length > 0 && d.Fw != "-" ? " · " + Lang.Pick("firmware", "firmware") + " " + d.Fw : "") + " · " + DiskInfo.Cap(d.Size) + (d.Size >= 1000000000L ? " (" + (d.Size / 1073741824L) + " GiB)" : "");
+            // quadros
+            if (d.Media == "RAM") stLife.Set(Lang.T("n/a"), Lang.T("disco na memória RAM"), -1, Color.FromArgb(47, 111, 214));
+            else if (double.IsNaN(d.Life)) stLife.Set("—", Lang.T(d.IsSsd ? "indisponível" : "não se aplica a HD"), -1, Color.FromArgb(138, 138, 138));
+            else { int lv = (int)Math.Round(d.Life); stLife.Set(lv + "%", "", lv, lv < 10 ? Color.FromArgb(192, 57, 43) : lv < 30 ? Color.FromArgb(216, 140, 0) : Color.FromArgb(46, 154, 72)); }
             LiveTemp();
-            List<string[]> rows = new List<string[]>();
-            rows.Add(new string[] { "Modelo", d.Name }); rows.Add(new string[] { "Tipo / interface", d.Kind });
-            rows.Add(new string[] { "Capacidade", (d.Size / 1000000000L) + " GB (" + (d.Size / 1073741824L) + " GiB)" });
-            rows.Add(new string[] { "Firmware", d.Fw }); rows.Add(new string[] { "Estado informado pelo Windows", d.Health });
-            if (d.Smart.Count == 0) rows.Add(new string[] { "S.M.A.R.T. detalhado", d.Media == "RAM" ? "não se aplica (disco virtual na memória RAM; some ao reiniciar)" : "não disponível (disco USB/RAID ou NVMe sem tabela ATA)" });
-            if (!double.IsNaN(d.Wear)) rows.Add(new string[] { "Desgaste (uso da vida útil)", d.Wear.ToString("0") + "%" });
-            if (!double.IsNaN(d.Hours)) rows.Add(new string[] { "Horas ligado", d.Hours.ToString("0") + " h (~" + (d.Hours / 24).ToString("0") + " dias)" });
-            if (!double.IsNaN(d.Cycles)) rows.Add(new string[] { "Ciclos liga/desliga", d.Cycles.ToString("0") });
-            if (!double.IsNaN(d.TempMax) && d.TempMax > 0) rows.Add(new string[] { "Temperatura máxima registrada", d.TempMax.ToString("0") + " C" });
-            rows.Add(new string[] { "Erros de leitura (total)", Fmt(d.ReadErr, "") }); rows.Add(new string[] { "Erros de escrita (total)", Fmt(d.WriteErr, "") });
+            if (double.IsNaN(d.Hours)) stHours.Set("—", double.IsNaN(d.Cycles) ? "" : d.Cycles.ToString("N0") + " " + Lang.Pick("ciclos", "cycles"), -1, Color.FromArgb(138, 138, 138));
+            else stHours.Set(d.Hours.ToString("N0") + " h", "~" + (d.Hours / 24).ToString("N0") + " " + Lang.Pick("dias", "days"), -1, Color.FromArgb(138, 138, 138));
+            long rd, wr = WrittenOf(d, out rd);
+            if (wr >= 0) stWritten.Set(DiskInfo.Bin(wr), rd >= 0 ? Lang.Pick("lidos:", "read:") + " " + DiskInfo.Bin(rd) : "", -1, Color.FromArgb(176, 122, 0));
+            else stWritten.Set("—", Lang.T("não informado"), -1, Color.FromArgb(176, 122, 0));
+            // aviso
+            string adv; int nk;
+            if (h == "Ruim") { adv = "ATENÇÃO: o disco indica falha iminente ou pouca vida útil" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Faça backup AGORA e planeje a troca."; nk = 2; }
+            else if (h == "Atenção") { adv = "Há sinais de desgaste, erros ou temperatura alta" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Mantenha backup em dia e acompanhe."; nk = 1; }
+            else if (h == "Boa") { adv = d.IsSsd ? "✓ Tudo certo. SSDs perdem vida conforme a quantidade gravada; abaixo de 30% pede atenção." : "✓ Tudo certo. Em HDs, observe erros e temperatura (ideal abaixo de 50 °C)."; nk = 0; }
+            else if (h == "RAM") { adv = "Disco virtual na memória RAM: muito rápido, mas o conteúdo some ao reiniciar."; nk = 3; }
+            else { adv = "O Windows não informou S.M.A.R.T. deste disco (comum em discos USB e controladoras RAID)."; nk = 3; }
+            note.Kind = nk; note.Text = Lang.T(adv);
+            // particoes
+            int py = 0;
+            foreach (DiskInfo.Part p in d.Parts)
+            {
+                string nm = p.Letter.Length > 0 ? p.Letter + ": " + (p.Label.Length > 0 ? p.Label : Lang.T("Disco Local")) + (p.Fs.Length > 0 ? "  " + p.Fs : "")
+                                                  : Lang.T(p.Type.Equals("Recovery", StringComparison.OrdinalIgnoreCase) ? "Recuperação" : "Sistema (EFI)");
+                Label ln = UI.Lbl(partBox, nm, 0, py + 1, p.Letter.Length > 0 ? Xp.UiBold : Xp.Ui, p.Letter.Length > 0 ? Xp.Text : Xp.Dim); ln.AutoSize = false; ln.AutoEllipsis = true; ln.SetBounds(0, py + 1, 140, 16);
+                DBar b = new DBar(); b.SetBounds(146, py + 3, 130, 12); partBox.Controls.Add(b);
+                if (p.Free >= 0 && p.Size > 0) { b.Value = (int)Math.Round(100.0 * (p.Size - p.Free) / p.Size); b.Fill = b.Value >= 90 ? Color.FromArgb(200, 60, 40) : Color.FromArgb(49, 106, 197); }
+                else { b.Value = 100; b.Fill = Color.FromArgb(150, 170, 200); }
+                string ft = p.Free >= 0 && p.Size > 0 ? DiskInfo.Bin(p.Free) + " " + Lang.T("livres de") + " " + DiskInfo.Bin(p.Size) : DiskInfo.Bin(p.Size) + (p.Letter.Length == 0 ? " " + Lang.T("(sem letra)") : "");
+                Label lf = UI.Lbl(partBox, ft, 284, py + 1, Xp.Ui, p.Letter.Length > 0 ? Xp.Text : Xp.Dim); lf.AutoSize = false; lf.AutoEllipsis = true; lf.SetBounds(284, py + 1, partBox.Width - 286, 16);
+                py += 20;
+            }
+            if (d.Parts.Count == 0) UI.Lbl(partBox, d.Media == "RAM" ? "-" : "Nenhuma partição com letra.", 0, 1, Xp.Ui, Xp.Dim);
+            int rows = Math.Max(1, Math.Min(4, d.Parts.Count));
+            partBox.Height = rows * 20; partBox.AutoScroll = d.Parts.Count > 4;
+            gPart.Height = 26 + rows * 20 + 4;
+            Relayout();
+            // atributos
+            List<string[]> rows2 = new List<string[]>();
+            rows2.Add(new string[] { "Modelo", d.Name, "model" }); rows2.Add(new string[] { "Tipo / interface", d.Kind, "kind" });
+            rows2.Add(new string[] { "Capacidade", DiskInfo.Cap(d.Size) + " (" + (d.Size / 1073741824L) + " GiB)", "cap" });
+            rows2.Add(new string[] { "Firmware", d.Fw, "fw" }); rows2.Add(new string[] { "Estado informado pelo Windows", d.Health, "win" });
+            if (d.Smart.Count == 0 && d.NvCrit < 0) rows2.Add(new string[] { "S.M.A.R.T. detalhado", d.Media == "RAM" ? "não se aplica (disco virtual na memória RAM; some ao reiniciar)" : "não disponível (disco USB/RAID ou NVMe sem acesso ao log)", "" });
+            if (!double.IsNaN(d.Wear)) rows2.Add(new string[] { "Desgaste (uso da vida útil)", d.Wear.ToString("0") + "%", "wear" });
+            if (d.NvCrit >= 0)
+            {
+                rows2.Add(new string[] { "Aviso crítico do controlador", d.NvCrit == 0 ? Lang.T("nenhum") : "0x" + d.NvCrit.ToString("X2"), "crit" });
+                if (d.NvSpare >= 0) rows2.Add(new string[] { "Reserva disponível (spare)", d.NvSpare + "% (" + Lang.Pick("limite", "threshold") + " " + d.NvSpareThr + "%)", "spare" });
+                if (d.NvMediaErr >= 0) rows2.Add(new string[] { "Erros de mídia", d.NvMediaErr.ToString("N0"), "media" });
+                if (d.NvErrLog >= 0) rows2.Add(new string[] { "Registros de erro do controlador", d.NvErrLog.ToString("N0"), "errlog" });
+                if (d.NvUnsafe >= 0) rows2.Add(new string[] { "Desligamentos inseguros", d.NvUnsafe.ToString("N0"), "unsafe" });
+                if (d.NvWritten >= 0) rows2.Add(new string[] { "Dados gravados", DiskInfo.Bin(d.NvWritten * 512000L), "written" });
+                if (d.NvRead >= 0) rows2.Add(new string[] { "Dados lidos", DiskInfo.Bin(d.NvRead * 512000L), "read" });
+                for (int i = 0; i < d.NvTemps.Length; i++) rows2.Add(new string[] { Lang.T("Temperatura do sensor") + " " + (i + 1), Deg(d.NvTemps[i]), "temp" });
+            }
+            if (!double.IsNaN(d.Hours)) rows2.Add(new string[] { "Horas ligado", d.Hours.ToString("N0") + " h (~" + (d.Hours / 24).ToString("N0") + " " + Lang.Pick("dias", "days") + ")", "hours" });
+            if (!double.IsNaN(d.Cycles)) rows2.Add(new string[] { "Ciclos liga/desliga", d.Cycles.ToString("N0"), "cycles" });
+            if (!double.IsNaN(d.TempMax) && d.TempMax > 0) rows2.Add(new string[] { "Temperatura máxima registrada", Deg(d.TempMax), "tmax" });
+            rows2.Add(new string[] { "Erros de leitura (total)", double.IsNaN(d.ReadErr) ? "-" : d.ReadErr.ToString("0"), "rerr" }); rows2.Add(new string[] { "Erros de escrita (total)", double.IsNaN(d.WriteErr) ? "-" : d.WriteErr.ToString("0"), "werr" });
             foreach (DiskInfo.Attr a in d.Smart)
             {
                 if (a.Id == 194 || a.Id == 190 || a.Id == 9) continue;
-                rows.Add(new string[] { "S.M.A.R.T. " + a.Id + " - " + DiskInfo.AttrName(a.Id), "bruto " + (a.Raw & 0xFFFFFFFFL) + "  (atual " + a.Val + " / pior " + a.Worst + (a.Thr > 0 ? " / limite " + a.Thr : "") + ")" });
+                rows2.Add(new string[] { "S.M.A.R.T. " + a.Id + " - " + DiskInfo.AttrName(a.Id), Lang.Pick("bruto", "raw") + " " + (a.Raw & 0xFFFFFFFFL) + "  (" + Lang.Pick("atual", "current") + " " + a.Val + " / " + Lang.Pick("pior", "worst") + " " + a.Worst + (a.Thr > 0 ? " / " + Lang.Pick("limite", "threshold") + " " + a.Thr : "") + ")", a.Id.ToString() });
             }
             foreach (Sn s in Sensors(d))
             {
                 float? v = s.Last; if (!v.HasValue) continue;
-                string unit = s.Type == "Temperature" ? " C" : s.Type == "Load" || s.Type == "Level" ? " %" : s.Type == "Data" ? " GB" : s.Type == "Throughput" ? " B/s" : "";
-                rows.Add(new string[] { "S.M.A.R.T. - " + s.Name, v.Value.ToString("0.##") + unit });
+                string unit = s.Type == "Temperature" ? " °C" : s.Type == "Load" || s.Type == "Level" ? " %" : s.Type == "Data" ? " GB" : s.Type == "Throughput" ? " B/s" : "";
+                rows2.Add(new string[] { "Sensor - " + s.Name, v.Value.ToString("0.##") + unit, s.Type == "Temperature" ? "temp" : "" });
             }
-            allRows.Clear();
-            foreach (string[] r in rows)
+            foreach (string[] r in rows2)
             {
                 string st = "";
-                if (r[0].StartsWith("S.M.A.R.T. ") && r[1].StartsWith("bruto"))
+                int id; if (int.TryParse(r[2], out id))
                 {
-                    Match mm = Regex.Match(r[0], "S\\.M\\.A\\.R\\.T\\. (\\d+) "); int id = mm.Success ? int.Parse(mm.Groups[1].Value) : 0;
                     DiskInfo.Attr at = null; foreach (DiskInfo.Attr x in d.Smart) if (x.Id == id) at = x;
                     st = "OK";
                     if (at != null)
@@ -30874,32 +32893,43 @@ float4 PF(FO i) : SV_Target { return i.c; }
                         else if ((id == 5 || id == 10 || id == 184 || id == 187 || id == 188 || id == 196 || id == 197 || id == 198) && (at.Raw & 0xFFFFFFFFL) > 0) st = "Atenção";
                     }
                 }
-                else if ((r[0].StartsWith("Erros de leitura") || r[0].StartsWith("Erros de escrita")) && r[1] != "-" && r[1] != "0") st = "Atenção";
-                allRows.Add(new string[] { r[0], r[1], st });
+                else if ((r[2] == "rerr" || r[2] == "werr") && r[1] != "-" && r[1] != "0") st = "Atenção";
+                else if (r[2] == "crit") st = d.NvCrit > 0 ? "Ruim" : "OK";
+                else if (r[2] == "spare") st = d.NvSpareThr > 0 && d.NvSpare < d.NvSpareThr ? "Ruim" : "OK";
+                else if (r[2] == "media") st = d.NvMediaErr > 0 ? "Atenção" : "OK";
+                else if (r[2] == "win") st = d.Health.Equals("Healthy", StringComparison.OrdinalIgnoreCase) ? "OK" : d.Health.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase) ? "Ruim" : d.Health.Equals("Warning", StringComparison.OrdinalIgnoreCase) ? "Atenção" : "";
+                else if (r[2] == "wear") st = d.Wear >= 90 ? "Ruim" : d.Wear >= 70 ? "Atenção" : "OK";
+                else if (r[2] == "temp" || r[2] == "tmax") { double tv = D(r[1].Replace("°C", "")); st = double.IsNaN(tv) ? "" : tv >= 70 ? "Atenção" : "OK"; }
+                allRows.Add(new string[] { r[0], r[1], st, r[2] });
             }
             FillAttrs();
-            string adv;
-            if (h == "Ruim") adv = "ATENÇÃO: o disco indica falha iminente ou pouca vida útil" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Faça backup AGORA e planeje a troca.";
-            else if (h == "Atenção") adv = "Ha sinais de desgaste, erros ou temperatura alta" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Mantenha backup em dia e acompanhe.";
-            else if (h == "Boa") adv = d.IsSsd ? "Tudo certo. SSDs perdem vida conforme a quantidade de dados gravados; valores abaixo de 30% pedem atenção." : "Tudo certo. Em HDDs, observe erros e temperatura (ideal abaixo de 50 C).";
-            else adv = "O Windows não informou S.M.A.R.T. deste disco (comum em discos USB e controladoras RAID).";
-            lblAdvice.Text = adv; lblAdvice.ForeColor = h == "Ruim" || h == "Atenção" ? Xp.Bad : Xp.Dim;
+        }
+        // posiciona particoes, titulo dos atributos e a lista conforme a altura das particoes
+        void Relayout()
+        {
+            int y = gPart.Bottom + 8;
+            lblAttr.Top = y + 4; txFilter.Top = y;
+            lvA.SetBounds(lvA.Left, y + 24, lvA.Width, Math.Max(80, Height - (y + 24)));
         }
 
         void FillAttrs()
         {
             string f = (txFilter == null ? "" : txFilter.Text).Trim();
-            bool only = chkAlert != null && chkAlert.Checked;
             lvA.BeginUpdate(); lvA.Items.Clear();
+            int n = 0;
             foreach (string[] r in allRows)
             {
-                if (only && r[2] != "Ruim" && r[2] != "Atenção") continue;
-                if (f.Length > 0 && r[0].IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && r[1].IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                ListViewItem it = new ListViewItem(new string[] { r[0], r[1], r[2] });
-                if (r[2] == "Ruim") it.ForeColor = Xp.Bad; else if (r[2] == "Atenção") it.ForeColor = Color.FromArgb(214, 140, 0);
-                lvA.Items.Add(it);
+                if (onlyAlerts && r[2] != "Ruim" && r[2] != "Atenção") continue;
+                if (f.Length > 0 && Lang.T(r[0]).IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && r[1].IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                ListViewItem it = new ListViewItem(new string[] { Lang.T(r[0]), Lang.T(r[1]), r[2].Length > 0 ? "● " + Lang.T(r[2]) : "" });
+                it.UseItemStyleForSubItems = false; it.Tag = r[3];
+                if (r[2] == "Ruim") { it.ForeColor = Xp.Bad; it.SubItems[2].ForeColor = Xp.Bad; }
+                else if (r[2] == "Atenção") { it.ForeColor = Color.FromArgb(214, 140, 0); it.SubItems[2].ForeColor = Color.FromArgb(214, 140, 0); }
+                else if (r[2] == "OK") it.SubItems[2].ForeColor = Color.FromArgb(46, 154, 72);
+                lvA.Items.Add(it); n++;
             }
             lvA.EndUpdate();
+            lblAttr.Text = Lang.T(onlyAlerts ? "Alertas" : "Atributos e sensores") + " (" + n + ")";
         }
 
         string Report()
@@ -30907,36 +32937,38 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (cur == null) return "";
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("BunoTunner - relatório de saúde do disco  (" + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + ")");
-            sb.AppendLine("Disco: " + cur.Name + "   Saúde geral: " + HealthText(cur));
-            sb.AppendLine(lblLife.Text.Length > 0 ? "Vida útil: " + lblLife.Text + "   Temperatura: " + lblTemp.Text : "");
-            sb.AppendLine(lblAdvice.Text); sb.AppendLine();
-            foreach (string[] r in allRows) sb.AppendLine(r[0] + ": " + r[1] + (r[2].Length > 0 && r[2] != "OK" ? "   [" + r[2] + "]" : ""));
+            sb.AppendLine("Disco: " + cur.Name + "   Saúde geral: " + Lang.T(HealthText(cur)));
+            double t = TempOf(cur);
+            sb.AppendLine("Vida útil: " + (double.IsNaN(cur.Life) ? "-" : cur.Life.ToString("0") + "%") + "   Temperatura: " + (double.IsNaN(t) ? "-" : Deg(t)));
+            if (cur.Parts.Count > 0) { List<string> pl = new List<string>(); foreach (DiskInfo.Part p in cur.Parts) if (p.Letter.Length > 0) pl.Add(p.Letter + ": " + (p.Free >= 0 ? DiskInfo.Bin(p.Free) + " livres de " + DiskInfo.Bin(p.Size) : DiskInfo.Bin(p.Size))); if (pl.Count > 0) sb.AppendLine("Partições: " + string.Join(" · ", pl.ToArray())); }
+            sb.AppendLine(note.Text); sb.AppendLine();
+            foreach (string[] r in allRows) sb.AppendLine(Lang.T(r[0]) + ": " + Lang.T(r[1]) + (r[2].Length > 0 && r[2] != "OK" ? "   [" + Lang.T(r[2]) + "]" : ""));
             return sb.ToString();
         }
         void CopyReport()
         {
-            if (cur == null) { lblMsg.Text = "Selecione um disco primeiro."; return; }
-            try { Clipboard.SetText(Report()); lblMsg.Text = "Relatório copiado para a área de transferência."; } catch (Exception ex) { lblMsg.Text = "Não foi possível copiar: " + ex.Message; }
+            if (cur == null) { lblMsg.Text = Lang.T("Selecione um disco primeiro."); return; }
+            try { Clipboard.SetText(Report()); lblMsg.Text = Lang.T("Relatório copiado para a área de transferência."); } catch (Exception ex) { lblMsg.Text = Lang.T("Não foi possível copiar:") + " " + ex.Message; }
         }
         void SaveReport()
         {
-            if (cur == null) { lblMsg.Text = "Selecione um disco primeiro."; return; }
+            if (cur == null) { lblMsg.Text = Lang.T("Selecione um disco primeiro."); return; }
             using (SaveFileDialog sd = new SaveFileDialog())
             {
-                sd.Filter = "Texto (*.txt)|*.txt"; sd.FileName = "saúde-disco-" + Regex.Replace(cur.Name, "[^A-Za-z0-9]+", "_") + ".txt";
+                sd.Filter = Lang.T("Texto (*.txt)|*.txt"); sd.FileName = "saude-disco-" + Regex.Replace(cur.Name, "[^A-Za-z0-9]+", "_") + ".txt";
                 if (sd.ShowDialog(FindForm()) != DialogResult.OK) return;
-                try { File.WriteAllText(sd.FileName, Report(), Encoding.UTF8); lblMsg.Text = "Relatório salvo."; } catch (Exception ex) { lblMsg.Text = "Não foi possível salvar: " + ex.Message; }
+                try { File.WriteAllText(sd.FileName, Report(), Encoding.UTF8); lblMsg.Text = Lang.T("Relatório salvo."); } catch (Exception ex) { lblMsg.Text = Lang.T("Não foi possível salvar:") + " " + ex.Message; }
             }
         }
 
         void LiveTemp()
         {
+            foreach (DiskCard c in cards) { double ct = TempOf(c.Disk); string s = double.IsNaN(ct) ? "" : Deg(ct); if (s != c.Temp) { c.Temp = s; c.Invalidate(); } }
             if (cur == null) return;
-            double t = cur.Temp;
-            foreach (Sn s in Sensors(cur)) if (s.Type == "Temperature" && s.IsRealTemp && s.Last.HasValue) { t = s.Last.Value; break; }
-            if (double.IsNaN(t)) { pbTemp.Value = 0; lblTemp.Text = "indisponível"; return; }
-            pbTemp.Value = (int)Math.Max(0, Math.Min(100, t)); lblTemp.Text = t.ToString("0") + " C";
-            lblTemp.ForeColor = t >= 70 ? Xp.Bad : Xp.GroupText;
+            double t = TempOf(cur);
+            if (double.IsNaN(t)) { stTemp.Set("—", cur.Media == "RAM" ? "" : Lang.T("indisponível"), -1, Color.FromArgb(138, 138, 138)); return; }
+            string sub = !double.IsNaN(cur.TempMax) && cur.TempMax > 0 ? Lang.Pick("máx.", "max.") + " " + Deg(cur.TempMax) : (cur.IsSsd ? Lang.T("ideal abaixo de 70 °C") : Lang.T("ideal abaixo de 50 °C"));
+            stTemp.Set(Deg(t), sub, -1, t >= 70 ? Color.FromArgb(192, 57, 43) : t >= 55 ? Color.FromArgb(216, 140, 0) : Color.FromArgb(47, 111, 214));
         }
     }
 
@@ -33878,7 +35910,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         XpSlider slCore, slMem, slPow, slTemp;
         XpText txCore, txMem, txPow, txTemp, txLockC1, txLockC2, txLockM1, txLockM2;
         Label rgCore, rgMem, rgPow, rgTemp, lblOcMsg, lblClocks, lblUCore, lblUMem, lblUPow, lblUTemp, lblOcInfo;
-        XpGroup grpOc; XpButton btnOcApply, btnOcReset;
+        XpGroup grpOc; XpButton btnOcApply, btnOcReset; VoltPanel voltPanel;
         List<Control> ocLock = new List<Control>();
         // specs
         ListView lvSpec = new XpList();
@@ -34099,7 +36131,17 @@ float4 PF(FO i) : SV_Target { return i.c; }
         Panel BuildOcPage()
         {
             Panel p = new Panel(); p.Dock = DockStyle.Fill;
-            XpGroup g = new XpGroup(); g.Title = "Overclock / limites"; g.SetBounds(0, 0, 676, 436);
+            // submenus: clocks/limites (o de sempre) e tensao da GPU
+            XpTabStrip tabs = new XpTabStrip(); tabs.Tabs = new string[] { "Clocks e limites", "Tensão da GPU" }; tabs.SetBounds(0, 0, 676, 24); p.Controls.Add(tabs);
+            Panel pc = new Panel(); pc.SetBounds(0, 26, 676, 560); p.Controls.Add(pc);
+            voltPanel = new VoltPanel(); voltPanel.Location = new Point(0, 26); voltPanel.Visible = false; p.Controls.Add(voltPanel);
+            tabs.Changed += delegate
+            {
+                if (tabs.Sel == 1 && !voltPanel.EnsureAccepted(FindForm())) { tabs.Sel = 0; return; }
+                pc.Visible = tabs.Sel == 0; voltPanel.Visible = tabs.Sel == 1;
+                if (tabs.Sel == 1) try { voltPanel.Bind(cur); } catch (Exception) { }
+            };
+            XpGroup g = new XpGroup(); g.Title = "Overclock / limites"; g.SetBounds(0, 0, 676, 432);
             grpOc = g;
             Label warn = new Label();
             warn.SetBounds(14, 22, 648, 34); warn.Tag = "warn"; warn.BackColor = Xp.EditBg; warn.BorderStyle = BorderStyle.FixedSingle;
@@ -34130,14 +36172,14 @@ float4 PF(FO i) : SV_Target { return i.c; }
             btnOcLink = UI.Btn(g, "Criar atalho", 274, 352, 120, delegate { CreateOcShortcut(); }); btnOcLink.Height = 28;
             tip.SetToolTip(btnOcLink, "Cria um ícone na área de trabalho que aplica estes valores de OC com um clique (sem abrir o BunoTunner). Dá para fixar na barra de tarefas e no Iniciar.");
             lblOcMsg = UI.Lbl(g, "", 14, 386, Xp.UiBold, Xp.Good);
-            lblOcMsg.AutoSize = false; lblOcMsg.SetBounds(14, 386, 648, 46);
-            p.Controls.Add(g);
+            lblOcMsg.AutoSize = false; lblOcMsg.SetBounds(14, 386, 648, 42);
+            pc.Controls.Add(g);
 
-            XpGroup c = new XpGroup(); c.Title = "Clocks atuais e suporte desta placa"; c.SetBounds(0, 446, 676, 134);
+            XpGroup c = new XpGroup(); c.Title = "Clocks atuais e suporte desta placa"; c.SetBounds(0, 438, 676, 120);
             lblClocks = UI.Lbl(c, "-", 14, 20);
             lblOcInfo = UI.Lbl(c, "", 14, 42, Xp.Ui, Xp.Dim);
             lblOcInfo.AutoSize = false; lblOcInfo.SetBounds(14, 42, 648, 62);
-            p.Controls.Add(c);
+            pc.Controls.Add(c);
             return p;
         }
 
@@ -34238,6 +36280,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         // le do driver o que a GPU atual permite e prepara a pagina de OC
         void LoadOc()
         {
+            if (voltPanel != null && voltPanel.Visible) try { voltPanel.Bind(cur); } catch (Exception) { }
             GpuOc oc = cur == null ? null : cur.Oc;
             bool any = oc != null;
             foreach (Control c in ocLock) c.Enabled = any && oc.CanLock && cur.Nv;

@@ -962,3 +962,36 @@ Memoria RAM (repaginada):
 - Linha no resumo com o estado das otimizacoes (Clear Memory automatico, timer ativo, atalho).
 Outros:
 - Barra lateral: corrigidos os dois risquinhos dos lados do botao de OC (era a linha separadora passando atras do botao; agora fica no vao entre Rede e Ventoinhas).
+
+v1.51 (TESTE)
+Overclock - novo submenu "Tensao da GPU" (abas no topo: "Clocks e limites" | "Tensao da GPU"):
+- Aviso obrigatorio na 1a vez de cada abertura do programa ("Li, entendi e assumo os riscos") e faixa de aviso fixa na aba. Use por sua conta e risco: o BunoTunner e o autor do mVolt+ nao se responsabilizam por danos.
+- NVIDIA (GTX 10 em diante): Voltage Boost (%) pelo driver (o mesmo "Core Voltage %" do Afterburner) e a tensao atual do nucleo.
+- AMD (Overdrive8): mostra so os controles de tensao que o driver liberar (offset de tensao, tensao maxima, pontos V1-V3 das Vega/RX 5000, offsets por zona), com a faixa lida do driver.
+- Intel Arc: offset de tensao pela IGCL (mesmo controle do Intel Graphics Software), unidade e faixa do driver.
+- RTX 50: tensoes escondidas pelo mVolt+ (github.com/b00nz/mVolt), usando so a linha de comando publica dele: offsets VMIN / REL / ALT-OP / OV dos trilhos NVVDD (nucleo) e MSVDD (fabric/cache), "Editar REL e ALT/OP juntos", modo XOC, "Ler status" e "Abrir mVolt+...".
+  - O mVolt+ nao vem junto: o BunoTunner oferece baixar o mVolt+.exe oficial (mostra o tamanho antes) para Tools\mVolt+ ou escolher um ja baixado.
+  - Driver 621.01 ou mais novo: avisa que precisa ligar "Voltage offsets" no BIOS override do mVolt+.
+- Confirmacao sempre que algum valor SOBE acima do padrao; "Zerar tudo" volta Voltage Boost 0% e offsets 0. As tensoes nunca sao aplicadas sozinhas ao abrir o Windows ou o programa.
+Afinidade (presets e regras):
+- Novo preset automatico "Auto: Threads (fisicos + threads)" (todos os threads).
+- "Aplicar sempre que abrir" agora cria SO a regra automatica: os ajustes ficam dentro da regra e nao aparecem mais nos presets (nem no botao direito > Aplicar preset). Os presets "Regra: X" da v1.50 sao convertidos sozinhos.
+- Regras: "Nova regra" removido. "Editar..." agora abre o editor completo (processo, nucleos, prioridades e GPU, "Base" para copiar de um preset, "Testar agora"). Coluna "Configuracao da regra" com o resumo. Botao direito: editar, ligar/desligar, aplicar agora, salvar como preset, remover.
+- CORRIGIDO: o antigo "Editar" so trocava o nome e ainda mudava a regra para o preset selecionado na lista de cima.
+- Botao direito num processo com regra: "Editar regra de X.exe...". Desmarcar "Aplicar sempre que abrir" remove a regra.
+Desinstalador (repaginado + correcoes):
+- Barra com busca, filtro "Mostrar" (todos, maiores que 500 MB, ultimos 30 dias, adicionados manualmente), icones dos programas e tamanhos em KB/MB/GB.
+- Funcoes no botao direito (desinstalar, remocao forcada, so procurar restos, encerrar processos, abrir pasta, abrir no Regedit, pesquisar na internet, copiar, detalhes); faixa com os dados do programa e um botao principal.
+- Restos com icone por tipo, certeza colorida, total marcado, botao direito (abrir local, marcar/desmarcar, so certeza alta, copiar caminho, tirar da lista) e o botao "Opcoes" (Lixeira, copia .reg, ponto de restauracao - ficam salvos).
+- CORRIGIDO: desinstaladores que se copiam para o %TEMP% e fecham na hora (NSIS, Inno...) faziam a busca de restos comecar com o programa ainda sendo desinstalado (a pasta dele vinha marcada para apagar). Agora espera essas copias tambem (ou "Ja terminei") e, se o programa continuar instalado, nao procura nada.
+- CORRIGIDO: "So procurar restos" num programa ainda instalado marcava a propria pasta e a entrada dele; agora aparece "ainda instalado" e nada vem marcado.
+- CORRIGIDO: pastas e chaves de fabricante/genericas (ex.: ProgramData\NVIDIA, HKLM\SOFTWARE\Microsoft) podiam aparecer na lista quando o nome do programa comecava com o nome da empresa; agora sao bloqueadas na busca e na remocao.
+- CORRIGIDO: "C:\Jogos\Steam" casava servicos, tarefas e inicializacao de "C:\Jogos\SteamVR" (comparacao de pasta sem a barra).
+- CORRIGIDO: "Remover marcados" encerrava os processos do programa sem avisar; agora lista quais serao encerrados na confirmacao.
+- CORRIGIDO: criar o ponto de restauracao travava a janela por ate 2 minutos (agora roda em segundo plano).
+Saude dos discos (repaginada):
+- Discos em cartoes (tipo, capacidade, letras, saude, vida, temperatura), resumo com quadros (vida util, temperatura, tempo ligado, gravado), aviso colorido, particoes com espaco livre e lista de atributos com filtro.
+- SSD NVMe: le o log de saude direto do disco (erros de midia, desligamentos inseguros, reserva disponivel, aviso critico, dados gravados/lidos, sensores de temperatura).
+- Botao direito no disco: atualizar (F5), copiar/salvar relatorio, Gerenciamento de Disco, propriedades da unidade, otimizar unidade (TRIM/desfragmentar), verificar erros (chkdsk so leitura) e copiar modelo/numero de serie/firmware.
+- Botao direito no atributo: "O que significa?", copiar linha/valor/tudo e "Mostrar so alertas".
+- CORRIGIDO: capacidade em GiB com o nome "GB" (1 TB aparecia como 931 GB); temperatura sem o "°"; com 2 discos do mesmo modelo a temperatura do primeiro aparecia no segundo.
