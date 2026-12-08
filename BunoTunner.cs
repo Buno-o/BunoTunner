@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.51.0.0")]
-[assembly: AssemblyFileVersion("1.51.0.0")]
-[assembly: AssemblyInformationalVersion("1.51")]
+[assembly: AssemblyVersion("1.52.0.0")]
+[assembly: AssemblyFileVersion("1.52.0.0")]
+[assembly: AssemblyInformationalVersion("1.52")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -1877,6 +1877,106 @@ namespace BunoTunner
             "Volta todos os controles de tensão desta aba ao padrão (offsets 0 e Voltage Boost 0%).", "Returns every voltage control on this tab to default (offsets 0 and Voltage Boost 0%).",
             "Limite máximo que o driver está usando agora (lido do --status do mVolt+, quando ele informa).", "Maximum limit the driver is using now (read from mVolt+ --status, when it reports it).",
             "Abre o desinstalador oficial do programa e depois procura o que sobrou para você revisar.", "Opens the program's official uninstaller and then searches what was left for you to review.",
+            // v1.52: placa-mae (pagina, BIOS mais recente, copia da BIOS), copia da VBIOS e correcoes da saude dos discos
+            "Placa-mãe\nModelo, fabricante, chipset, BIOS, slots, memória suportada e portas; página oficial, BIOS mais recente e cópia (dump) da BIOS instalada", "Motherboard\nModel, maker, chipset, BIOS, slots, supported memory and ports; official page, latest BIOS and a copy (dump) of the installed BIOS",
+            "Especificações da placa-mãe", "Motherboard specifications",
+            "Lendo informações da placa-mãe...", "Reading motherboard information...",
+            "Salvar BIOS (dump)", "Save BIOS (dump)",
+            "Erro ao ler a placa-mãe", "Error reading the motherboard",
+            "Abre a página oficial da placa-mãe no site do fabricante", "Opens the motherboard's official page on the maker's website",
+            "BIOS mais recente\nProcura no site do fabricante a BIOS mais nova desta placa (inclusive beta) e baixa para Downloads\\BunoTunner\\BIOS. Só baixa: a atualização é feita pela própria BIOS (EZ Flash, M-Flash, Q-Flash, Instant Flash...).", "Latest BIOS\nSearches the maker's website for this board's newest BIOS (betas included) and downloads it to Downloads\\BunoTunner\\BIOS. It only downloads: the update is done by the BIOS itself (EZ Flash, M-Flash, Q-Flash, Instant Flash...).",
+            "Salvar BIOS (dump)\nCopia a BIOS que está gravada na placa-mãe para um arquivo .rom (backup). Usa o AFU da AMI (BIOS AMI/Aptio).", "Save BIOS (dump)\nCopies the BIOS stored on the motherboard to a .rom file (backup). Uses AMI's AFU (AMI/Aptio BIOS).",
+            "Salvar BIOS (dump)\nCopia a BIOS gravada na placa de vídeo para um arquivo .rom (backup). NVIDIA: NVFlash; AMD: AMDVBFlash.", "Save BIOS (dump)\nCopies the BIOS stored on the graphics card to a .rom file (backup). NVIDIA: NVFlash; AMD: AMDVBFlash.",
+            "Não foi possível abrir o navegador:", "Could not open the browser:",
+            "Fabricante do sistema", "System maker",
+            "Modelo do sistema", "System model",
+            "Família do sistema", "System family",
+            "Fabricante da BIOS", "BIOS vendor",
+            "Versão da BIOS", "BIOS version",
+            "Data da BIOS", "BIOS date",
+            "Tamanho da ROM", "ROM size",
+            "Versão do SMBIOS", "SMBIOS version",
+            "Firmware do controlador embarcado (EC)", "Embedded controller (EC) firmware",
+            "Processador instalado", "Installed processor",
+            "Slots de memória", "Memory slots",
+            "Memória máxima suportada (informada pela BIOS)", "Maximum supported memory (reported by the BIOS)",
+            "Memória instalada", "Installed memory",
+            "Correção de erros (ECC)", "Error correction (ECC)",
+            "Slots de expansão", "Expansion slots",
+            "Áudio", "Audio",
+            "Rede (Ethernet / Wi-Fi)", "Network (Ethernet / Wi-Fi)",
+            "Controladoras USB", "USB controllers",
+            "Controladoras de armazenamento", "Storage controllers",
+            "Controlador embarcado (EC)", "Embedded controller (EC)",
+            "Chip Super I/O", "Super I/O chip",
+            "Slots de RAM", "RAM slots",
+            "Memória máx.", "Max. memory",
+            "Tempo em temperatura de alerta", "Time at warning temperature",
+            "Tempo em temperatura crítica", "Time at critical temperature",
+            "Throttling térmico nível 1 (TMT1)", "Thermal throttling level 1 (TMT1)",
+            "Throttling térmico nível 2 (TMT2)", "Thermal throttling level 2 (TMT2)",
+            "Comandos de leitura do host", "Host read commands",
+            "Comandos de escrita do host", "Host write commands",
+            "Tempo ocupado do controlador", "Controller busy time",
+            "Partidas/paradas do motor (start/stop)", "Spindle start/stop count",
+            "Temperatura máxima suportada (especificação)", "Maximum rated temperature (specification)",
+            "Erros de leitura não corrigidos", "Uncorrected read errors",
+            "Erros de escrita não corrigidos", "Uncorrected write errors",
+            "Erros de leitura corrigidos (ECC)", "Corrected read errors (ECC)",
+            "Erros de escrita corrigidos (ECC)", "Corrected write errors (ECC)",
+            "Há sinais de desgaste ou erros", "There are signs of wear or errors",
+            "Mantenha backup em dia e acompanhe.", "Keep your backups up to date and monitor it.",
+            "Faça backup AGORA e planeje a troca.", "Back up NOW and plan a replacement.",
+            "✓ Tudo certo. SSDs perdem vida conforme a quantidade gravada; abaixo de 10% pede atenção.", "✓ All good. SSDs lose life as data is written; below 10% needs attention.",
+            "o disco previu falha (S.M.A.R.T.)", "the disk predicted a failure (S.M.A.R.T.)",
+            "abaixo do limite", "below threshold",
+            "aviso crítico do controlador NVMe", "NVMe controller critical warning",
+            "reserva disponível abaixo do limite", "available spare below threshold",
+            "erro(s) de mídia", "media error(s)",
+            "erro(s) de leitura não corrigido(s)", "uncorrected read error(s)",
+            "erro(s) de escrita não corrigido(s)", "uncorrected write error(s)",
+            "pouca vida útil restante", "little remaining life",
+            "Taxa de erros de leitura", "Read error rate",
+            "Desempenho (throughput)", "Throughput performance",
+            "Tempo de spin-up", "Spin-up time",
+            "Partidas/paradas", "Start/stop count",
+            "Setores realocados", "Reallocated sectors",
+            "setores realocados", "reallocated sectors",
+            "Taxa de erros de busca", "Seek error rate",
+            "Tentativas de spin-up", "Spin retry count",
+            "Tentativas de recalibração", "Recalibration retries",
+            "Blocos ruins em execução", "Runtime bad blocks",
+            "Erros fim-a-fim", "End-to-end errors",
+            "Erros incorrigíveis reportados", "Reported uncorrectable errors",
+            "Timeouts de comando", "Command timeouts",
+            "Gravações com cabeça alta", "High fly writes",
+            "Temperatura do fluxo de ar", "Airflow temperature",
+            "Choques (G-sense)", "G-sense errors",
+            "Retrações por desligamento", "Power-off retracts",
+            "Ciclos de carga/descarga", "Load/unload cycles",
+            "Erros de ECC corrigidos", "Hardware ECC recovered",
+            "Eventos de realocação", "Reallocation events",
+            "Setores pendentes", "Pending sectors",
+            "setores pendentes", "pending sectors",
+            "Setores incorrigíveis offline", "Offline uncorrectable sectors",
+            "setores incorrigíveis offline", "offline uncorrectable sectors",
+            "Erros de CRC (cabo)", "CRC errors (cable)",
+            "Erros multi-zona", "Multi-zone errors",
+            "Horas de cabeça", "Head flying hours",
+            "Total gravado (LBAs)", "Total written (LBAs)",
+            "Total lido (LBAs)", "Total read (LBAs)",
+            "Temperatura máxima de operação que o fabricante especifica para o disco (não é a maior temperatura que ele já atingiu).", "Maximum operating temperature the maker specifies for the disk (not the highest temperature it has reached).",
+            "Erros de leitura/gravação que o disco NÃO conseguiu corrigir (contados pelo Windows). Acima de 0 merece atenção: faça backup e acompanhe.", "Read/write errors the disk could NOT correct (counted by Windows). Anything above 0 deserves attention: back up and monitor it.",
+            "Erros que o próprio disco corrigiu sozinho (ECC). É normal ter alguns, principalmente em HDs; não indicam defeito.", "Errors the disk corrected by itself (ECC). Having some is normal, especially on HDDs; they don't indicate a defect.",
+            "Total de erros de leitura/gravação contados pelo Windows (corrigidos + não corrigidos). Os corrigidos são normais.", "Total read/write errors counted by Windows (corrected + uncorrected). Corrected ones are normal.",
+            "Quantas vezes o motor do HD girou e parou (inclui a economia de energia). Não é o mesmo que ligar e desligar o PC.", "How many times the HDD spindle spun up and stopped (includes power saving). Not the same as turning the PC on and off.",
+            "Minutos que o SSD NVMe passou acima da temperatura de alerta definida pelo fabricante.", "Minutes the NVMe SSD spent above the maker's warning temperature.",
+            "Minutos que o SSD NVMe passou acima da temperatura crítica. Acima de 0 = o SSD já esquentou demais; melhore a ventilação ou use dissipador.", "Minutes the NVMe SSD spent above the critical temperature. Above 0 = the SSD has already overheated; improve airflow or use a heatsink.",
+            "Quantas vezes (e por quanto tempo) o SSD NVMe reduziu a velocidade para esfriar. Nível 1 = leve; nível 2 = forte.", "How many times (and for how long) the NVMe SSD slowed down to cool off. Level 1 = light; level 2 = heavy.",
+            "Total de comandos de leitura/gravação que o computador enviou ao SSD desde novo.", "Total read/write commands the computer has sent to the SSD since new.",
+            "Tempo total em que o controlador do SSD ficou ocupado atendendo comandos.", "Total time the SSD controller spent busy handling commands.",
+            "Quanto da vida útil prevista o SSD já usou (gravações). 0% = novo; perto de 100% = fim da garantia de gravação. Em NVMe vem do próprio SSD (% usado); em SSD SATA, do atributo de vida do fabricante.", "How much of the expected life the SSD has used (writes). 0% = new; near 100% = end of the write warranty. On NVMe it comes from the SSD itself (percentage used); on SATA SSDs, from the maker's life attribute.",
+            "Comandos que demoraram demais (pode ser cabo, fonte ou o disco). Alguns discos guardam 3 contadores no valor bruto; a situação usa o primeiro.", "Commands that took too long (may be the cable, PSU or the disk). Some disks store 3 counters in the raw value; the status uses the first one.",
         };
 
         static Lang()
@@ -2007,7 +2107,8 @@ namespace BunoTunner
         static void ApplyOne(Control c)
         {
             Control cc = c;
-            if (c is Label || c is XpButton || c is XpOption || c is Form)
+            // Tag "nolang" (v1.52): o texto ja vem pronto no idioma atual (ex.: particoes "C: Disco Local" na saude dos discos)
+            if ((c is Label || c is XpButton || c is XpOption || c is Form) && !(c.Tag is string && (string)c.Tag == "nolang"))
             {
                 if (!string.IsNullOrEmpty(c.Text)) Tx(c, c.Text, delegate(string t) { cc.Text = t; if (cc is Form) cc.Invalidate(); });
                 Hook(c);
@@ -2617,7 +2718,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.51";
+        public const string Version = "v1.52";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -3002,6 +3103,7 @@ namespace BunoTunner
             using (Pen p = new Pen(Color.FromArgb(150, 255, 255, 255), 1.2f)) g.DrawEllipse(p, x, y, d, d);
             using (SolidBrush h = new SolidBrush(Color.FromArgb(170, 255, 255, 255))) g.FillEllipse(h, x + d * 0.2f, y + d * 0.14f, d * 0.34f, d * 0.22f);
         }
+        public int SepY = 310;   // v1.52: abaixo do botao Rede (o botao da placa-mae empurrou os de baixo)
         public TaskPane() { DoubleBuffered = true; BackColor = Xp.PaneMid; }
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -3039,8 +3141,8 @@ namespace BunoTunner
             else using (Pen dark = new Pen(Xp.SepDark))
             using (Pen light = new Pen(Xp.SepLight))
             {
-                g.DrawLine(dark, 10, 260, Width - 10, 260);
-                g.DrawLine(light, 10, 261, Width - 10, 261);
+                g.DrawLine(dark, 10, SepY, Width - 10, SepY);
+                g.DrawLine(light, 10, SepY + 1, Width - 10, SepY + 1);
             }
             using (Font vf = new Font("Tahoma", 7f))
                 TextRenderer.DrawText(g, Xp.Version, vf, new Rectangle(0, Height - 24, Width, 16), Xp.PaneText,
@@ -3053,6 +3155,18 @@ namespace BunoTunner
     static class ArtIcons
     {
         static readonly string[] Data = {
+            "mobo", "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAABhWlDQ1BJQ0MgUHJvZmlsZQAAeJx90T9rU3EUxvFP0kqhVBx0cHC4iG4mJBWKinRolOLiUBWaOt3c/GkguTfc3CLdBReHgoNu/ll8A6Krgy9AEARBfAFOouiiJXJvhBTRnun7e87zHM6PQ/k+zNcYxlm6sb4WbDa3goXPSkqKCqPxyKH14/3U+65yuO+ftdjujCP8wmo0SjNKl/HiTjbK+QtORNthm/I8zqWbzS3KtVzvTflKzq0pb+ac3txoUB4g6B3g1gEeDnaiPzvk2y914ls3cBqnjG1YtyZwzVUNK+ouWrGiYllVnf/kHxX56xKBSGJkV6qvZ1vmkkBDQ01FXVVNYGRHy0BfJNCWGAr1xcWro110Qpm+RKwqsK4j1pEWeu4JtOwW07YlMomo6HZlKiJDY9X8tn/fbNw9vzz9xdIaRz5NJt/OsvCA/b3J5OfTyWT/GXMfeR3P8skTLnxnbm+mtR7y6h4nP8y0M485dpeXb0ZhGhbSHMrdLl+fc7TJ8bcs3v4NvOlsVcvlM+EAAAMAUExURZ2koKOUcIuRjFpnYKuvplhsNGdnYOjZp2VlYazGo5zZyJnPrKKjYDNkMXaalZzCy2Wwqm3YmsbV62EuFm52X5KIgnYVFWKcYl6gcHuLhI1hPqtoaIBxcoSDfP//f8vdutTf2C0OahUtYR+fNwD//3FsiWp9xn/i6bDSu/8AADg4OAAA/wB/AD16aj+ffzPlf38Af05iOn9//22Bd3WHyn/af4J6er9/v5+/H428xqq/4f8A//9/f/9//8K7u/+q/wAAAEl3VTh2TTVoSEppTy5HMzFYSUuDWTBWOVaGZGuHbS05LUdmjilITE1YShg5S8fGsrS4q2poUStHb294aRY3MnCVc1N5ZayokTVVdA4pUUtGNUdJRI+ZiTJjPLKHazlYhm11V0todXNHLIyHcZGmj35+fmlpZNXXycaYeZNoS7O0mE5VOI6VdhAqMLrCrxYmGViTaU91rBtFMjqAUbKVd6Z4WIZWOBxETUFdin+qf0pqVcO8pm9VOJF1V86liJiYmJy0pCM8a8nKxKmrpXiXi1JzkSYqGSQ8UCYsJUw7KWqGV2U4G3CIiMi1mKqqqrDJubDG0xQZFM/SuWk8Iot7ZWdbSEdsqJCorenl0D1iiqmchRg2G0hlOopdQxw4ZoeLhqh8YpW0l4yjc3KjdgQdRJKsmZqtorPJuX+/f6a7zsqdgUVbblg0GXqkhv///5W1spermy03GixMgtnjz5fmuDpkbQUaMrPSvJjXt7PI5PX57am7xEtxWj5ppZm3yoScp7nU5eTayI+xmnKRWrfT1m1tbWl5hsbX5h1TRnt8dpP1t5b5yrG0rNLk8PPz2oJNMYqHVZGqyaymdtLJkurp5DdFG2hnOJqxnJvpxaG0qLfUw0RFFJvYt7DIxLTUxOnYrXR3dHmXpLHLwsCNbh5UNFVVVVuBs5nMma2sqfLnrx5GZ22HrKLmvKL50AD/AFuGhGZ8sH//f6m+x8mhfNHTmOG3mH9/v5OXkqNsUqPpx6Xmxg8NDFosE09maVKSXs9sQ64AAAEAdFJOU1fynN0c/2f/lP8bGgj/7v8KDv//E9oDBf+2/wTnmgIhFgb/DAEc/wpCAQkBAv8ICgINApr/DmIECBv/AQICJgMA/v7+/f7+/v7+/v7+/v7+/v7+//7+/v7+//7//v7+//7+/v/+/gL+/v/+/////v/+//7///7///7/Btn/////BXD//v7//v///v////7/A0P//////v////7//v/////+//7///+CcTkE///9//8C/3f///4X//85G//+R9r//////4T//wf///+UExQy/////////////3ccbTj/IUVC/8v/Nv//A/8FNv/+/xsZAf//Ajj///8EbP8bJP//2P9LGF43AABenUlEQVR42u29eWBb53Un6jVOOk3TfZ9pZ3mzvH3fF17cBfdeEJcAeIELCARIgIBJEQBJiYZENSTlkUiKIk06FEWaEkVZm9NElmRF9sgZ+6VeJn52utjxEruTuM2etklek84kbbq/3znfdy8AinYq0P/MG32CQCxc8P3uOec7+7mt4z/yddstAG4BcAuAWwDcAuAWALcAuAXALQBuAXALgFsA3ALgFgC3ALgFQOt68H6xfq2x7t9u3cuLvu3+P7z/77pu/GX0+//wD9/he5s/wh82fxee/Nr26/77P/5PdgTA//4f/hX+r+/dAQAPdnzstl/fsj7/+dtu+/V/SUs8/wSWfAuv8Bu/+y/F13dav9v08BO/+wm5tn7X5z//+cbj7X7N59/p19Pyv+cjHR3f+U67ADzWccedmqYo2jstRVE8z2t9ofXbFfmKeFlpepV/mN9q/ZU3/A3tnf/+9h9J/i35QX7sx9ulgJ977B9/VHNsywrjd4XpDveNr2HL4re0qubaBSzbdTVdV/GiJZdteXRvW03LUyxL8Z8oCn6DJT6zwk8Vq2WF+Y8zzJ7X+tYNL7QsxV+G82PtAvA/d3ze1HGNVLlCSiikNC1GQ8OtHE+n0zn8j+U0zdC8cLCUd12aKugAf4EfaE2/G3unn8dfDCv0RSyFPkPohl+0/d+hbwxZtuZ99LHH2gLgrrs+amo205FAgH8r4aBq4ZSNvxoOqeWRlXg8FqtMPB+bwNf4Sk1X+Y/Lz9u0K7lFQdOKT+6K4LHNTUG29EIo+AWhfD68oKRSWp6vwLsu+mj4FtzRR8UDVQkvLNAV8u7ouL8NAH76799u0ydyNM0xHLq0hsYAYOd2rVxLLRDycTtdqhZqa9X6anay5hZK6cKmfwHwoWoFcEfa1dK1BL6vtlFNp6u1UiJdq9Zq1fPp6kIuUcLjdHa1Vi2lcUsU0loDQTWUWrBrtQVby/vb9EngBgDCtq0Qsym2krIAg5Kq2TV7oaCEtQ//xP920wA81vG+Ujke"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "h0Rs6HCJpDaH/NbwXKONDQA4QmnVDBZhQLPleyQFoC1izwAgGAAEmAmARvCggEuXMpfQRMsoDnfvpevfhyk53V2+hNTKpXotjYuO/6+WXRrhnE4zDUCbqqXxKfHppDE1H+mhMbD40+Sg2lE3OeoM60+vhMx1Ro/2HAPCGAGCGMHC3QAApcvOES1CaW3U7bHnyFEixKSgAAePHeruhnm6DvW5I8UFFAD+cJ0edyDiDqDCyjPmLs1mirMvXpqdzUSLXlf3n3TO7u2jWg9ki0kHmhYnq2q1hN1ionrNdCowp1wKQMK+KsXwGU+hsE/DtQdjgSyP8hB4BoDN4cfadompeb/JB+Q6+u2DziHRTiW11MLdVB2Kwa5J/ZSu+F2WT+HQx1XVoKdSIKeHABBlBuSpAEUcGTY8k2VAz1HQStL09DkQQCYzCw4wkqqWzBABIA29+wABIFmgnP5ARWiRlcoHCrpeHqk0zT9BF2rz1Ck0NE42C96kqCJU/+axn/3OzQNwf8fnuW9b3p8kAChAvKZwZRnq+U9zAwGtMR2ZDx1ux49DXW9ttjvc9AzBW3EosqTGR6eMQqFODRMAnD4oEgqjfnMB81RL7AHkCN+831kHyiY0H9Hz0I81mGKMI3nNtF/o+KWOmwcAVPNRTFFqKmUn5UN2g6Xm6SmOX1piDBJHKIMOFjRSQw/SJiPBV9YW9S2tdBuJSPgfanYGGap0yePXmc1L5cEHPORBXB0lGMtlNcrvxacyjTv+q47vtANAx//V8VGUrim+/1fz70UWF1W8SS+weCtodaQGis32S2200vGXcKjLyIIcuSOGVwZuMT+oIn6FLJMMenZwXDiY+SY+hZx38eWf+M677P/dAOj46Y5PfDjYm9isJltbiUEan5LR6Jb90/pwyxNa2vZL8YpFTUSA/b142/7Gd1zik/ify/+L/h/+1Id/oaPjH3e0CQDkwK9+4Yu0Pon1zz9C9x/75Ce/QOtjX/jnX/zCFz75sY99RKyPfeyr9Bi33//iFz/2ha9+lV/8yMe++tUv4I3Gohdv838IT774+1hf/Mg262M3vvT7fPfVxnv4QHQnHn2y+e/Q58RLv/IrSPb5z9sGoON/6vgPfn3jn7z7++8OQMe9934c6165HnxQ3PP6+MfpXryBbwke3/tx/pZ7+cce3LLuDb4/WHjMT8X/j3+8+Q/Kp43XGg/kJwq+s/mjNa/vdOwIgP//r1sA3ALgFgC3ALgFwC0AbgFwC4BbANwC4BYAtwC4BcAtAP4jXP8fwZd21IqTbesAAAAASUVORK5CYII=",
             "fan", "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"
               + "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"
               + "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"
@@ -3365,6 +3479,19 @@ namespace BunoTunner
         };
         // versao do tema Steampunk
         static readonly string[] SteamData = {
+            "mobo", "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "CHYCqCbaCUADrCcecJF48ATBMNNnYy7IvRANfgsVyZ4sgQObp//XN6A6sgjsQlDsaXV9E1gJZghWoAGXwNN285gZUvAkDcpSbMBb1gYwKarYbhPZhJoKYghgsBMA4QFuBeyYoaqdADJG31PbNiXg6X4lAkgbWQKwAQiG/LW2NsA1TQHHMpWmbMkIPXgQddvgYRrw7/wmebm2yfru885mNkXk13MkhYHzgAYsf/vxyTmjxqEpsQvE6RIpYRzICdZJgdSRNByxRodwGBpg/Oj3JQTzrQCgfMgIeRY4LMd7oNERiEwadq7wNitcura5gRZkDhnwkBGaH7NtDFxyhxvBX0g/cAiGkyuMYuNZT3oYetzaPGQp2qcP280JkKVNs0Kv2SaPd34AAEqr80n2REDiCZjIIICFCOD3I0bLnRGM4o2J/f2/hIUUR9k+7NslYFD5Wu8EIG1zkTWCl1XUgwCiErjhawjg6ykK2dIyNybZFeuDIL8C4YfqsUnIy206IB9BA9rfRkJojnKqeU4AkhQdZqfoX6MrBLjKo8Vizwa8cMheb5cA+o/jCGW0XvdQhMWnfWsEdwJgWjzoBDC1SyBnlEK7K3WBB3n04FuwBQcHQw/Hw2xLI2TJIfHLasgUJ7slI5sPwC6QLtsFcZEpSF/K450AsATQ7H58rBmR4fzXqLY9ursYfJEAts3mXqcBPdbi/DZLt0pAAUCGWAKlwwj5W4DEdgmYzg8I2Itg5iNSC/jXEcBne1RykxWBkN9fsVCMMqkLhpGjQfkNWKxl+xh7BJNiMIL+vgbwzUHvFrEyRIhBT4kAtqWhLzpmWw1AMwmyO20nAYCUQaPS28sH1Ps2wIMGSHmcu24CGEuFq5OxcsnUVu9aGtAx6EzI1zIRNplVx43gnK0YdUjdLlngQVgPypN4TwA0fq4R1gYpPeQEC1SHXdbwT/yJOyhjo5DNWnZ3E5hh8QR92RlRJ1QONLy+1A4u7wSA1tk9DUhcdVgEwAxM6cdAH45IN3E9AawshxYFgJW8FQA0INmuWCLHXDrfER1dFYDtDZV8ENmgRAMK88gJwNZQ9wDTUjNfLsAp4wQAUJRJRzYMWCvbMrMTgL8tje2MoAiA0SoajGNug9YVvpYNmIgAMpoACgA2YEgbEKETx7EnKTImIWVANhjiwabsIr3jzu7OtgqMaibayToBDLLF73sgZUABsDa2Dmr1mOBb9zJ9twu4JbBnA6qdACJrAsBwGs83QKWDXvIawZATgGXSWiHcm3x/IreY4GJaLCDvKxEQBTYLiOc2HZb3g2kpHeB35CuSClACfB8jqKQTwHHW6daWq2yPuFLYhjPzMW3AWiHYkpqPdCLrwVUBdEuAPUM+ESJbASSoDkF7WqDu0pQCuJ4GdExi35dN4PuT7zsB6AYKdhpIfQBxLnlAQ7T3rimBIO5UAHEKvR/A6/s8fysAZIWL/VahwRcdXAIfcwkEfg08BeG+hq6ULpwNsLXBPRvQ7G2D0mOngVGNZAn4P8USyCZ2G8T6FxGIBiAVAco71saxRP1Rwva56pIGIGHJBKbHUmx47HVj7xf7zbkzWwE8w/U/BiN1d5AJmodjmnac00ODSKKGzTdmRKsr4Exvzwj2nhMAmmr86aCzASigc9uBALAFRS4ldvg26HZ/5kVXTgBD+gFsmgBPHj7SGvBfIZIu2DS3Dk7XHqOSaNtfTjyBqWwvaOKlPTBbpaURRu0dQXZ3+h3fNvlZaQMgMJ35I9l2wc0LjJDZF4DYAG9PANoCJZk4A2ILTAKIBhU6U4BlbXu6OjQrfDfr2LG/3wmA6wEbE9Wa7W0CCuiTGe/885v999+XRk9ogF363tZ9dXwDCYF2xBDl5Vy/cDT2YLqNTZTE0ntxOnw0ymspT6NLA2RhaIm1jtBzArCtsyDecp4gtg9qwHyA0guCOiRHDxXAr90fOwHYwoC7/iTXjQLmoDRLPUgSgwgXqvIX+p9AANPppSc13EpbJCHwzWK+Oi/PJ3cGumPQXOPtA5G3t5lphxXN4xLbbayG6QOCK8hgKM1K/Rc0QJZAxNqg0wDaAOnfhuGVjFAUPXigr1MXsK5wNhSc4AqJUTmgAbk+JYtthrcLItGA709uWgHwZEdAd+ohGHdI+M3O+b2cHqIn6aUY5aAWKANBySigEBgWw5VCeam0gLTYNKMRzh8GQK0tgQj2nNDsO0LQcQmHnQCIElM2GCJ7Dt4ZwVCWzthFiqToaWAOEsBvzNptI7O0NNu+XnQy+REXNt7AiB8AmmPmg26H4fvvnwLXiaSoUemgJIUIy0HJ1mfyEsciQglEg3MrX1OjIK6tsEFbyZ4ZD2pSNA9UlvIXm0kouaasEQz3/ICtAKpOAKUtjJTQAPRO2kXFdEl4oAD+8htM7fS6wzLLSXYwUiROLMAJJ6l3nwqvuyZ3lvFBZVYdk1pRIX+/5zTujohbpLFeBlIIw3k1sJHXIGekgWw6QFjeJh3ZuAP0A0xIC8WwFYB+QQMIkRGcoJZW84TIXXxYx8s1GnkHCuDvOfo/l1yvlklP1BaFUMZnuaWOCUMuAfi5Ih1Jm0rBHO+mj8FdBJFc9vWOQcBGey6zQUHGo4bRRqYww2E112JgQl8YxBC8VUMQTrrzd+kk9uDvaUBOATQigMbZAAuQsOROFW1AJPksXju2jh0igL/60dF/PLNcUTnF2LMhDUwqLLDtjnefCTYWZr9kL7lkzgBSIwMqV21/KnRWjl9Kzl91nOuAmcexYYIF6jOZMMe6GLY+8+fE3ygfjsAoj1ynQPcSghTdLYGrAthihaVVGy2cyrfPt+bnVLWHTFc4+h+XM/RE2wMO2717psWHQ6c/OoUAm9AYItDh2IkUEAgHlsc8tdxzMBvhqaz5aLncUasY24sK/WzIHIDt3ig2k4OprULsKwx6BEVHcWZi3zUcR1G7tCG47RwN660NaIqtERRoUCcAIHqxQn3hEYjEMYEG3DsEJPjr6Wy87WmxjS3MBcEC"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "owMF8I8f/WlqcGpluXeAHZAUgVWwFbP4OpU1lu5OVV05JOapJNazryb3KXeJ+JLp9rJ1r7P7vn1nPl25nW//z9U+VaW6+mHZ269mP/5Xj/7eAyXwpb//6Gu/8ZUvf/nLX+G/r/CLt3nzK1/59q9+5zu/+u3vfOfbX+Zhv3/529/Evd/5zq98E/fjr/ZOeYY86cvuwK1vfnl7fIXP+/KXv/lt94v9ssf+M93NvePLuwd+Ze8J7vj2r+B1v/lNfn3z57/y6z+DRX3wIU+5ceMGv/6/OY5e/q2PfuIr2JP580fXOP78R0f/Pzk++ptxJrdu3foS/t2S9eGOo1v8uuUWjTtuuR+3tn/5f+fAW786Xh2vjlfHq+PV8ep4dbw6Xh2vjlfHq+PVca3j/wEWwRobVzRKwQAAAABJRU5ErkJggg==",
             "fan", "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"
               + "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"
               + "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"
@@ -3856,6 +3983,15 @@ namespace BunoTunner
         };
         // versao dos temas Neon / Cyberpunk e Dark / AMOLED
         static readonly string[] NeonData = {
+            "mobo", "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAABhWlDQ1BJQ0MgUHJvZmlsZQAAeJx90T9rU3EUxvFP0kqhVBx0cHC4iG4mJBWKinRolOLiUBWaOt3c/GkguTfc3CLdBReHgoNu/ll8A6Krgy9AEARBfAFOouiiJXJvhBTRnun7e87zHM6PQ/k+zNcYxlm6sb4WbDa3goXPSkqKCqPxyKH14/3U+65yuO+ftdjujCP8wmo0SjNKl/HiTjbK+QtORNthm/I8zqWbzS3KtVzvTflKzq0pb+ac3txoUB4g6B3g1gEeDnaiPzvk2y914ls3cBqnjG1YtyZwzVUNK+ouWrGiYllVnf/kHxX56xKBSGJkV6qvZ1vmkkBDQ01FXVVNYGRHy0BfJNCWGAr1xcWro110Qpm+RKwqsK4j1pEWeu4JtOwW07YlMomo6HZlKiJDY9X8tn/fbNw9vzz9xdIaRz5NJt/OsvCA/b3J5OfTyWT/GXMfeR3P8skTLnxnbm+mtR7y6h4nP8y0M485dpeXb0ZhGhbSHMrdLl+fc7TJ8bcs3v4NvOlsVcvlM+EAAAMAUExURQAAADQ1NicpKhYYGUdISVRWVmdoaXN1dTs9QRweIB4gIqeqrbK1t4aHiAoLDTxBQ5SWl8bIyn5+fubm5l1hY0ZFOSckGltdYWZlVtXV1ZubnNHU1TpBOko5SHt9ghwgHCUcJX2Bgpmhpr3Bw/7+/svLy1xiVSQbFbq8wUQ6N5ycobS0s2dbapmdoVFUOZmZmKmpqWJcVuXm53B0V4iEdfT29VVVVWJkZTNTanNIboODg4WJiyxoT1BmMoaJiYx5V9ip0trDljMyHCpVL1IrSUpFZWM2V5ycnJulqquXdaumkdTY4uOq1OSx3BY5KAtEKTBzVDh3dFNyc3Sks226q6/Fi7TYitC2idTm5jFVUytpbWprbGhqhHR2dX9/vH2Aft3h4RlEUDdLY0s1HFZ1g2dYN4JIdIxpZYWIho7Iq6anqOa24e7YsWg7YnXFsZGJo4TKmczFs9HU5g9CFhhaLzBkI1Fki1l1N1KHRWdrb3V3d3d5fHqGpm2ar3XAxY56k5CTlJmepaKkprzAvsu31+TX1x49RUEqE0h3TGFMXGZmZni3woRUfYiLipqamp+in56hmpfWkJvWtqqZmKmZlbekc6ihnKW8erDpmsOqeufNmOnU6QA6HQD//yNAHjtmjEofQkUhPFdXV1WJglaJsWErT2NHOWVtand6enl6eXd4enqBhnelyX+/v4JTgYeJiYyUmZmZzIu65auEbq+0jKnayMerjNXm1f8AAPXjtgAA/yANCisOJjMzMzA1MztchUUePVU/Y0tRaElchlh4pX8AAHZehHFgO3VoW3Fubn2AXH2Bh2GtmotkW5J5aY1yaoF9hpqAXouAcYOHh5CReZCdqYOcyp2tfp+qtJymtIG/l4zJ5bZIJKpVVb9/P76JgaKfpaqdu6qzl7i4uLa1urS0w7PGz7TRe7rcornQ0MCaksK6stHMt8TflMvjmdnh38bwoOG6nOS4p+jOpfLSnuLf5+Li3f//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8v3kAAAEAdFJOUwD+/v7+/v39/v7+/v7+/v7+/gQO/v7+/v4RbP7//v7+/v7//gcV/v/+/20W////CRP//////wOY//8clP//r///////////V2n///////////////////8O//+v/rAE///////////9Tv8x/////////w7////////RUdL+////h1RY//8T/////wX//200W////23+/2X/////DP8B/////9D/////aTNnjjX/BP890AX//v///w8B/wH//wVz////LP//Av//3Fj/Tf//rP85/4vA/5j//xhL//8HAwT7WP8bJNQRG///C/o/Mv///f8aHf////8BAAAAAAAAAAAc2MwxAABBDUlEQVR42u19d5xcyXHednxhwpsFJ+zdziYA3MUeARyBAyiefNQFxrujmMljJkWaYhApilSkSEkMylm2JFvRlmQr2Qq2snPOOeecc/a/rq+qu1+/mVkciRn+4d9v+3C7O7OzM6+/V1Vduba2ztf5Ol/n63ydr/N1vs7X+Tpf5+t8na/zdb7O1/laWBc+g/XWOz391rfip5+7P1tnvP7Cs2ldWHPdf/9zNrP//5/v3Qbe4/LWd9774hd/13d91yc+8clPfvIltO6777574/r+e++9Lzy+7770U3oUX8rf7ntJ9sy99+Vvs/Dg3n/2iRfTos+9d631nRvY/3O2fsZpZdUdluVVpgdlWa54FT9ZNqUKvyz3yrTa14RHZfzAO37w0683/cutNdngwuX3eH3nDyntnnzPrnthabW5Zc9cq17t37f17HX2f//WM722d74c2p7W+pDIxNErdUW71fR/o4ypKyxDC1/pVbqu6f+qqvWdV47dXRMB3qUmBNYSBJd/StUrr0w3ztmGN6vls/j3BId2gMTQF9dZWo/9eKaHeNqa2nl35rImfYx1hf90IIjXF78xpdBX/abL6+z/PW8pdIO7idVkJN44X/SO+JbTZrWp6QaroVYmLF0p7QadNeYnCq09fbOVHQz2jwaDI6z9oij28SWuxDS28EXh3dMyFjZMtOJ008hFjenvCqfK2n/DOgKw8Nv9S9uX+mkNIhH4wfbt3QFujjZmSP+we6WH/CM9USvaaLal4mjgjB3sD7wxjjbuTFMsLJ9WQsCOi952/20DGyTimbSgbXFsiaaUdwV919aPdndH41Lp4vXrnKKF/6+9/tt3WwB62CU43PdvP3nzEt8belwRZxMAID4zrCEHQAF+YSlj/dgT+Vs8qJUbu9mZTMAIuGJw8/bt7UI27gtCnH4HaeOUGzFpWHrORoGkhTvpDwc3b97ept/XxYfXpIBRb/tSL62RmvLNcYPe22/e7DF7at0I4zE2BACJDUgOu7QtesVsRgiwHCC8"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "bSMufuCzxwtduuSRz3p0hbf22cW95f6tP7w+As+45xmyLl/Ovt9zzz38hdcz4iuesWotPxv+6vUfloc/FJ8OXy7TF35Bev/w+PW/9ozXv/714cU/9IwPf/iH0vVcbheeCE/R5Z+v83W+ztf5Ol/n63ydr/N1vs7X+Tpf5+t8na/zdb7O1/k6X2n9PyNz4KiP3lUxAAAAAElFTkSuQmCC",
             "gpu", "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"
               + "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"
               + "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"
@@ -4352,6 +4488,20 @@ namespace BunoTunner
         };
         // versao do tema GTA VI (Vice City)
         static readonly string[] GtaData = {
+            "mobo", "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAABhWlDQ1BJQ0MgUHJvZmlsZQAAeJx90T9rU3EUxvFP0kqhVBx0cHC4iG4mJBWKinRolOLiUBWaOt3c/GkguTfc3CLdBReHgoNu/ll8A6Krgy9AEARBfAFOouiiJXJvhBTRnun7e87zHM6PQ/k+zNcYxlm6sb4WbDa3goXPSkqKCqPxyKH14/3U+65yuO+ftdjujCP8wmo0SjNKl/HiTjbK+QtORNthm/I8zqWbzS3KtVzvTflKzq0pb+ac3txoUB4g6B3g1gEeDnaiPzvk2y914ls3cBqnjG1YtyZwzVUNK+ouWrGiYllVnf/kHxX56xKBSGJkV6qvZ1vmkkBDQ01FXVVNYGRHy0BfJNCWGAr1xcWro110Qpm+RKwqsK4j1pEWeu4JtOwW07YlMomo6HZlKiJDY9X8tn/fbNw9vzz9xdIaRz5NJt/OsvCA/b3J5OfTyWT/GXMfeR3P8skTLnxnbm+mtR7y6h4nP8y0M485dpeXb0ZhGhbSHMrdLl+fc7TJ8bcs3v4NvOlsVcvlM+EAAAMAUExURdmgl15om+FfoqiQpV6RpiVkjefTsOXk5xkoT6KYplQcICITJKOizueiZ5lwyuGu/F9oW7TO6JlhqNSrzGNVO54wVBlNZpRHOotsj2ESS2eQx2DJ4MtMWn9//7N1XLzBt6alpmFszt1t0f9//6lYqTmsxi6PpP9/f5eapTlCOXeDcYUsL4NpmGJgZuDR7ck7kaSSbMOToqZcXJmXYDJdywX/AG1sbnppll2np3Zui25ob7Sq3aeNwf//AA95CZdyehshZW5plm+baCk2IwAA/3MjFm5uDMOPr5CDe/8A/+fDfX8Af1ynDJQuirS0AImLfqHpAOUZAMVaPfTptD47gSSRAHCHkm3aAH//f7/Uv/+/AP+qqsfArgAAAFM4bmw4c25GiK9IdGxGc9BWbkw3Uc5KbzImL05GTJA3b8vEto9GiZBGcsm6q1VFcLNWi61Ih447iEwpUDYmTHA7hXJWjtNmbNJ3aiwZLm5WcW5kT2pZS7FWcXBobNFnWDY2NeuHbbe3sbWnko1XjYxnjXAmUm04UZB3kG5HTnN1b+Zna+h3a85XV1BGNlZVT9CFb8tmkko3NY5ncI5XcllFibBWU+VpWsvIxo54btR1V3NlrqyYjk0mMuZ2Was6c7GpqdfXz1EraDQ2TzGJq5GGjG8YSn5+fspYjo43UnZljc1nprJ3ba9nb1o7hZFHUEsZMLFmjiwZTYooVUc1VpGFc8a0me6Wb6x3jHNZqTFHa40rZuRYblK1zW43N61JUY53ro5WUlEYSG0oMuvl1bFmV3hxj6uHjuNYWf///62XrPPr/jGVrlKIqBkYF65JrbCGc9J2kI1WrSlXcI5nsJaWkVQGNc9JqLW5y+zp5moqaac7hNJ0q+dWjqqVd8xKjWWpyOqr/rnDysvY8OfazS4ZFzUqZLFntDY1aWyz0Q4JDVVUbpWGq8c8clSqxGtHOZOFyeuDWgpZcm8XNjAkFyl5lq5Xq+p3izZFSoo2N+6GidGVdQZkeXV2jVSXsemmWY9mVod1WgaxcCQAAAEAdFJOU/71/2f////+/fv//v///xz4//j//////476////Avz/C///AgT//wKT////dxYO//9rCRD/AZh3BaZqE2UBAp0FGBcFAQQDj6QB/wII/wNZBQP/B/8HRAcCDAQDSQD+//7//v/+//7+//7////+/v///v7//v/+/v7+/v/+//7//v7+///+/v7+//////7+/v////7///7+//7+/////v7//v/+/wP///7//v/////+/v/a/v////7//////v/+/////v/J/v8H/w3//////v////7+///+/v////////8Y/v///v///////v////7///////////7//////v///v9x0KPNAABxmklEQVR42u29CXiTZ5bnKztg44U0Ye2kaKqS7s5Ukq7q9FY9VX27p7tnevY7M3fm7vfySfr8IcnajGRZliXZ2JIlGbxKGMvI2NhlYgsbL4yNA8QrHgd3QpkEUkAoU8VeZVdIAmEtMnD/530/LQZSjal5nvs8MzmWtXxa3993znnPe95NsfF/cFF8DeBrAF8D+BrA1wC+BvA1gK8BfA3gawBfA/gawNcAFsjRr3riL//y/9/f/Gxf/2d09XeLAPA7QHD074/+PZOj7Pa73+X/8WPfxeHv/sVf0IXJ0aP0QnbFnv57/gHygb+Pv/VxOfrI7d/Ln8QPHY3fYTdHj8o/SH509Kh8TH6pfOAo+3r2dAzAIjTgWxv//g9S/ktCku/L8n12+e0MWX575Uq8KuW/8Cv6x2N2/bisXPmkows+nD4Ib0+Rv3hl7Bfw4ynyL+IviV2z735cvv/95zZ+Z5Em8Jcb/+L7piQRBIH+6SZJ5ubmTCYtLiSSpKXX8deaHnvtM4oQ+37TU30c/42SxK/5TVubde65jb+3KAB/+c//JkUyje6MRm24LJC38R+N7oSk7LSZJKt2zoGLwzHnnmsz4cVvvx174du2nUxs0Z3J8vbORcnbtke+n4T/DJst8bJoTPj9pDfgwfZ+03Mb31oEgLe+s/EHJkd0+/btJvo30fW+7fKVSRBFQaA7bXP+9vbSXGNpaanRWNqwatrRhuP79u1jr8S1kCwm/ng7u9kn/Dqhr9qu2q5SbWevpu/blyz8xzwuKhK6ZpqAX4I3Qy1NNpsAHViUCfzW99ocpsd+FBVNFB1+v0PAvcuOVQ0NuRBjBi4ZRmOu0W1N+qXC5avQYCHZigBUuMzU+dcRwNOs+Kz8JpvX7/ebEp9LaPjJ4C/YHnslDohkfKaYBeInCKIj6BYE1QmT42+eWK89CcBbG5/b4K6WyK5h3rAkMm8Jn0tfJTimp6YiQ15xn0poiVQNFFXNDlRVnVyRufpNZ5XzpJ8RyGe/tFX4NPtTLtmQ"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "wZqRIj8AE9CUSBQmqFinCFwogmGKCenTKYVI8dNiAXxfYqEIQmgLC0ckzSVkvCRm3FaMy4AGWEzIXSACo+QVdeqiIYrC+6Oof02CDIDPIjom38foFjogobpiKTOp0GqyWFSqy5cPXr168Cq7WoZhJdarB5ctwyM8hn/kkt8q+Wn+ZoRf/ChXoTvSwncEhS9tdyAPZdWwr9EUyjdW+jrrMwFgGiBIyKnw77ckeThMA3GgM4Kye22IubQaAe0ynHOcCasGU4Os+HH46pIqDZ9uV6VFh3XS6ssW0Sq5eX5T63b3Czbr9hSMDeQX69XtVy+n0P5ITA4uE6gxihJY2tNZdcMzyRfdksV90ZjBHmXgJjed3JKpRIMvkzQS9nPWssl8EnIBOIHPYgL5FJ5H5XGdVo2jLQurabVptJgrb2EACuk7uPptx2lzlByTSuiLcV6hKpcwmbqKCGDZdbqppiHn2teO4ZSYAMCNsmsqqiVHobC9f9lSKjF2w1iactm6/fIydpfJsmXU5EOTXLBklBWxOBMRZFG4ASnyiNG5gh7hMaLRdERKOCUll7QEoY5+B6cgPKsJEIAoAaAGibVtjgpCm4Vr6gqtGJCMb5uTSiS3psRhbUU/icatxd4wGk21lGWFxRRqaLl5LGyHYteVVFcRAIJxgwBYaGURbVV1nbsCUeD2y1dj5U1ZugwasCxe/pSrpAGskuxvL8N+KySzAzOzuWEAyAjPkvBjxqDFxPSxGmteISdWwlSsWna7izcBNsJLiKcUkPTG9Og6h0YL/Sq0eIdEMgENaYQkWcmb0/Rh0j4sOQUAWGO4qpqKSFdFbLoFn3akYRqg9WNr7yIsHuyYg6PF2Li4CVy9vP3q1ZQYjpSD/XKrX+iPGMOJHesv+iVrJPch27ueNTUGYBTIRdeRCWg1pAXUqY97kpWUePEmYF2QkxGsWbIjy2I+IETVYH8WfFkh1guAn8wX+gtpeW1NIebPW5nLqGNGXs2WYauGydfRIgNaDsDq0BTOlRTStbXV1H81BfO6ltKFmcBlIoEBgxg1fLU/1ijudxhZBxT8nhG7f4nwAQ3JAzJWaQUTG0OIPoBfZLEruluYhU5X8gHIB/yfTz15+ujGv4j2LyCA023pR3AjsdEHkmOID/ohBUMeLn9fPlVSFP3gmtwuRoseOxarCdidLCw+zShmWUWwY366n9WK4uVlCelHEoiNtl9GA8cRMQn5zAnkkxKib8liQU6KakOywaRBOVpUJ9vJCdBPpECrnwIupCJb0ceM2tkS/b0nFvUrNOA7aA/3J+d1VdQ7Qhlcnsr1Z1DnBEv3xjO+NLYrLhQnUrgb6yqiC4t/Uf8hPjEl9xSokh/RkPvkh6b4LzDJsRWLtEyiKultEv+c2K+LSXxWjs1mdfzWxsUAwIZLv+2wCl8poij8A/KVQ6Qs8XDwNxCTfG3iwZTJ9A+8XIo+t3FRAPgG7Mte/M//+UX8PSYSXT3h+FOJJLF/SXris2QGz/rJTxasTPafv//dJ3rArwbwV2QFv/tbv/Uzkt+Ky8/k/9/iz/Cnfxa/u/B1P2Mvih9K+pjkD5Tfzl+e9H72+r+IfdPPfha/E/s69uaktyd+Tfxz5OPf/dnPNm78N4vUgH++8d/83cb/fuSv/2rjogH81cZ/9RaX3+HC79LVW7/z1lcIf/53+O1XviYhycePPuG1R4++9ZvLv3rrOxsXDeCr3/HfmSg2/g8uXwP4GsDXAL4G8DWArwF8DeB/XPn/ABsin+w6Uq/lAAAAAElFTkSuQmCC",
             "gpu", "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"
               + "pBmMjsv+227+nW0/uvvTA/199PV1XQbc9upXv1pdd911i7jAYvynyturr75aAG6//XZz6aWX2vHxI3ece+5Fb3DiBg4dGr1k5Dvfe0lqU7fpORdJ79nHMe4a2BW9pMpjNoEdh0Li5oxbO6D0qlW+U/VELAaHExAFqKuvvlpNzdSU1lo5YwmULnq4kpsrrnpif33JTDTkEqmI9QqELqHv4i2sPnETvXV49F9vZGbffjM4OKjPPufCH/b0FW/q7a66lSv7Zrq7L7W7du2Sdinzs7gH/20goDUWQErlsis/56IbHxxcfnAZrBdoGjAatAM//70IFBwECrRkv5QD68AAiYVQIHRZbiAKyoCtzIRu8ltfe8M9d/+odtppW6pLB86sAoyNjS12KRbjPxvummuuaWeP9o477gCYAT4H8Po3/8njWvyXpCQs27KZNVdeRqE1TSuNSBFaacjQeIOooeit+KzuKswST0/auAUOwRkKhULrmmuusW9/+9vDVr2B1ZYwjVODV3eq6iYbqRupayqVAt2VIiIe5dMH6K92MThhePz798LeKB0c7Ndr16/53ic/8dFP/p++SD+bB2AtgI3mTOHQl7Z+YHWpV8QkPWJpOWVddiFEiUM7KKNVyVor1jox1uC0RiFo55wonMZFgFWiXOyikizvPaKed9G/peNThdQ6UUoFlWpFFcrlxVN/Mf7T4N8111xj/+AP3nuWUua5on2DBeecExHtnAt8P4in51pXWCtAUcZ2D5H+8F5qNsRTmlQs3kAX/sqlmMBJ5BS21btex/5AsKEbb2NAsLrAodkjV/3B+9+7TlT6irUXrmUsnkIvW9Hvko3PbqVx1UgqpWKJSqSwe48ioaPpFInWhHVHPBsDFW9yYo6J8clX/9H7P1Rp1evFwNOROHHOklgRIxIbY4LrPvGJj4xmb0Pc/5ENIDWpARg+MOwe+c49pyMVrE3xlQaVkxatwViLsTbHBOaxAIdDiUJpQStBRAMK5SnGa+Oc/vyz+la87FmfCQOt0tRgrcUYK2nqFk/+xfj5jvljbwj54he/6AOJc+nfXve1r19Uq9WtVp7KHpvhT6CwzseKQkvA3hvuZ+8t94MGMCAR/c89h82/+3KafoGR6YjaI2N+VZr9z3rnK7niXS+cOHLXfvcvf/PZ147vHX/Nyc85QV78Ny+4t9VbWbpvVG38zu17lxBUCFOfrnKF0r4pdv7jdwkPzoAOUM5B6mGbBh0M6PHJpvvud7/7LM9zz8Jl91EmVlKkLkn7erv1ltO2rHLOfVBEDPPKBpVvbO4XvgFEUSS+72nP8/E9S9VTFPyAKNEol93IiMViSLE4UuecRTRozwEGEY2g0EqjPIUojbOCFyjipEygtHUpPqktpJnYAmsNxhj11a9+VV933XVqcYkvxs8s9EWcyuWzzlp34MCBSERIotgfPzpObKKfcpgEQCW7j6KU+SZXCqTYesjyai9x4lOL6kzMzlL3E9ZtLDG4tJQkuxM7OztDEkfSiOsUNiiJ+zzTmBTGZowrVjypdnUxUOqlS6U8MRFjx0IgxNLIn0uR7TqJNOrNn/oW52am5fjNJxaDIEhzebBTSpGmqf2vSoV/6gawZMmSZNmyZVs3bWzFA0vWbjw0vG1NYy5xywZPkGWDGzDGdToBWsAqJUppJmeHGJ3cDc6gRCHioZXKWwAZ+q+0Yro+6ZadOaAHFYE11ssoBNmuF9YbzQ6nejEW46fcGIB7z3veuuaxJw6+zsSpVloSSa2aixqzNWZXnHjB5ijyokA8hcOZLAMQRImy1tkoilvVSlfVOguqfahaUJrSqi7Gb7+HuXoTWbeU8oY+UtWgFqf0p94ST5XjNiqntLap8br8tLgsNSGFQoUurwJPjtCsDWNHQ2woINC3oYflm9cAEShFkqQmSaKoFARlY4yVTKXsnIgohLSVSkmVXHFF4ZnnXXjhb3pOrwyKgWq15oq9vf1Dl1760m++5z2/N51vBO4XtgF87GMfa3zxi1980VVXXdV4w+ve+D9uv/OmDx04eDD2vEJpzepNxLHDGsGJYEUQK/iBx0ztCAcO3m3maQDytKdTGfxPg7GRM6lial2OJXEcO8SpRqPO0pVLz/zSl66rj44ennn3u9/95OJaX4yfUOv7u3btIknUS3du3/5ncRyjtUYpIUkT1l24nNd/9VXfsypcLYhBJLbiDCIuNcYaJ8nq4vozCyrAGBxaxGFJnaXq9XHv9Q/ysbd8DELHqtdcweD65zLnfEamUrygUGhFXQVjABGiFAmnq6tC7XfHcYinRCrWY9/X7+TJe3aiqCBWIzQ548UX8oZrfh2rGjhnnKDceDp2ZMpMHPJcUMp66ohzKMBPjWmVbbf54QdvuuipPbv/BSsoLTRbTU4/7Rk4F46ecsopN77uda9Tn//858Nf2AYA8OEPf7jxG7/xG/ErX/7yRClPAyVHC6QFkqdNAiiHYEH7KB0BTv/kzcgCCi8oYRIRi+F5wptus/7N4pVFUSoMHR7lG1//9h9/73vXv2NwcMkQcBGLfIDFeFpcc801McD7PvyBcPjIkTZ5rL1G3KSeCyZXNKOUNBRc6qwYo8QqxBqUG2DJOkulf5YEDxGHw+YFgI8iKSRQjyGBYmxZqbuYEUsSNZipF4nCgnOpFpyjEQUyPlvuGW9FzjdlWVUaYJAqe+dCbG0KKzGUNLg6jUKDVq+HxcOCBAReiWWrHOlEjXBGEM9m+bKzEFj8SFP1J+1Ma2R4JFh4M9WbDX/1aWtqu3btinft2vWfTqN+arzpTW/yP/WpT6VvfOMbz5ucnPyDZrMVKiqvfGT7o91pqpzqUH2yXUAkkdWrlzdXrRn8XqMxN6sU2jnllFLautRWu7oLR4ePXrJt27bVJo3tBVe9Xr3m05+6vmvannHHP32xxOEx8+SOe/377v1uDzjWrVvXPHjwYHVxA1iM/NSXa665xt122236i1/84oenp6YunEzmVib9bqMuC+JbyoUi"
               + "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"
@@ -4829,6 +4979,15 @@ namespace BunoTunner
         };
         // versao do tema Realistic (Win 10)
         static readonly string[] RealData = {
+            "mobo", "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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",
             "oc", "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"
               + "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"
               + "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"
@@ -5150,6 +5309,16 @@ namespace BunoTunner
         static Dictionary<string, Bitmap> cache = new Dictionary<string, Bitmap>();
         // versao do tema Matrix
         static readonly string[] MatrixData = {
+            "mobo", "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAABhWlDQ1BJQ0MgUHJvZmlsZQAAeJx90T9rU3EUxvFP0kqhVBx0cHC4iG4mJBWKinRolOLiUBWaOt3c/GkguTfc3CLdBReHgoNu/ll8A6Krgy9AEARBfAFOouiiJXJvhBTRnun7e87zHM6PQ/k+zNcYxlm6sb4WbDa3goXPSkqKCqPxyKH14/3U+65yuO+ftdjujCP8wmo0SjNKl/HiTjbK+QtORNthm/I8zqWbzS3KtVzvTflKzq0pb+ac3txoUB4g6B3g1gEeDnaiPzvk2y914ls3cBqnjG1YtyZwzVUNK+ouWrGiYllVnf/kHxX56xKBSGJkV6qvZ1vmkkBDQ01FXVVNYGRHy0BfJNCWGAr1xcWro110Qpm+RKwqsK4j1pEWeu4JtOwW07YlMomo6HZlKiJDY9X8tn/fbNw9vzz9xdIaRz5NJt/OsvCA/b3J5OfTyWT/GXMfeR3P8skTLnxnbm+mtR7y6h4nP8y0M485dpeXb0ZhGhbSHMrdLl+fc7TJ8bcs3v4NvOlsVcvlM+EAAAMAUExURQAEAAAAAA1HEgo3DgcnCgQXBRJWFhVnGSfzJiboJiuWLCiGKiZ4Jxd1Gy2mLijXKVPWSy/IMB12IihoJzG2MAD/ABxqIE/ISBndHFXlThzyIiy5LBmGGipXJyyYKyzNKR2GIU63SRngHSylKyxHKJf3iHT4aWXnWR2XIUPpPKj5lE2nSBmWG2XZWCnUKHLnZ4n5eBvnIhyaKnLYZhzaI3sAewKpAik5JhxZIE/1R5PrhUG0PE6YSAAeAEOmPBm3GRumHFSJTXKmaUTJPGb2WSI4HiBoHUKZPHLIaCJHHYfpd7f6pKsAq1J4Sh2kIUtmRWPIWUOKPEXXO5cAl6brkiFWHoO0eITadzgAOCF3HXGXZ3e4axvFHUJaO0J2OxypKkf6OmwAlCGGHi7mL0JqPGOZWcr9sv8A/yuWHSKnHl0APTDYL2OpWWe3XAB/ABaZFiGWHiHkHojKeCylHVYAVlUAqn8As5UAaJTWhrYAfzLHNGKIWJbLhQA4AB22ITB3LSu2Ky7BLi3bLzD0Mn8APx9HIB34HiiZJiG2HiHdHlEAdkxYRf///z2kQCLDHTTINX8AW38A/4KodgCqVRzAIiInHyaEHS2GMTW8ODXINSH2H1A1UFNTU15xVG2LYqoAVaPYjQAAVQB/fx+KHxaFLAC/AADMADMAAD8AXz8AvyQkJCsuKD8/ADFjLCRtSC9/Ly2EMzGiKjK8MjfDOz/OQTLTND/RQDzqQTj/QEUXRU4nTkBMOlxFc1XGOGoqamYzZmFVVWF8V5EAto9fj4CadJSvhJG7haHEjaL8f8wAmdX/wf8AAP8AfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMOqZtIAAAEAdFJOU/8A/v////7+/v3////+//D//v///wH///7//mf+/xHZ///9Ef/////+///////b///+Ef/xBQP///////8I//////////////////8D////////Bf////8H////////Ef8G/9D///8BEv8IlP//Ag7/+v8RBQMFBv8Ej///Bv8XFXCv0gT//iX//Qf/Af//tAcC/wP//xocihD/CQwb/wP/AwIYFwQFBQgEB/8ELgcgMiQ9Uv9v////Cw3/CwkMBRX/BxD//////wX/AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADTuVftAABMuElEQVR42u29h58b15UmWrqpGpUQCRB6AA2IncTuZjfVGrFJ9jKImTQlUitZlmQFK3iltWRrZI/HM/bYnvFOjjub36a3+3LOOef4R73vnHtvBYQmQMq/ffuGl81uxALqq5PTDZ76C76CJwA8AeAJAP/crz96QgFPAHgCwBMAngDwBIAnAPyFAuCPfsEAHON//x8+88W+3LE/Onbs6BN5wgKzH/5v/97HJ/06Qf+/d/Lk9z7++MSJkyewTvJve9v+OWl/8YtPPId/+fJHeM6+/N0TJ5577sTHJ/O3P/fC976H2y989yQ/4F52kn/oA/kIJ/gHL6QDffw9evC5j93BT570h/r4uyfyd+Oef/rkyZ/9vX+6LAC/XqtPr9On592ZfB09Oe8Fp4966/SBpl982h+mfKDTdffa08V78+dqv3Xiqe8sDsCxYy98509Xnl7h9bRd9vaKu/HQRe942r7FHmLloW/8F/P30q/f+Z3yu56e/57KN3Jf9unf4bc8XRzxg9/9zr/2neUoYOWZM8/YdXxqzXjo4ev5BV7zy0sd+ZmHfJdn8rXywYklWOD//um//3e+/m2P3vEz7kYtx7lWm3ig9EytVpt5rWrPVJ6Y+So6l5UvY00f/Of/wU//w5/+g4UAOPbUv/7tn3/w801hhMD/8PLA2DUITXVN3qeHUvyfelzQM9vb26WH0rR4Vvhbg795advMX2E6SOc9J0RxGJPyV7Yvto+K8PTPf376f1gEAGjNf+e3Vp5ZGQRu1VJ3Q2r/kAjtA8H0wmu0nvF4IE0gSnfVrDeH6eVOcMSaelPpo5Qq3eZPksp9Ib4Doqj/w2PfObaQDPi2A0DR2hbu0EL5D0j5a2qj6byMUcW3UyrQ+GANMhD+o8M0lVPfXjo0xCedTuafUYGoq/KrRKdZz1R+UtIdU4VG8hcQ0r88TcW28YcxIX1Xwa9J7StEbeV3av/zIhRw4mcnT34bHDqgr4x/6vcG7kyMnKAAfB2VSimKb0jXmQAQoVL+5fgy"
+              + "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"
+              + "be1QB4frrzQa/f6114Ktc/U+GHXrGu6a4ME5fvDBtf4rLPvoVddeswBI0ccpXO3gJIibjGxE4Y6JNowMAUA3jGUUc+0FUYAM+9BYjVQXAIgJk3Rpb3D2Wj3V27nT8KuHWBSFarJe4ABoHyTtYdIW3YPfTsLg7W/tXO2vi+Dw3PF6/ZVXzvW0hoN2rqfUK7UmYk26yffoT75qYgIAaWKVdLrSFpOEZOhYsgD9x7GIwvCCUWHjSwHgmwsA0NjPAdjowVgk2ZhcjJMoIhYQsmvwQ7GiLgA4tdHYwAU/vPbsBlb/2iE8/Gsbe+NA9M81zo0DuXFtZ70XqH4fFAF9B0ro5wBEUTuJKOSQmTii4BNVvOAnvBDirGOZRZIASMJxKE0U48XGsgCLVDZcStJ1aQogIajl55GxZrlkScsAnC8BIEjICZX2z3UoNm/YZAQXSPIjAnlrfXcj0sHNPi5tEwsStVNr1l8RFPOuIxoWPdukPyk/ywtqlzUIzjjrg7vJAuakAKklgptC3aRP6DEy+1AVBFzkhQaEoGQA2BMkANJmx+Y26S1LaAFnCsPojlfsAZB+JsoLg7PTAMg0Sp1tplvIhYYCv9NQJKgXUVkT5x/crF/G2r68fSnCQ/XLzUzrzeZlRP017nUQXhx0Lr90GT/blztSJ0mbFLBwwtDot++9fG9Vq5exlKI7Z7XE7beDcU+Ok7BHL5WsHJqkBThYChYAa3VqnifUIslRzwLS2QEqrNloJlzdkGNtFQroMwtIpDecdapF15IplUhAHdCVJCq82dzetNZNJ6VQcNZJECRD7hcKG386UaCylzbtyqTKOp1IEhe5QJj+4d1Td18M2pC+r54NvrhLGuRDiNdTEP62PCy3jAGAC56SDMguR9thGYBFWUDmhtB2ylYMZf4p+12VAQSAIlYRrU5oSaDs52iuZICVogkAXtEmYqCGEEA9Qf2lDqws03yJcvCiCbMO/7YzqQe7e5GBA5mQzCOHvLfeOBcFw2v9/oYMxv3++oOgDT3SAJ/FiYnCOO2KqG0uCmIBypg4AAbNpquy0ouxwDcnfQH9yUohVgfwslbvVlmAACC/Eb/iOIyVrixK91Eaf6uRG8L0jeJmh5gAtzsR3cuaTaHTjn0BWCDa2YFKl0kPBhDEYIhzfqUfA4BGf0cGF/uNa7izQQBoBRMpBkoJOE4kjgVEDsAnXGayOAX8oAoAnLPmIMqjDilkwH/9rd29NRLokO47DAAqEtTL94ZKJS2yUlR5OWWlk84gyh2DBAmAaER/YONH9Ie8Aoq/klm/GUHyDAah1sLVOYLxIiAGbnml2bwqIT6bjSR4rdF4BQpUJuIgIQsUzGfa0gpBa8oTAB3VyfIk05JCkLgPPuR2lufuUkT01eGFDJZuq5Wm6RtJlwEw8s7erkKYuttiYeQkIiix2+0mYdLWSpSX4iAvqQrmXY78sDpxgoR8CLLvLzbC+GJ8EcK0HcVRG6nUKAPFJPgzRAkcvCa8FEJgyC5D1AULqCoA2yvCJmXJq1jaEqTAC+gmL1sxcUoehg5U4c7j6pO4bpxrEABhV1qBxKWtVEJmpbjQzopxYp38NQ6Xs2ZXfC9kPOzDxD0WR/MaPRLY3Lhmx8cuVmyEEh0SYogCWPSNOhVDKK5l9XgZGfBrU4aQKuQap+vdJxcLujikTIEGAALGOrk+oH0wpEneYMkoOEJVvIGcQRew5lNQ/p7mK2lPlEmobS0/Mgwotq+IODSlrLgkle4oaMF4S7fGUnXisFf2BQRXRxUR/i/JFIabRWE6L+UIFtPisLtMumGXiheHP/7inqYL3g3ZTocvJ3SQvyEo3q3tbesd88Gs6FQcGZLJDoRgHIWkljSzCqsVYe8IUi+KaUaaRJIojIUsAWAewRT+wdEAWP9dcdKo8MeRIBu+M1TOZ5Orr+7t7bY1nLfQ2g4AAFQBrWYZnoNXHLrDPe1ZImd+jirIcliNzAv6yQGArWwBEFSVwdwivY9MANhwZRWAxbzBSkiM3PtSNNuvdpsj3bw4YkFnfmdvh7x4mWRCv31qZ389Ik80tgBI04Zy0MYCwNJAcIUd42DTaFY4ao4BcmSQ9GEnoyTcKOtS5pPoIAGZ6aBl6Ee2cAfv+OitKxAE8MUvhHHMWoB4MvcFXOxWLRYSqwhBSYG19ns2ew0GT5X6w5f/MPh0h/K/ZI87YYSPFRvnGpIzgjjT4Vp/o98iwRZy7wAeBQACmoqzlpL+wItmAkFtB7IpCF0YiiIpSwEK+pzCStAznH/AqTsARh6A1ALQ0nprb329jYdD0QizzKlBTpsTAAaeRugLLJYolHRagCo73ttmKSg725F++Vt3X5VxD9aA6O2//sWrPwpIZCMhKG/CoKFL201wjdtRlLLUIxctTlpJQqJRJ1maIgsiskE6QmFIjHs4AaTfRyMVtGABRFJbgkmED4W5mDGVfxQAdA39OABu7fbWY/LHLGU5Q8g7Qyg5yWuTFmKBX7UUoFl2clF6M2UiUpcvhcE766hiIgC06IzH4ztXNBEbSWx21qhYOpb6eh7H0xJWAIw0onZ4dV3W/crYAgZWj3SxOLHLRg8l/HEisVGlyDlrUQdAXAYgIQCC9n6/cRvFIlr8sWEW6HBQMZcBqhl5NdhcokyOEeAy98xYZ+hPLplguDPONABINUySztX1B5ocHplQJbdiPRxG+vr5O7u7uxt9OPo4vzhK4uyGEkU1mW8sKRwGL1zZwCBpLry9MAOAmAFo5RSg2/FQs5vSFmHbmsI6N4R0GNVi/0FLCEEuwLElUCspi0HZHCibk9oiFtDtYTu5sso1GwBASue5whlYPbWBqE4Tzn7TkD53rloXl4ckUfDyF7eGgR7eot8vf/H6KkJJdDt4+cdfDEWcotQhNyUh1UwFgNEUALamVyS9Q8s+lgKM8XZA/ZItQJELxgR/zQNgU4NQOysD2zfwybYLjgIAbe0xNokoc4AoJfvuiMZH6vapxqVm86Xtl35ymSme"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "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"
+              + "fQCAPruVlfhIACZV3xQAlYsuB3MJRGXZQC+q56m6YhHDsrPZMRNXS+KUVs78/oIAkNMwWAKAirrUWk3KaxUeTbqkbeYDUOh5Gp64CKHgesjJARC1M8drx48/HIA/qwMp9AmvpEcBoKpqC3JgpCZPSVaswyMBgOk2lwxkyfan2t1FxH062J4GoHacTm3lN48G4De+/+vf/va3P0Dn2LacaAAqAcC1HhOOwcTX1oHUCwlBAgrCbe6JlQGYMzN8hgNV0QSUhDDwg+p0bv/RQ7rGnvonX//vv/5tooHJ/sESABS/k0e0PrE5spjxj/7+h8m/5TxtuhSipDkAWbhCZ49ysa9//ev/1lNTK5h+6LdWar9fg8o4CoC5ypa9Qa3Ugt9bq8FyLaYPswPQabO5PVAVAJ6p1X7/+afr/91Ts9YkAL/xGwCA5MCEPVCOM01eF1WRD3K5Cye+3GDK9KUxK8+wYqv/g4UA+Eu/8dRvfvCVrxAPpOVAVVjsE1HteaTipbS4G1b3Enn4Cs1jhdMmC+2mImxysHKmVjt9+oM//W8WAgDrq7/6S0/9XbIHFl1LvHR6namt1L6sNftIx59f+eDf/a9++vefWhSA7/yr3z326yvP8zpu/5/Bn2doncF65sxx3OC7zxx/5jjU6zPHn6fH/aKH8DZ6YnKd4f/H+W3Hz9D/M/wGfhveQj/P0wvoFv3CcfAhZ57nD8Yn49njZ/hz3bvw4vxj/Q37Zc6cOc7PEQAfPzVvzQCA2ODXV55mOHGoGv/Qevrpp/MbD1sLvWj6PeV3nXnafxb9tk+eWfq4K/T/g9899t1jiwOA9Xdr9Udfz7v/9pd/8Hn6qRNZVZ9wT856JH+t+/t8ffKok5/6/POznq391u8+9Z2nlgLgp7974sSJk7zePTljnSjfLtbHJ048d+Ld5/Ab/0889+6JE++++9y7zz3Hj/j1rv1DLz1x8rvv4v3PfZdfX1onv+te+e5zLzx38u/8y+++8Lf/lZN/+7mTfKDv8sH55vfetR+Pe8UHnHBfgI7B3/Bn735nKRb4C7XmAfCXFlvFJl1FD/6x/O+xfNmH+RbfyF97LL97rHyoY/mPO4z7VRz4qfzwpaNVDlD6Bo8AwF94CngCwBMAngDwBIAnADwB4AkATwB4AsATAJ4A8P/v9f8ClC/CKhXVY4EAAAAASUVORK5CYII=",
             "oc", "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAABgFBMVEVgnGAgpB1h5WxbnV9V/x4dLiAg5hmGuoeIy4z///88l0NmtGv/f/8v3z8A/3Jqampi6oV16Ia0/7SQyo8z/5l/AH9mZjNDXUBz73+AuX6Iv4iJwor/AP8ABwAEKAICFgIVeBgAAAAFNgU06Soq"
               + "diwSaRIm8hoTWBMPRw9Q5kkm7RtRk1InWSkraCxP10gB/wMv8SVD5zlLiEwcdyJw6ng0tC8ZghhUrFYmSCdNy0dD0zxCuT0why4ulipDyzsdZCEyqi1GeUeN5Y+N4496zHodWyAiOiOD0Xw42DFQpE8N/zFXsFod9hEghhw5yDJLuUdy7IQgfBxDakV90HtD8TZt42cg"
               + "ZR1p2mUdSCA+eEIdOyCC04JO8UVj5VsilRyO3o4alRc9hUIP/0kt/zBnl2gp/08gOx0hSB48aEJ184QgVx5Bhz1oyWRi1luCzntBqzxz/3F18X4s/wdjyVt7zYAaphYA//8w/2tBaT1AeT5Cmz1spGtR/1Fn/1SFw4eP8ZZRf4n6AAAAgHRSTlP+/xxqCv//rWQB/4cC"
@@ -23888,21 +24057,43 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public string Brand = "", Model = "";
         public bool IsGpu;
         public List<string[]> Info = new List<string[]>();
-        public readonly XpButton Look = new XpButton();
+        public readonly XpButton Look = new XpButton(), Extra = new XpButton();   // Extra (v1.52): botao a esquerda do LookUp (placa-mae: BIOS mais recente)
+        public Bitmap LogoImg;    // v1.52: logotipo baixado da internet (placa-mae)
+        public bool LogoPlate;    // logo escuro e transparente: nos temas escuros ganha um fundo claro
+        bool hasExtra;
+        public bool HasExtra { get { return hasExtra; } set { hasExtra = value; Extra.Visible = value; PlaceBtns(); } }
         public BrandHeader()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent; Height = 214;
             Look.Text = "LookUp"; Look.Size = new Size(110, 24); Controls.Add(Look);
+            Extra.Size = new Size(78, 24); Extra.Visible = false; Controls.Add(Extra);
         }
-        protected override void OnResize(EventArgs e) { base.OnResize(e); Look.Location = new Point(Width - 100 - Look.Width / 2, 180); }
+        // um botao: centralizado embaixo do logo. Dois (placa-mae): BIOS e LookUp lado a lado, na largura do logo
+        void PlaceBtns()
+        {
+            if (hasExtra) { Extra.Size = new Size(78, 24); Look.Size = new Size(78, 24); Extra.Location = new Point(Width - 180, 180); Look.Location = new Point(Width - 98, 180); }
+            else { Look.Size = new Size(110, 24); Look.Location = new Point(Width - 100 - Look.Width / 2, 180); }
+        }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); PlaceBtns(); }
         public void Set(string brand, string model, List<string[]> info) { Brand = brand ?? ""; Model = model ?? ""; Info = info ?? new List<string[]>(); Invalidate(); }
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             Rectangle lr = new Rectangle(Width - 180, 8, 160, 160);
-            Bitmap lg = Brands.Logo(Brands.LogoKey(Brand, Model, IsGpu)) ?? Brands.Logo(Brand);
-            if (lg != null) g.DrawImage(lg, lr);
+            Bitmap lg = LogoImg ?? Brands.Logo(Brands.LogoKey(Brand, Model, IsGpu)) ?? Brands.Logo(Brand);
+            if (lg != null && lg == LogoImg)
+            {
+                // logotipo baixado (largo ou alto): cabe no quadro sem distorcer
+                float sc = Math.Min((float)lr.Width / lg.Width, (float)lr.Height / lg.Height);
+                int lw = Math.Max(1, (int)(lg.Width * sc)), lh = Math.Max(1, (int)(lg.Height * sc));
+                Rectangle dr = new Rectangle(lr.X + (lr.Width - lw) / 2, lr.Y + (lr.Height - lh) / 2, lw, lh);
+                if (LogoPlate && Xp.Face.GetBrightness() < 0.45f)
+                    using (GraphicsPath gp = Xp.Round(Rectangle.Inflate(dr, 8, 8), 8))
+                    using (SolidBrush pb = new SolidBrush(Color.FromArgb(235, 250, 250, 250))) g.FillPath(pb, gp);
+                g.DrawImage(lg, dr);
+            }
+            else if (lg != null) g.DrawImage(lg, lr);
             else if (Brand.Length > 0)
             {
                 using (GraphicsPath gp = Xp.Round(new Rectangle(lr.X + 10, lr.Y + 30, lr.Width - 20, lr.Height - 60), 12))
@@ -32197,6 +32388,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public string Id = "", Name = "", Media = "", Bus = "", Health = "", Fw = "", Serial = "";
         public long Size;
         public double Temp = double.NaN, TempMax = double.NaN, Wear = double.NaN, Hours = double.NaN, ReadErr = double.NaN, WriteErr = double.NaN, Cycles = double.NaN;
+        // v1.52: erros corrigidos x nao corrigidos (so os nao corrigidos pesam na saude), partidas/paradas do motor (HD) e atributo usado para a vida do SSD SATA
+        public double ReadErrC = double.NaN, ReadErrU = double.NaN, WriteErrC = double.NaN, WriteErrU = double.NaN, StartStop = double.NaN;
+        public int LifeAttr;
         public bool IsSsd { get { return Media == "SSD" || Bus == "NVMe"; } }
         public class Attr { public int Id; public int Val, Worst, Thr; public long Raw; }
         public List<Attr> Smart = new List<Attr>();
@@ -32204,7 +32398,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public string Reason = "";           // motivo do estado Ruim/Atencao, vindo dos atributos S.M.A.R.T.
         // log de saude NVMe (lido direto do disco); -1 = nao lido
         public int NvCrit = -1, NvSpare = -1, NvSpareThr = -1, NvUsed = -1; public long NvMediaErr = -1, NvUnsafe = -1, NvWritten = -1, NvRead = -1, NvErrLog = -1; public double[] NvTemps = new double[0];
-        public class Part { public string Letter = "", Label = "", Fs = "", Type = ""; public long Size, Free = -1; }
+        // v1.52: tempo em temperatura de alerta/critica (min), throttling termico TMT1/TMT2 (vezes e segundos), comandos do host e tempo ocupado (min)
+        public long NvWarnMin = -1, NvCritMin = -1, NvTmt1 = -1, NvTmt2 = -1, NvTmt1s = -1, NvTmt2s = -1, NvHostRd = -1, NvHostWr = -1, NvBusy = -1;
+        public class Part { public string Letter = "", Label = "", Fs = "", Type = "", Raid = ""; public long Size, Free = -1; }
         public List<Part> Parts = new List<Part>();
         static readonly Dictionary<int, string> AttrNames = new Dictionary<int, string> {
             {1,"Taxa de erros de leitura"},{2,"Desempenho (throughput)"},{3,"Tempo de spin-up"},{4,"Partidas/paradas"},{5,"Setores realocados"},{7,"Taxa de erros de busca"},{9,"Horas ligado"},
@@ -32213,28 +32409,61 @@ float4 PF(FO i) : SV_Target { return i.c; }
             {194,"Temperatura"},{195,"Erros de ECC corrigidos"},{196,"Eventos de realocação"},{197,"Setores pendentes"},{198,"Setores incorrigíveis offline"},{199,"Erros de CRC (cabo)"},{200,"Erros multi-zona"},
             {240,"Horas de cabeça"},{241,"Total gravado (LBAs)"},{242,"Total lido (LBAs)"} };
         public static string AttrName(int id) { string s; return AttrNames.TryGetValue(id, out s) ? s : "Atributo"; }
+        // v1.52: saude geral como o CrystalDiskInfo: atributo abaixo do limite = Ruim; setores realocados (05), pendentes (C5) e
+        // incorrigiveis (C6) acima de 0 = Atencao; NVMe: aviso critico / reserva abaixo do limite = Ruim, erros de midia = Atencao.
+        // Os demais atributos (CRC, timeouts, ECC...) aparecem marcados so na propria linha, sem mudar a saude geral.
         public void Judge(out bool bad, out bool warn)
         {
             bad = Predict; warn = false; List<string> why = new List<string>();
             if (Predict) why.Add("o disco previu falha (S.M.A.R.T.)");
             foreach (Attr a in Smart)
             {
-                long r = Raw32(a);
                 if (a.Thr > 0 && a.Val > 0 && a.Val <= a.Thr && a.Id != 190 && a.Id != 194) { bad = true; why.Add(AttrName(a.Id) + " abaixo do limite"); }
-                switch (a.Id)
-                {
-                    case 5: case 196: if (r >= 100) { bad = true; why.Add(r + " " + AttrName(a.Id).ToLower()); } else if (r > 0) { warn = true; why.Add(r + " " + AttrName(a.Id).ToLower()); } break;
-                    case 197: case 198: case 187: if (r >= 10) { bad = true; why.Add(r + " " + AttrName(a.Id).ToLower()); } else if (r > 0) { warn = true; why.Add(r + " " + AttrName(a.Id).ToLower()); } break;
-                    case 10: case 184: case 183: case 199: if (r > 0) { warn = true; why.Add(r + " - " + AttrName(a.Id).ToLower()); } break;
-                }
+                long r = RawFor(a);
+                if ((a.Id == 5 || a.Id == 197 || a.Id == 198) && r > 0) { warn = true; why.Add(r.ToString("N0") + " " + AttrName(a.Id).ToLower()); }
             }
-            // NVMe: aviso critico do controlador, reserva abaixo do limite e erros de midia
             if (NvCrit > 0) { bad = true; why.Add("aviso crítico do controlador NVMe (0x" + NvCrit.ToString("X2") + ")"); }
             if (NvSpare >= 0 && NvSpareThr > 0 && NvSpare < NvSpareThr) { bad = true; why.Add("reserva disponível abaixo do limite"); }
             if (NvMediaErr > 0) { warn = true; why.Add(NvMediaErr + " erro(s) de mídia"); }
+            if (ReadErrU > 0) { warn = true; why.Add(ReadErrU.ToString("N0") + " erro(s) de leitura não corrigido(s)"); }
+            if (WriteErrU > 0) { warn = true; why.Add(WriteErrU.ToString("N0") + " erro(s) de escrita não corrigido(s)"); }
+            if (!double.IsNaN(Life) && Life < 10) { warn = true; why.Add("pouca vida útil restante"); }
             Reason = string.Join("; ", why.ToArray());
         }
-        static long Raw32(Attr a) { return a.Raw & 0xFFFFFFFFL; }
+        // valor bruto usado nas regras: 188 (timeouts) junta 3 contadores de 16 bits -> so os 16 bits de baixo; temperatura -> 1o byte; resto -> 32 bits de baixo
+        public static long RawFor(Attr a)
+        {
+            if (a.Id == 188) return a.Raw & 0xFFFFL;
+            if (a.Id == 190 || a.Id == 194) return a.Raw & 0xFFL;
+            return a.Raw & 0xFFFFFFFFL;
+        }
+        public Attr Find(int id) { foreach (Attr a in Smart) if (a.Id == id) return a; return null; }
+        // depois de ler Windows + log NVMe + S.M.A.R.T.: vida do SSD SATA pelo atributo do fabricante, horas/temperatura de reserva,
+        // ciclos liga/desliga pelo atributo 12 (o StartStopCycleCount do Windows e partida/parada do motor do HD)
+        public void Finish()
+        {
+            if (Media == "HDD" && Bus != "NVMe") Wear = double.NaN;   // HD nao tem desgaste de gravacao: "nao se aplica"
+            if (IsSsd && Bus != "NVMe")
+                foreach (int id in new int[] { 231, 233, 202, 177, 169, 173, 248 })
+                {
+                    Attr a = Find(id);
+                    if (a != null && a.Val >= 1 && a.Val <= 100) { Wear = 100 - a.Val; LifeAttr = id; break; }
+                }
+            Attr h = Find(9);
+            if (double.IsNaN(Hours) && h != null && RawFor(h) > 0) Hours = RawFor(h);
+            Attr t = Find(194) ?? Find(190);
+            if (double.IsNaN(Temp) && t != null) { long tv = RawFor(t); if (tv > 0 && tv < 120) Temp = tv; }
+            Attr c = Find(12);
+            if (c != null && Bus != "NVMe") Cycles = RawFor(c);
+            if (double.IsNaN(Cycles) && Bus == "NVMe" && !double.IsNaN(StartStop) && StartStop > 0) Cycles = StartStop;
+        }
+        // limites de temperatura por tipo de disco (alerta, critico)
+        public void TempLimits(out double warnT, out double badT)
+        {
+            if (Bus == "NVMe") { warnT = 70; badT = 80; }
+            else if (Media == "HDD") { warnT = 50; badT = 55; }
+            else { warnT = 60; badT = 70; }
+        }
         public double Life { get { return double.IsNaN(Wear) ? double.NaN : Math.Max(0, 100 - Wear); } }
         public string Kind { get { return (Bus.Length > 0 ? Bus + " " : "") + (Media == "SSD" ? "SSD" : Media == "HDD" ? "HDD" : Media); } }
         // capacidade como o fabricante anuncia (1 TB, 480 GB)
@@ -32268,20 +32497,28 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 int ret;
                 if (!DeviceIoControl(h, 0x002D1400, b, size, b, size, out ret, IntPtr.Zero) || ret < 48 + 216) return;
                 int off = 8 + Marshal.ReadInt32(b, 8 + 16);
-                if (off < 8 || off + 216 > size) return;
+                if (off < 8 || off + 232 > size) return;
                 NvCrit = Marshal.ReadByte(b, off);
                 int k = Marshal.ReadByte(b, off + 1) | (Marshal.ReadByte(b, off + 2) << 8);
                 NvSpare = Marshal.ReadByte(b, off + 3); NvSpareThr = Marshal.ReadByte(b, off + 4); NvUsed = Marshal.ReadByte(b, off + 5);
                 NvRead = Marshal.ReadInt64(b, off + 32); NvWritten = Marshal.ReadInt64(b, off + 48);
                 long cyc = Marshal.ReadInt64(b, off + 112), poh = Marshal.ReadInt64(b, off + 128);
                 NvUnsafe = Marshal.ReadInt64(b, off + 144); NvMediaErr = Marshal.ReadInt64(b, off + 160); NvErrLog = Marshal.ReadInt64(b, off + 176);
+                NvHostRd = Marshal.ReadInt64(b, off + 64); NvHostWr = Marshal.ReadInt64(b, off + 80); NvBusy = Marshal.ReadInt64(b, off + 96);
+                if (ret >= off + 232)
+                {
+                    NvWarnMin = (uint)Marshal.ReadInt32(b, off + 192); NvCritMin = (uint)Marshal.ReadInt32(b, off + 196);
+                    NvTmt1 = (uint)Marshal.ReadInt32(b, off + 216); NvTmt2 = (uint)Marshal.ReadInt32(b, off + 220);
+                    NvTmt1s = (uint)Marshal.ReadInt32(b, off + 224); NvTmt2s = (uint)Marshal.ReadInt32(b, off + 228);
+                }
                 List<double> ts = new List<double>();
                 for (int i = 0; i < 8; i++) { int t = Marshal.ReadByte(b, off + 200 + i * 2) | (Marshal.ReadByte(b, off + 201 + i * 2) << 8); if (t > 200 && t < 400) ts.Add(t - 273.15); }
                 NvTemps = ts.ToArray();
                 if (k > 200 && k < 400 && double.IsNaN(Temp)) Temp = k - 273.15;
-                if (double.IsNaN(Wear) && NvUsed >= 0) Wear = Math.Min(100, NvUsed);
+                // v1.52: o "% usado" do proprio SSD vale mais que o Wear do Windows (que costuma ficar em 0): mesma vida do CrystalDiskInfo
+                if (NvUsed >= 0) Wear = Math.Min(100, NvUsed);
                 if (double.IsNaN(Hours) && poh > 0) Hours = poh;
-                if (double.IsNaN(Cycles) && cyc > 0) Cycles = cyc;
+                if (cyc > 0) Cycles = cyc;
             }
             catch (Exception) { }
             finally { Marshal.FreeHGlobal(b); CloseHandle(h); }
@@ -32367,6 +32604,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
     class DiskCard : Control
     {
         public DiskInfo Disk; public bool Sel; public string Health = "", Life = "", Temp = ""; public Color HCol = Color.Gray; public int LifeV = -1; public string Note = "";
+        public Color TempCol = Color.Empty;   // v1.52: laranja/vermelho acima do limite do tipo de disco
         bool hot;
         public DiskCard() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); Cursor = Cursors.Hand; }
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
@@ -32410,18 +32648,28 @@ float4 PF(FO i) : SV_Target { return i.c; }
             using (GraphicsPath gp = Xp.Round(pr, 7)) using (SolidBrush b = new SolidBrush(HCol)) g.FillPath(b, gp);
             TextRenderer.DrawText(g, ht, Xp.UiBold, pr, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
             int cx = pr.Right + 6;
-            Size ts = TextRenderer.MeasureText(Temp, Xp.Ui);
+            TextFormatFlags nf = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+            Size ts = TextRenderer.MeasureText(Temp, Xp.Ui, Size.Empty, nf);
             int tx = Width - 8 - ts.Width;
-            if (Temp.Length > 0) TextRenderer.DrawText(g, Temp, Xp.Ui, new Point(tx, 40), Xp.Text, TextFormatFlags.NoPrefix);
+            if (Temp.Length > 0) TextRenderer.DrawText(g, Temp, Xp.Ui, new Point(tx, 40), TempCol.IsEmpty ? Xp.Text : TempCol, nf);
             if (LifeV >= 0)
             {
-                Rectangle br = new Rectangle(cx, 43, 44, 7);
-                using (SolidBrush wb = new SolidBrush(Xp.EditBg)) g.FillRectangle(wb, br);
-                int fw = (int)Math.Round(br.Width * Math.Min(100, LifeV) / 100.0);
+                // v1.52: a barra encolhe para o "100%" nao encostar na temperatura ("100%32 °C"); sem espaco, fica so o numero
+                string lt = LifeV + "%";
+                int pw = TextRenderer.MeasureText(lt, Xp.Ui, Size.Empty, nf).Width;
+                int avail = (Temp.Length > 0 ? tx - 8 : Width - 8) - cx;
+                int bw = Math.Min(44, avail - pw - 4);
                 Color lc = LifeV < 10 ? Xp.Bad : LifeV < 30 ? Color.FromArgb(214, 140, 0) : Color.FromArgb(46, 170, 60);
-                if (fw > 0) using (SolidBrush lb = new SolidBrush(lc)) g.FillRectangle(lb, br.X, br.Y, fw, br.Height);
-                using (Pen p = new Pen(Xp.Dim)) g.DrawRectangle(p, br);
-                TextRenderer.DrawText(g, LifeV + "%", Xp.Ui, new Point(br.Right + 3, 40), Xp.Text, TextFormatFlags.NoPrefix);
+                if (bw >= 14)
+                {
+                    Rectangle br = new Rectangle(cx, 43, bw, 7);
+                    using (SolidBrush wb = new SolidBrush(Xp.EditBg)) g.FillRectangle(wb, br);
+                    int fw = (int)Math.Round(br.Width * Math.Min(100, LifeV) / 100.0);
+                    if (fw > 0) using (SolidBrush lb = new SolidBrush(lc)) g.FillRectangle(lb, br.X, br.Y, fw, br.Height);
+                    using (Pen p = new Pen(Xp.Dim)) g.DrawRectangle(p, br);
+                    TextRenderer.DrawText(g, lt, Xp.Ui, new Point(br.Right + 4, 40), Xp.Text, nf);
+                }
+                else if (avail >= pw) TextRenderer.DrawText(g, lt, Xp.Ui, new Point(cx, 40), lc, nf);
             }
             else if (Note.Length > 0)
                 TextRenderer.DrawText(g, Lang.T(Note), Xp.Ui, new Rectangle(cx, 40, Math.Max(10, tx - cx - 4), 15), Xp.Dim, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
@@ -32479,6 +32727,15 @@ float4 PF(FO i) : SV_Target { return i.c; }
             ShowDetail();
         }
         DStat Stat(string cap, int x, int w) { DStat s = new DStat(); s.Caption = cap; s.SetBounds(x, 40, w, 56); Controls.Add(s); return s; }
+        readonly ToolTip tipP = new ToolTip();
+        // rotulo que a traducao automatica nao mexe (o texto ja vem pronto no idioma atual)
+        static Label RawLbl(Control p, string t, int x, int y, int w, Font f, Color c)
+        {
+            Label l = new Label(); l.Tag = "nolang";
+            l.AutoSize = false; l.AutoEllipsis = true; l.BackColor = Color.Transparent; l.Text = t; l.Font = f; l.ForeColor = c; l.SetBounds(x, y, w, 16);
+            p.Controls.Add(l);
+            return l;
+        }
         static void Cue(TextBox b, string t)
         {
             EventHandler set = delegate { try { SendMessage(b.Handle, 0x1501, (IntPtr)1, t); } catch (Exception) { } };
@@ -32577,11 +32834,19 @@ float4 PF(FO i) : SV_Target { return i.c; }
             switch (key ?? "")
             {
                 case "win": return Lang.T("O que o próprio Windows diz do disco (Healthy = sem problemas conhecidos). Ele quase nunca acusa um HD ruim, por isso o BunoTunner também lê os atributos S.M.A.R.T.");
-                case "wear": return Lang.T("Quanto da vida útil prevista o SSD já usou (gravações). 0% = novo; perto de 100% = fim da garantia de gravação.");
+                case "wear": return Lang.T("Quanto da vida útil prevista o SSD já usou (gravações). 0% = novo; perto de 100% = fim da garantia de gravação. Em NVMe vem do próprio SSD (% usado); em SSD SATA, do atributo de vida do fabricante.");
                 case "hours": return Lang.T("Total de horas que o disco ficou ligado desde que saiu de fábrica.");
                 case "cycles": return Lang.T("Quantas vezes o disco foi ligado e desligado.");
-                case "tmax": return Lang.T("A maior temperatura que o disco registrou.");
-                case "rerr": case "werr": return Lang.T("Erros de leitura/gravação que o Windows contou. Qualquer valor acima de 0 merece atenção: faça backup e acompanhe.");
+                case "tmax": return Lang.T("Temperatura máxima de operação que o fabricante especifica para o disco (não é a maior temperatura que ele já atingiu).");
+                case "rerr": case "werr": return Lang.T("Erros de leitura/gravação que o disco NÃO conseguiu corrigir (contados pelo Windows). Acima de 0 merece atenção: faça backup e acompanhe.");
+                case "rerrc": case "werrc": return Lang.T("Erros que o próprio disco corrigiu sozinho (ECC). É normal ter alguns, principalmente em HDs; não indicam defeito.");
+                case "rerrt": case "werrt": return Lang.T("Total de erros de leitura/gravação contados pelo Windows (corrigidos + não corrigidos). Os corrigidos são normais.");
+                case "startstop": return Lang.T("Quantas vezes o motor do HD girou e parou (inclui a economia de energia). Não é o mesmo que ligar e desligar o PC.");
+                case "nvwtt": return Lang.T("Minutos que o SSD NVMe passou acima da temperatura de alerta definida pelo fabricante.");
+                case "nvctt": return Lang.T("Minutos que o SSD NVMe passou acima da temperatura crítica. Acima de 0 = o SSD já esquentou demais; melhore a ventilação ou use dissipador.");
+                case "tmt": return Lang.T("Quantas vezes (e por quanto tempo) o SSD NVMe reduziu a velocidade para esfriar. Nível 1 = leve; nível 2 = forte.");
+                case "hcmd": return Lang.T("Total de comandos de leitura/gravação que o computador enviou ao SSD desde novo.");
+                case "busy": return Lang.T("Tempo total em que o controlador do SSD ficou ocupado atendendo comandos.");
                 case "spare": return Lang.T("Blocos de reserva que o SSD NVMe ainda tem para trocar células gastas. Abaixo do limite = o SSD está no fim da vida.");
                 case "media": return Lang.T("Erros de dados que o SSD NVMe não conseguiu corrigir. O normal é 0; acima disso, faça backup.");
                 case "unsafe": return Lang.T("Vezes em que o PC desligou sem avisar o SSD (queda de energia, desligar no botão). Não é defeito, mas muitas podem corromper dados.");
@@ -32595,7 +32860,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 case "9": return Lang.T("Total de horas ligado.");
                 case "12": return Lang.T("Quantas vezes o disco foi ligado e desligado.");
                 case "187": return Lang.T("Erros que o disco não conseguiu corrigir. Acima de 0 merece atenção.");
-                case "188": return Lang.T("Comandos que demoraram demais (pode ser cabo, fonte ou o disco).");
+                case "188": return Lang.T("Comandos que demoraram demais (pode ser cabo, fonte ou o disco). Alguns discos guardam 3 contadores no valor bruto; a situação usa o primeiro.");
                 case "194": case "190": return Lang.T("Temperatura do disco.");
                 case "196": return Lang.T("Quantas vezes o disco remapeou setores ruins.");
                 case "197": return Lang.T("Setores instáveis esperando ser remapeados. Acima de 0 = risco de perder dados.");
@@ -32619,13 +32884,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 try
                 {
                     int c;
-                    string cmd = "-NoProfile -NonInteractive -Command \"Get-PhysicalDisk | ForEach-Object { $r = $_ | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue; ('DISK',$_.DeviceId,$_.FriendlyName,$_.MediaType,$_.BusType,$_.HealthStatus,$_.Size,$_.FirmwareVersion,$r.Temperature,$r.TemperatureMax,$r.Wear,$r.PowerOnHours,$r.ReadErrorsTotal,$r.WriteErrorsTotal,$r.StartStopCycleCount,$_.SerialNumber) -join '|' }; "
-                               + "Get-Partition -ErrorAction SilentlyContinue | ForEach-Object { ('PART',$_.DiskNumber,$_.DriveLetter,$_.Size,$_.Type) -join '|' }\"";
+                    string cmd = "-NoProfile -NonInteractive -Command \"Get-PhysicalDisk | ForEach-Object { $r = $_ | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue; ('DISK',$_.DeviceId,$_.FriendlyName,$_.MediaType,$_.BusType,$_.HealthStatus,$_.Size,$_.FirmwareVersion,$r.Temperature,$r.TemperatureMax,$r.Wear,$r.PowerOnHours,$r.ReadErrorsTotal,$r.WriteErrorsTotal,$r.StartStopCycleCount,$_.SerialNumber,$r.ReadErrorsCorrected,$r.ReadErrorsUncorrected,$r.WriteErrorsCorrected,$r.WriteErrorsUncorrected) -join '|' }; "
+                               + "Get-Partition -ErrorAction SilentlyContinue | ForEach-Object { ('PART',$_.DiskNumber,$_.DriveLetter,$_.Size,$_.Type) -join '|' }; "
+                               // v1.52: Espacos de Armazenamento: numero do disco virtual -> discos fisicos que o formam
+                               + "Get-VirtualDisk -ErrorAction SilentlyContinue | ForEach-Object { $n=($_ | Get-Disk -ErrorAction SilentlyContinue).Number; $m=(($_ | Get-PhysicalDisk -ErrorAction SilentlyContinue) | ForEach-Object { $_.DeviceId }) -join ','; ('VDISK',$n,$_.FriendlyName,$_.ResiliencySettingName,$m) -join '|' }\"";
                     string o = Proc.Run("powershell.exe", cmd, 45000, out c);
-                    List<string[]> parts = new List<string[]>();
+                    List<string[]> parts = new List<string[]>(), vdisks = new List<string[]>();
                     foreach (string line in o.Replace("\r", "").Split('\n'))
                     {
                         if (line.StartsWith("PART|")) { string[] q = line.Split('|'); if (q.Length >= 5) parts.Add(q); continue; }
+                        if (line.StartsWith("VDISK|")) { string[] q = line.Split('|'); if (q.Length >= 5 && q[1].Trim().Length > 0) vdisks.Add(q); continue; }
                         if (!line.StartsWith("DISK|")) continue;
                         string[] p = line.Split('|');
                         if (p.Length < 15) continue;
@@ -32633,8 +32901,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
                         d.Id = p[1]; d.Name = p[2].Trim(); d.Media = p[3].Trim(); d.Bus = p[4].Trim(); d.Health = p[5].Trim(); d.Fw = p[7].Trim();
                         if (p.Length > 15) d.Serial = p[15].Trim().Trim('.');
                         long sz; long.TryParse(p[6], out sz); d.Size = sz;
-                        d.Temp = D(p[8]); d.TempMax = D(p[9]); d.Wear = D(p[10]); d.Hours = D(p[11]); d.ReadErr = D(p[12]); d.WriteErr = D(p[13]); d.Cycles = D(p[14]);
+                        d.Temp = D(p[8]); d.TempMax = D(p[9]); d.Wear = D(p[10]); d.Hours = D(p[11]); d.ReadErr = D(p[12]); d.WriteErr = D(p[13]); d.StartStop = D(p[14]);
+                        if (p.Length > 19) { d.ReadErrC = D(p[16]); d.ReadErrU = D(p[17]); d.WriteErrC = D(p[18]); d.WriteErrU = D(p[19]); }
                         if (d.Temp <= 0) d.Temp = double.NaN;
+                        if (d.TempMax <= 0) d.TempMax = double.NaN;
                         l.Add(d);
                     }
                     if (l.Count == 0) err = o.Length > 0 && !o.StartsWith("DISK") ? o : "o Windows não informou discos";
@@ -32642,13 +32912,49 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     foreach (string[] q in parts)
                     {
                         DiskInfo d = null; foreach (DiskInfo x in l) if (x.Id == q[1].Trim()) d = x;
-                        if (d == null) continue;
+                        string[] vd = null;
+                        if (d == null) foreach (string[] v in vdisks) if (v[1].Trim() == q[1].Trim()) vd = v;
+                        if (d == null && vd == null) continue;
                         DiskInfo.Part pt = new DiskInfo.Part(); pt.Letter = q[2].Trim().Trim('\0'); if (pt.Letter.Length > 1 || (pt.Letter.Length == 1 && !char.IsLetter(pt.Letter[0]))) pt.Letter = "";
                         long ps; long.TryParse(q[3], out ps); pt.Size = ps; pt.Type = q[4].Trim();
                         if (pt.Letter.Length == 0 && !pt.Type.Equals("Recovery", StringComparison.OrdinalIgnoreCase) && !pt.Type.Equals("System", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (vd != null && pt.Letter.Length == 0) continue;
                         if (pt.Letter.Length > 0) try { DriveInfo di = new DriveInfo(pt.Letter); if (di.IsReady) { pt.Label = di.VolumeLabel; pt.Fs = di.DriveFormat; pt.Free = di.AvailableFreeSpace; pt.Size = di.TotalSize; } } catch (Exception) { }
-                        d.Parts.Add(pt);
+                        if (d != null) { d.Parts.Add(pt); continue; }
+                        // particao de um Espaco de Armazenamento: aparece em cada disco fisico do conjunto
+                        pt.Raid = Lang.Pick("Espaço de Armazenamento", "Storage Space") + " \"" + vd[2].Trim() + "\"" + (vd[3].Trim().Length > 0 ? " (" + vd[3].Trim() + ")" : "") + " — " + Lang.Pick("discos", "disks") + " " + vd[4].Trim().Replace(",", ", ");
+                        foreach (string id in vd[4].Split(',')) foreach (DiskInfo x in l) if (x.Id == id.Trim()) x.Parts.Add(Copy(pt));
                     }
+                    // v1.52: RAID do Windows em discos dinamicos (espelhado, distribuido, RAID-5...): o Get-Partition nao mostra a letra.
+                    // Cada letra que ficou sem disco e procurada pelos discos que formam o volume (IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS)
+                    try
+                    {
+                        List<string> got = new List<string>();
+                        foreach (DiskInfo x in l) foreach (DiskInfo.Part pp in x.Parts) if (pp.Letter.Length > 0) got.Add(pp.Letter.ToUpperInvariant());
+                        foreach (DriveInfo di in DriveInfo.GetDrives())
+                        {
+                            if (di.DriveType != DriveType.Fixed) continue;
+                            string L = di.Name.Substring(0, 1).ToUpperInvariant();
+                            if (got.Contains(L)) continue;
+                            List<int> nums = VolumeDisks(L);
+                            if (nums.Count == 0) continue;
+                            List<string> ids = new List<string>(); string vdName = "";
+                            foreach (int n in nums)
+                            {
+                                string ns = n.ToString(); bool phys = false;
+                                foreach (DiskInfo x in l) if (x.Id == ns) phys = true;
+                                if (phys) { if (!ids.Contains(ns)) ids.Add(ns); continue; }
+                                foreach (string[] v in vdisks) if (v[1].Trim() == ns) { vdName = v[2].Trim(); foreach (string m in v[4].Split(',')) if (m.Trim().Length > 0 && !ids.Contains(m.Trim())) ids.Add(m.Trim()); }
+                            }
+                            if (ids.Count == 0) continue;
+                            DiskInfo.Part pt = new DiskInfo.Part(); pt.Letter = L; pt.Type = "RAID";
+                            try { if (di.IsReady) { pt.Label = di.VolumeLabel; pt.Fs = di.DriveFormat; pt.Free = di.AvailableFreeSpace; pt.Size = di.TotalSize; } } catch (Exception) { }
+                            pt.Raid = (vdName.Length > 0 ? Lang.Pick("Espaço de Armazenamento", "Storage Space") + " \"" + vdName + "\"" : Lang.Pick("RAID do Windows", "Windows RAID")) + " — " + Lang.Pick("discos", "disks") + " " + string.Join(", ", ids.ToArray());
+                            foreach (string id in ids) foreach (DiskInfo x in l) if (x.Id == id) x.Parts.Add(Copy(pt));
+                            got.Add(L);
+                        }
+                    }
+                    catch (Exception) { }
                     foreach (DiskInfo d in l) d.Parts.Sort(delegate(DiskInfo.Part a, DiskInfo.Part b) { return string.Compare(a.Letter.Length == 0 ? "~" : a.Letter, b.Letter.Length == 0 ? "~" : b.Letter, StringComparison.Ordinal); });
                     // log de saude NVMe direto do disco (erros de midia, desligamentos inseguros, reserva, dados gravados)
                     foreach (DiskInfo d in l) if (d.Bus == "NVMe") try { d.ReadNvme(); } catch (Exception) { }
@@ -32680,6 +32986,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                         }
                     }
                     catch (Exception) { }
+                    foreach (DiskInfo d in l) d.Finish();
                     // RAM Disks (ImDisk / XFast RAM): nao aparecem no Get-PhysicalDisk, entram na lista como discos virtuais
                     try
                     {
@@ -32707,17 +33014,55 @@ float4 PF(FO i) : SV_Target { return i.c; }
             });
         }
 
+        static DiskInfo.Part Copy(DiskInfo.Part a)
+        {
+            DiskInfo.Part b = new DiskInfo.Part();
+            b.Letter = a.Letter; b.Label = a.Label; b.Fs = a.Fs; b.Type = a.Type; b.Raid = a.Raid; b.Size = a.Size; b.Free = a.Free;
+            return b;
+        }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateFile(string name, uint access, uint share, IntPtr sa, uint disp, uint flags, IntPtr tmpl);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool DeviceIoControl(IntPtr h, uint code, IntPtr inBuf, int inSize, IntPtr outBuf, int outSize, out int ret, IntPtr ov);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+        // discos fisicos (numeros) que formam o volume da letra (IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS)
+        static List<int> VolumeDisks(string letter)
+        {
+            List<int> r = new List<int>();
+            IntPtr h = CreateFile(@"\\.\" + letter + ":", 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h == IntPtr.Zero || h == new IntPtr(-1)) return r;
+            int size = 8 + 24 * 32;
+            IntPtr b = Marshal.AllocHGlobal(size);
+            try
+            {
+                int ret;
+                if (!DeviceIoControl(h, 0x00560000, IntPtr.Zero, 0, b, size, out ret, IntPtr.Zero) || ret < 8) return r;
+                int n = Math.Min(Marshal.ReadInt32(b, 0), 32);
+                for (int i = 0; i < n; i++) { int dn = Marshal.ReadInt32(b, 8 + i * 24); if (!r.Contains(dn)) r.Add(dn); }
+            }
+            catch (Exception) { }
+            finally { Marshal.FreeHGlobal(b); CloseHandle(h); }
+            return r;
+        }
+
         static string HealthText(DiskInfo d)
         {
             if (d.Media == "RAM") return "RAM";
-            double life = d.Life; bool sb, sw; d.Judge(out sb, out sw);
-            if (sb || d.Health.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase) || (!double.IsNaN(life) && life < 10)) return "Ruim";
-            if (sw || d.Health.Equals("Warning", StringComparison.OrdinalIgnoreCase) || (!double.IsNaN(life) && life < 30) || (!double.IsNaN(d.Temp) && d.Temp >= 70) || (!double.IsNaN(d.ReadErr) && d.ReadErr > 0) || (!double.IsNaN(d.WriteErr) && d.WriteErr > 0)) return "Atenção";
+            bool sb, sw; d.Judge(out sb, out sw);
+            if (sb || d.Health.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase)) return "Ruim";
+            if (sw || d.Health.Equals("Warning", StringComparison.OrdinalIgnoreCase)) return "Atenção";
             if ((d.Health.Length == 0 || d.Health.Equals("Unknown", StringComparison.OrdinalIgnoreCase)) && d.Smart.Count == 0 && d.NvCrit < 0) return "Sem dados";
             return "Boa";
         }
         static Color HealthColor(string h) { return h == "Boa" ? Color.FromArgb(46, 154, 72) : h == "Atenção" ? Color.FromArgb(216, 140, 0) : h == "Ruim" ? Color.FromArgb(192, 57, 43) : h == "RAM" ? Color.FromArgb(47, 111, 214) : Color.FromArgb(138, 138, 138); }
         static string Deg(double t) { return t.ToString("0") + " °C"; }
+        // v1.52: alerta de temperatura conforme o tipo (NVMe 70/80 °C, SSD SATA 60/70 °C, HD 50/55 °C)
+        static Color TempColor(DiskInfo d, double t, bool tile)
+        {
+            if (double.IsNaN(t)) return tile ? Color.FromArgb(138, 138, 138) : Color.Empty;
+            double w, b; d.TempLimits(out w, out b);
+            if (t >= b) return Color.FromArgb(192, 57, 43);
+            if (t >= w) return Color.FromArgb(216, 140, 0);
+            return tile ? Color.FromArgb(47, 111, 214) : Color.Empty;
+        }
 
         void FillList()
         {
@@ -32745,7 +33090,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         {
             DiskInfo d = c.Disk; string h = HealthText(d);
             c.Health = h; c.HCol = HealthColor(h);
-            double t = TempOf(d); c.Temp = double.IsNaN(t) ? "" : Deg(t);
+            double t = TempOf(d); c.Temp = double.IsNaN(t) ? "" : Deg(t); c.TempCol = TempColor(d, t, false);
             c.LifeV = double.IsNaN(d.Life) || d.Media == "RAM" ? -1 : (int)Math.Round(d.Life);
             c.Note = d.Media == "RAM" ? "some ao reiniciar" : h == "Sem dados" ? "sem S.M.A.R.T." : h != "Boa" && d.Reason.Length > 0 ? d.Reason : "";
             c.Invalidate();
@@ -32812,7 +33157,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             lblSub.Text = d.Kind.Trim() + (d.Fw.Length > 0 && d.Fw != "-" ? " · " + Lang.Pick("firmware", "firmware") + " " + d.Fw : "") + " · " + DiskInfo.Cap(d.Size) + (d.Size >= 1000000000L ? " (" + (d.Size / 1073741824L) + " GiB)" : "");
             // quadros
             if (d.Media == "RAM") stLife.Set(Lang.T("n/a"), Lang.T("disco na memória RAM"), -1, Color.FromArgb(47, 111, 214));
-            else if (double.IsNaN(d.Life)) stLife.Set("—", Lang.T(d.IsSsd ? "indisponível" : "não se aplica a HD"), -1, Color.FromArgb(138, 138, 138));
+            else if (double.IsNaN(d.Life)) stLife.Set("—", Lang.T(d.Media == "HDD" ? "não se aplica a HD" : "indisponível"), -1, Color.FromArgb(138, 138, 138));
             else { int lv = (int)Math.Round(d.Life); stLife.Set(lv + "%", "", lv, lv < 10 ? Color.FromArgb(192, 57, 43) : lv < 30 ? Color.FromArgb(216, 140, 0) : Color.FromArgb(46, 154, 72)); }
             LiveTemp();
             if (double.IsNaN(d.Hours)) stHours.Set("—", double.IsNaN(d.Cycles) ? "" : d.Cycles.ToString("N0") + " " + Lang.Pick("ciclos", "cycles"), -1, Color.FromArgb(138, 138, 138));
@@ -32823,8 +33168,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
             // aviso
             string adv; int nk;
             if (h == "Ruim") { adv = "ATENÇÃO: o disco indica falha iminente ou pouca vida útil" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Faça backup AGORA e planeje a troca."; nk = 2; }
-            else if (h == "Atenção") { adv = "Há sinais de desgaste, erros ou temperatura alta" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Mantenha backup em dia e acompanhe."; nk = 1; }
-            else if (h == "Boa") { adv = d.IsSsd ? "✓ Tudo certo. SSDs perdem vida conforme a quantidade gravada; abaixo de 30% pede atenção." : "✓ Tudo certo. Em HDs, observe erros e temperatura (ideal abaixo de 50 °C)."; nk = 0; }
+            else if (h == "Atenção") { adv = "Há sinais de desgaste ou erros" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Mantenha backup em dia e acompanhe."; nk = 1; }
+            else if (h == "Boa") { adv = d.IsSsd ? "✓ Tudo certo. SSDs perdem vida conforme a quantidade gravada; abaixo de 10% pede atenção." : "✓ Tudo certo. Em HDs, observe erros e temperatura (ideal abaixo de 50 °C)."; nk = 0; }
             else if (h == "RAM") { adv = "Disco virtual na memória RAM: muito rápido, mas o conteúdo some ao reiniciar."; nk = 3; }
             else { adv = "O Windows não informou S.M.A.R.T. deste disco (comum em discos USB e controladoras RAID)."; nk = 3; }
             note.Kind = nk; note.Text = Lang.T(adv);
@@ -32832,17 +33177,20 @@ float4 PF(FO i) : SV_Target { return i.c; }
             int py = 0;
             foreach (DiskInfo.Part p in d.Parts)
             {
-                string nm = p.Letter.Length > 0 ? p.Letter + ": " + (p.Label.Length > 0 ? p.Label : Lang.T("Disco Local")) + (p.Fs.Length > 0 ? "  " + p.Fs : "")
+                // v1.52: o texto ja vai traduzido e o rotulo e marcado "nolang" (antes "Disco Local" virava "Local Disk" e depois "Location Disk")
+                string nm = p.Letter.Length > 0 ? p.Letter + ": " + (p.Label.Length > 0 ? p.Label : Lang.T("Disco Local")) + (p.Raid.Length > 0 ? " (RAID)" : (p.Fs.Length > 0 ? "  " + p.Fs : ""))
                                                   : Lang.T(p.Type.Equals("Recovery", StringComparison.OrdinalIgnoreCase) ? "Recuperação" : "Sistema (EFI)");
-                Label ln = UI.Lbl(partBox, nm, 0, py + 1, p.Letter.Length > 0 ? Xp.UiBold : Xp.Ui, p.Letter.Length > 0 ? Xp.Text : Xp.Dim); ln.AutoSize = false; ln.AutoEllipsis = true; ln.SetBounds(0, py + 1, 140, 16);
+                Label ln = RawLbl(partBox, nm, 0, py + 1, 140, p.Letter.Length > 0 ? Xp.UiBold : Xp.Ui, p.Letter.Length > 0 ? Xp.Text : Xp.Dim);
                 DBar b = new DBar(); b.SetBounds(146, py + 3, 130, 12); partBox.Controls.Add(b);
                 if (p.Free >= 0 && p.Size > 0) { b.Value = (int)Math.Round(100.0 * (p.Size - p.Free) / p.Size); b.Fill = b.Value >= 90 ? Color.FromArgb(200, 60, 40) : Color.FromArgb(49, 106, 197); }
                 else { b.Value = 100; b.Fill = Color.FromArgb(150, 170, 200); }
                 string ft = p.Free >= 0 && p.Size > 0 ? DiskInfo.Bin(p.Free) + " " + Lang.T("livres de") + " " + DiskInfo.Bin(p.Size) : DiskInfo.Bin(p.Size) + (p.Letter.Length == 0 ? " " + Lang.T("(sem letra)") : "");
-                Label lf = UI.Lbl(partBox, ft, 284, py + 1, Xp.Ui, p.Letter.Length > 0 ? Xp.Text : Xp.Dim); lf.AutoSize = false; lf.AutoEllipsis = true; lf.SetBounds(284, py + 1, partBox.Width - 286, 16);
+                if (p.Raid.Length > 0) ft += " · " + p.Raid;
+                Label lf = RawLbl(partBox, ft, 284, py + 1, partBox.Width - 286, Xp.Ui, p.Letter.Length > 0 ? Xp.Text : Xp.Dim);
+                if (p.Raid.Length > 0) { tipP.SetToolTip(ln, p.Raid); tipP.SetToolTip(lf, p.Raid); }
                 py += 20;
             }
-            if (d.Parts.Count == 0) UI.Lbl(partBox, d.Media == "RAM" ? "-" : "Nenhuma partição com letra.", 0, 1, Xp.Ui, Xp.Dim);
+            if (d.Parts.Count == 0) RawLbl(partBox, d.Media == "RAM" ? "-" : Lang.T("Nenhuma partição com letra."), 0, 1, 300, Xp.Ui, Xp.Dim);
             int rows = Math.Max(1, Math.Min(4, d.Parts.Count));
             partBox.Height = rows * 20; partBox.AutoScroll = d.Parts.Count > 4;
             gPart.Height = 26 + rows * 20 + 4;
@@ -32853,7 +33201,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             rows2.Add(new string[] { "Capacidade", DiskInfo.Cap(d.Size) + " (" + (d.Size / 1073741824L) + " GiB)", "cap" });
             rows2.Add(new string[] { "Firmware", d.Fw, "fw" }); rows2.Add(new string[] { "Estado informado pelo Windows", d.Health, "win" });
             if (d.Smart.Count == 0 && d.NvCrit < 0) rows2.Add(new string[] { "S.M.A.R.T. detalhado", d.Media == "RAM" ? "não se aplica (disco virtual na memória RAM; some ao reiniciar)" : "não disponível (disco USB/RAID ou NVMe sem acesso ao log)", "" });
-            if (!double.IsNaN(d.Wear)) rows2.Add(new string[] { "Desgaste (uso da vida útil)", d.Wear.ToString("0") + "%", "wear" });
+            if (!double.IsNaN(d.Wear)) rows2.Add(new string[] { "Desgaste (uso da vida útil)", d.Wear.ToString("0") + "%" + (d.LifeAttr > 0 ? " (" + Lang.Pick("atributo", "attribute") + " " + d.LifeAttr + " / " + d.LifeAttr.ToString("X2") + "h)" : d.NvUsed >= 0 ? " (" + Lang.Pick("% usado do NVMe", "NVMe percentage used") + ")" : ""), "wear" });
             if (d.NvCrit >= 0)
             {
                 rows2.Add(new string[] { "Aviso crítico do controlador", d.NvCrit == 0 ? Lang.T("nenhum") : "0x" + d.NvCrit.ToString("X2"), "crit" });
@@ -32864,15 +33212,36 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 if (d.NvWritten >= 0) rows2.Add(new string[] { "Dados gravados", DiskInfo.Bin(d.NvWritten * 512000L), "written" });
                 if (d.NvRead >= 0) rows2.Add(new string[] { "Dados lidos", DiskInfo.Bin(d.NvRead * 512000L), "read" });
                 for (int i = 0; i < d.NvTemps.Length; i++) rows2.Add(new string[] { Lang.T("Temperatura do sensor") + " " + (i + 1), Deg(d.NvTemps[i]), "temp" });
+                // v1.52: tempo em temperatura alta, throttling termico, comandos e tempo ocupado
+                if (d.NvWarnMin >= 0) rows2.Add(new string[] { "Tempo em temperatura de alerta", d.NvWarnMin.ToString("N0") + " min", "nvwtt" });
+                if (d.NvCritMin >= 0) rows2.Add(new string[] { "Tempo em temperatura crítica", d.NvCritMin.ToString("N0") + " min", "nvctt" });
+                if (d.NvTmt1 >= 0) rows2.Add(new string[] { "Throttling térmico nível 1 (TMT1)", d.NvTmt1.ToString("N0") + " " + Lang.Pick("vezes", "times") + ", " + d.NvTmt1s.ToString("N0") + " s", "tmt" });
+                if (d.NvTmt2 >= 0) rows2.Add(new string[] { "Throttling térmico nível 2 (TMT2)", d.NvTmt2.ToString("N0") + " " + Lang.Pick("vezes", "times") + ", " + d.NvTmt2s.ToString("N0") + " s", "tmt" });
+                if (d.NvHostRd >= 0) rows2.Add(new string[] { "Comandos de leitura do host", d.NvHostRd.ToString("N0"), "hcmd" });
+                if (d.NvHostWr >= 0) rows2.Add(new string[] { "Comandos de escrita do host", d.NvHostWr.ToString("N0"), "hcmd" });
+                if (d.NvBusy >= 0) rows2.Add(new string[] { "Tempo ocupado do controlador", d.NvBusy.ToString("N0") + " min (~" + (d.NvBusy / 60.0).ToString("N0") + " h)", "busy" });
             }
             if (!double.IsNaN(d.Hours)) rows2.Add(new string[] { "Horas ligado", d.Hours.ToString("N0") + " h (~" + (d.Hours / 24).ToString("N0") + " " + Lang.Pick("dias", "days") + ")", "hours" });
             if (!double.IsNaN(d.Cycles)) rows2.Add(new string[] { "Ciclos liga/desliga", d.Cycles.ToString("N0"), "cycles" });
-            if (!double.IsNaN(d.TempMax) && d.TempMax > 0) rows2.Add(new string[] { "Temperatura máxima registrada", Deg(d.TempMax), "tmax" });
-            rows2.Add(new string[] { "Erros de leitura (total)", double.IsNaN(d.ReadErr) ? "-" : d.ReadErr.ToString("0"), "rerr" }); rows2.Add(new string[] { "Erros de escrita (total)", double.IsNaN(d.WriteErr) ? "-" : d.WriteErr.ToString("0"), "werr" });
+            if (!double.IsNaN(d.StartStop) && d.Media == "HDD" && d.Bus != "NVMe") rows2.Add(new string[] { "Partidas/paradas do motor (start/stop)", d.StartStop.ToString("N0"), "startstop" });
+            if (!double.IsNaN(d.TempMax) && d.TempMax > 0) rows2.Add(new string[] { "Temperatura máxima suportada (especificação)", Deg(d.TempMax), "tmax" });
+            Func<double, string> nz = delegate(double v) { return double.IsNaN(v) ? "-" : v.ToString("N0"); };
+            if (!double.IsNaN(d.ReadErrU) || !double.IsNaN(d.WriteErrU))
+            {
+                rows2.Add(new string[] { "Erros de leitura não corrigidos", nz(d.ReadErrU), "rerr" }); rows2.Add(new string[] { "Erros de escrita não corrigidos", nz(d.WriteErrU), "werr" });
+                if (!double.IsNaN(d.ReadErrC)) rows2.Add(new string[] { "Erros de leitura corrigidos (ECC)", nz(d.ReadErrC), "rerrc" });
+                if (!double.IsNaN(d.WriteErrC)) rows2.Add(new string[] { "Erros de escrita corrigidos (ECC)", nz(d.WriteErrC), "werrc" });
+            }
+            else if (!double.IsNaN(d.ReadErr) || !double.IsNaN(d.WriteErr))
+            {
+                rows2.Add(new string[] { "Erros de leitura (total)", nz(d.ReadErr), "rerrt" }); rows2.Add(new string[] { "Erros de escrita (total)", nz(d.WriteErr), "werrt" });
+            }
             foreach (DiskInfo.Attr a in d.Smart)
             {
                 if (a.Id == 194 || a.Id == 190 || a.Id == 9) continue;
-                rows2.Add(new string[] { "S.M.A.R.T. " + a.Id + " - " + DiskInfo.AttrName(a.Id), Lang.Pick("bruto", "raw") + " " + (a.Raw & 0xFFFFFFFFL) + "  (" + Lang.Pick("atual", "current") + " " + a.Val + " / " + Lang.Pick("pior", "worst") + " " + a.Worst + (a.Thr > 0 ? " / " + Lang.Pick("limite", "threshold") + " " + a.Thr : "") + ")", a.Id.ToString() });
+                // v1.52: valor bruto completo (48 bits) em decimal e hexadecimal, como o CrystalDiskInfo
+                long raw48 = a.Raw & 0xFFFFFFFFFFFFL;
+                rows2.Add(new string[] { "S.M.A.R.T. " + a.Id + " (" + a.Id.ToString("X2") + ") - " + DiskInfo.AttrName(a.Id), Lang.Pick("bruto", "raw") + " " + raw48.ToString("N0") + " [" + raw48.ToString("X12") + "]  (" + Lang.Pick("atual", "current") + " " + a.Val + " / " + Lang.Pick("pior", "worst") + " " + a.Worst + (a.Thr > 0 ? " / " + Lang.Pick("limite", "threshold") + " " + a.Thr : "") + ")", a.Id.ToString() });
             }
             foreach (Sn s in Sensors(d))
             {
@@ -32889,17 +33258,18 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     st = "OK";
                     if (at != null)
                     {
-                        if (at.Thr > 0 && at.Val <= at.Thr) st = "Ruim";
-                        else if ((id == 5 || id == 10 || id == 184 || id == 187 || id == 188 || id == 196 || id == 197 || id == 198) && (at.Raw & 0xFFFFFFFFL) > 0) st = "Atenção";
+                        if (at.Thr > 0 && at.Val > 0 && at.Val <= at.Thr) st = "Ruim";
+                        else if ((id == 5 || id == 10 || id == 183 || id == 184 || id == 187 || id == 188 || id == 196 || id == 197 || id == 198 || id == 199) && DiskInfo.RawFor(at) > 0) st = "Atenção";
                     }
                 }
-                else if ((r[2] == "rerr" || r[2] == "werr") && r[1] != "-" && r[1] != "0") st = "Atenção";
+                else if (r[2] == "rerr" || r[2] == "werr") st = r[1] == "-" ? "" : r[1] != "0" ? "Atenção" : "OK";
+                else if (r[2] == "nvctt") st = d.NvCritMin > 0 ? "Atenção" : "OK";
                 else if (r[2] == "crit") st = d.NvCrit > 0 ? "Ruim" : "OK";
                 else if (r[2] == "spare") st = d.NvSpareThr > 0 && d.NvSpare < d.NvSpareThr ? "Ruim" : "OK";
                 else if (r[2] == "media") st = d.NvMediaErr > 0 ? "Atenção" : "OK";
                 else if (r[2] == "win") st = d.Health.Equals("Healthy", StringComparison.OrdinalIgnoreCase) ? "OK" : d.Health.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase) ? "Ruim" : d.Health.Equals("Warning", StringComparison.OrdinalIgnoreCase) ? "Atenção" : "";
-                else if (r[2] == "wear") st = d.Wear >= 90 ? "Ruim" : d.Wear >= 70 ? "Atenção" : "OK";
-                else if (r[2] == "temp" || r[2] == "tmax") { double tv = D(r[1].Replace("°C", "")); st = double.IsNaN(tv) ? "" : tv >= 70 ? "Atenção" : "OK"; }
+                else if (r[2] == "wear") st = d.Wear >= 90 ? "Atenção" : "OK";
+                else if (r[2] == "temp") { double tv = D(r[1].Replace("°C", "")), tw, tb; d.TempLimits(out tw, out tb); st = double.IsNaN(tv) ? "" : tv >= tb ? "Ruim" : tv >= tw ? "Atenção" : "OK"; }
                 allRows.Add(new string[] { r[0], r[1], st, r[2] });
             }
             FillAttrs();
@@ -32929,7 +33299,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 lvA.Items.Add(it); n++;
             }
             lvA.EndUpdate();
-            lblAttr.Text = Lang.T(onlyAlerts ? "Alertas" : "Atributos e sensores") + " (" + n + ")";
+            // v1.52: com filtro ou "so alertas", mostra quantas linhas aparecem de quantas existem ("1 de 22")
+            bool filtered = onlyAlerts || f.Length > 0;
+            lblAttr.Text = Lang.T(onlyAlerts ? "Alertas" : "Atributos e sensores") + " (" + (filtered ? n + " " + Lang.Pick("de", "of") + " " + allRows.Count : n.ToString()) + ")";
         }
 
         string Report()
@@ -32963,12 +33335,14 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
         void LiveTemp()
         {
-            foreach (DiskCard c in cards) { double ct = TempOf(c.Disk); string s = double.IsNaN(ct) ? "" : Deg(ct); if (s != c.Temp) { c.Temp = s; c.Invalidate(); } }
+            foreach (DiskCard c in cards) { double ct = TempOf(c.Disk); string s = double.IsNaN(ct) ? "" : Deg(ct); Color cc = TempColor(c.Disk, ct, false); if (s != c.Temp || cc != c.TempCol) { c.Temp = s; c.TempCol = cc; c.Invalidate(); } }
             if (cur == null) return;
             double t = TempOf(cur);
             if (double.IsNaN(t)) { stTemp.Set("—", cur.Media == "RAM" ? "" : Lang.T("indisponível"), -1, Color.FromArgb(138, 138, 138)); return; }
-            string sub = !double.IsNaN(cur.TempMax) && cur.TempMax > 0 ? Lang.Pick("máx.", "max.") + " " + Deg(cur.TempMax) : (cur.IsSsd ? Lang.T("ideal abaixo de 70 °C") : Lang.T("ideal abaixo de 50 °C"));
-            stTemp.Set(Deg(t), sub, -1, t >= 70 ? Color.FromArgb(192, 57, 43) : t >= 55 ? Color.FromArgb(216, 140, 0) : Color.FromArgb(47, 111, 214));
+            // TemperatureMax do Windows e a temperatura maxima de OPERACAO (especificacao), nao a maior ja registrada
+            double tw, tb; cur.TempLimits(out tw, out tb);
+            string sub = !double.IsNaN(cur.TempMax) && cur.TempMax > 0 ? Lang.Pick("suporta até", "rated up to") + " " + Deg(cur.TempMax) : Lang.Pick("ideal abaixo de", "ideal below") + " " + Deg(tw);
+            stTemp.Set(Deg(t), sub, -1, TempColor(cur, t, true));
         }
     }
 
@@ -35877,13 +36251,1442 @@ float4 PF(FO i) : SV_Target { return i.c; }
     // ------------------------------------------------------------------
     //  Janela principal
     // ------------------------------------------------------------------
+    // ------------------------------------------------------------------
+    //  v1.52: Placa-mae - dados (WMI + SMBIOS), pagina oficial, BIOS mais recente (site do fabricante),
+    //  copia (dump) da BIOS instalada (AFU da AMI) e da VBIOS da placa de video (NVFlash / AMDVBFlash)
+    // ------------------------------------------------------------------
+
+    // leitor de JSON minimo (as APIs de BIOS dos fabricantes respondem em JSON). Objeto = Dictionary, lista = List<object>
+    static class MiniJson
+    {
+        public static object Parse(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return null;
+            int i = 0;
+            try { return Val(s, ref i); } catch (Exception) { return null; }
+        }
+        static void Ws(string s, ref int i) { while (i < s.Length && char.IsWhiteSpace(s[i])) i++; }
+        static object Val(string s, ref int i)
+        {
+            Ws(s, ref i);
+            if (i >= s.Length) return null;
+            char c = s[i];
+            if (c == '{')
+            {
+                Dictionary<string, object> d = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                i++; Ws(s, ref i);
+                if (i < s.Length && s[i] == '}') { i++; return d; }
+                while (i < s.Length)
+                {
+                    Ws(s, ref i);
+                    string k = Str(s, ref i);
+                    Ws(s, ref i);
+                    if (i < s.Length && s[i] == ':') i++;
+                    d[k] = Val(s, ref i);
+                    Ws(s, ref i);
+                    if (i < s.Length && s[i] == ',') { i++; continue; }
+                    if (i < s.Length && s[i] == '}') { i++; break; }
+                    throw new FormatException();
+                }
+                return d;
+            }
+            if (c == '[')
+            {
+                List<object> l = new List<object>();
+                i++; Ws(s, ref i);
+                if (i < s.Length && s[i] == ']') { i++; return l; }
+                while (i < s.Length)
+                {
+                    l.Add(Val(s, ref i));
+                    Ws(s, ref i);
+                    if (i < s.Length && s[i] == ',') { i++; continue; }
+                    if (i < s.Length && s[i] == ']') { i++; break; }
+                    throw new FormatException();
+                }
+                return l;
+            }
+            if (c == '"') return Str(s, ref i);
+            int st = i;
+            while (i < s.Length && ",}] \t\r\n".IndexOf(s[i]) < 0) i++;
+            string t = s.Substring(st, i - st);
+            if (t == "true") return true;
+            if (t == "false") return false;
+            if (t == "null") return null;
+            double v;
+            if (double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return v;
+            return t;
+        }
+        static string Str(string s, ref int i)
+        {
+            if (i >= s.Length || s[i] != '"') throw new FormatException();
+            i++;
+            StringBuilder sb = new StringBuilder();
+            while (i < s.Length && s[i] != '"')
+            {
+                char c = s[i++];
+                if (c != '\\' || i >= s.Length) { sb.Append(c); continue; }
+                char e = s[i++];
+                switch (e)
+                {
+                    case 'n': sb.Append('\n'); break;
+                    case 'r': sb.Append('\r'); break;
+                    case 't': sb.Append('\t'); break;
+                    case 'b': sb.Append('\b'); break;
+                    case 'f': sb.Append('\f'); break;
+                    case 'u':
+                        if (i + 4 <= s.Length) { int cp; if (int.TryParse(s.Substring(i, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out cp)) sb.Append((char)cp); i += 4; }
+                        break;
+                    default: sb.Append(e); break;
+                }
+            }
+            i++;
+            return sb.ToString();
+        }
+    }
+
+    // tabela SMBIOS crua do firmware (GetSystemFirmwareTable 'RSMB'): slots, soquete, memoria maxima, tamanho da ROM...
+    static class Smbios
+    {
+        [DllImport("kernel32.dll", SetLastError = true)] static extern uint GetSystemFirmwareTable(uint sig, uint id, byte[] buf, uint size);
+        public class St
+        {
+            public byte Type; public byte[] F; public List<string> S = new List<string>();
+            public string Str(int off)
+            {
+                if (off >= F.Length) return "";
+                int n = F[off];
+                return n >= 1 && n <= S.Count ? S[n - 1].Trim() : "";
+            }
+            public int B(int off) { return off < F.Length ? F[off] : -1; }
+            public int W(int off) { return off + 1 < F.Length ? (int)BitConverter.ToUInt16(F, off) : -1; }
+            public long D(int off) { return off + 3 < F.Length ? (long)BitConverter.ToUInt32(F, off) : -1L; }
+            public long Q(int off) { return off + 7 < F.Length ? BitConverter.ToInt64(F, off) : -1; }
+        }
+        public static int Major, Minor;
+        public static List<St> Read()
+        {
+            List<St> l = new List<St>();
+            try
+            {
+                const uint sig = 0x52534D42;   // 'RSMB'
+                uint n = GetSystemFirmwareTable(sig, 0, null, 0);
+                if (n == 0) return l;
+                byte[] b = new byte[n];
+                if (GetSystemFirmwareTable(sig, 0, b, n) == 0) return l;
+                Major = b[1]; Minor = b[2];
+                int len = BitConverter.ToInt32(b, 4);
+                int p = 8, end = (int)Math.Min((long)b.Length, 8L + len);
+                while (p + 4 <= end)
+                {
+                    byte t = b[p], fl = b[p + 1];
+                    if (fl < 4 || p + fl > end) break;
+                    St s = new St(); s.Type = t; s.F = new byte[fl]; Array.Copy(b, p, s.F, 0, fl);
+                    int q = p + fl;
+                    if (q + 1 < end && b[q] == 0 && b[q + 1] == 0) q += 2;   // sem textos
+                    else
+                    {
+                        while (q < end)
+                        {
+                            int st = q;
+                            while (q < end && b[q] != 0) q++;
+                            s.S.Add(Encoding.GetEncoding(28591).GetString(b, st, q - st));
+                            q++;
+                            if (q < end && b[q] == 0) { q++; break; }
+                        }
+                    }
+                    l.Add(s);
+                    if (t == 127) break;
+                    p = q;
+                }
+            }
+            catch (Exception) { }
+            return l;
+        }
+        public static St First(List<St> l, int type) { foreach (St s in l) if (s.Type == type) return s; return null; }
+        public static List<St> All(List<St> l, int type) { List<St> o = new List<St>(); foreach (St s in l) if (s.Type == type) o.Add(s); return o; }
+    }
+
+    class MoboData
+    {
+        public string Maker = "", Brand = "", Model = "", Board = "", Rev = "", RevRaw = "", BiosVendor = "", BiosVer = "", BiosDate = "", Chipset = "", Socket = "", CpuVendor = "";
+        public bool Ami, Laptop;
+        public List<string[]> Rows = new List<string[]>(), Head = new List<string[]>();
+    }
+
+    static class MoboInfo
+    {
+        static Dictionary<string, string> Wmi1(string cls, params string[] props)
+        {
+            Dictionary<string, string> d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string p in props) d[p] = "";
+            try
+            {
+                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT " + string.Join(",", props) + " FROM " + cls))
+                using (ManagementObjectCollection col = s.Get())
+                    foreach (ManagementBaseObject mo in col)
+                    {
+                        foreach (string p in props) d[p] = CpuInfo.P(mo, p) ?? "";
+                        mo.Dispose();
+                        break;
+                    }
+            }
+            catch (Exception) { }
+            return d;
+        }
+        static List<string> WmiAll(string query, string prop)
+        {
+            List<string> l = new List<string>();
+            try
+            {
+                using (ManagementObjectSearcher s = new ManagementObjectSearcher(query))
+                using (ManagementObjectCollection col = s.Get())
+                    foreach (ManagementBaseObject mo in col) { string v = CpuInfo.P(mo, prop); if (!string.IsNullOrEmpty(v)) l.Add(v); mo.Dispose(); }
+            }
+            catch (Exception) { }
+            return l;
+        }
+        // textos de preenchimento que o fabricante deixou no firmware ("To be filled by O.E.M.", "Default string"...)
+        public static bool Junk(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return true;
+            string u = s.Trim().ToUpperInvariant();
+            return u.Length == 0 || u.Contains("O.E.M") || (u.Contains("OEM") && u.Contains("FILL")) || u.Contains("DEFAULT STRING") || u == "NONE" || u == "N/A" || u == "NA" ||
+                   u == "SYSTEM PRODUCT NAME" || u == "SYSTEM MANUFACTURER" || u == "SYSTEM VERSION" || u == "SYSTEM SERIAL NUMBER" || u == "BASE BOARD PRODUCT NAME" ||
+                   u == "NOT APPLICABLE" || u == "NOT SPECIFIED" || u == "UNKNOWN" || u == "0" || u == "1" || u == "123456789" || u == "X.X" || u == "XX" || u == "REV X.0X" || u == "INVALID";
+        }
+        static string Pick(string a, string b) { return !Junk(a) ? a.Trim() : (!Junk(b) ? b.Trim() : ""); }
+
+        static readonly string[] BrandMap = {
+            @"ASUSTEK|\bASUS\b", "ASUS", @"MICRO-STAR|\bMSI\b", "MSI", @"GIGABYTE", "Gigabyte", @"ASROCK", "ASRock", @"BIOSTAR", "Biostar",
+            @"\bEVGA\b", "EVGA", @"ALIENWARE", "Alienware", @"\bDELL\b", "Dell", @"HEWLETT|\bHP\b", "HP", @"LENOVO", "Lenovo", @"\bACER\b", "Acer",
+            @"SUPER ?MICRO", "Supermicro", @"\bINTEL\b", "Intel", @"SAMSUNG", "Samsung", @"\bAPPLE\b", "Apple", @"MICROSOFT", "Microsoft",
+            @"TOSHIBA|DYNABOOK", "Toshiba", @"FUJITSU", "Fujitsu", @"\bVAIO\b", "VAIO", @"\bSONY\b", "Sony", @"ELITEGROUP|\bECS\b", "ECS", @"FOXCONN", "Foxconn",
+            @"ZOTAC", "Zotac", @"\bNZXT\b", "NZXT", @"COLORFUL", "Colorful", @"POSITIVO", "Positivo", @"PC ?WARE", "PCWare", @"\bAFOX\b", "AFOX",
+            @"HUANANZHI", "Huananzhi", @"MACHINIST", "Machinist", @"JGINYUE", "JGINYUE", @"MAXSUN", "MAXSUN", @"\bONDA\b", "Onda", @"RAZER", "Razer",
+            @"HUAWEI", "Huawei", @"XIAOMI", "Xiaomi", @"\bLG\b|LG ELECTRONICS", "LG", @"MEDION", "Medion", @"AVELL", "Avell", @"MULTILASER", "Multilaser",
+            @"FRAMEWORK", "Framework", @"ADVANCED MICRO|\bAMD\b", "AMD", @"CLEVO", "Clevo", @"QUANTA", "Quanta", @"\bGPD\b", "GPD", @"MINISFORUM", "Minisforum",
+            @"BEELINK", "Beelink", @"CHUWI", "Chuwi" };
+        public static string BrandOf(string maker)
+        {
+            string u = (maker ?? "").ToUpperInvariant();
+            for (int i = 0; i + 1 < BrandMap.Length; i += 2) if (Regex.IsMatch(u, BrandMap[i])) return BrandMap[i + 1];
+            string m = Regex.Replace(maker ?? "", @"\b(Inc|Co|Ltd|LLC|Corp|Corporation|Technology|Technologies|Computer|International|Group|Electronics|GmbH|S\.?A|Limited)\b\.?", "", RegexOptions.IgnoreCase);
+            m = Regex.Replace(m, @"[,.]+", " ").Trim();
+            return Regex.Replace(m, @"\s+", " ");
+        }
+        // marcas de placa-mae (fora isso, normalmente e notebook ou PC de marca: Dell, HP, Lenovo, Samsung...)
+        public static bool BoardMaker(string b)
+        {
+            return Array.IndexOf(new string[] { "ASUS", "MSI", "Gigabyte", "ASRock", "Biostar", "EVGA", "NZXT", "Colorful", "MAXSUN", "Huananzhi", "Machinist", "JGINYUE",
+                "AFOX", "PCWare", "ECS", "Foxconn", "Supermicro", "Zotac", "Onda", "Intel" }, b) >= 0;
+        }
+
+        // chipset pelo nome do modelo (B550, X670E, Z790...), pelo controlador LPC/eSPI da Intel ou pelo ID PCI do chipset AMD
+        static string ChipsetFromModel(string model)
+        {
+            Match m = Regex.Match(" " + (model ?? "").ToUpperInvariant() + " ", @"(?<![A-Z0-9])(TRX\d{2}|WRX\d{2}|[ABHQXZW]\d{2,3}E?)(?=M\b|M-|-|\s|I\b|\)|/)");
+            if (!m.Success) return "";
+            string c = m.Groups[1].Value;
+            bool amd = Regex.IsMatch(c, @"^(A320|A520|A620|B350|B450|B550|B650E?|B840|B850|X370|X470|X570|X670E?|X870E?|X399|TRX40|TRX50|WRX80|WRX90|X300|A300)$");
+            bool intel = Regex.IsMatch(c, @"^([HBQZ](61|65|67|68|75|77|81|85|87|97|110|150|170|250|270|310|360|365|370|390|410|460|470|490|510|560|570|590|610|660|670|690|710|760|770|790|810|860|890)|X(58|79|99|299)|W(480|580|680|790|880))$");
+            if (amd) return "AMD " + c;
+            if (intel) return "Intel " + c;
+            return "";
+        }
+        static string Chipset(string brand, bool laptop, string board)
+        {
+            if (!laptop) { string c = ChipsetFromModel(board); if (c.Length > 0) return c; }
+            foreach (string n in WmiAll("SELECT Name FROM Win32_PnPEntity WHERE Name LIKE '%LPC%' OR Name LIKE '%eSPI%'", "Name"))
+            {
+                Match m = Regex.Match(n, @"\b([HBQZXW]\d{2,3}[A-Z]?)\b");
+                if (n.IndexOf("Intel", StringComparison.OrdinalIgnoreCase) >= 0 && m.Success) return "Intel " + m.Groups[1].Value;
+                if (n.IndexOf("Intel", StringComparison.OrdinalIgnoreCase) >= 0) return Regex.Replace(n.Replace("(R)", "").Replace("(TM)", ""), @"\s*(LPC|eSPI).*$", "", RegexOptions.IgnoreCase).Trim();
+            }
+            List<string> ids = WmiAll("SELECT DeviceID FROM Win32_PnPEntity WHERE DeviceID LIKE 'PCI\\\\VEN_1022%'", "DeviceID");
+            int p21 = 0; string amd = "";
+            foreach (string id in ids)
+            {
+                Match m = Regex.Match(id, @"DEV_([0-9A-F]{4})", RegexOptions.IgnoreCase);
+                if (!m.Success) continue;
+                string dv = m.Groups[1].Value.ToUpperInvariant();
+                if (dv == "43F4") p21++;
+                else if (dv == "57AD" || dv == "57A3" || dv == "57A4") amd = "AMD X570";
+                else if ((dv == "43E9" || dv == "43EB" || dv == "43EE") && amd.Length == 0) amd = "AMD B550 / A520";
+                else if ((dv == "43C6" || dv == "43C7" || dv == "43C8" || dv == "43D0" || dv == "43D5") && amd.Length == 0) amd = "AMD " + Lang.Pick("série", "series") + " 400 (B450 / X470)";
+                else if ((dv == "43B4" || dv == "43B5" || dv == "43B6" || dv == "43B7" || dv == "43B9" || dv == "43BA" || dv == "43BB" || dv == "43BC") && amd.Length == 0) amd = "AMD " + Lang.Pick("série", "series") + " 300 (A320 / B350 / X370)";
+            }
+            if (p21 >= 2) return "AMD X670 / X870E (2 chips Promontory 21)";
+            if (p21 == 1) return "AMD A620 / B650 / B850 / X870 (Promontory 21)";
+            return amd;
+        }
+
+        static string Chassis(int t, out bool laptop)
+        {
+            laptop = t == 8 || t == 9 || t == 10 || t == 14 || t == 30 || t == 31 || t == 32;
+            switch (t)
+            {
+                case 3: return "Desktop";
+                case 4: return Lang.Pick("Desktop compacto", "Low profile desktop");
+                case 6: return Lang.Pick("Mini torre", "Mini tower");
+                case 7: return Lang.Pick("Torre", "Tower");
+                case 8: case 9: case 10: case 14: return "Notebook";
+                case 13: return Lang.Pick("Tudo em um (All-in-One)", "All-in-One");
+                case 15: return Lang.Pick("Compacto (space-saving)", "Space-saving");
+                case 17: case 23: return Lang.Pick("Servidor", "Server");
+                case 30: return "Tablet";
+                case 31: case 32: return Lang.Pick("Notebook conversível / destacável", "Convertible / detachable");
+                case 34: case 35: case 36: return "Mini PC";
+                default: return "";
+            }
+        }
+        static string MemType(int t)
+        {
+            switch (t)
+            {
+                case 18: return "DDR"; case 19: return "DDR2"; case 24: return "DDR3"; case 26: return "DDR4"; case 34: return "DDR5";
+                case 27: return "LPDDR"; case 28: return "LPDDR2"; case 29: return "LPDDR3"; case 30: return "LPDDR4"; case 35: return "LPDDR5";
+                default: return "";
+            }
+        }
+        static string Gb(double mb) { return mb >= 1024 ? (mb / 1024.0).ToString(mb % 1024 == 0 ? "0" : "0.#", CultureInfo.InvariantCulture) + " GB" : mb.ToString("0", CultureInfo.InvariantCulture) + " MB"; }
+
+        // tipo do slot de expansao (tabela 45 do SMBIOS) -> "PCIe 4.0 x16", "M.2 (chave M)"...
+        static string SlotType(int t, int width)
+        {
+            string[] wn = { "", "", "", "", "", "", "", "", "x1", "x2", "x4", "x8", "x12", "x16", "x32" };
+            string w = width >= 0 && width < wn.Length ? wn[width] : "";
+            string[] xw = { "", "x1", "x2", "x4", "x8", "x16" };
+            if (t >= 0xA5 && t <= 0xAA) return "PCIe " + (t > 0xA5 ? xw[t - 0xA5] : w);
+            if (t >= 0xAB && t <= 0xB0) return "PCIe 2.0 " + (t > 0xAB ? xw[t - 0xAB] : w);
+            if (t >= 0xB1 && t <= 0xB6) return "PCIe 3.0 " + (t > 0xB1 ? xw[t - 0xB1] : w);
+            if (t >= 0xB8 && t <= 0xBD) return "PCIe 4.0 " + (t > 0xB8 ? xw[t - 0xB8] : w);
+            if (t >= 0xBE && t <= 0xC3) return "PCIe 5.0 " + (t > 0xBE ? xw[t - 0xBE] : w);
+            if (t == 0xC4) return "PCIe 6.0+ " + w;
+            switch (t)
+            {
+                case 0x06: case 0x0E: return "PCI";
+                case 0x0F: case 0x10: case 0x11: case 0x13: return "AGP";
+                case 0x12: return "PCI-X";
+                case 0x14: return Lang.Pick("M.2 (chave A)", "M.2 (key A)");
+                case 0x15: return Lang.Pick("M.2 (chave E, Wi-Fi)", "M.2 (key E, Wi-Fi)");
+                case 0x16: return Lang.Pick("M.2 (chave B)", "M.2 (key B)");
+                case 0x17: return Lang.Pick("M.2 (chave M, SSD)", "M.2 (key M, SSD)");
+                case 0x1F: case 0x20: case 0x24: case 0x25: return "U.2";
+                case 0x21: case 0x22: case 0x23: return "Mini PCIe";
+                default: return w.Length > 0 ? "Slot " + w : "";
+            }
+        }
+        static string PortType(int t, int inner)
+        {
+            switch (t)
+            {
+                case 0x10: return "USB";
+                case 0x0D: return Lang.Pick("Teclado PS/2", "PS/2 keyboard");
+                case 0x0E: return "Mouse PS/2";
+                case 0x1C: return Lang.Pick("Vídeo", "Video");
+                case 0x1D: return Lang.Pick("Áudio", "Audio");
+                case 0x1F: return Lang.Pick("Rede", "Network");
+                case 0x20: return "SATA";
+                case 0x21: return "SAS";
+                case 0x23: return "Thunderbolt";
+                case 0x11: return "FireWire";
+                case 0x1E: return "Modem";
+                case 0x0F: return "SCSI";
+            }
+            if (t >= 0x01 && t <= 0x05) return Lang.Pick("Paralela", "Parallel");
+            if (t >= 0x06 && t <= 0x0C) return "Serial (COM)";
+            if (inner == 0x22) return "SATA";
+            if (inner == 0x23) return "USB-C";
+            if (inner == 0x1F) return Lang.Pick("Áudio", "Audio");
+            return Lang.Pick("Outros", "Other");
+        }
+        static string Join(List<string> l, int max)
+        {
+            List<string> u = new List<string>();
+            foreach (string s in l) if (s.Length > 0 && !u.Contains(s)) u.Add(s);
+            if (u.Count <= max) return string.Join(", ", u.ToArray());
+            return string.Join(", ", u.GetRange(0, max).ToArray()) + " (+" + (u.Count - max) + ")";
+        }
+
+        public static MoboData Collect()
+        {
+            MoboData d = new MoboData();
+            List<string[]> R = d.Rows;
+            Action<string, string> add = delegate(string k, string v) { if (!string.IsNullOrEmpty(v) && !Junk(v)) R.Add(new string[] { k, v.Trim() }); };
+            Action<string> sec = delegate(string t) { R.Add(new string[] { "--- " + t + " ---", " " }); };
+
+            List<Smbios.St> sm = Smbios.Read();
+            Smbios.St t0 = Smbios.First(sm, 0), t2 = Smbios.First(sm, 2), t3 = Smbios.First(sm, 3), t4 = Smbios.First(sm, 4);
+            Dictionary<string, string> bb = Wmi1("Win32_BaseBoard", "Manufacturer", "Product", "Version", "SerialNumber");
+            Dictionary<string, string> cs = Wmi1("Win32_ComputerSystem", "Manufacturer", "Model", "SystemFamily", "SystemSKUNumber");
+            Dictionary<string, string> csp = Wmi1("Win32_ComputerSystemProduct", "Version");
+            Dictionary<string, string> bi = Wmi1("Win32_BIOS", "Manufacturer", "SMBIOSBIOSVersion", "ReleaseDate");
+            Dictionary<string, string> cpu = Wmi1("Win32_Processor", "Name", "Manufacturer", "SocketDesignation");
+
+            string maker = Pick(bb["Manufacturer"], t2 != null ? t2.Str(4) : "");
+            string product = Pick(bb["Product"], t2 != null ? t2.Str(5) : "");
+            d.RevRaw = (bb["Version"].Length > 0 ? bb["Version"] : (t2 != null ? t2.Str(6) : "")).Trim();
+            d.Rev = Junk(d.RevRaw) ? "" : d.RevRaw;
+            string serial = Pick(bb["SerialNumber"], t2 != null ? t2.Str(7) : "");
+            string sysMaker = Pick(cs["Manufacturer"], ""), sysModel = Pick(cs["Model"], ""), family = Pick(cs["SystemFamily"], ""), sku = Pick(cs["SystemSKUNumber"], "");
+            if (BrandOf(sysMaker) == "Lenovo" && !Junk(csp["Version"])) sysModel = csp["Version"].Trim();   // Lenovo: o nome comercial fica em Version
+            bool laptop;
+            string chassis = Chassis(t3 != null ? (t3.B(5) & 0x7F) : 0, out laptop);
+            d.Laptop = laptop;
+            d.Maker = maker.Length > 0 ? maker : sysMaker;
+            d.Brand = BrandOf(d.Maker);
+            d.Board = product;
+            bool boardFirst = !laptop && BoardMaker(d.Brand) && product.Length > 0;
+            d.Model = boardFirst ? product : (sysModel.Length > 0 ? sysModel : product);
+            d.CpuVendor = Brands.Cpu(cpu["Manufacturer"], cpu["Name"]);
+
+            // BIOS
+            d.BiosVendor = Pick(bi["Manufacturer"], t0 != null ? t0.Str(4) : "");
+            d.BiosVer = Pick(bi["SMBIOSBIOSVersion"], t0 != null ? t0.Str(5) : "");
+            string bdate = t0 != null ? t0.Str(8) : "";
+            Match dm = Regex.Match(bdate, @"^(\d{1,2})/(\d{1,2})/(\d{4})$");
+            if (dm.Success) d.BiosDate = int.Parse(dm.Groups[2].Value).ToString("00") + "/" + int.Parse(dm.Groups[1].Value).ToString("00") + "/" + dm.Groups[3].Value;
+            else if (bi["ReleaseDate"].Length >= 8) d.BiosDate = bi["ReleaseDate"].Substring(6, 2) + "/" + bi["ReleaseDate"].Substring(4, 2) + "/" + bi["ReleaseDate"].Substring(0, 4);
+            if (Lang.Cur == 1 && d.BiosDate.Length == 10) d.BiosDate = d.BiosDate.Substring(6, 4) + "-" + d.BiosDate.Substring(3, 2) + "-" + d.BiosDate.Substring(0, 2);
+            d.Ami = d.BiosVendor.IndexOf("American Megatrends", StringComparison.OrdinalIgnoreCase) >= 0 || Regex.IsMatch(d.BiosVendor, @"\bAMI\b");
+            string rom = "";
+            if (t0 != null && t0.B(9) >= 0)
+            {
+                int rb = t0.B(9);
+                if (rb != 0xFF) { int kb = (rb + 1) * 64; rom = kb >= 1024 ? Gb(kb / 1024.0) : kb + " KB"; }
+                else if (t0.W(0x18) > 0) { int e = t0.W(0x18); int sz = e & 0x3FFF; rom = sz + (((e >> 14) & 3) == 1 ? " GB" : " MB"); }
+            }
+            string ec = "";
+            if (t0 != null && t0.B(0x16) >= 0 && t0.B(0x16) != 0xFF) ec = t0.B(0x16) + "." + t0.B(0x17);
+
+            // soquete e memoria
+            d.Socket = Pick(t4 != null ? t4.Str(4) : "", cpu["SocketDesignation"]);
+            int slots = 0; double maxKb = 0; int ecc = -1;
+            foreach (Smbios.St a in Smbios.All(sm, 16))
+            {
+                if (a.B(5) != 3) continue;   // so a memoria do sistema
+                if (a.W(0x0D) > 0) slots += a.W(0x0D);
+                long mk = a.D(7);
+                if (mk == 0x80000000L && a.Q(0x0F) > 0) maxKb += a.Q(0x0F) / 1024.0;
+                else if (mk > 0) maxKb += mk;
+                if (ecc < 0) ecc = a.B(6);
+            }
+            List<string[]> dimms = new List<string[]>(); int used = 0; double totMb = 0; string mtype = ""; int mspeed = 0;
+            foreach (Smbios.St m in Smbios.All(sm, 17))
+            {
+                int sz = m.W(0x0C); double mb = 0;
+                if (sz == 0x7FFF && m.D(0x1C) > 0) mb = m.D(0x1C);
+                else if (sz > 0 && sz != 0xFFFF) mb = (sz & 0x8000) != 0 ? (sz & 0x7FFF) / 1024.0 : sz;
+                string loc = m.Str(0x10); if (loc.Length == 0) loc = m.Str(0x11);
+                if (mb <= 0) { dimms.Add(new string[] { loc, Lang.Pick("vazio", "empty") }); continue; }
+                used++; totMb += mb;
+                string ty = MemType(m.B(0x12)); if (mtype.Length == 0) mtype = ty;
+                int sp = m.W(0x20) > 0 && m.F.Length > 0x21 ? m.W(0x20) : m.W(0x15);
+                if (sp > 0 && sp != 0xFFFF && mspeed == 0) mspeed = sp;
+                string maker2 = m.Str(0x17), part = m.Str(0x1A);
+                string v = Gb(mb) + (ty.Length > 0 ? " " + ty : "") + (sp > 0 && sp != 0xFFFF ? " " + sp + " MT/s" : "");
+                string mp = ((Junk(maker2) ? "" : maker2) + " " + (Junk(part) ? "" : part)).Trim();
+                dimms.Add(new string[] { loc, v + (mp.Length > 0 ? " — " + mp : "") });
+            }
+            if (slots == 0) slots = dimms.Count;
+
+            // chipset
+            d.Chipset = Chipset(d.Brand, laptop, product);
+
+            // ---- linhas ----
+            sec(Lang.Pick("Placa-mãe", "Motherboard"));
+            add("Fabricante", maker);
+            add("Modelo", product);
+            add("Revisão", d.Rev);
+            add("Número de série", serial);
+            add("Chipset", d.Chipset);
+            add("Gabinete", chassis);
+            if (sysModel.Length > 0 && !string.Equals(sysModel, product, StringComparison.OrdinalIgnoreCase))
+            {
+                sec(Lang.Pick("Sistema (PC / notebook)", "System (PC / laptop)"));
+                add("Fabricante do sistema", sysMaker);
+                add("Modelo do sistema", sysModel);
+                add("Família do sistema", family);
+                add("SKU", sku);
+            }
+            sec("BIOS / UEFI");
+            add("Fabricante da BIOS", d.BiosVendor);
+            add("Versão da BIOS", d.BiosVer);
+            add("Data da BIOS", d.BiosDate);
+            add("Tamanho da ROM", rom);
+            if (Smbios.Major > 0) add("Versão do SMBIOS", Smbios.Major + "." + Smbios.Minor);
+            add("Firmware do controlador embarcado (EC)", ec);
+            add("Boot em modo UEFI", Platform.UefiText());
+            add("Secure Boot", Platform.SecureBoot());
+            try { List<string[]> sl = Platform.Slow(); if (sl.Count > 0) add("TPM", sl[0][1]); } catch (Exception) { }
+
+            sec(Lang.Pick("Processador e memória", "Processor and memory"));
+            add("Soquete", d.Socket);
+            add("Processador instalado", Regex.Replace(cpu["Name"], @"\s+", " "));
+            if (slots > 0) add("Slots de memória", slots + " (" + used + " " + Lang.Pick(used == 1 ? "ocupado" : "ocupados", "in use") + ")");
+            if (maxKb > 0) add("Memória máxima suportada (informada pela BIOS)", Gb(maxKb / 1024.0));
+            if (totMb > 0) add("Memória instalada", Gb(totMb) + (mtype.Length > 0 ? " " + mtype : "") + (mspeed > 0 ? " — " + mspeed + " MT/s" : ""));
+            if (ecc > 0)
+            {
+                string es = ecc == 3 ? Lang.Pick("não", "no") : ecc == 5 || ecc == 6 ? "ECC" : ecc == 4 ? Lang.Pick("paridade", "parity") : ecc == 7 ? "CRC" : "";
+                add("Correção de erros (ECC)", es);
+            }
+            foreach (string[] dm2 in dimms) if (dm2[0].Length > 0) R.Add(new string[] { "Slot " + dm2[0], dm2[1] });
+
+            List<Smbios.St> s9 = Smbios.All(sm, 9);
+            if (s9.Count > 0)
+            {
+                int inUse = 0; foreach (Smbios.St s in s9) if (s.B(7) == 4) inUse++;
+                sec(Lang.Pick("Slots de expansão (informados pela BIOS)", "Expansion slots (as reported by the BIOS)"));
+                add("Slots de expansão", s9.Count + " (" + inUse + " " + Lang.Pick("em uso", "in use") + ")");
+                foreach (Smbios.St s in s9)
+                {
+                    string ty = SlotType(s.B(5), s.B(6)).Trim();
+                    string us = s.B(7) == 4 ? Lang.Pick("em uso", "in use") : s.B(7) == 3 ? Lang.Pick("livre", "available") : s.B(7) == 5 ? Lang.Pick("indisponível", "unavailable") : "";
+                    string nm = s.Str(4); if (nm.Length == 0) nm = "Slot " + (R.Count);
+                    string v = (ty + (us.Length > 0 ? (ty.Length > 0 ? " — " : "") + us : "")).Trim();
+                    R.Add(new string[] { nm, v.Length > 0 ? v : "-" });
+                }
+            }
+
+            List<Smbios.St> s8 = Smbios.All(sm, 8);
+            if (s8.Count > 0)
+            {
+                Dictionary<string, List<string>> ports = new Dictionary<string, List<string>>();
+                List<string> order = new List<string>();
+                foreach (Smbios.St s in s8)
+                {
+                    string k = PortType(s.B(8), s.B(5) == 0 ? s.B(7) : s.B(5));
+                    string nm = s.Str(4); if (nm.Length == 0) nm = s.Str(6);
+                    if (!ports.ContainsKey(k)) { ports[k] = new List<string>(); order.Add(k); }
+                    ports[k].Add(nm);
+                }
+                sec(Lang.Pick("Conectores (informados pela BIOS)", "Connectors (as reported by the BIOS)"));
+                foreach (string k in order) R.Add(new string[] { k, ports[k].Count + ": " + Join(ports[k], 10) });
+            }
+
+            // dispositivos integrados
+            sec(Lang.Pick("Dispositivos integrados e controladoras", "Onboard devices and controllers"));
+            List<string> snd = new List<string>();
+            foreach (string n in WmiAll("SELECT Name FROM Win32_SoundDevice", "Name"))
+                if (!Regex.IsMatch(n, @"NVIDIA|AMD High Definition Audio|Intel\(R\) Display Audio|Virtual|Steam Streaming|VB-Audio|Voicemeeter|Broadcast|Oculus|Bluetooth", RegexOptions.IgnoreCase)) snd.Add(n);
+            add("Áudio", Join(snd, 4));
+            List<string> net = new List<string>();
+            try
+            {
+                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, PNPDeviceID FROM Win32_NetworkAdapter WHERE PhysicalAdapter = TRUE"))
+                using (ManagementObjectCollection col = s.Get())
+                    foreach (ManagementBaseObject mo in col)
+                    {
+                        string n = CpuInfo.P(mo, "Name") ?? "", pn = CpuInfo.P(mo, "PNPDeviceID") ?? "";
+                        if (pn.StartsWith("PCI\\", StringComparison.OrdinalIgnoreCase) && !Regex.IsMatch(n, @"Virtual|VPN|Hyper-V|TAP-|WAN Miniport|Bluetooth", RegexOptions.IgnoreCase)) net.Add(n);
+                        mo.Dispose();
+                    }
+            }
+            catch (Exception) { }
+            add("Rede (Ethernet / Wi-Fi)", Join(net, 4));
+            List<string> usb = WmiAll("SELECT Name FROM Win32_USBController", "Name");
+            if (usb.Count > 0) add("Controladoras USB", usb.Count + ": " + Join(usb, 3));
+            List<string> sto = WmiAll("SELECT Name FROM Win32_IDEController", "Name");
+            foreach (string n in WmiAll("SELECT Name FROM Win32_SCSIController", "Name"))
+                if (!Regex.IsMatch(n, @"Storage Spaces|iSCSI|Virtual", RegexOptions.IgnoreCase)) sto.Add(n);
+            add("Controladoras de armazenamento", Join(sto, 4));
+
+            // sensores (Super I/O e controlador embarcado, pelo LibreHardwareMonitor)
+            Dictionary<string, int[]> chips = new Dictionary<string, int[]>();
+            List<string> corder = new List<string>();
+            try
+            {
+                foreach (Sn s in SensorHub.PcSensors)
+                {
+                    string g = s.Group ?? "";
+                    string chip = null;
+                    if (g.StartsWith("Placa-mãe (Super I/O) - ")) chip = g.Substring("Placa-mãe (Super I/O) - ".Length);
+                    else if (g.StartsWith("Controlador embarcado - ")) chip = "EC: " + g.Substring("Controlador embarcado - ".Length);
+                    if (chip == null) continue;
+                    int[] c;
+                    if (!chips.TryGetValue(chip, out c)) { c = new int[3]; chips[chip] = c; corder.Add(chip); }
+                    if (s.Type == "Temperature") c[0]++; else if (s.Type == "Fan") c[1]++; else if (s.Type == "Voltage") c[2]++;
+                }
+            }
+            catch (Exception) { }
+            if (corder.Count > 0)
+            {
+                sec(Lang.Pick("Sensores da placa", "Board sensors"));
+                foreach (string ch in corder)
+                {
+                    int[] c = chips[ch];
+                    string k = ch.StartsWith("EC: ") ? "Controlador embarcado (EC)" : "Chip Super I/O";
+                    string nm = ch.StartsWith("EC: ") ? ch.Substring(4) : ch;
+                    R.Add(new string[] { k, nm + " — " + c[0] + " " + Lang.Pick("temperaturas", "temperatures") + ", " + c[1] + " " + Lang.Pick("ventoinhas", "fans") + ", " + c[2] + " " + Lang.Pick("tensões", "voltages") });
+                }
+            }
+
+            // principais informacoes (grade do cabecalho)
+            Action<string, string> head = delegate(string k, string v) { if (!string.IsNullOrEmpty(v) && !Junk(v) && d.Head.Count < 6) d.Head.Add(new string[] { k, v }); };
+            head("Chipset", d.Chipset);
+            head("Soquete", d.Socket);
+            head("BIOS", d.BiosVer);
+            head("Data da BIOS", d.BiosDate);
+            if (slots > 0) head("Slots de RAM", slots + " (" + used + " " + Lang.Pick(used == 1 ? "ocupado" : "ocupados", "in use") + ")");
+            if (maxKb > 0) head("Memória máx.", Gb(maxKb / 1024.0));
+            head("Gabinete", chassis);
+            head("Revisão", d.Rev);
+            return d;
+        }
+    }
+
+    class BiosFile
+    {
+        public string Version = "", Title = "", Desc = "", Url = "", Size = "", DateText = "";
+        public DateTime Date = DateTime.MinValue;
+        public bool Beta;
+    }
+
+    // internet: pagina oficial da placa, lista de BIOS no site do fabricante e download
+    static class MoboWeb
+    {
+        public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+        public const string WikiUA = "BunoTunner/1.52 (https://github.com/Buno-o/BunoTunner)";
+        static HttpWebResponse Open(string url, int ms, string ua)
+        {
+            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
+            HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
+            rq.UserAgent = ua ?? UA; rq.Timeout = ms; rq.ReadWriteTimeout = ms; rq.AllowAutoRedirect = true;
+            rq.Accept = "text/html,application/json,*/*";
+            rq.Headers["Accept-Language"] = "en-US,en;q=0.8";
+            rq.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+            return (HttpWebResponse)rq.GetResponse();
+        }
+        public static string TryGet(string url, int ms) { return TryGet(url, ms, null); }
+        public static string TryGet(string url, int ms, string ua)
+        {
+            try
+            {
+                using (HttpWebResponse rs = Open(url, ms, ua))
+                using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8))
+                    return sr.ReadToEnd();
+            }
+            catch (Exception) { return null; }
+        }
+        public static byte[] TryBytes(string url, int ms, string ua)
+        {
+            try
+            {
+                using (HttpWebResponse rs = Open(url, ms, ua))
+                using (Stream st = rs.GetResponseStream())
+                using (MemoryStream ms2 = new MemoryStream())
+                {
+                    st.CopyTo(ms2);
+                    return ms2.Length > 0 ? ms2.ToArray() : null;
+                }
+            }
+            catch (Exception) { return null; }
+        }
+        public static void OpenUrl(IWin32Window owner, string url)
+        {
+            try { ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Process.Start(psi); }
+            catch (Exception ex) { Dlg.Show(owner, "Não foi possível abrir o navegador: " + ex.Message, "BunoTunner"); }
+        }
+        public static string Safe(string s)
+        {
+            string r = Regex.Replace(s ?? "", @"[\\/:*?""<>|]+", "_").Trim().Trim('.');
+            return r.Length > 0 ? r : "placa";
+        }
+        public static string Domain(string brand)
+        {
+            switch (brand ?? "")
+            {
+                case "ASUS": return "asus.com"; case "MSI": return "msi.com"; case "Gigabyte": return "gigabyte.com"; case "ASRock": return "asrock.com";
+                case "Biostar": return "biostar.com.tw"; case "EVGA": return "evga.com"; case "Dell": return "dell.com"; case "Alienware": return "dell.com";
+                case "HP": return "hp.com"; case "Lenovo": return "lenovo.com"; case "Acer": return "acer.com"; case "Supermicro": return "supermicro.com";
+                case "Intel": return "intel.com"; case "Samsung": return "samsung.com"; case "Apple": return "apple.com"; case "Microsoft": return "microsoft.com";
+                case "Toshiba": return "dynabook.com"; case "Fujitsu": return "fujitsu.com"; case "VAIO": return "vaio.com"; case "Sony": return "sony.com";
+                case "ECS": return "ecs.com.tw"; case "Foxconn": return "foxconn.com"; case "Zotac": return "zotac.com"; case "NZXT": return "nzxt.com";
+                case "Colorful": return "colorful.cn"; case "Positivo": return "positivotecnologia.com.br"; case "PCWare": return "pcware.com.br";
+                case "AFOX": return "afox-corp.com"; case "Huananzhi": return "huananzhi.com"; case "MAXSUN": return "maxsun.com"; case "Razer": return "razer.com";
+                case "Huawei": return "huawei.com"; case "Xiaomi": return "mi.com"; case "LG": return "lg.com"; case "Medion": return "medion.com";
+                case "Avell": return "avell.com.br"; case "Multilaser": return "multilaser.com.br"; case "Framework": return "frame.work"; case "AMD": return "amd.com";
+                case "Clevo": return "clevo.com.tw"; case "GPD": return "gpd.hk"; case "Minisforum": return "minisforum.com"; case "Beelink": return "bee-link.com";
+                case "Chuwi": return "chuwi.com"; case "Machinist": return ""; case "JGINYUE": return ""; case "Onda": return "onda.cn";
+            }
+            return "";
+        }
+        // "\" no comeco da busca do DuckDuckGo abre direto o primeiro resultado (normalmente a pagina do produto)
+        static string Ducky(string q) { return "https://duckduckgo.com/?q=" + Uri.EscapeDataString("\\" + q); }
+        static string Site(MoboData d) { string dm = Domain(d.Brand); return dm.Length > 0 ? "site:" + dm + " " : d.Brand + " "; }
+        public static bool MsiCodeOnly(string model) { return Regex.IsMatch((model ?? "").Trim(), @"^MS-\w+$", RegexOptions.IgnoreCase); }
+        public static string MsiSlug(string model)
+        {
+            string m = Regex.Replace(model ?? "", @"\(MS-\w+\)", "", RegexOptions.IgnoreCase);
+            return Regex.Replace(m, @"[^A-Za-z0-9]+", "-").Trim('-');
+        }
+        static string AsrUrl(MoboData d) { return "https://www.asrock.com/mb/" + (d.CpuVendor == "AMD" ? "AMD" : "Intel") + "/" + Uri.EscapeDataString(d.Board) + "/index.asp"; }
+        public static string ProductPage(MoboData d)
+        {
+            if (!d.Laptop && d.Board.Length > 0)
+            {
+                if (d.Brand == "MSI" && !MsiCodeOnly(d.Board)) return "https://www.msi.com/Motherboard/" + MsiSlug(d.Board);
+                if (d.Brand == "ASRock") return AsrUrl(d);
+            }
+            return Ducky(Site(d) + d.Model);
+        }
+        public static string BiosPage(MoboData d)
+        {
+            if (d.Brand == "ASUS" && d.Board.Length > 0) return "https://www.asus.com/supportonly/" + Uri.EscapeDataString(d.Board) + "/helpdesk_bios/";
+            if (!d.Laptop && d.Board.Length > 0)
+            {
+                if (d.Brand == "MSI" && !MsiCodeOnly(d.Board)) return "https://www.msi.com/Motherboard/" + MsiSlug(d.Board) + "/support#bios";
+                if (d.Brand == "ASRock") return AsrUrl(d) + "#BIOS";
+            }
+            return Ducky(Site(d) + d.Model + " BIOS download");
+        }
+
+        static IEnumerable<string> AsusNames(string b)
+        {
+            List<string> l = new List<string>();
+            foreach (string s in new string[] { b, Regex.Replace(b, @"\s*\([^)]*\)", "").Trim(), b.Replace("(WI-FI)", "WIFI").Replace("(WIFI)", "WIFI") })
+                if (s.Length > 0 && !l.Contains(s)) l.Add(s);
+            return l;
+        }
+        static IEnumerable<string> GigaPages(MoboData d)
+        {
+            string slug = Regex.Replace(d.Board, @"[^A-Za-z0-9]+", "-").Trim('-');
+            List<string> revs = new List<string>();
+            Match m = Regex.Match(d.RevRaw ?? "", @"(\d)\.(\d)");
+            if (m.Success) { revs.Add("rev-" + m.Groups[1].Value + m.Groups[2].Value); revs.Add("rev-" + m.Groups[1].Value + "x"); }
+            foreach (string r in new string[] { "rev-1x", "rev-10", "rev-11", "rev-12", "rev-13", "rev-20", "" }) if (!revs.Contains(r)) revs.Add(r);
+            List<string> l = new List<string>();
+            foreach (string r in revs) l.Add("https://www.gigabyte.com/Motherboard/" + slug + (r.Length > 0 ? "-" + r : "") + "/support");
+            return l;
+        }
+
+        static string Field(Dictionary<string, object> d, params string[] keys)
+        {
+            foreach (string k in keys)
+            {
+                object v;
+                if (d.TryGetValue(k, out v) && v != null && !(v is Dictionary<string, object>) && !(v is List<object>))
+                {
+                    string s = Convert.ToString(v, CultureInfo.InvariantCulture).Trim();
+                    if (s.Length > 0) return s;
+                }
+            }
+            return "";
+        }
+        static bool IsFileUrl(string s)
+        {
+            return s != null && s.StartsWith("http", StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(s, @"\.(zip|rar|7z|exe|cap|rom|bin)(\?|#|$)", RegexOptions.IgnoreCase);
+        }
+        // URL do arquivo no proprio objeto (MSI) ou num filho {"Global": "..."} (ASUS)
+        static string UrlIn(Dictionary<string, object> d)
+        {
+            foreach (KeyValuePair<string, object> kv in d) { string s = kv.Value as string; if (IsFileUrl(s)) return s; }
+            foreach (KeyValuePair<string, object> kv in d)
+            {
+                Dictionary<string, object> c = kv.Value as Dictionary<string, object>;
+                if (c == null) continue;
+                object g;
+                if (c.TryGetValue("Global", out g) && IsFileUrl(g as string)) return (string)g;
+                foreach (object v in c.Values) if (IsFileUrl(v as string)) return (string)v;
+            }
+            return null;
+        }
+        public static DateTime ParseDate(string s)
+        {
+            Match m = Regex.Match(s ?? "", @"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})");
+            int y, mo, da;
+            if (m.Success && int.TryParse(m.Groups[1].Value, out y) && int.TryParse(m.Groups[2].Value, out mo) && int.TryParse(m.Groups[3].Value, out da))
+                try { return new DateTime(y, mo, da); } catch (Exception) { }
+            m = Regex.Match(s ?? "", @"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})");
+            if (m.Success && int.TryParse(m.Groups[3].Value, out y) && int.TryParse(m.Groups[1].Value, out mo) && int.TryParse(m.Groups[2].Value, out da))
+            {
+                if (mo > 12) { int t = mo; mo = da; da = t; }
+                try { return new DateTime(y, mo, da); } catch (Exception) { }
+            }
+            return DateTime.MinValue;
+        }
+        static string NoTags(string s) { return Regex.Replace(Regex.Replace(s ?? "", "<[^>]+>", " "), @"\s+", " ").Trim(); }
+
+        static void Walk(object o, List<BiosFile> outl, string ctx)
+        {
+            Dictionary<string, object> d = o as Dictionary<string, object>;
+            if (d != null)
+            {
+                string nm = Field(d, "Name", "type_title");
+                if (nm.Length > 0 && UrlIn(d) == null) ctx = nm;
+                string url = UrlIn(d);
+                string title = Field(d, "Title", "download_title", "title", "FileName", "name");
+                bool utility = Regex.IsMatch(ctx + " " + title, @"Utilit|Renamer|EZ ?Flash|Flashback|Tool|Driver|Manual", RegexOptions.IgnoreCase);
+                if (url != null && !utility)
+                {
+                    BiosFile f = new BiosFile();
+                    f.Url = url; f.Title = NoTags(title);
+                    f.Version = NoTags(Field(d, "Version", "download_version", "version", "FileVersion", "biosVersion"));
+                    f.Desc = NoTags(Field(d, "Description", "download_description", "description", "desc"));
+                    f.DateText = Field(d, "ReleaseDate", "download_release", "release_date", "releaseDate", "date", "Date", "PublishDate");
+                    f.Size = Field(d, "FileSize", "download_size", "size", "fileSize");
+                    f.Date = ParseDate(f.DateText);
+                    f.Beta = Regex.IsMatch(f.Version + " " + f.Title + " " + f.Desc + " " + url, @"beta", RegexOptions.IgnoreCase);
+                    bool dup = false;
+                    foreach (BiosFile x in outl) if (string.Equals(x.Url, f.Url, StringComparison.OrdinalIgnoreCase)) { dup = true; if (x.Version.Length == 0) { x.Version = f.Version; x.Title = f.Title; x.Date = f.Date; x.DateText = f.DateText; x.Beta |= f.Beta; } }
+                    if (!dup) outl.Add(f);
+                }
+                foreach (object v in d.Values) Walk(v, outl, ctx);
+                return;
+            }
+            List<object> l = o as List<object>;
+            if (l != null) foreach (object v in l) Walk(v, outl, ctx);
+        }
+        static void FromJson(string j, List<BiosFile> l) { object o = MiniJson.Parse(j); if (o != null) Walk(o, l, ""); }
+
+        // ASRock e Gigabyte: os links da BIOS estao no HTML da pagina (ou no JSON embutido dela)
+        static void FromHtml(string h, List<BiosFile> l)
+        {
+            string s = h.Replace("\\u002F", "/").Replace("\\/", "/");
+            int prevEnd = 0;
+            // URLs entre aspas (href do HTML ou texto do JSON embutido); o nome pode ter espacos (ASRock)
+            foreach (Match m in Regex.Matches(s, @"[""'](https?://[^""'<>]+?\.(?:zip|rar|7z|exe|cap|rom|bin)(?:\?[^""'<>]*)?)[""']", RegexOptions.IgnoreCase))
+            {
+                string u = m.Groups[1].Value.Replace("&amp;", "&").Replace(" ", "%20");
+                if (u.IndexOf("bios", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                string file = u.Substring(u.LastIndexOf('/') + 1);
+                int qm = file.IndexOf('?'); if (qm >= 0) file = file.Substring(0, qm);
+                try { file = Uri.UnescapeDataString(file); } catch (Exception) { }
+                if (Regex.IsMatch(file, @"Utilit|Tool|Flash(Back)?Tool|Renamer|Driver", RegexOptions.IgnoreCase)) continue;
+                int a = Math.Max(prevEnd, m.Index - 900);
+                if (m.Index - a < 60) a = Math.Max(0, m.Index - 400);
+                string ctx = NoTags(s.Substring(a, m.Index - a));
+                prevEnd = m.Index + m.Length;
+                BiosFile f = new BiosFile(); f.Url = u; f.Title = file;
+                Match v = Regex.Match(file, @"\(([^)]+)\)");
+                if (v.Success) f.Version = v.Groups[1].Value;
+                else { v = Regex.Match(file, @"_(f\w+?)\.\w+$", RegexOptions.IgnoreCase); if (v.Success) f.Version = v.Groups[1].Value.ToUpperInvariant(); }
+                MatchCollection ds = Regex.Matches(ctx, @"\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4}");
+                if (ds.Count > 0) { f.DateText = ds[ds.Count - 1].Value; f.Date = ParseDate(f.DateText); }
+                string tail = ctx.Length > 400 ? ctx.Substring(ctx.Length - 400) : ctx;
+                f.Beta = Regex.IsMatch(file + " " + tail, @"beta", RegexOptions.IgnoreCase);
+                string key = f.Version.Length > 0 ? f.Version : file;
+                BiosFile old = null;
+                foreach (BiosFile x in l) if (string.Equals(x.Version.Length > 0 ? x.Version : x.Title, key, StringComparison.OrdinalIgnoreCase)) old = x;
+                if (old == null) l.Add(f);
+                else if (file.IndexOf("ROM", StringComparison.OrdinalIgnoreCase) >= 0 && old.Title.IndexOf("ROM", StringComparison.OrdinalIgnoreCase) < 0) { old.Url = f.Url; old.Title = f.Title; }
+            }
+        }
+        static List<BiosFile> Sorted(List<BiosFile> l)
+        {
+            // mais nova primeiro (sem data: mantem a ordem do site, que ja lista a mais nova no topo)
+            List<BiosFile> o = new List<BiosFile>(l);
+            for (int i = 1; i < o.Count; i++)
+            {
+                BiosFile k = o[i]; int j = i - 1;
+                while (j >= 0 && o[j].Date < k.Date && k.Date != DateTime.MinValue) { o[j + 1] = o[j]; j--; }
+                o[j + 1] = k;
+            }
+            return o;
+        }
+        public static List<BiosFile> Find(MoboData d, Action<string> log)
+        {
+            List<BiosFile> l = new List<BiosFile>();
+            string b = d.Board ?? "";
+            if (b.Length == 0) return l;
+            try
+            {
+                if (d.Brand == "ASUS")
+                {
+                    foreach (string m in AsusNames(b))
+                    {
+                        foreach (string host in new string[] { "https://www.asus.com/support/api/product.asmx/GetPDBIOS?website=global&pdhashedid=&cpu=&model=",
+                                                               "https://rog.asus.com/support/webapi/product/GetPDBIOS?website=global&pdhashedid=&cpu=&model=" })
+                        {
+                            string j = TryGet(host + Uri.EscapeDataString(m), 20000);
+                            if (j != null) FromJson(j, l);
+                            if (l.Count > 0) return Sorted(l);
+                        }
+                    }
+                }
+                else if (d.Brand == "MSI" && !MsiCodeOnly(b))
+                {
+                    string j = TryGet("https://www.msi.com/api/v1/product/support/panel?product=" + Uri.EscapeDataString(MsiSlug(b)) + "&type=bios", 20000);
+                    if (j != null) FromJson(j, l);
+                }
+                else if (d.Brand == "ASRock" && !d.Laptop)
+                {
+                    string h = TryGet(AsrUrl(d), 25000);
+                    if (h != null) FromHtml(h, l);
+                    if (l.Count == 0) { h = TryGet(AsrUrl(d).Replace("index.asp", "BIOS.html"), 25000); if (h != null) FromHtml(h, l); }
+                }
+                else if (d.Brand == "Gigabyte" && !d.Laptop)
+                {
+                    foreach (string u in GigaPages(d))
+                    {
+                        if (log != null) log(u);
+                        string h = TryGet(u, 20000);
+                        if (h == null) continue;
+                        FromHtml(h, l);
+                        if (l.Count > 0) break;
+                    }
+                }
+            }
+            catch (Exception) { }
+            return Sorted(l);
+        }
+        public static string BiosDir(MoboData d)
+        {
+            string dir = Path.Combine(Path.Combine(Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), "BunoTunner"), "BIOS"), Safe(d.Model));
+            try { Directory.CreateDirectory(dir); } catch (Exception) { }
+            return dir;
+        }
+        public static string Download(BiosFile f, MoboData d, Action<string> log)
+        {
+            string name = "";
+            try { string p = new Uri(f.Url).AbsolutePath; name = Uri.UnescapeDataString(p.Substring(p.LastIndexOf('/') + 1)); } catch (Exception) { }
+            name = Safe(name);
+            if (name == "placa" || name.IndexOf('.') < 0) name = Safe(d.Model + "_BIOS_" + f.Version) + ".zip";
+            string dst = Path.Combine(BiosDir(d), name), part = dst + ".part";
+            MuCatalog.Download(f.Url, part, log);
+            if (File.Exists(dst)) File.Delete(dst);
+            File.Move(part, dst);
+            return dst;
+        }
+    }
+
+    // logotipo da marca da placa-mae: Wikidata (logo oficial), Wikipedia e por ultimo o icone do site. Fica guardado em %LOCALAPPDATA%\BunoTunner\logos
+    static class MoboLogo
+    {
+        static string Dir() { return Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BunoTunner"), "logos"); }
+        static string WikiTitle(string b)
+        {
+            switch (b)
+            {
+                case "ASUS": return "Asus"; case "MSI": return "Micro-Star International"; case "Gigabyte": return "Gigabyte Technology"; case "ASRock": return "ASRock";
+                case "Biostar": return "Biostar"; case "EVGA": return "EVGA Corporation"; case "HP": return "HP Inc."; case "Acer": return "Acer Inc."; case "Apple": return "Apple Inc.";
+                case "ECS": return "Elitegroup Computer Systems"; case "Colorful": return "Colorful Group"; case "Positivo": return "Positivo Tecnologia"; case "Razer": return "Razer Inc.";
+                case "LG": return "LG Electronics"; case "Samsung": return "Samsung Electronics"; case "Toshiba": return "Dynabook Inc."; case "Zotac": return "Zotac";
+                case "Framework": return "Framework Computer"; case "AMD": return "AMD";
+            }
+            return b;
+        }
+        public static Bitmap Get(string brand, out bool plate)
+        {
+            plate = false;
+            if (string.IsNullOrEmpty(brand)) return null;
+            string f = Path.Combine(Dir(), MoboWeb.Safe(brand).ToLowerInvariant() + ".png");
+            Bitmap b = null;
+            try { if (File.Exists(f) && new FileInfo(f).Length > 0) b = Load(File.ReadAllBytes(f), false); } catch (Exception) { b = null; }
+            if (b == null)
+            {
+                b = Load(Wikidata(brand), true) ?? Load(Wiki(brand), true) ?? Load(Favicon(brand), true);
+                if (b != null) try { Directory.CreateDirectory(Dir()); b.Save(f, ImageFormat.Png); } catch (Exception) { }
+            }
+            if (b != null) plate = Dark(b);
+            return b;
+        }
+        static Bitmap Load(byte[] data, bool trim)
+        {
+            if (data == null || data.Length < 64) return null;
+            try
+            {
+                using (MemoryStream ms = new MemoryStream(data))
+                using (Image im = Image.FromStream(ms))
+                {
+                    if (im.Width < 48 && im.Height < 48) return null;   // icone generico pequeno (site sem icone grande)
+                    Bitmap b = new Bitmap(im);
+                    return trim ? Trim(b) : b;
+                }
+            }
+            catch (Exception) { return null; }
+        }
+        // corta a margem transparente para o logo ocupar o quadro
+        static Bitmap Trim(Bitmap b)
+        {
+            int x0 = b.Width, y0 = b.Height, x1 = -1, y1 = -1;
+            for (int y = 0; y < b.Height; y++)
+                for (int x = 0; x < b.Width; x++)
+                    if (b.GetPixel(x, y).A > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            if (x1 < 0 || (x0 == 0 && y0 == 0 && x1 == b.Width - 1 && y1 == b.Height - 1)) return b;
+            Bitmap c = b.Clone(new Rectangle(x0, y0, x1 - x0 + 1, y1 - y0 + 1), PixelFormat.Format32bppArgb);
+            b.Dispose();
+            return c;
+        }
+        // logo escuro e transparente: nos temas escuros ganha um fundo claro para aparecer
+        static bool Dark(Bitmap b)
+        {
+            long n = 0, lum = 0, all = 0;
+            int step = Math.Max(1, Math.Max(b.Width, b.Height) / 120);
+            for (int y = 0; y < b.Height; y += step)
+                for (int x = 0; x < b.Width; x += step)
+                {
+                    Color c = b.GetPixel(x, y); all++;
+                    if (c.A > 128) { n++; lum += (c.R * 299 + c.G * 587 + c.B * 114) / 1000; }
+                }
+            if (n == 0 || all == 0) return false;
+            if (n * 10 > all * 9) return false;   // imagem com fundo proprio
+            return lum / n < 110;
+        }
+        static string FirstString(object o, params string[] path)
+        {
+            foreach (string k in path)
+            {
+                Dictionary<string, object> d = o as Dictionary<string, object>;
+                List<object> l = o as List<object>;
+                if (d != null) { object v; if (!d.TryGetValue(k, out v)) return null; o = v; }
+                else if (l != null) { int i; if (!int.TryParse(k, out i) || i >= l.Count) return null; o = l[i]; }
+                else return null;
+            }
+            return o as string;
+        }
+        static byte[] Wikidata(string brand)
+        {
+            string j = MoboWeb.TryGet("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=claims&sites=enwiki&normalize=1&titles=" + Uri.EscapeDataString(WikiTitle(brand)), 15000, MoboWeb.WikiUA);
+            Dictionary<string, object> root = MiniJson.Parse(j) as Dictionary<string, object>;
+            if (root == null) return null;
+            object ents;
+            if (!root.TryGetValue("entities", out ents) || !(ents is Dictionary<string, object>)) return null;
+            foreach (object e in ((Dictionary<string, object>)ents).Values)
+            {
+                string file = FirstString(e, "claims", "P154", "0", "mainsnak", "datavalue", "value");
+                if (string.IsNullOrEmpty(file)) continue;
+                return MoboWeb.TryBytes("https://commons.wikimedia.org/wiki/Special:FilePath/" + Uri.EscapeDataString(file) + "?width=400", 20000, MoboWeb.WikiUA);
+            }
+            return null;
+        }
+        static byte[] Wiki(string brand)
+        {
+            string j = MoboWeb.TryGet("https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=400&pilicense=any&redirects=1&titles=" + Uri.EscapeDataString(WikiTitle(brand)), 15000, MoboWeb.WikiUA);
+            Dictionary<string, object> root = MiniJson.Parse(j) as Dictionary<string, object>;
+            if (root == null) return null;
+            object q, pages;
+            if (!root.TryGetValue("query", out q) || !(q is Dictionary<string, object>) || !((Dictionary<string, object>)q).TryGetValue("pages", out pages) || !(pages is Dictionary<string, object>)) return null;
+            foreach (object p in ((Dictionary<string, object>)pages).Values)
+            {
+                string name = FirstString(p, "pageimage") ?? "", src = FirstString(p, "thumbnail", "source");
+                if (string.IsNullOrEmpty(src)) continue;
+                if (name.IndexOf("logo", StringComparison.OrdinalIgnoreCase) < 0 && !name.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)) continue;   // foto do predio etc.
+                return MoboWeb.TryBytes(src, 20000, MoboWeb.WikiUA);
+            }
+            return null;
+        }
+        static byte[] Favicon(string brand)
+        {
+            string dm = MoboWeb.Domain(brand);
+            if (dm.Length == 0) dm = Regex.Replace(brand.ToLowerInvariant(), @"[^a-z0-9]", "") + ".com";
+            return MoboWeb.TryBytes("https://www.google.com/s2/favicons?domain=" + Uri.EscapeDataString(dm) + "&sz=256", 15000, null);
+        }
+    }
+
+    // ferramentas de copia da BIOS: AFU (AMI), NVFlash (NVIDIA) e AMDVBFlash (AMD). Nao vem com o BunoTunner:
+    // o usuario baixa no site e escolhe o .exe ou o .zip (o .zip e extraido, inclusive zips dentro do zip)
+    static class BiosTools
+    {
+        public static string ToolDir(string sub) { return Path.Combine(Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BunoTunner"), "tools"), sub); }
+        static string Search(string dir, string[] names, bool deep)
+        {
+            try
+            {
+                if (!Directory.Exists(dir)) return null;
+                foreach (string n in names)
+                {
+                    string[] f = Directory.GetFiles(dir, n, deep ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly);
+                    if (f.Length > 0) return f[0];
+                }
+            }
+            catch (Exception) { }
+            return null;
+        }
+        public static string Find(string key, string sub, string[] names)
+        {
+            string p = Settings.Get("tool." + key, "");
+            if (p.Length > 0 && File.Exists(p)) return p;
+            string ad = Path.GetDirectoryName(Application.ExecutablePath);
+            return Search(ad, names, false) ?? Search(Path.Combine(ad, "libs"), names, false) ?? Search(Path.Combine(Path.Combine(ad, "libs"), sub), names, true)
+                ?? Search(Path.Combine(ad, sub), names, true) ?? Search(ToolDir(sub), names, true);
+        }
+        static void Expand(string zip, string dst)
+        {
+            int c;
+            Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"$ProgressPreference='SilentlyContinue'; Expand-Archive -LiteralPath '" + zip.Replace("'", "''") + "' -DestinationPath '" + dst.Replace("'", "''") + "' -Force\"", 180000, out c);
+        }
+        static string Install(string file, string sub, string[] names)
+        {
+            if (!file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return file;
+            string dir = Path.Combine(ToolDir(sub), Regex.Replace(Path.GetFileNameWithoutExtension(file), @"[^\w.-]+", "_"));
+            try { Directory.CreateDirectory(dir); } catch (Exception) { return null; }
+            Expand(file, dir);
+            List<string> done = new List<string>();
+            for (int depth = 0; depth < 4; depth++)
+            {
+                string f = Search(dir, names, true);
+                if (f != null) return f;
+                string[] zips;
+                try { zips = Directory.GetFiles(dir, "*.zip", SearchOption.AllDirectories); } catch (Exception) { break; }
+                bool any = false;
+                foreach (string z in zips)
+                {
+                    if (done.Contains(z)) continue;
+                    done.Add(z); any = true;
+                    Expand(z, Path.Combine(Path.GetDirectoryName(z), Path.GetFileNameWithoutExtension(z) + "_zip"));
+                }
+                if (!any) break;
+            }
+            return Search(dir, names, true);
+        }
+        // pergunta onde esta a ferramenta: abre a pagina oficial de download ou deixa escolher o .exe/.zip ja baixado
+        public static string Ask(IWin32Window owner, string key, string sub, string[] names, string tool, string site, string page)
+        {
+            DialogResult r = Dlg.Show(owner, Lang.Pick(
+                "Para salvar a BIOS é preciso o " + tool + " (" + site + "). Ele não vem com o BunoTunner.\n\nSim = abrir a página de download\nNão = já baixei, escolher o arquivo (.exe ou .zip)",
+                "Saving the BIOS needs " + tool + " (" + site + "). It does not ship with BunoTunner.\n\nYes = open the download page\nNo = I already downloaded it, pick the file (.exe or .zip)"),
+                "BunoTunner", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Information);
+            if (r == DialogResult.Yes) { MoboWeb.OpenUrl(owner, page); return null; }
+            if (r != DialogResult.No) return null;
+            string path = null;
+            using (OpenFileDialog od = new OpenFileDialog())
+            {
+                od.Title = tool; od.Filter = tool + " (*.exe;*.zip)|*.exe;*.zip";
+                if (od.ShowDialog(owner) != DialogResult.OK) return null;
+                Cursor.Current = Cursors.WaitCursor;
+                path = Install(od.FileName, sub, names);
+                Cursor.Current = Cursors.Default;
+            }
+            if (path == null) { Dlg.Show(owner, Lang.Pick("Não achei o " + names[0] + " dentro do arquivo escolhido.", "Could not find " + names[0] + " inside the chosen file."), "BunoTunner"); return null; }
+            Settings.Set("tool." + key, path);
+            return path;
+        }
+        // roda na pasta da ferramenta (o AFU e o AMDVBFlash usam o driver que fica ao lado do .exe)
+        public static string RunIn(string exe, string args, int ms, out int code)
+        {
+            code = -1;
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo(exe, args);
+                psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.WorkingDirectory = Path.GetDirectoryName(exe);
+                psi.RedirectStandardOutput = true; psi.RedirectStandardError = true; psi.RedirectStandardInput = true;
+                using (Process p = Process.Start(psi))
+                {
+                    try { p.StandardInput.Close(); } catch (Exception) { }
+                    StringBuilder sb = new StringBuilder(); object lk = new object();
+                    p.OutputDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (lk) sb.AppendLine(e.Data); };
+                    p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (lk) sb.AppendLine(e.Data); };
+                    p.BeginOutputReadLine(); p.BeginErrorReadLine();
+                    if (!p.WaitForExit(ms)) { try { p.Kill(); } catch (Exception) { } lock (lk) return sb + "\n(tempo esgotado)"; }
+                    p.WaitForExit();
+                    code = p.ExitCode;
+                    lock (lk) return sb.ToString().Trim();
+                }
+            }
+            catch (Exception ex) { return "Erro ao executar " + exe + ": " + ex.Message; }
+        }
+        static string Tail(string s, int n) { s = (s ?? "").Trim(); return s.Length > n ? "..." + s.Substring(s.Length - n) : s; }
+        static string Mb(string file) { try { return (new FileInfo(file).Length / 1048576.0).ToString("0.##", CultureInfo.InvariantCulture) + " MB"; } catch (Exception) { return ""; } }
+        public static void Reveal(string file) { try { Process.Start("explorer.exe", "/select,\"" + file + "\""); } catch (Exception) { } }
+        static void Ui(Control c, Action a) { try { if (c.IsHandleCreated && !c.IsDisposed) c.BeginInvoke(a); } catch (Exception) { } }
+        static string AskSave(IWin32Window owner, string dir, string name)
+        {
+            using (SaveFileDialog sd = new SaveFileDialog())
+            {
+                sd.Title = Lang.Pick("Salvar BIOS (dump)", "Save BIOS (dump)");
+                sd.Filter = "ROM (*.rom)|*.rom|" + Lang.Pick("Todos os arquivos", "All files") + " (*.*)|*.*";
+                try { Directory.CreateDirectory(dir); sd.InitialDirectory = dir; } catch (Exception) { }
+                sd.FileName = name;
+                return sd.ShowDialog(owner) == DialogResult.OK ? sd.FileName : null;
+            }
+        }
+
+        // placa-mae: AFU da AMI ("AFUWINx64 arquivo.rom /O" salva a ROM atual)
+        public static void DumpBoard(Control owner, MoboData d, Action<string, bool> status, Action done)
+        {
+            if (d == null) { done(); return; }
+            if (!d.Ami)
+            {
+                Dlg.Show(owner, Lang.Pick("A cópia da BIOS da placa-mãe usa o AFU da AMI e só funciona em BIOS AMI (Aptio). Fabricante desta BIOS: ",
+                    "Saving the motherboard BIOS uses AMI's AFU and only works on AMI (Aptio) BIOS. This BIOS is from: ") + (d.BiosVendor.Length > 0 ? d.BiosVendor : "?"), "BunoTunner");
+                done(); return;
+            }
+            string[] names = { "AFUWINx64.exe", "AFUWIN64.exe", "AFUWINx64.EXE" };
+            string tool = Find("afu", "afu", names) ?? Ask(owner, "afu", "afu", names, "AFU (AMI Firmware Update)", "AMI", "https://www.ami.com/?p=236970");
+            if (tool == null) { done(); return; }
+            string file = AskSave(owner, MoboWeb.BiosDir(d), MoboWeb.Safe(d.Model + "_" + d.BiosVer) + "_backup.rom");
+            if (file == null) { done(); return; }
+            status(Lang.Pick("Lendo a BIOS da placa-mãe com o AFU (pode levar até 1 minuto)...", "Reading the motherboard BIOS with AFU (may take up to 1 minute)..."), false);
+            Th.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { if (File.Exists(file)) File.Delete(file); } catch (Exception) { }
+                int code; string o = RunIn(tool, "\"" + file + "\" /O", 240000, out code);
+                bool ok = File.Exists(file) && new FileInfo(file).Length > 0;
+                Ui(owner, delegate
+                {
+                    if (ok) { status(Lang.Pick("BIOS salva: ", "BIOS saved: ") + file + " (" + Mb(file) + ")", false); Reveal(file); }
+                    else
+                    {
+                        status(Lang.Pick("Não foi possível salvar a BIOS.", "Could not save the BIOS."), true);
+                        Dlg.Show(owner, Lang.Pick("O AFU não conseguiu ler a BIOS (código ", "AFU could not read the BIOS (code ") + code + ").\n\n" + Tail(o, 700) +
+                            Lang.Pick("\n\nAlgumas placas bloqueiam a leitura pelo Windows. Rode o BunoTunner como administrador e desative o antivírus/HVCI se ele bloquear o driver do AFU.",
+                                      "\n\nSome boards block reading from Windows. Run BunoTunner as administrator and disable the antivirus/HVCI if it blocks the AFU driver."), "BunoTunner");
+                    }
+                    done();
+                });
+            });
+        }
+
+        static string VideoPnp(string name)
+        {
+            try
+            {
+                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, PNPDeviceID FROM Win32_VideoController"))
+                using (ManagementObjectCollection col = s.Get())
+                    foreach (ManagementBaseObject mo in col)
+                    {
+                        string n = CpuInfo.P(mo, "Name") ?? "", id = CpuInfo.P(mo, "PNPDeviceID") ?? "";
+                        mo.Dispose();
+                        if (id.Length > 0 && (string.Equals(n, name, StringComparison.OrdinalIgnoreCase) || Bench.GpuNameMatch(n, name))) return id;
+                    }
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        // placa de video: NVFlash (NVIDIA) ou AMDVBFlash (AMD). Intel Arc e outras: o fabricante nao oferece ferramenta publica
+        public static void DumpGpu(Control owner, Gpu g, Action<string, bool> status, Action done)
+        {
+            if (g == null) { Dlg.Show(owner, "Nenhuma GPU selecionada.", "BunoTunner"); done(); return; }
+            bool nv = g.Nv || g.Vendor == "NVIDIA", amd = !nv && g.Vendor == "AMD";
+            if (!nv && !amd)
+            {
+                Dlg.Show(owner, Lang.Pick("Salvar a BIOS da placa de vídeo funciona só em placas NVIDIA (NVFlash) e AMD (AMDVBFlash). ",
+                    "Saving the graphics card BIOS only works on NVIDIA (NVFlash) and AMD (AMDVBFlash) cards. ") + g.Name, "BunoTunner");
+                done(); return;
+            }
+            string[] names = nv ? new string[] { "nvflash64.exe", "nvflash.exe" } : new string[] { "amdvbflash.exe", "AMDVbFlash.exe", "amdvbflash64.exe" };
+            string key = nv ? "nvflash" : "amdvbflash";
+            string tool = Find(key, key, names) ?? Ask(owner, key, key, names, nv ? "NVFlash" : "AMDVBFlash", "TechPowerUp",
+                nv ? "https://www.techpowerup.com/download/nvidia-nvflash/" : "https://www.techpowerup.com/download/ati-atiflash/");
+            if (tool == null) { done(); return; }
+            string dir = Path.Combine(Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), "BunoTunner"), "VBIOS");
+            string file = AskSave(owner, dir, MoboWeb.Safe(g.Name) + "_" + DateTime.Now.ToString("yyyyMMdd") + ".rom");
+            if (file == null) { done(); return; }
+            // indice da placa quando ha mais de uma do mesmo fabricante
+            int pos = 0, same = 0;
+            foreach (Gpu x in SensorHub.Gpus) { bool xn = x.Nv || x.Vendor == "NVIDIA"; if ((nv && xn) || (amd && x.Vendor == "AMD")) { if (x == g) pos = same; same++; } }
+            status(Lang.Pick("Lendo a BIOS da placa de vídeo...", "Reading the graphics card BIOS..."), false);
+            Th.ThreadPool.QueueUserWorkItem(delegate
+            {
+                string o; int code;
+                Func<string> run = delegate
+                {
+                    try { if (File.Exists(file)) File.Delete(file); } catch (Exception) { }
+                    if (nv)
+                    {
+                        string idx = "";
+                        if (same > 1)
+                        {
+                            int lc; string list = RunIn(tool, "--list", 60000, out lc);
+                            foreach (Match m in Regex.Matches(list, @"<(\d+)>\s*([^(\r\n]+)"))
+                                if (Bench.GpuNameMatch(m.Groups[2].Value.Trim(), g.Name)) { idx = "--index=" + m.Groups[1].Value + " "; break; }
+                            if (idx.Length == 0) idx = "--index=" + pos + " ";
+                        }
+                        return RunIn(tool, idx + "--save \"" + file + "\"", 180000, out code);
+                    }
+                    return RunIn(tool, "-s " + pos + " \"" + file + "\"", 180000, out code);
+                };
+                code = -1;
+                o = run();
+                bool ok = File.Exists(file) && new FileInfo(file).Length > 0;
+                Ui(owner, delegate
+                {
+                    if (ok) { status(Lang.Pick("BIOS da placa de vídeo salva: ", "Graphics card BIOS saved: ") + file + " (" + Mb(file) + ")", false); Reveal(file); done(); return; }
+                    string pnp = nv ? VideoPnp(g.Name) : null;
+                    bool drv = nv && pnp != null && Regex.IsMatch(o ?? "", @"driver|disable|desativ", RegexOptions.IgnoreCase);
+                    if (drv && Dlg.Show(owner, Lang.Pick(
+                        "O NVFlash pediu para desligar o driver de vídeo para ler a BIOS.\n\nPosso desativar a placa por alguns segundos (a tela pisca e fica em baixa resolução), salvar a BIOS e reativar em seguida. Feche jogos e programas de vídeo antes.\n\nContinuar?",
+                        "NVFlash asked for the display driver to be disabled to read the BIOS.\n\nI can disable the card for a few seconds (the screen flickers and drops to a low resolution), save the BIOS and enable it right after. Close games and video apps first.\n\nContinue?"),
+                        "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                    {
+                        status(Lang.Pick("Desativando o driver de vídeo e lendo a BIOS...", "Disabling the display driver and reading the BIOS..."), false);
+                        Th.ThreadPool.QueueUserWorkItem(delegate
+                        {
+                            int c1, c2; string o2 = "";
+                            Proc.Run("pnputil.exe", "/disable-device \"" + pnp + "\"", 60000, out c1);
+                            try { Th.Thread.Sleep(2500); o2 = run(); }
+                            finally { Proc.Run("pnputil.exe", "/enable-device \"" + pnp + "\"", 60000, out c2); }
+                            bool ok2 = File.Exists(file) && new FileInfo(file).Length > 0;
+                            Ui(owner, delegate
+                            {
+                                if (ok2) { status(Lang.Pick("BIOS da placa de vídeo salva: ", "Graphics card BIOS saved: ") + file + " (" + Mb(file) + ")", false); Reveal(file); }
+                                else { status(Lang.Pick("Não foi possível salvar a BIOS da placa de vídeo.", "Could not save the graphics card BIOS."), true); Dlg.Show(owner, Tail(o2, 700), "BunoTunner"); }
+                                done();
+                            });
+                        });
+                        return;
+                    }
+                    status(Lang.Pick("Não foi possível salvar a BIOS da placa de vídeo.", "Could not save the graphics card BIOS."), true);
+                    Dlg.Show(owner, (nv ? "NVFlash" : "AMDVBFlash") + Lang.Pick(" não conseguiu ler a BIOS (código ", " could not read the BIOS (code ") + code + ").\n\n" + Tail(o, 700), "BunoTunner");
+                    done();
+                });
+            });
+        }
+    }
+
+    // pagina da placa-mae (mesmo estilo das paginas da CPU e da GPU)
+    class MoboPage : Panel
+    {
+        readonly BrandHeader hdr = new BrandHeader();
+        readonly ListView lv = new XpList();
+        readonly LTip tip = new LTip();
+        XpButton bCopy, bDump; Label lblMsg;
+        MoboData data; bool loaded, busy;
+
+        public MoboPage()
+        {
+            Size = new Size(676, 586); Dock = DockStyle.Fill;
+            XpGroup g = new XpGroup(); g.Title = "Especificações da placa-mãe"; g.Dock = DockStyle.Fill; g.Padding = new Padding(10, 22, 10, 40);
+            lv.Dock = DockStyle.Fill; lv.View = View.Details; lv.FullRowSelect = true; lv.GridLines = true;
+            lv.BackColor = Xp.EditBg; lv.Font = Xp.Ui;
+            lv.Columns.Add("Propriedade", 250); lv.Columns.Add("Valor", 380);
+            lv.Items.Add(new ListViewItem(new string[] { "Lendo informações da placa-mãe...", "" }));
+            g.Controls.Add(lv);
+            hdr.Dock = DockStyle.Top; hdr.HasExtra = true; hdr.Extra.Text = "BIOS"; g.Controls.Add(hdr);
+            bCopy = new XpButton(); bCopy.Text = "Copiar tudo"; bCopy.SetBounds(10, 0, 110, 24); bCopy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left; g.Controls.Add(bCopy);
+            bDump = new XpButton(); bDump.Text = "Salvar BIOS (dump)"; bDump.SetBounds(126, 0, 140, 24); bDump.Anchor = AnchorStyles.Bottom | AnchorStyles.Left; g.Controls.Add(bDump);
+            lblMsg = new Label(); lblMsg.Tag = "nolang"; lblMsg.BackColor = Color.Transparent; lblMsg.Font = Xp.Ui; lblMsg.ForeColor = Xp.Dim;
+            lblMsg.AutoSize = false; lblMsg.AutoEllipsis = true; lblMsg.TextAlign = ContentAlignment.MiddleLeft;
+            lblMsg.SetBounds(274, 0, 380, 24); lblMsg.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; g.Controls.Add(lblMsg);
+            g.Resize += delegate { int y = g.Height - 32; bCopy.Top = y; bDump.Top = y; lblMsg.Top = y; lblMsg.Width = Math.Max(60, g.Width - lblMsg.Left - 10); };
+            Controls.Add(g);
+            tip.SetToolTip(hdr.Look, "Abre a página oficial da placa-mãe no site do fabricante");
+            tip.SetToolTip(hdr.Extra, "BIOS mais recente\nProcura no site do fabricante a BIOS mais nova desta placa (inclusive beta) e baixa para Downloads\\BunoTunner\\BIOS. Só baixa: a atualização é feita pela própria BIOS (EZ Flash, M-Flash, Q-Flash, Instant Flash...).");
+            tip.SetToolTip(bDump, "Salvar BIOS (dump)\nCopia a BIOS que está gravada na placa-mãe para um arquivo .rom (backup). Usa o AFU da AMI (BIOS AMI/Aptio).");
+            hdr.Look.Click += delegate { if (data == null) return; MoboWeb.OpenUrl(this, MoboWeb.ProductPage(data)); };
+            hdr.Extra.Click += delegate { LatestBios(); };
+            bCopy.Click += delegate
+            {
+                StringBuilder sb = new StringBuilder();
+                foreach (ListViewItem it in lv.Items) sb.AppendLine(it.Text + ": " + it.SubItems[1].Text);
+                try { Clipboard.SetText(sb.ToString()); } catch (Exception) { }
+            };
+            bDump.Click += delegate
+            {
+                if (busy || data == null) return;
+                busy = true;
+                BiosTools.DumpBoard(this, data, Msg, delegate { busy = false; });
+            };
+        }
+
+        void Msg(string t, bool err) { lblMsg.ForeColor = err ? Xp.Bad : Xp.Dim; lblMsg.Text = t; tip.SetToolTip(lblMsg, t); }
+        void Ui(Action a) { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (Exception) { } }
+
+        public void LoadOnce() { if (loaded) return; loaded = true; Collect(); }
+        public void Reload() { if (loaded) Collect(); }
+        void Collect()
+        {
+            Th.ThreadPool.QueueUserWorkItem(delegate
+            {
+                MoboData d;
+                try { d = MoboInfo.Collect(); }
+                catch (Exception ex) { d = new MoboData(); d.Rows.Add(new string[] { "Erro ao ler a placa-mãe", ex.Message }); }
+                Ui(delegate { Fill(d); });
+                // logotipo pela internet depois, sem segurar a lista
+                if (d.Brand.Length > 0 && Brands.Logo(d.Brand) == null)
+                {
+                    bool plate; Bitmap b = null;
+                    try { b = MoboLogo.Get(d.Brand, out plate); } catch (Exception) { plate = false; }
+                    if (b != null) Ui(delegate { hdr.LogoImg = b; hdr.LogoPlate = plate; hdr.Invalidate(); });
+                }
+            });
+        }
+        void Fill(MoboData d)
+        {
+            data = d;
+            hdr.Set(d.Brand, d.Model, d.Head);
+            lv.BeginUpdate();
+            lv.Items.Clear();
+            foreach (string[] r in d.Rows)
+            {
+                ListViewItem it = new ListViewItem(r);
+                string v = r.Length > 1 ? r[1] : "";
+                if (r[0].StartsWith("---")) it.ForeColor = Xp.GroupText;
+                else if (v.StartsWith("Ligado")) it.ForeColor = Xp.Good;
+                else if (v.StartsWith("Desligado")) it.ForeColor = Xp.Bad;
+                else if (v.StartsWith("Indisponível")) it.ForeColor = Xp.Dim;
+                lv.Items.Add(it);
+            }
+            lv.EndUpdate();
+        }
+
+        void LatestBios()
+        {
+            if (busy || data == null) return;
+            MoboData d = data;
+            if (d.Board.Length == 0) { MoboWeb.OpenUrl(this, MoboWeb.BiosPage(d)); return; }
+            busy = true; hdr.Extra.Enabled = false;
+            Msg(Lang.Pick("Procurando a BIOS mais recente no site da ", "Looking for the latest BIOS on the website of ") + d.Brand + "...", false);
+            Th.ThreadPool.QueueUserWorkItem(delegate
+            {
+                List<BiosFile> l = null;
+                try { l = MoboWeb.Find(d, null); } catch (Exception) { }
+                Ui(delegate { Offer(d, l ?? new List<BiosFile>()); });
+            });
+        }
+        void Offer(MoboData d, List<BiosFile> l)
+        {
+            if (l.Count == 0)
+            {
+                Msg("", false);
+                Dlg.Show(this, Lang.Pick("Não consegui ler a lista de BIOS do site da " + d.Brand + " automaticamente.\nVou abrir a página oficial de BIOS da placa para você baixar por lá.",
+                    "I could not read the BIOS list from the " + d.Brand + " website automatically.\nI will open the board's official BIOS page so you can download it there."), "BunoTunner");
+                MoboWeb.OpenUrl(this, MoboWeb.BiosPage(d));
+                busy = false; hdr.Extra.Enabled = true; return;
+            }
+            BiosFile f = l[0], stable = null;
+            foreach (BiosFile x in l) if (!x.Beta) { stable = x; break; }
+            Func<BiosFile, string> desc = delegate(BiosFile x)
+            {
+                string v = x.Version.Length > 0 ? x.Version : x.Title;
+                return v + (x.Beta ? " (BETA)" : "") + (x.Date != DateTime.MinValue ? " — " + x.Date.ToString(Lang.Cur == 1 ? "yyyy-MM-dd" : "dd/MM/yyyy") : (x.DateText.Length > 0 ? " — " + x.DateText : "")) + (x.Size.Length > 0 ? " — " + x.Size : "");
+            };
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine(Lang.Pick("BIOS mais recente de ", "Latest BIOS for ") + d.Model + ":");
+            sb.AppendLine();
+            sb.AppendLine("   " + desc(f));
+            if (f.Beta && stable != null) sb.AppendLine(Lang.Pick("   Última estável: ", "   Latest stable: ") + desc(stable));
+            sb.AppendLine(Lang.Pick("   Instalada agora: ", "   Installed now: ") + d.BiosVer + (d.BiosDate.Length > 0 ? " — " + d.BiosDate : ""));
+            sb.AppendLine();
+            if (f.Beta) sb.AppendLine(Lang.Pick("Atenção: é uma BIOS beta (de teste).", "Note: this is a beta (test) BIOS."));
+            sb.AppendLine(Lang.Pick("O BunoTunner só baixa o arquivo; a atualização é feita pela própria BIOS (EZ Flash, M-Flash, Q-Flash, Instant Flash...).",
+                "BunoTunner only downloads the file; the update is done by the BIOS itself (EZ Flash, M-Flash, Q-Flash, Instant Flash...)."));
+            sb.AppendLine();
+            sb.Append(Lang.Pick("Sim = baixar para Downloads\\BunoTunner\\BIOS\nNão = abrir a página oficial de BIOS", "Yes = download to Downloads\\BunoTunner\\BIOS\nNo = open the official BIOS page"));
+            DialogResult r = Dlg.Show(this, sb.ToString(), "BunoTunner", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            if (r == DialogResult.No) MoboWeb.OpenUrl(this, MoboWeb.BiosPage(d));
+            if (r != DialogResult.Yes) { Msg("", false); busy = false; hdr.Extra.Enabled = true; return; }
+            Msg(Lang.Pick("Baixando a BIOS ", "Downloading BIOS ") + (f.Version.Length > 0 ? f.Version : f.Title) + "...", false);
+            Th.ThreadPool.QueueUserWorkItem(delegate
+            {
+                string file = null, err = null;
+                try { file = MoboWeb.Download(f, d, delegate(string s) { string t = s.Trim(); Ui(delegate { Msg(Lang.Pick("Baixando a BIOS: ", "Downloading the BIOS: ") + Lang.T(t), false); }); }); }
+                catch (Exception ex) { err = ex.Message; }
+                Ui(delegate
+                {
+                    busy = false; hdr.Extra.Enabled = true;
+                    if (file != null) { Msg(Lang.Pick("BIOS baixada: ", "BIOS downloaded: ") + file, false); BiosTools.Reveal(file); }
+                    else
+                    {
+                        Msg(Lang.Pick("Falha ao baixar a BIOS.", "BIOS download failed."), true);
+                        Dlg.Show(this, Lang.Pick("Não foi possível baixar a BIOS: ", "Could not download the BIOS: ") + err + Lang.Pick("\n\nVou abrir a página oficial de BIOS.", "\n\nI will open the official BIOS page."), "BunoTunner");
+                        MoboWeb.OpenUrl(this, MoboWeb.BiosPage(d));
+                    }
+                });
+            });
+        }
+    }
+
     class MainForm : XpForm
     {
         ComboBox cmb = new ComboBox();
         Gpu cur;
-        Panel pgFan, pgOc, pgSpec, pgCpu, pgBench, pgRam, pgAff, pgUnin, pgNet, pgSto, pgOpt;
+        Panel pgFan, pgOc, pgSpec, pgCpu, pgBench, pgRam, pgAff, pgUnin, pgNet, pgSto, pgOpt; MoboPage pgMobo;
         FanPage fanPage; RamPage ramPage; AffinityPage affPage;
-        XpIconButton btnRam, btnAff, btnUnin, btnNet, btnSto, btnOpt;
+        XpIconButton btnRam, btnAff, btnUnin, btnNet, btnSto, btnOpt, btnMobo;
         Label lblGpuSel;
         ListView lvCpu = new XpList(); BrandHeader hdrCpu = new BrandHeader(), hdrGpu = new BrandHeader() { IsGpu = true };
         List<ListViewItem> cpuLive = new List<ListViewItem>();
@@ -35918,7 +37721,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
         public MainForm()
         {
             Text = "BunoTunner";
-            Size = new Size(772, 706);
+            // v1.52: 50 px a mais para o botao da placa-mae na barra lateral. Em telas baixas (ex.: 1366x768 com a barra de tarefas)
+            // a janela fica com a altura antiga e os botoes da barra lateral ficam um pouco menores e mais juntos
+            bool compact = false;
+            try { compact = Screen.PrimaryScreen.WorkingArea.Height < 756; } catch (Exception) { }
+            sbPitch = compact ? 46 : 50; sbSize = compact ? 44 : 48;
+            Size = new Size(772, compact ? 706 : 756);
 
             Startup.Mark("MainForm: início");
             SensorHub.Open();
@@ -35927,7 +37735,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             tip.InitialDelay = 200; tip.ReshowDelay = 100; tip.AutoPopDelay = 8000;
 
             Panel right = new Panel(); right.Dock = DockStyle.Fill; right.Padding = new Padding(8);
-            TaskPane left = new TaskPane(); left.Dock = DockStyle.Left; left.Width = 72;
+            TaskPane left = new TaskPane(); left.Dock = DockStyle.Left; left.Width = 72; left.SepY = 12 + 6 * sbPitch - 2;
             Panel bar = new Panel(); bar.Dock = DockStyle.Bottom; bar.Height = 30; bar.BackColor = Xp.Face;
             status.AutoSize = false; status.BackColor = Color.Transparent; status.TextAlign = ContentAlignment.MiddleLeft;
             statusText = SensorHub.Status(); status.SetBounds(6, 7, 250, 16); status.Text = statusText;
@@ -35949,18 +37757,19 @@ float4 PF(FO i) : SV_Target { return i.c; }
             Controls.Add(bar);
 
             // painel lateral: so icones (a descricao aparece ao passar o mouse)
-            btnFan = IconBtn(left, "fan", 12, 262, "Ventoinhas\nAutomático, manual (% e RPM) e curva de temperatura", delegate { ShowPage(pgFan); });
-            btnOc = IconBtn(left, "oc", 12, 312, "Overclock\nCore clock, memory clock, TDP, limite de temperatura e travar clocks", delegate { ShowPage(pgOc); });
-            btnSpec = IconBtn(left, "gpu", 12, 62, "Especificações da GPU\nTodos os dados da placa de video", delegate { ShowPage(pgSpec); });
-            btnCpu = IconBtn(left, "cpuimg", 12, 12, "Especificações da CPU\nProcessador, núcleos, cache, clocks e conjuntos de instruções", delegate { ShowPage(pgCpu); });
-            btnBench = IconBtn(left, "bench", 12, 362, "Benchmark / Estresse\nGPU, CPU, FPU, RAM e SSD com verificação de erros e limite de temperatura", delegate { ShowPage(pgBench); });
-            btnRam = IconBtn(left, "ram", 12, 112, "Memória RAM\nVelocidade, canais, voltagem, módulos e timings básicos (tCAS, tRCD, tRP, tRAS, tRC, tRFC, Command Rate)", delegate { ShowPage(pgRam); });
-            btnSto = IconBtn(left, "health", 12, 162, "Saúde do armazenamento\nVida útil restante, temperatura e S.M.A.R.T. de SSDs NVMe/SATA e HDs", delegate { ShowPage(pgSto); });
-            btnNet = IconBtn(left, "net", 12, 212, "Internet\nTeste de velocidade (ping, download, upload) e informações da rede", delegate { ShowPage(pgNet); });
-            btnAff = IconBtn(left, "aff", 12, 412, "Afinidade de processos\nEscolha em quais núcleos cada programa roda; presets e regras automáticas", delegate { ShowPage(pgAff); });
-            btnUnin = IconBtn(left, "trash", 12, 462, "Desinstalador\nRemove programas por completo: pastas, registro, inicialização, serviços e tarefas que sobram; também remove o que se recusa a desinstalar", delegate { ShowPage(pgUnin); });
-            btnOpt = IconBtn(left, "opt", 12, 512, "Otimizações do Windows\nLimpeza de temporários, compressão de memória e outros ajustes", delegate { ShowPage(pgOpt); });
-            IconBtn(left, "chart", 12, 562, "Sensores\nTudo em uma janela: GPU, CPU, placa-mãe, memória, discos e ventoinhas, com gráfico, busca e alertas", delegate { OpenSensors(); });
+            btnFan = IconBtn(left, "fan", 12, SbY(6), "Ventoinhas\nAutomático, manual (% e RPM) e curva de temperatura", delegate { ShowPage(pgFan); });
+            btnOc = IconBtn(left, "oc", 12, SbY(7), "Overclock\nCore clock, memory clock, TDP, limite de temperatura e travar clocks", delegate { ShowPage(pgOc); });
+            btnSpec = IconBtn(left, "gpu", 12, SbY(1), "Especificações da GPU\nTodos os dados da placa de video", delegate { ShowPage(pgSpec); });
+            btnCpu = IconBtn(left, "cpuimg", 12, SbY(0), "Especificações da CPU\nProcessador, núcleos, cache, clocks e conjuntos de instruções", delegate { ShowPage(pgCpu); });
+            btnBench = IconBtn(left, "bench", 12, SbY(8), "Benchmark / Estresse\nGPU, CPU, FPU, RAM e SSD com verificação de erros e limite de temperatura", delegate { ShowPage(pgBench); });
+            btnRam = IconBtn(left, "ram", 12, SbY(2), "Memória RAM\nVelocidade, canais, voltagem, módulos e timings básicos (tCAS, tRCD, tRP, tRAS, tRC, tRFC, Command Rate)", delegate { ShowPage(pgRam); });
+            btnMobo = IconBtn(left, "mobo", 12, SbY(3), "Placa-mãe\nModelo, fabricante, chipset, BIOS, slots, memória suportada e portas; página oficial, BIOS mais recente e cópia (dump) da BIOS instalada", delegate { ShowPage(pgMobo); });
+            btnSto = IconBtn(left, "health", 12, SbY(4), "Saúde do armazenamento\nVida útil restante, temperatura e S.M.A.R.T. de SSDs NVMe/SATA e HDs", delegate { ShowPage(pgSto); });
+            btnNet = IconBtn(left, "net", 12, SbY(5), "Internet\nTeste de velocidade (ping, download, upload) e informações da rede", delegate { ShowPage(pgNet); });
+            btnAff = IconBtn(left, "aff", 12, SbY(9), "Afinidade de processos\nEscolha em quais núcleos cada programa roda; presets e regras automáticas", delegate { ShowPage(pgAff); });
+            btnUnin = IconBtn(left, "trash", 12, SbY(10), "Desinstalador\nRemove programas por completo: pastas, registro, inicialização, serviços e tarefas que sobram; também remove o que se recusa a desinstalar", delegate { ShowPage(pgUnin); });
+            btnOpt = IconBtn(left, "opt", 12, SbY(11), "Otimizações do Windows\nLimpeza de temporários, compressão de memória e outros ajustes", delegate { ShowPage(pgOpt); });
+            IconBtn(left, "chart", 12, SbY(12), "Sensores\nTudo em uma janela: GPU, CPU, placa-mãe, memória, discos e ventoinhas, com gráfico, busca e alertas", delegate { OpenSensors(); });
 
             // topo: escolha da GPU
             lblGpuSel = UI.Lbl(right, "Placa de video:", 0, 6, Xp.UiBold);
@@ -36035,8 +37844,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
             host.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             right.Controls.Add(host);
             fanPage = new FanPage(); pgFan = fanPage; pgOc = BuildOcPage(); pgSpec = BuildSpecPage(); pgCpu = BuildCpuPage(); pgBench = BuildBenchPage();
-            ramPage = new RamPage(); pgRam = ramPage; affPage = new AffinityPage(); pgAff = affPage; pgUnin = new UninstallPage(); pgNet = new NetPage(); pgSto = new StoragePage(); pgOpt = new OptPage();
-            host.Controls.Add(pgFan); host.Controls.Add(pgOc); host.Controls.Add(pgSpec); host.Controls.Add(pgCpu); host.Controls.Add(pgBench); host.Controls.Add(pgRam); host.Controls.Add(pgAff); host.Controls.Add(pgUnin); host.Controls.Add(pgNet); host.Controls.Add(pgSto); host.Controls.Add(pgOpt);
+            ramPage = new RamPage(); pgRam = ramPage; affPage = new AffinityPage(); pgAff = affPage; pgUnin = new UninstallPage(); pgNet = new NetPage(); pgSto = new StoragePage(); pgOpt = new OptPage(); pgMobo = new MoboPage();
+            host.Controls.Add(pgFan); host.Controls.Add(pgOc); host.Controls.Add(pgSpec); host.Controls.Add(pgCpu); host.Controls.Add(pgBench); host.Controls.Add(pgRam); host.Controls.Add(pgAff); host.Controls.Add(pgUnin); host.Controls.Add(pgNet); host.Controls.Add(pgSto); host.Controls.Add(pgOpt); host.Controls.Add(pgMobo);
             Shown += delegate
             {
                 Startup.Mark("janela mostrada");
@@ -36077,10 +37886,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
             InitTray();
         }
 
+        int sbPitch = 50, sbSize = 48;
+        int SbY(int i) { return 12 + i * sbPitch; }
         XpIconButton IconBtn(Control parent, string kind, int x, int y, string tipText, EventHandler h)
         {
-            XpIconButton b = new XpIconButton(kind, 48);
-            b.Location = new Point(x, y);
+            XpIconButton b = new XpIconButton(kind, sbSize);
+            b.Location = new Point(x + (48 - sbSize) / 2, y);
             b.Click += h;
             parent.Controls.Add(b);
             iconTip.SetIconTip(b, tipText);
@@ -36096,14 +37907,15 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
         void ShowPage(Panel p)
         {
-            Panel[] pages = { pgFan, pgOc, pgSpec, pgCpu, pgBench, pgRam, pgAff, pgUnin, pgNet, pgSto, pgOpt };
-            XpIconButton[] btns = { btnFan, btnOc, btnSpec, btnCpu, btnBench, btnRam, btnAff, btnUnin, btnNet, btnSto, btnOpt };
+            Panel[] pages = { pgFan, pgOc, pgSpec, pgCpu, pgBench, pgRam, pgAff, pgUnin, pgNet, pgSto, pgOpt, pgMobo };
+            XpIconButton[] btns = { btnFan, btnOc, btnSpec, btnCpu, btnBench, btnRam, btnAff, btnUnin, btnNet, btnSto, btnOpt, btnMobo };
             for (int i = 0; i < pages.Length; i++)
             {
                 pages[i].Visible = p == pages[i];
                 if (btns[i] != null) { btns[i].Selected = p == pages[i]; btns[i].Invalidate(); }
             }
-            lblGpuSel.Visible = cmb.Visible = p != pgCpu && p != pgRam && p != pgAff && p != pgUnin && p != pgNet && p != pgSto && p != pgOpt;
+            lblGpuSel.Visible = cmb.Visible = p != pgCpu && p != pgRam && p != pgAff && p != pgUnin && p != pgNet && p != pgSto && p != pgOpt && p != pgMobo;
+            if (p == pgMobo) pgMobo.LoadOnce();
         }
 
         void OpenSensors()
@@ -36329,7 +38141,22 @@ float4 PF(FO i) : SV_Target { return i.c; }
             XpButton copy = new XpButton(); copy.Text = "Copiar tudo"; copy.SetBounds(10, 0, 110, 24);
             copy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             g.Controls.Add(copy);
-            g.Resize += delegate { copy.Top = g.Height - 32; };
+            // v1.52: copia (dump) da BIOS gravada na placa de video
+            XpButton dump = new XpButton(); dump.Text = "Salvar BIOS (dump)"; dump.SetBounds(126, 0, 140, 24);
+            dump.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            g.Controls.Add(dump);
+            Label lblVb = new Label(); lblVb.Tag = "nolang"; lblVb.BackColor = Color.Transparent; lblVb.Font = Xp.Ui; lblVb.ForeColor = Xp.Dim;
+            lblVb.AutoSize = false; lblVb.AutoEllipsis = true; lblVb.TextAlign = ContentAlignment.MiddleLeft;
+            lblVb.SetBounds(274, 0, 380, 24); lblVb.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; g.Controls.Add(lblVb);
+            g.Resize += delegate { int y = g.Height - 32; copy.Top = y; dump.Top = y; lblVb.Top = y; lblVb.Width = Math.Max(60, g.Width - lblVb.Left - 10); };
+            tip.SetToolTip(dump, "Salvar BIOS (dump)\nCopia a BIOS gravada na placa de vídeo para um arquivo .rom (backup). NVIDIA: NVFlash; AMD: AMDVBFlash.");
+            bool vbBusy = false;
+            dump.Click += delegate
+            {
+                if (vbBusy) return;
+                vbBusy = true;
+                BiosTools.DumpGpu(this, cur, delegate(string t, bool err) { lblVb.ForeColor = err ? Xp.Bad : Xp.Dim; lblVb.Text = t; tip.SetToolTip(lblVb, t); }, delegate { vbBusy = false; });
+            };
             hdrGpu.Look.Click += delegate { if (cur == null) { Dlg.Show(this, "Nenhuma GPU selecionada.", "BunoTunner"); return; } Tpu.Open(cur.Name, true, this); };
             copy.Click += delegate
             {
@@ -36955,6 +38782,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             try { LoadGpu(); } catch (Exception) { }
             try { ramPage.ReadAsync(); ramPage.LoadAsync(); } catch (Exception) { }
             try { ((StoragePage)pgSto).Reload(); } catch (Exception) { }
+            try { pgMobo.Reload(); } catch (Exception) { }
             try { if (!bRunning) FillBenchDrives(); } catch (Exception) { }
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {

@@ -995,3 +995,27 @@ Saude dos discos (repaginada):
 - Botao direito no disco: atualizar (F5), copiar/salvar relatorio, Gerenciamento de Disco, propriedades da unidade, otimizar unidade (TRIM/desfragmentar), verificar erros (chkdsk so leitura) e copiar modelo/numero de serie/firmware.
 - Botao direito no atributo: "O que significa?", copiar linha/valor/tudo e "Mostrar so alertas".
 - CORRIGIDO: capacidade em GiB com o nome "GB" (1 TB aparecia como 931 GB); temperatura sem o "°"; com 2 discos do mesmo modelo a temperatura do primeiro aparecia no segundo.
+
+v1.52 (TESTE)
+Placa-mae (novo menu na barra lateral, entre RAM e Saude dos discos; a janela ficou 50 px mais alta):
+- Pagina no mesmo estilo de CPU/GPU: fabricante, modelo, revisao, numero de serie, chipset, tipo de gabinete, sistema (PC/notebook), BIOS (fabricante, versao, data, tamanho da ROM, SMBIOS, firmware do EC, UEFI, Secure Boot, TPM), soquete, processador, slots de memoria (ocupados, memoria maxima, instalada, ECC, cada slot), slots de expansao e conectores informados pela BIOS, audio, rede, controladoras USB/armazenamento e o chip de sensores (Super I/O / EC).
+- Logotipo da marca baixado sozinho (Wikidata/Wikipedia; se nao achar, o icone do site) e guardado em %LOCALAPPDATA%\BunoTunner\logos.
+- LookUp: abre a pagina oficial da placa no site do fabricante (MSI e ASRock direto; outras marcas pela busca no site do fabricante).
+- Botao "BIOS" (ao lado do LookUp): procura a BIOS mais nova da placa no site do fabricante (inclusive beta), mostra versao/data/tamanho junto da instalada e baixa para Downloads\BunoTunner\BIOS\<modelo>. ASUS, MSI, ASRock e Gigabyte; se nao conseguir ler a lista, abre a pagina oficial de BIOS. So baixa: a atualizacao e feita pela propria BIOS.
+- "Salvar BIOS (dump)": copia a BIOS gravada na placa-mae para um .rom (backup) com o AFU da AMI (BIOS AMI/Aptio). O AFU nao vem junto: o programa abre a pagina da AMI ou deixa escolher o .exe/.zip ja baixado (zips dentro do zip sao extraidos).
+Placa de video:
+- "Salvar BIOS (dump)" ao lado de "Copiar tudo": salva a VBIOS em .rom com o NVFlash (NVIDIA) ou AMDVBFlash (AMD), escolhidos/baixados pela pagina da TechPowerUp. Se o NVFlash pedir, oferece desativar o driver de video por alguns segundos e reativa em seguida. Intel Arc: nao ha ferramenta publica.
+Saude dos discos (S.M.A.R.T. revisado):
+- SSD NVMe: a vida util agora vem do "% usado" do proprio SSD (o Wear do Windows ficava em 0): mesma porcentagem do CrystalDiskInfo (ex.: 97%, nao 100%).
+- SSD SATA: vida pelo atributo do fabricante (E7, E9, CA, B1, A9, AD ou F8). HD: "nao se aplica a HD" (antes podia mostrar 100%).
+- "Temperatura maxima" do Windows e a temperatura maxima de OPERACAO: agora aparece como "suporta ate X °C" (antes "max.").
+- Erros de leitura/escrita: so os NAO corrigidos contam para a saude; os corrigidos (ECC) aparecem como informacao.
+- "Ciclos liga/desliga" vem do atributo 12 (ou do log NVMe); o contador do Windows (partidas/paradas do motor) aparece so em HD, com o nome certo.
+- Valor bruto dos atributos completo (48 bits) em decimal e hexadecimal; o 188 usa so o 1o contador.
+- NVMe: tempo em temperatura de alerta/critica, throttling termico (TMT1/TMT2: vezes e segundos), comandos de leitura/escrita do host e tempo ocupado.
+- Horas e temperatura pelos atributos 9 e 194/190 quando o Windows nao informa.
+- Saude geral igual ao CrystalDiskInfo: atributo abaixo do limite = Ruim; 05/C5/C6 acima de 0 = Atencao; NVMe aviso critico/reserva = Ruim, erros de midia = Atencao; vida abaixo de 10% = Atencao. Temperatura e os outros atributos sao marcados so na propria linha.
+- Alertas de temperatura por tipo de disco: NVMe 70/80 °C, SSD SATA 60/70 °C, HD 50/55 °C (quadro, lista e cartao).
+- RAID do Windows: as letras de volumes em discos dinamicos (espelhado, distribuido, RAID-5) e de Espacos de Armazenamento aparecem nos discos que formam o volume.
+- Atributos com filtro mostram "(1 de 22)". Nomes dos atributos e motivos traduzidos para o ingles.
+- CORRIGIDO: "Disco Local" aparecia "Location Disk" em ingles; no cartao, "100%" encostava na temperatura ("100%32 °C").
