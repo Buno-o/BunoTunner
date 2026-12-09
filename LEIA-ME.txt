@@ -1032,3 +1032,14 @@ Placa-mae - BIOS mais recente e LookUp (enderecos conferidos nos sites):
 - Download da BIOS com a identificacao de navegador (alguns servidores recusam programas).
 - LookUp: Gigabyte abre a pagina do modelo e ASUS a pagina oficial de suporte do modelo (antes era uma busca).
 - Outras marcas (Dell, HP, Lenovo, Acer, Samsung, Biostar, Positivo...): aviso de que o BunoTunner nao le a lista de BIOS delas; oferece uma busca SO no site oficial, avisando que a pagina pode nao ser a de download. Marca sem site oficial conhecido: nada e aberto (uma busca na internet pode levar a BIOS de terceiros).
+
+v1.54 (TESTE)
+Relatorio de diagnostico (novo):
+- Botao pequeno embaixo de "Sensores" na barra lateral (folha com um "check" verde). Abre uma janela que passa por cada funcao do BunoTunner SO LENDO (nao muda nada no PC: sem OC, ventoinha, tensao, gravacao ou download) e mostra [OK] / [FALHOU] / [AVISO] / [N/SUP] com o tempo de cada etapa.
+- No fim mostra o relatorio completo: especificacoes do PC (Windows e build, CPU e microcode, placa-mae, chipset, BIOS, AGESA, RAM com modulos e timings, GPUs com driver e VBIOS, discos com saude/vida/temperatura/S.M.A.R.T., driver do chipset, bibliotecas NVML/NvAPI/ADL/IGCL e PawnIO), o resultado de cada funcao com os detalhes, as excecoes que aconteceram desde que o programa abriu e os tempos de abertura/carregamento.
+- Botoes "Salvar na Area de Trabalho" (BunoTunner_diagnostico_AAAA-MM-DD_HHMM.txt), "Copiar relatorio" e "Fechar" ("Cancelar" enquanto roda).
+- Sem numeros de serie, UUID, nome de usuario, nome do PC ou pastas pessoais no relatorio.
+- A janela ficou 34 px mais alta para caber o botao; em telas baixas a barra lateral fica um pouco mais junta e a janela mantem a altura antiga.
+Placa-mae:
+- Nova linha "Versao do AGESA (AMD)" (logo depois da data da BIOS), lida das tabelas do firmware (SMBIOS/ACPI). No cabecalho, o AGESA aparece no lugar da data da BIOS quando e conhecido.
+- Se a BIOS nao informar o AGESA, procura na descricao da BIOS instalada no site do fabricante (ASUS, MSI, Gigabyte, ASRock) e mostra de onde veio; se nao achar, "nao informado pela BIOS".
