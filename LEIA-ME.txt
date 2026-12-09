@@ -1053,3 +1053,11 @@ v1.55 (TESTE) - correcoes achadas pelo relatorio de diagnostico
 - Otimizacoes: o status de cada item, lido antes da pagina abrir, se perdia; agora aparece quando a pagina e aberta.
 - Afinidade: o uso de CPU por processo e lido com consulta limitada (sem erros de "acesso negado" a cada atualizacao e funcionando tambem em processos protegidos).
 - Relatorio de diagnostico: sai inteiro em portugues mesmo com o programa em ingles; o resumo da RAM mostra os timings principais (ex.: CL16-21-21-42 1T GDM on); nova secao "Sites consultados" (so o nome do site e o resultado, ex.: "www.msi.com: HTTP 403"); o tempo das paginas agora e o da 1a abertura ate a tela ficar pronta.
+
+v1.56 (TESTE)
+- Faixa vazia embaixo das paginas: desde que a janela ficou mais alta, a area das paginas continuava com a altura antiga; agora vai ate o fim (as paginas com rolagem ocupam tudo).
+- SSD com controladora Phison (ex.: Kingston A400): a vida util era lida invertida (mostrava 21% em vez de 79%); agora vem do valor bruto do atributo 231, igual ao CrystalDiskInfo.
+- GPU NVIDIA de notebook: limite de potencia falso do driver (0 a 5001 W) nao aparece mais nem e liberado no overclock ("nao informado pelo driver"); o controle de ventoinha so aparece quando a placa tem ventoinha propria (no notebook quem controla e o proprio notebook).
+- Intel integrada (HD/UHD/Iris/Xe): sem overclock pelo IGCL (so existe nas Intel Arc dedicadas); mensagem clara no lugar do codigo de erro. Memoria de video dedicada e compartilhada em linhas separadas; data do driver no formato dia/mes/ano.
+- Placa-mae: revisao com texto longo do fabricante (ex.: Samsung) nao aparece mais como "rev"; o texto fica na linha "Versao da placa (texto do fabricante)". Dica do botao sem a citacao do dump.
+- Relatorio de diagnostico: AGESA procurado no site ja na etapa da placa-mae (sem aviso quando o site encontra) e mostrado nos detalhes; "GDM on/off"; sem parenteses duplos; AGESA so no nome da etapa em PC AMD; Intel integrada sem overclock = nao suportado (nao falha); ControlLib.dll procurada tambem no DriverStore; driver do chipset Intel pelo dispositivo em uso (o pacote da Intel nao aparece em Programas); notebook sem ventoinhas controlaveis = nao suportado.

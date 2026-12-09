@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.55.0.0")]
-[assembly: AssemblyFileVersion("1.55.0.0")]
-[assembly: AssemblyInformationalVersion("1.55")]
+[assembly: AssemblyVersion("1.56.0.0")]
+[assembly: AssemblyFileVersion("1.56.0.0")]
+[assembly: AssemblyInformationalVersion("1.56")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -1881,7 +1881,7 @@ namespace BunoTunner
             "Limite máximo que o driver está usando agora (lido do --status do mVolt+, quando ele informa).", "Maximum limit the driver is using now (read from mVolt+ --status, when it reports it).",
             "Abre o desinstalador oficial do programa e depois procura o que sobrou para você revisar.", "Opens the program's official uninstaller and then searches what was left for you to review.",
             // v1.52: placa-mae (pagina, BIOS mais recente, copia da BIOS), copia da VBIOS e correcoes da saude dos discos
-            "Placa-mãe\nModelo, fabricante, chipset, BIOS, slots, memória suportada e portas; página oficial, BIOS mais recente e cópia (dump) da BIOS instalada", "Motherboard\nModel, maker, chipset, BIOS, slots, supported memory and ports; official page, latest BIOS and a copy (dump) of the installed BIOS",
+            "Placa-mãe\nModelo, fabricante, chipset, BIOS, slots, memória suportada e portas; página oficial e BIOS mais recente", "Motherboard\nModel, maker, chipset, BIOS, slots, supported memory and ports; official page and latest BIOS",
             "Especificações da placa-mãe", "Motherboard specifications",
             "Lendo informações da placa-mãe...", "Reading motherboard information...",
             "Erro ao ler a placa-mãe", "Error reading the motherboard",
@@ -1996,6 +1996,13 @@ namespace BunoTunner
             "LHM aberto + placa-mãe (Super I/O)", "LHM opened + motherboard (Super I/O)",
             "LHM: controladoras (coolers/hubs)", "LHM: controllers (coolers/hubs)",
             "fase 2: IsMemoryEnabled", "phase 2: IsMemoryEnabled",
+            // v1.56
+            "Versão da placa (texto do fabricante)", "Board version (maker's text)",
+            "Memória de vídeo dedicada (driver)", "Dedicated video memory (driver)",
+            "Memória compartilhada com o sistema (LHM)", "Shared system memory (LHM)",
+            "não informado pelo driver (comum em notebooks: o fabricante controla o TDP)", "not reported by the driver (common on laptops: the maker controls the TDP)",
+            "limite de potência não informado pelo driver (comum em notebooks: o fabricante controla o TDP)", "power limit not reported by the driver (common on laptops: the maker controls the TDP)",
+            "GPU Intel integrada: o overclock pelo IGCL só existe nas placas Intel Arc dedicadas", "Integrated Intel GPU: IGCL overclocking only exists on dedicated Intel Arc cards",
         };
 
         static Lang()
@@ -2738,7 +2745,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.55";
+        public const string Version = "v1.56";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -7911,6 +7918,8 @@ namespace BunoTunner
         public static uint? Power(IntPtr h) { return U(nvmlDeviceGetPowerUsage, h); }
         public static uint? PowerLimit(IntPtr h) { return U(nvmlDeviceGetPowerManagementLimit, h); }
         public static uint? PowerDefault(IntPtr h) { return U(nvmlDeviceGetPowerManagementDefaultLimit, h); }
+        // v1.56: notebooks podem devolver limites falsos (ex.: 0 a 5001 W): so vale de 1 W a 1500 W
+        public static bool PowerSane(uint mw) { return mw >= 1000 && mw <= 1500000; }
         public static bool PowerRange(IntPtr h, out uint mn, out uint mx)
         {
             mn = 0; mx = 0;
@@ -8944,7 +8953,8 @@ namespace BunoTunner
         Gpu g; uint defPowerMw; int defTemp;
         public NvOc(Gpu gpu)
         {
-            g = gpu; Backend = "NVIDIA (NVML + NvAPI)"; CanLock = true; CanFan = true;
+            g = gpu; Backend = "NVIDIA (NVML + NvAPI)"; CanLock = true;
+            uint? nfan = Nvml.NumFans(gpu.H); CanFan = !(nfan.HasValue && nfan.Value == 0);   // v1.56: GPU de notebook com 0 ventoinhas (quem controla e o notebook)
         }
         public override void Refresh()
         {
@@ -8958,13 +8968,17 @@ namespace BunoTunner
             Power = new OcCap(); Power.Unit = "W";
             uint pmn, pmx;
             defPowerMw = Nvml.PowerDefault(g.H) ?? 0;
-            if (Nvml.PowerRange(g.H, out pmn, out pmx) && pmx > pmn)
+            if (!Nvml.PowerSane(defPowerMw)) defPowerMw = 0;   // v1.56: o "restaurar padrao" nao manda valor falso ao driver
+            bool pr = Nvml.PowerRange(g.H, out pmn, out pmx);
+            bool prSane = pr && Nvml.PowerSane(pmn) && Nvml.PowerSane(pmx);
+            if (prSane && pmx > pmn)
             {
                 Power.Ok = true; Power.Min = (int)(pmn / 1000); Power.Max = (int)(pmx / 1000); Power.Def = (int)(defPowerMw / 1000);
                 uint? pl = Nvml.PowerLimit(g.H);
                 Power.Cur = pl.HasValue ? (int)(pl.Value / 1000) : Power.Max;
             }
-            else Power.Why = "limite de potência fixo nesta placa (normal em notebooks: o fabricante trava o TDP)";
+            else Power.Why = pr && !prSane ? "limite de potência não informado pelo driver (comum em notebooks: o fabricante controla o TDP)"
+                                           : "limite de potência fixo nesta placa (normal em notebooks: o fabricante trava o TDP)";
             Temp = new OcCap(); Temp.Unit = "\u00B0C";
             uint? tmin = Nvml.TempThr(g.H, 4), tmax = Nvml.TempThr(g.H, 6), tcur = Nvml.TempThr(g.H, 5);
             if (tcur.HasValue)
@@ -9615,6 +9629,7 @@ namespace BunoTunner
             return p == IntPtr.Zero ? null : (Marshal.GetDelegateForFunctionPointer(p, typeof(T)) as T);
         }
 
+        public static bool LibFound;
         static IntPtr FindLib()
         {
             IntPtr h = LoadLibrary("ControlLib.dll");
@@ -9640,6 +9655,7 @@ namespace BunoTunner
             try
             {
                 IntPtr lib = FindLib();
+                LibFound = lib != IntPtr.Zero;   // v1.56: a DLL pode estar so no DriverStore (o relatorio olhava so o System32)
                 if (lib == IntPtr.Zero) { Error = "ControlLib.dll não encontrada (instale o driver Intel Arc / Graphics mais recente)"; return false; }
                 DInit init = Fn<DInit>(lib, "ctlInit");
                 DEnum en = Fn<DEnum>(lib, "ctlEnumerateDevices");
@@ -10153,6 +10169,9 @@ namespace BunoTunner
         public GpuOc Oc;          // backend de OC/ventoinha (NVIDIA, AMD ou Intel)
         public string OcWhy = ""; // por que nao ha backend
 
+        public bool OcUnsupported;   // v1.56: a GPU nao tem overclock por nenhuma biblioteca publica (nao e erro)
+        // Intel Arc dedicada = "Arc A380/A770/B580..."; o resto (HD, UHD, Iris, Xe, "Arc Graphics" do processador) e integrada
+        public static bool IntelIntegrated(string name) { return !Regex.IsMatch(name ?? "", @"Arc(\(TM\))?\s*(Pro\s*)?[AB]\d{2,3}", RegexOptions.IgnoreCase); }
         public void AttachOc()
         {
             try
@@ -10161,12 +10180,22 @@ namespace BunoTunner
                 string why;
                 if (Settings.Get("vendoroc", "1") == "0") { OcWhy = "desligado no .ini (vendoroc=0)"; return; }
                 if (Vendor == "AMD") Oc = Adl.Attach(this, out why);
-                else if (Vendor == "Intel") Oc = Igcl.Attach(this, out why);
+                else if (Vendor == "Intel")
+                {
+                    Oc = Igcl.Attach(this, out why);
+                    // v1.56: Intel integrada (HD/UHD/Iris/Xe): o overclock pelo IGCL so existe nas Intel Arc dedicadas -> "nao suportado", nao erro
+                    if (Oc == null && IntelIntegrated(Name))
+                    {
+                        OcUnsupported = true;
+                        why = "GPU Intel integrada: o overclock pelo IGCL só existe nas placas Intel Arc dedicadas" + (string.IsNullOrEmpty(why) ? "" : " (" + why + ")");
+                    }
+                }
                 else
                 {
                     // Moore Threads, Lisuan, Zhaoxin/Glenfly, Loongson, Matrox...: nenhuma destas marcas publica uma biblioteca de overclock para Windows
                     string br = Brands.Gpu(Name, "");
                     why = (br.Length > 0 ? br : Vendor) + ": o fabricante não oferece uma interface pública de overclock no Windows. Use o painel do próprio driver.";
+                    OcUnsupported = true;
                 }
                 OcWhy = why ?? "";
             }
@@ -10180,7 +10209,7 @@ namespace BunoTunner
         {
             get
             {
-                if (Nv) return true;
+                if (Nv) { uint? nf = Nvml.NumFans(H); return !(nf.HasValue && nf.Value == 0); }   // v1.56: 0 ventoinhas = notebook (EC controla)
                 if (Hw != null) foreach (LHM.ISensor x in Hw.Sensors) if (x.SensorType.ToString() == "Control" && x.Control != null) return true;
                 return Oc != null && Oc.CanFan;
             }
@@ -10232,6 +10261,14 @@ namespace BunoTunner
             int? o = Oc != null ? Oc.FanRpm() : null;
             if (!o.HasValue && Win != null) { float? w = WinGpu.V(Win.FanRpm); if (w.HasValue) o = (int)w.Value; }
             return o;
+        }
+        // v1.56: o registro guarda a data do driver como mes-dia-ano ("9-2-2026"): mostra no formato do idioma
+        static string DateFix(string s)
+        {
+            DateTime dt;
+            if (!string.IsNullOrEmpty(s) && DateTime.TryParseExact(s.Trim(), new string[] { "M-d-yyyy", "M/d/yyyy", "MM-dd-yyyy", "MM/dd/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out dt))
+                return dt.ToString(Lang.Pick("dd/MM/yyyy", "yyyy-MM-dd"), CultureInfo.InvariantCulture);
+            return s;
         }
         public int FanCount()
         {
@@ -10382,6 +10419,7 @@ namespace BunoTunner
         {
             List<string[]> s = new List<string[]>();
             Action<string, string> add = delegate(string k, string v) { if (v != null) s.Add(new string[] { k, v }); };
+            long regVram = 0;   // v1.56
             add("Nome", Name);
             add("Fabricante", Vendor);
             if (Nv)
@@ -10406,9 +10444,12 @@ namespace BunoTunner
                 }
                 uint? pl = Nvml.PowerLimit(H), pd = Nvml.PowerDefault(H);
                 uint pmn, pmx;
-                if (pl.HasValue) add("Limite de potência atual", (pl.Value / 1000f).ToString("0") + " W");
-                if (pd.HasValue) add("Limite de potência padrão", (pd.Value / 1000f).ToString("0") + " W");
-                if (Nvml.PowerRange(H, out pmn, out pmx)) add("Faixa de potência permitida", (pmn / 1000f).ToString("0") + Lang.Pick(" a ", " to ") + (pmx / 1000f).ToString("0") + " W");
+                // v1.56: so mostra o que faz sentido (notebooks podem devolver 0 a 5001 W)
+                bool prOk = Nvml.PowerRange(H, out pmn, out pmx), anyPow = false;
+                if (pl.HasValue && Nvml.PowerSane(pl.Value)) { add("Limite de potência atual", (pl.Value / 1000f).ToString("0") + " W"); anyPow = true; }
+                if (pd.HasValue && Nvml.PowerSane(pd.Value)) { add("Limite de potência padrão", (pd.Value / 1000f).ToString("0") + " W"); anyPow = true; }
+                if (prOk && Nvml.PowerSane(pmn) && Nvml.PowerSane(pmx) && pmx >= pmn) { add("Faixa de potência permitida", (pmn / 1000f).ToString("0") + Lang.Pick(" a ", " to ") + (pmx / 1000f).ToString("0") + " W"); anyPow = true; }
+                if (!anyPow && (pl.HasValue || pd.HasValue || prOk)) add("Limite de potência", "não informado pelo driver (comum em notebooks: o fabricante controla o TDP)");
                 add("Temp. de desligamento", Fm(Nvml.TempThr(H, 0), " \u00B0C"));
                 add("Temp. de slowdown (throttle)", Fm(Nvml.TempThr(H, 1), " \u00B0C"));
                 add("Temp. máxima da GPU", Fm(Nvml.TempThr(H, 2), " \u00B0C"));
@@ -10425,9 +10466,13 @@ namespace BunoTunner
                 add("Leitura de sensores", "LibreHardwareMonitor" + (Oc != null ? " + " + Oc.Backend : ""));
                 long vram; string drv, drvDate;
                 GpuReg.Read(Name, out vram, out drv, out drvDate);
-                if (vram > 0) add("Memória de video (VRAM)", (vram / 1048576L) + " MB");
+                regVram = vram;
+                // v1.56: na integrada o driver informa a memoria dedicada e o LHM a compartilhada (antes saiam 2 linhas "Memoria de video")
+                float? lvm = Hw != null ? Lhm("SmallData", "Memory Total") : null;
+                bool split = vram > 0 && lvm.HasValue && Math.Abs(lvm.Value - vram / 1048576.0) > vram / 1048576.0 * 0.05;
+                if (vram > 0) add(split ? "Memória de vídeo dedicada (driver)" : "Memória de video (VRAM)", (vram / 1048576L) + " MB");
                 add("Driver (registro)", drv);
-                add("Data do driver (registro)", drvDate);
+                add("Data do driver (registro)", DateFix(drvDate));
                 string[] live = { "Temperature|Temperatura", "Temperature|Hot Spot|Temperatura hotspot", "Clock|Core|Clock do núcleo (agora)", "Clock|Memory|Clock da memória (agora)",
                                   "Power|Consumo (agora)", "Load|Core|Uso do núcleo (agora)", "Fan|Ventoinha (RPM agora)", "Control|Ventoinha (% agora)" };
                 foreach (string lv in live)
@@ -10457,7 +10502,12 @@ namespace BunoTunner
             {
                 add("Tipo (LHM)", Hw.HardwareType.ToString());
                 float? vm = Lhm("SmallData", "Memory Total");
-                if (vm.HasValue && !Nv) add("Memória de video (VRAM)", vm.Value.ToString("0") + " MB");
+                if (vm.HasValue && !Nv)
+                {
+                    double rm = regVram / 1048576.0;
+                    if (regVram <= 0) add("Memória de video (VRAM)", vm.Value.ToString("0") + " MB");
+                    else if (Math.Abs(vm.Value - rm) > rm * 0.05) add("Memória compartilhada com o sistema (LHM)", vm.Value.ToString("0") + " MB");
+                }
                 add("Sensores expostos (LHM)", Hw.Sensors.Length.ToString());
             }
 
@@ -32488,6 +32538,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
         // v1.52: erros corrigidos x nao corrigidos (so os nao corrigidos pesam na saude), partidas/paradas do motor (HD) e atributo usado para a vida do SSD SATA
         public double ReadErrC = double.NaN, ReadErrU = double.NaN, WriteErrC = double.NaN, WriteErrU = double.NaN, StartStop = double.NaN;
         public int LifeAttr;
+        public bool LifeRaw;   // v1.56: vida tirada do valor bruto (Phison)
+        // Phison (Kingston A400, Patriot, Silicon Power...): tem os atributos 168 (A8), 170 (AA) e 173 (AD)
+        bool Phison() { return Find(168) != null && Find(170) != null && Find(173) != null; }
         public bool IsSsd { get { return Media == "SSD" || Bus == "NVMe"; } }
         public class Attr { public int Id; public int Val, Worst, Thr; public long Raw; }
         public List<Attr> Smart = new List<Attr>();
@@ -32544,7 +32597,14 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 foreach (int id in new int[] { 231, 233, 202, 177, 169, 173, 248 })
                 {
                     Attr a = Find(id);
-                    if (a != null && a.Val >= 1 && a.Val <= 100) { Wear = 100 - a.Val; LifeAttr = id; break; }
+                    if (a == null) continue;
+                    // v1.56: controladora Phison (ex.: Kingston A400): a vida restante do 231 fica no valor BRUTO (novo = 100), nao no normalizado
+                    if (id == 231 && Phison())
+                    {
+                        long rv = a.Raw & 0xFFFFFFFFL;
+                        if (rv <= 100 && !(rv == 0 && a.Val > 10)) { Wear = 100 - rv; LifeAttr = id; LifeRaw = true; break; }
+                    }
+                    if (a.Val >= 1 && a.Val <= 100) { Wear = 100 - a.Val; LifeAttr = id; break; }
                 }
             Attr h = Find(9);
             if (double.IsNaN(Hours) && h != null && RawFor(h) > 0) Hours = RawFor(h);
@@ -33309,7 +33369,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             rows2.Add(new string[] { "Capacidade", DiskInfo.Cap(d.Size) + " (" + (d.Size / 1073741824L) + " GiB)", "cap" });
             rows2.Add(new string[] { "Firmware", d.Fw, "fw" }); rows2.Add(new string[] { "Estado informado pelo Windows", d.Health, "win" });
             if (d.Smart.Count == 0 && d.NvCrit < 0) rows2.Add(new string[] { "S.M.A.R.T. detalhado", d.Media == "RAM" ? "não se aplica (disco virtual na memória RAM; some ao reiniciar)" : "não disponível (disco USB/RAID ou NVMe sem acesso ao log)", "" });
-            if (!double.IsNaN(d.Wear)) rows2.Add(new string[] { "Desgaste (uso da vida útil)", d.Wear.ToString("0") + "%" + (d.LifeAttr > 0 ? " (" + Lang.Pick("atributo", "attribute") + " " + d.LifeAttr + " / " + d.LifeAttr.ToString("X2") + "h)" : d.NvUsed >= 0 ? " (" + Lang.Pick("% usado do NVMe", "NVMe percentage used") + ")" : ""), "wear" });
+            if (!double.IsNaN(d.Wear)) rows2.Add(new string[] { "Desgaste (uso da vida útil)", d.Wear.ToString("0") + "%" + (d.LifeAttr > 0 ? " (" + Lang.Pick("atributo", "attribute") + " " + d.LifeAttr + " / " + d.LifeAttr.ToString("X2") + "h" + (d.LifeRaw ? Lang.Pick(", valor bruto", ", raw value") : "") + ")" : d.NvUsed >= 0 ? " (" + Lang.Pick("% usado do NVMe", "NVMe percentage used") + ")" : ""), "wear" });
             if (d.NvCrit >= 0)
             {
                 rows2.Add(new string[] { "Aviso crítico do controlador", d.NvCrit == 0 ? Lang.T("nenhum") : "0x" + d.NvCrit.ToString("X2"), "crit" });
@@ -36540,6 +36600,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
     static class MoboInfo
     {
+        // v1.56: revisao "de verdade" e curta: "1.0", "Rev 1.xx", "REV1.02", "A01", "x.x"
+        static bool RevLike(string r)
+        {
+            r = (r ?? "").Trim();
+            return r.Length > 0 && r.Length <= 16 && Regex.IsMatch(r, @"^(rev(ision)?[\s.:]*)?[0-9A-Za-z]{1,5}([.\-][0-9A-Za-z]{1,5}){0,2}$", RegexOptions.IgnoreCase);
+        }
         static Dictionary<string, string> Wmi1(string cls, params string[] props)
         {
             Dictionary<string, string> d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -36751,7 +36817,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             string maker = Pick(bb["Manufacturer"], t2 != null ? t2.Str(4) : "");
             string product = Pick(bb["Product"], t2 != null ? t2.Str(5) : "");
             d.RevRaw = (bb["Version"].Length > 0 ? bb["Version"] : (t2 != null ? t2.Str(6) : "")).Trim();
-            d.Rev = Junk(d.RevRaw) ? "" : d.RevRaw;
+            d.Rev = Junk(d.RevRaw) || !RevLike(d.RevRaw) ? "" : d.RevRaw;   // v1.56: ex. Samsung grava "SGL8992A0K-C01-G002-S0001+10.0.15063"
             string serial = Pick(bb["SerialNumber"], t2 != null ? t2.Str(7) : "");
             string sysMaker = Pick(cs["Manufacturer"], ""), sysModel = Pick(cs["Model"], ""), family = Pick(cs["SystemFamily"], ""), sku = Pick(cs["SystemSKUNumber"], "");
             if (BrandOf(sysMaker) == "Lenovo" && !Junk(csp["Version"])) sysModel = csp["Version"].Trim();   // Lenovo: o nome comercial fica em Version
@@ -36825,6 +36891,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             add("Fabricante", maker);
             add("Modelo", product);
             add("Revisão", d.Rev);
+            if (d.Rev.Length == 0 && !Junk(d.RevRaw)) add("Versão da placa (texto do fabricante)", d.RevRaw);   // v1.56
             add("Número de série", serial);
             add("Chipset", d.Chipset);
             add("Gabinete", chassis);
@@ -36983,7 +37050,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
     static class MoboWeb
     {
         public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";   // v1.55: versao atual do Chrome
-        public const string WikiUA = "BunoTunner/1.55 (https://github.com/Buno-o/BunoTunner)";
+        public const string WikiUA = "BunoTunner/1.56 (https://github.com/Buno-o/BunoTunner)";
         static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
@@ -38012,10 +38079,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 BiosFile f = r.Files[i];
                 string a = Parse(f.Desc + " " + f.Title);
                 if (a.Length == 0) continue;
-                string ver = f.Version.Length > 0 ? f.Version : f.Title;
+                string ver = Regex.Replace(f.Version.Length > 0 ? f.Version : f.Title, @"\s*\(\s*beta[^)]*\)", " beta", RegexOptions.IgnoreCase).Trim();   // v1.56: sem parenteses duplos
                 src = i == at
                     ? Lang.Pick("pela descrição da BIOS " + ver + " no site da " + d.Brand, "from the BIOS " + ver + " notes on the " + d.Brand + " website")
-                    : Lang.Pick("pelo site da " + d.Brand + ": última versão citada, na BIOS " + ver + " (anterior à instalada)", "from the " + d.Brand + " website: last version mentioned, in BIOS " + ver + " (older than the installed one)");
+                    : Lang.Pick("pelo site da " + d.Brand + ": última versão citada, na BIOS " + ver + ", anterior à instalada", "from the " + d.Brand + " website: last version mentioned, in BIOS " + ver + ", older than the installed one");
                 return a;
             }
             return "";
@@ -38168,6 +38235,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
         readonly Dictionary<string, string> pc = new Dictionary<string, string>();
         readonly List<string> pcOrder = new List<string>();
         MoboData mobo; string cpuVendor = "", socket = "", winShort = "", gpuShort = "";
+        BiosFind find;   // v1.56: lista de BIOS do site lida uma vez (etapa da placa-mae e etapa da BIOS)
+        static bool IsAmdCpu() { return Reg(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "VendorIdentifier").IndexOf("AMD", StringComparison.OrdinalIgnoreCase) >= 0; }
 
         void Pc(string k, string v) { if (string.IsNullOrEmpty(v)) return; if (!pc.ContainsKey(k)) pcOrder.Add(k); pc[k] = v; }
         void PcAdd(string k, string v) { if (pc.ContainsKey(k)) pc[k] += v; }
@@ -38243,7 +38312,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (cl == null) return "";
             string r = "CL" + cl + (rcd != null ? "-" + rcd : "") + (rp != null ? "-" + rp : "") + (ras != null ? "-" + ras : "");
             if (cr != null) r += " " + (Regex.IsMatch(cr, @"^\d$") ? cr + "T" : cr);
-            if (gdm != null) r += " GDM " + (gdm.StartsWith("En", StringComparison.OrdinalIgnoreCase) ? "on" : gdm.StartsWith("Dis", StringComparison.OrdinalIgnoreCase) ? "off" : gdm);
+            if (gdm != null) r += " GDM " + (Regex.IsMatch(gdm, "^(En|Ativ|On|Lig|1)", RegexOptions.IgnoreCase) ? "on" : Regex.IsMatch(gdm, "^(Dis|Desat|Off|Desl|0)", RegexOptions.IgnoreCase) ? "off" : gdm);   // v1.56: tambem em portugues
             return r;
         }
         static string Ms(long ms) { return (ms / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " s"; }
@@ -38287,14 +38356,28 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 d.Add("Fabricante: " + cpuVendor + " · clock máximo (WMI): " + p[4] + " MHz");
                 return "OK|" + p[2] + " núcleos / " + p[3] + " threads";
             });
-            add("Placa-mãe (WMI + SMBIOS, chipset, BIOS, AGESA)", delegate(List<string> d)
+            add("Placa-mãe (WMI + SMBIOS, chipset, BIOS" + (IsAmdCpu() ? ", AGESA" : "") + ")", delegate(List<string> d)   // v1.56: AGESA so em AMD
             {
                 MoboData m = MoboInfo.Collect();
                 mobo = m; socket = m.Socket;
                 Pc("Placa-mãe", (m.Brand + " " + m.Model).Trim() + (m.Rev.Length > 0 ? " (rev " + m.Rev + ")" : "") + (m.Laptop ? " · notebook" : ""));
                 Pc("Chipset", m.Chipset);
                 Pc("BIOS", (m.BiosVendor + " " + m.BiosVer).Trim() + (m.BiosDate.Length > 0 ? " (" + m.BiosDate + ")" : ""));
+                string agSrc = "";
                 if (m.Agesa.Length > 0) Pc("AGESA", m.Agesa + " (lido do firmware)");
+                else if (cpuVendor == "AMD" && MoboWeb.HasReader(m))
+                {
+                    // v1.56: o AGESA que a BIOS nao informa e procurado ja aqui (antes esta etapa dava aviso mesmo quando o site tinha)
+                    try { find = MoboWeb.Find(m); } catch (Exception) { find = null; }
+                    string a = FwScan.FromVendor(m, find, out agSrc);
+                    if (a.Length > 0)
+                    {
+                        m.Agesa = a; m.AgesaSrc = agSrc;
+                        Pc("AGESA", a + " — " + agSrc);
+                        foreach (string[] r in m.Rows) if (r[0] == "Versão do AGESA (AMD)") r[1] = a + " — " + agSrc;
+                    }
+                    else agSrc = "";
+                }
                 foreach (string[] r in m.Rows)
                 {
                     if (r[0].StartsWith("---")) { d.Add(r[0]); continue; }
@@ -38303,8 +38386,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 }
                 if (m.Model.Length == 0) return "FALHOU|modelo da placa não identificado";
                 if (m.Chipset.Length == 0) return "AVISO|chipset não identificado (" + m.Model + ")";
-                if (cpuVendor == "AMD" && m.Agesa.Length == 0) return "AVISO|AGESA não está nas tabelas do firmware (a busca de BIOS tenta pelo site)";
-                return "OK|" + (m.Brand + " " + m.Model).Trim();
+                if (cpuVendor == "AMD" && m.Agesa.Length == 0) return "AVISO|AGESA não informado pela BIOS" + (MoboWeb.HasReader(m) ? " nem encontrado nas descrições do site" : "");
+                return "OK|" + (m.Brand + " " + m.Model).Trim() + (agSrc.Length > 0 ? " · AGESA pelo site" : "");
             });
             add("Memória RAM — módulos", delegate(List<string> d)
             {
@@ -38372,11 +38455,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
             });
             add("GPU — overclock, ventoinha e tensão (só os limites, nada é aplicado)", delegate(List<string> d)
             {
-                int ok = 0, n = 0; List<string> why = new List<string>();
+                int ok = 0, n = 0, ns = 0; List<string> why = new List<string>(), nsName = new List<string>();
                 foreach (Gpu g in Snap(SensorHub.Gpus))
                 {
                     n++;
                     GpuOc oc = g.Oc;
+                    if (oc == null && g.OcUnsupported) { ns++; nsName.Add(g.Name); d.Add(g.Name + ": sem overclock — " + g.OcWhy); continue; }   // v1.56
                     if (oc == null) { d.Add(g.Name + ": sem controle de OC — " + g.OcWhy); why.Add(g.Name + ": " + g.OcWhy); continue; }
                     ok++;
                     Func<string, OcCap, string> cap = delegate(string nm, OcCap c) { return nm + " " + (c.Ok ? c.Min + ".." + c.Max + " " + c.Unit + " (agora " + c.Cur + ")" : "indisponível" + (c.Why.Length > 0 ? " — " + c.Why : "")); };
@@ -38396,17 +38480,20 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     catch (Exception ex) { d.Add("  Tensão: erro ao ler — " + ex.GetType().Name + " — " + ex.Message); }
                 }
                 if (n == 0) return "N/SUP|nenhuma GPU";
-                if (ok == n) return "OK|" + ok + " de " + n + " GPU(s) com OC disponível";
-                return (ok > 0 ? "AVISO|" + ok + " de " + n + " com OC — " : "FALHOU|") + string.Join("; ", why.ToArray());
+                int sup = n - ns;
+                string nsTxt = ns > 0 ? " (sem overclock no driver: " + string.Join(", ", nsName.ToArray()) + ")" : "";
+                if (sup == 0) return "N/SUP|nenhuma GPU com overclock pelo driver" + nsTxt;
+                if (ok == sup) return "OK|" + ok + " de " + sup + " GPU(s) compatível(is) com OC disponível" + nsTxt;
+                return (ok > 0 ? "AVISO|" + ok + " de " + sup + " com OC — " : "FALHOU|") + string.Join("; ", why.ToArray()) + nsTxt;
             });
             add("Bibliotecas das GPUs (NVML, NvAPI, ADL, IGCL)", delegate(List<string> d)
             {
                 bool nv = false, amd = false, intel = false;
-                foreach (Gpu g in Snap(SensorHub.Gpus)) { if (g.Nv || g.Vendor == "NVIDIA") nv = true; else if (g.Vendor == "AMD") amd = true; else if (g.Vendor == "Intel") intel = true; }
+                foreach (Gpu g in Snap(SensorHub.Gpus)) { if (g.Nv || g.Vendor == "NVIDIA") nv = true; else if (g.Vendor == "AMD") amd = true; else if (g.Vendor == "Intel" && !Gpu.IntelIntegrated(g.Name)) intel = true; }   // v1.56: IGCL so faz falta na Intel Arc dedicada
                 string sys = Environment.GetFolderPath(Environment.SpecialFolder.System);
                 string nvml = null; try { nvml = Nvml.Driver(); } catch (Exception) { }
                 bool nvapi = File.Exists(Path.Combine(sys, "nvapi64.dll")) || File.Exists(Path.Combine(sys, "nvapi.dll"));
-                bool adl = File.Exists(Path.Combine(sys, "atiadlxx.dll")), igcl = File.Exists(Path.Combine(sys, "ControlLib.dll"));
+                bool adl = File.Exists(Path.Combine(sys, "atiadlxx.dll")), igcl = Igcl.LibFound || File.Exists(Path.Combine(sys, "ControlLib.dll"));   // v1.56: o programa tambem acha a DLL no DriverStore
                 string line = "NVML " + (!string.IsNullOrEmpty(nvml) ? "ok (" + nvml + ")" : "—") + " · NvAPI " + (nvapi ? "ok" : "—") + " · ADL " + (adl ? "ok" : "—") + " · IGCL " + (igcl ? "ok" : "—");
                 Pc("Bibliotecas", line + " · PawnIO " + (PawnIo.Installed() ? "instalado" : "não instalado"));
                 d.Add(line);
@@ -38414,7 +38501,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 if (nv && string.IsNullOrEmpty(nvml)) miss.Add("NVML não respondeu");
                 if (nv && !nvapi) miss.Add("nvapi64.dll ausente");
                 if (amd && !adl) miss.Add("atiadlxx.dll ausente");
-                if (intel && !igcl) miss.Add("ControlLib.dll ausente");
+                if (intel && !igcl) miss.Add("ControlLib.dll ausente (necessária para a Intel Arc)");
                 return miss.Count == 0 ? "OK|" + line : "FALHOU|" + string.Join("; ", miss.ToArray());
             });
             add("PawnIO (driver dos sensores da placa e dos timings)", delegate(List<string> d)
@@ -38458,7 +38545,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 foreach (Sn sn in Snap(SensorHub.PcSensors)) { if (sn.Type == "Fan") fans++; else if (sn.Type == "Control") ctl++; }
                 foreach (Gpu g in Snap(SensorHub.Gpus)) if (g.Oc != null && g.Oc.CanFan) gf++;
                 d.Add("Leitura de RPM no PC: " + fans + " · controles no PC: " + ctl + " · GPUs com controle: " + gf);
-                return fans + ctl + gf > 0 ? "OK|" + fans + " com RPM, " + ctl + " controláveis no PC, " + gf + " GPU(s)" : "AVISO|nenhuma ventoinha encontrada";
+                if (fans + ctl + gf > 0) return "OK|" + fans + " com RPM, " + ctl + " controláveis no PC, " + gf + " GPU(s)";
+                if (mobo != null && mobo.Laptop) return "N/SUP|notebook: as ventoinhas são controladas pelo próprio notebook (EC do fabricante), sem leitura pelo Windows";   // v1.56
+                return "AVISO|nenhuma ventoinha encontrada";
             });
             add("Discos (Windows, S.M.A.R.T., NVMe, RAID)", delegate(List<string> d)
             {
@@ -38524,13 +38613,19 @@ float4 PF(FO i) : SV_Target { return i.c; }
                         Pc("Driver do chipset", c);
                         return "OK|" + c;
                     }
-                return "AVISO|pacote de drivers do chipset não encontrado (pode estar usando só os drivers do Windows Update)";
+                // v1.56: sem o pacote: driver do chipset em uso (SMBus/LPC/eSPI). A Intel instala so arquivos .inf (nao aparece em Programas)
+                string inUse = "";
+                foreach (string[] w in Wmi("SELECT DeviceName, DriverVersion FROM Win32_PnPSignedDriver WHERE DeviceName LIKE '%SMBus%' OR DeviceName LIKE '%LPC%' OR DeviceName LIKE '%eSPI%'", "DeviceName", "DriverVersion"))
+                    if (w[0].Length > 0 && (cpuVendor.Length == 0 || w[0].IndexOf(cpuVendor, StringComparison.OrdinalIgnoreCase) >= 0)) { inUse = (w[0] + " " + w[1]).Trim(); break; }
+                if (inUse.Length > 0) { d.Add("Driver em uso: " + inUse); Pc("Driver do chipset", inUse + " (do Windows)"); }
+                if (cpuVendor == "Intel" && inUse.Length > 0) return "OK|drivers do chipset instalados pelo Windows (normal na Intel: o pacote só instala arquivos .inf) — " + inUse;
+                return "AVISO|pacote de drivers do chipset não encontrado" + (cpuVendor == "AMD" ? " (no Ryzen o AMD Chipset Software é recomendado)" : " (pode estar usando só os drivers do Windows Update)") + (inUse.Length > 0 ? " — em uso: " + inUse : "");
             });
             add("BIOS no site do fabricante (só lê a lista, não baixa nada)", delegate(List<string> d)
             {
                 if (mobo == null) return "N/SUP|placa-mãe não lida";
                 if (!MoboWeb.HasReader(mobo)) return "N/SUP|sem leitor de BIOS para " + ((mobo.Brand + " " + mobo.Model).Trim().Length > 0 ? (mobo.Brand + " " + mobo.Model).Trim() : "esta placa");
-                BiosFind r = MoboWeb.Find(mobo);
+                BiosFind r = find ?? MoboWeb.Find(mobo);   // v1.56: reaproveita a lista lida na etapa da placa-mae
                 d.Add("Página: " + r.Page + (r.Search ? " (busca)" : "") + (r.Rev.Length > 0 ? " · " + r.Rev + (r.RevGuess ? " (revisão não informada pelo Windows)" : "") : ""));
                 if (r.Files.Count > 0)
                 {
@@ -38539,12 +38634,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     bool found = false; foreach (BiosFile x in r.Files) if (FwScan.SameVer(x, mobo.BiosVer)) found = true;
                     d.Add("BIOS instalada (" + mobo.BiosVer + ") " + (found ? "encontrada na lista" : "não encontrada na lista"));
                 }
-                if (cpuVendor == "AMD" && mobo.Agesa.Length == 0)
-                {
-                    string src; string a = FwScan.FromVendor(mobo, r, out src);
-                    d.Add("AGESA pelo site: " + (a.Length > 0 ? a + " (" + src + ")" : "não encontrado nas descrições"));
-                    if (a.Length > 0) Pc("AGESA", a + " (" + src + ")");
-                }
+                if (cpuVendor == "AMD" && mobo.AgesaSrc.Length > 0 && mobo.AgesaSrc != "firmware") d.Add("AGESA pelo site: " + mobo.Agesa + " — " + mobo.AgesaSrc);
+                else if (cpuVendor == "AMD" && mobo.Agesa.Length == 0) d.Add("AGESA pelo site: não encontrado nas descrições");
                 return r.Files.Count > 0 ? "OK|" + r.Files.Count + " BIOS na lista (" + mobo.Brand + ")" : "FALHOU|lista vazia (" + mobo.Brand + ")";
             });
             return s;
@@ -38793,7 +38884,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             btnCpu = IconBtn(left, "cpuimg", 12, SbY(0), "Especificações da CPU\nProcessador, núcleos, cache, clocks e conjuntos de instruções", delegate { ShowPage(pgCpu); });
             btnBench = IconBtn(left, "bench", 12, SbY(8), "Benchmark / Estresse\nGPU, CPU, FPU, RAM e SSD com verificação de erros e limite de temperatura", delegate { ShowPage(pgBench); });
             btnRam = IconBtn(left, "ram", 12, SbY(2), "Memória RAM\nVelocidade, canais, voltagem, módulos e timings básicos (tCAS, tRCD, tRP, tRAS, tRC, tRFC, Command Rate)", delegate { ShowPage(pgRam); });
-            btnMobo = IconBtn(left, "mobo", 12, SbY(3), "Placa-mãe\nModelo, fabricante, chipset, BIOS, slots, memória suportada e portas; página oficial, BIOS mais recente e cópia (dump) da BIOS instalada", delegate { ShowPage(pgMobo); });
+            btnMobo = IconBtn(left, "mobo", 12, SbY(3), "Placa-mãe\nModelo, fabricante, chipset, BIOS, slots, memória suportada e portas; página oficial e BIOS mais recente", delegate { ShowPage(pgMobo); });
             btnSto = IconBtn(left, "health", 12, SbY(4), "Saúde do armazenamento\nVida útil restante, temperatura e S.M.A.R.T. de SSDs NVMe/SATA e HDs", delegate { ShowPage(pgSto); });
             btnNet = IconBtn(left, "net", 12, SbY(5), "Internet\nTeste de velocidade (ping, download, upload) e informações da rede", delegate { ShowPage(pgNet); });
             btnAff = IconBtn(left, "aff", 12, SbY(9), "Afinidade de processos\nEscolha em quais núcleos cada programa roda; presets e regras automáticas", delegate { ShowPage(pgAff); });
@@ -38874,7 +38965,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
             tip.SetToolTip(cbTheme, "Muda o visual do programa: Vintage (Win 95), Luna (Win XP), Frutiger Aero (Win 7), Realistic (Win 10), Dark, SteamPunk, CyberPunk, GTA VI ou Matrix");
             foreach (Gpu g in SensorHub.Gpus) cmb.Items.Add(g);
 
-            Panel host = new Panel(); host.SetBounds(0, 34, 676, 586);
+            // v1.56: a altura 586 era da janela de 706 px; com a janela mais alta (756/790) a ancora guardava a diferenca como margem vazia embaixo
+            Panel host = new Panel(); host.SetBounds(0, 34, 676, 586 + Math.Max(0, Height - 706));
             host.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             right.Controls.Add(host);
             fanPage = new FanPage(); pgFan = fanPage; pgOc = BuildOcPage(); pgSpec = BuildSpecPage(); pgCpu = BuildCpuPage(); pgBench = BuildBenchPage();
