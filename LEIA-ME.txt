@@ -1043,3 +1043,13 @@ Relatorio de diagnostico (novo):
 Placa-mae:
 - Nova linha "Versao do AGESA (AMD)" (logo depois da data da BIOS), lida das tabelas do firmware (SMBIOS/ACPI). No cabecalho, o AGESA aparece no lugar da data da BIOS quando e conhecido.
 - Se a BIOS nao informar o AGESA, procura na descricao da BIOS instalada no site do fabricante (ASUS, MSI, Gigabyte, ASRock) e mostra de onde veio; se nao achar, "nao informado pela BIOS".
+
+v1.55 (TESTE) - correcoes achadas pelo relatorio de diagnostico
+- Placa-mae MSI: a lista de BIOS do site vinha vazia (o site da MSI recusava o pedido do programa: erro 403). Agora o pedido vai como o do navegador e, se o site ainda recusar, com a identificacao do BunoTunner; o mesmo vale para o download da BIOS. Com a lista funcionando, o AGESA volta a aparecer pela descricao da BIOS no site.
+- Placa-mae: a secao "Sensores da placa" (chip Super I/O / controlador embarcado) nao aparecia, porque o chip fica dentro da placa-mae na lista do LibreHardwareMonitor. O relatorio dava o aviso falso "nenhum chip Super I/O encontrado" pelo mesmo motivo.
+- Slots de memoria com o canal quando o nome se repete (ex.: "DIMM 0 (canal A)" e "DIMM 0 (canal B)").
+- Abertura do programa: a leitura dos pentes de memoria (SPD) passou para o segundo plano, junto com discos e rede (a janela nao espera mais por ela). A abertura do LibreHardwareMonitor agora e marcada por partes (placa-mae, CPU, GPU, controladoras) para o relatorio mostrar o que demora.
+- Temperatura ACPI do Windows: quando o Windows nao suporta a consulta, o programa para de tentar (antes repetia a cada leitura).
+- Otimizacoes: o status de cada item, lido antes da pagina abrir, se perdia; agora aparece quando a pagina e aberta.
+- Afinidade: o uso de CPU por processo e lido com consulta limitada (sem erros de "acesso negado" a cada atualizacao e funcionando tambem em processos protegidos).
+- Relatorio de diagnostico: sai inteiro em portugues mesmo com o programa em ingles; o resumo da RAM mostra os timings principais (ex.: CL16-21-21-42 1T GDM on); nova secao "Sites consultados" (so o nome do site e o resultado, ex.: "www.msi.com: HTTP 403"); o tempo das paginas agora e o da 1a abertura ate a tela ficar pronta.

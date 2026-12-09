@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.54.0.0")]
-[assembly: AssemblyFileVersion("1.54.0.0")]
-[assembly: AssemblyInformationalVersion("1.54")]
+[assembly: AssemblyVersion("1.55.0.0")]
+[assembly: AssemblyFileVersion("1.55.0.0")]
+[assembly: AssemblyInformationalVersion("1.55")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -168,6 +168,7 @@ namespace BunoTunner
     static class Lang
     {
         public static int Cur;   // 0 = portugues, 1 = ingles
+        [ThreadStatic] public static bool ForcePt;   // v1.55: linha do relatorio de diagnostico: textos sempre em portugues (para o desenvolvedor)
         public static List<LTip> Tips = new List<LTip>();
         public static event Action Changed;
         static Dictionary<string, string> en = new Dictionary<string, string>();
@@ -1991,6 +1992,10 @@ namespace BunoTunner
             "Relatório cancelado (parcial):", "Report cancelled (partial):",
             "Relatório pronto:", "Report ready:",
             "Relatório salvo na Área de Trabalho:", "Report saved to the Desktop:",
+            // v1.55
+            "LHM aberto + placa-mãe (Super I/O)", "LHM opened + motherboard (Super I/O)",
+            "LHM: controladoras (coolers/hubs)", "LHM: controllers (coolers/hubs)",
+            "fase 2: IsMemoryEnabled", "phase 2: IsMemoryEnabled",
         };
 
         static Lang()
@@ -2024,11 +2029,11 @@ namespace BunoTunner
         static bool IsW(char c) { return char.IsLetterOrDigit(c); }
 
         // traduz um texto qualquer (inteiro ou so trechos conhecidos dele); em portugues devolve o proprio texto
-        public static string Pick(string pt, string en_) { return Cur == 1 ? en_ : pt; }
+        public static string Pick(string pt, string en_) { return Cur == 1 && !ForcePt ? en_ : pt; }
 
         public static string T(string pt)
         {
-            if (Cur == 0 || string.IsNullOrEmpty(pt)) return pt;
+            if (Cur == 0 || ForcePt || string.IsNullOrEmpty(pt)) return pt;
             string r;
             if (en.TryGetValue(pt, out r)) return r;
             lock (cache) { if (cache.TryGetValue(pt, out r)) return r; }
@@ -2733,7 +2738,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.54";
+        public const string Version = "v1.55";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -10606,8 +10611,18 @@ namespace BunoTunner
     {
         static Dictionary<string, float> vals = new Dictionary<string, float>();
         static object lk = new object();
+        // v1.55: consulta que o Windows nao suporta neste PC (ex.: MSAcpi_ThermalZoneTemperature "Sem suporte") era repetida a cada leitura:
+        // agora para na hora (classe inexistente / sem suporte / acesso negado) ou depois de 3 falhas seguidas
+        static bool noPerf, noAcpi; static int failPerf, failAcpi;
+        static bool Permanent(Exception ex)
+        {
+            ManagementException me = ex as ManagementException;
+            return me != null && (me.ErrorCode == ManagementStatus.NotSupported || me.ErrorCode == ManagementStatus.InvalidClass || me.ErrorCode == ManagementStatus.InvalidNamespace
+                || me.ErrorCode == ManagementStatus.AccessDenied || me.ErrorCode == ManagementStatus.InvalidQuery);
+        }
         public static void Refresh()
         {
+            if (!noPerf)
             try
             {
                 using (ManagementObjectSearcher s = new ManagementObjectSearcher(@"root\CIMV2", "SELECT * FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation"))
@@ -10621,8 +10636,10 @@ namespace BunoTunner
                         if (n != null && !double.IsNaN(c) && c > 0 && c < 150) lock (lk) vals[n] = (float)c;
                         mo.Dispose();
                     }
+                failPerf = 0;
             }
-            catch (Exception) { }
+            catch (Exception ex) { if (Permanent(ex) || ++failPerf >= 3) noPerf = true; }
+            if (!noAcpi)
             try
             {
                 using (ManagementObjectSearcher s2 = new ManagementObjectSearcher(@"root\WMI", "SELECT * FROM MSAcpi_ThermalZoneTemperature"))
@@ -10638,8 +10655,9 @@ namespace BunoTunner
                         }
                         mo.Dispose();
                     }
+                failAcpi = 0;
             }
-            catch (Exception) { }
+            catch (Exception ex) { if (Permanent(ex) || ++failAcpi >= 3) noAcpi = true; }
         }
         public static float? Get(string n) { lock (lk) { float v; return vals.TryGetValue(n, out v) ? (float?)v : null; } }
         public static List<string> Names() { lock (lk) return new List<string>(vals.Keys); }
@@ -10747,8 +10765,30 @@ namespace BunoTunner
             return g.Vendor + " GPU";
         }
 
+        // v1.55: tipo de hardware de cada grupo de sensores (o Super I/O e o EC ficam DENTRO da placa-mae: "Placa-mãe - <placa> > <chip>")
+        static readonly Dictionary<string, string> gtype = new Dictionary<string, string>();
+        // chip de sensores da placa pelo grupo do sensor ("EC: nome" para controlador embarcado); null se o grupo nao for de um desses chips
+        public static string BoardChip(string g)
+        {
+            if (string.IsNullOrEmpty(g)) return null;
+            string t; lock (gtype) gtype.TryGetValue(g, out t);
+            if (t == null)
+            {
+                if (g.StartsWith("Placa-mãe (Super I/O) - ")) t = "SuperIO";
+                else if (g.StartsWith("Controlador embarcado - ")) t = "EmbeddedController";
+                else if (g.StartsWith("Placa-mãe - ") && g.IndexOf(" > ") > 0)   // subitem da placa-mae (o LHM so coloca ali o Super I/O e o EC)
+                    t = Regex.IsMatch(g.Substring(g.LastIndexOf(" > ") + 3), @"(^|\s)EC(\s|$)|Embedded", RegexOptions.IgnoreCase) ? "EmbeddedController" : "SuperIO";
+                else return null;
+            }
+            if (t != "SuperIO" && t != "EmbeddedController") return null;
+            int i = g.LastIndexOf(" > "), j = g.IndexOf(" - ");
+            string n = i >= 0 ? g.Substring(i + 3) : j >= 0 ? g.Substring(j + 3) : g;
+            return t == "EmbeddedController" ? "EC: " + n : n;
+        }
+
         static void Collect(LHM.IHardware h, string group, List<Sn> into)
         {
+            try { lock (gtype) gtype[group] = h.HardwareType.ToString(); } catch (Exception) { }
             foreach (LHM.ISensor s in h.Sensors)
             {
                 LHM.ISensor sc = s;
@@ -10767,13 +10807,17 @@ namespace BunoTunner
             {
                 pc = new LHM.Computer();
                 // liga cada tipo de hardware por reflexao: funciona mesmo que sua versao do LibreHardwareMonitor nao tenha alguma propriedade
-                foreach (string pn in new string[] { "IsCpuEnabled", "IsGpuEnabled", "IsMemoryEnabled", "IsMotherboardEnabled", "IsControllerEnabled" })
-                {
-                    try { PropertyInfo pi = pc.GetType().GetProperty(pn); if (pi != null && pi.CanWrite) pi.SetValue(pc, true, null); } catch (Exception) { }
-                }
+                // v1.55: liga uma parte por vez (o relatorio mostra quanto cada uma demora; a ordem da lista continua a mesma)
+                // e a memoria (leitura do SPD dos pentes) foi para a fase 2, em segundo plano: a janela nao espera por ela
+                LHM.Computer pc0 = pc;
+                Action<string> on = delegate(string pn) { try { PropertyInfo pi = pc0.GetType().GetProperty(pn); if (pi != null && pi.CanWrite) pi.SetValue(pc0, true, null); } catch (Exception) { } };
+                on("IsMotherboardEnabled");
                 Startup.Mark("LHM configurado");
                 pc.Open();
-                Startup.Mark("LHM aberto (CPU, GPU, placa-mãe, memória)");
+                Startup.Mark("LHM aberto + placa-mãe (Super I/O)");
+                on("IsCpuEnabled"); Startup.Mark("LHM: CPU");
+                on("IsGpuEnabled"); Startup.Mark("LHM: GPU");
+                on("IsControllerEnabled"); Startup.Mark("LHM: controladoras (coolers/hubs)");
                 hwList = new List<LHM.IHardware>(pc.Hardware);
             }
             catch (Exception ex) { Error = ex.Message; pc = null; }
@@ -10869,7 +10913,7 @@ namespace BunoTunner
         {
             try
             {
-                foreach (string pn in new string[] { "IsStorageEnabled", "IsNetworkEnabled", "IsBatteryEnabled", "IsPsuEnabled" })
+                foreach (string pn in new string[] { "IsMemoryEnabled", "IsStorageEnabled", "IsNetworkEnabled", "IsBatteryEnabled", "IsPsuEnabled" })
                 {
                     try { PropertyInfo pi = pc.GetType().GetProperty(pn); if (pi != null && pi.CanWrite) pi.SetValue(pc, true, null); } catch (Exception) { }
                     Startup.Mark("fase 2: " + pn);
@@ -10907,6 +10951,7 @@ namespace BunoTunner
         static readonly object scanLk = new object(); static DateTime lastScan = DateTime.MinValue;
         static void Missing(LHM.IHardware h, string group, HashSet<LHM.ISensor> known, List<Sn> into)
         {
+            try { lock (gtype) gtype[group] = h.HardwareType.ToString(); } catch (Exception) { }
             foreach (LHM.ISensor s in h.Sensors)
             {
                 if (known.Contains(s)) continue;
@@ -25753,6 +25798,25 @@ float4 PF(FO i) : SV_Target { return i.c; }
             catch (Exception) { }
             return l;
         }
+        // v1.55: canal pelo texto "CHANNEL A" (BankLabel/SMBIOS); null se nao houver
+        public static string ChanOf(string s)
+        {
+            string u = (s ?? "").ToUpperInvariant();
+            int i = u.IndexOf("CHANNEL");
+            if (i < 0) return null;
+            int j = i + 7;
+            while (j < u.Length && (u[j] == ' ' || u[j] == '_' || u[j] == '-')) j++;
+            return j < u.Length && char.IsLetterOrDigit(u[j]) ? u[j].ToString() : null;
+        }
+        // v1.55: nome do slot com o canal quando o slot sozinho se repete ("DIMM 0" nos canais A e B -> "DIMM 0 (canal A)")
+        public static string Label(string slot, string bank)
+        {
+            slot = (slot ?? "").Trim(); bank = (bank ?? "").Trim();
+            if (slot.Length == 0) return bank;
+            if (slot.ToUpperInvariant().IndexOf("CHANNEL") >= 0) return slot;
+            string c = ChanOf(bank);
+            return c != null ? slot + " (" + Lang.Pick("canal ", "channel ") + c + ")" : slot;
+        }
         public static int Channels(List<RamMod> mods, out bool estimated)
         {
             estimated = false;
@@ -30049,6 +30113,24 @@ float4 PF(FO i) : SV_Target { return i.c; }
             });
         }
 
+        // v1.55: tempo de CPU com consulta limitada (abre tambem processos protegidos do sistema, sem gerar excecao)
+        [DllImport("kernel32.dll")] static extern bool GetProcessTimes(IntPtr h, out long created, out long exited, out long kernel, out long user);
+        public static bool CpuTime(int pid, out TimeSpan t)
+        {
+            t = TimeSpan.Zero;
+            if (pid <= 0) return false;
+            IntPtr h = ProcTune.OpenProcess(ProcTune.QLimited, false, pid);
+            if (h == IntPtr.Zero) return false;
+            try
+            {
+                long c, e, k, u;
+                if (!GetProcessTimes(h, out c, out e, out k, out u)) return false;
+                t = TimeSpan.FromTicks(k + u);
+                return true;
+            }
+            finally { ProcTune.CloseHandle(h); }
+        }
+
         void Collect(bool vis)
         {
             List<ProcRow> rows = new List<ProcRow>();
@@ -30075,12 +30157,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     try { r.Mem = p.WorkingSet64; } catch (Exception) { }
                     if (vis) ProcTune.Quick(r.Pid, r.St);
                     ProcGpu.Use u; if (gpu.TryGetValue(r.Pid, out u)) r.Gpu = u.Max; else if (gpu.Count > 0) r.Gpu = 0;
-                    try
+                    TimeSpan t;
+                    if (CpuTime(r.Pid, out t))   // v1.55: antes p.TotalProcessorTime dava "Acesso negado" (excecao) a cada atualizacao nos processos protegidos
                     {
-                        TimeSpan t = p.TotalProcessorTime; cur[r.Pid] = t; TimeSpan pt;
+                        cur[r.Pid] = t; TimeSpan pt;
                         if (prevCpu.TryGetValue(r.Pid, out pt)) r.Cpu = (t - pt).TotalSeconds / wall / Environment.ProcessorCount * 100.0;
                     }
-                    catch (Exception) { }
                     rows.Add(r);
                 }
                 catch (Exception) { }
@@ -36048,6 +36130,22 @@ float4 PF(FO i) : SV_Target { return i.c; }
             return "Plano Equilibrado ativado e o plano Desempenho Máximo removido.";
         }
 
+        // v1.55: o status de cada otimizacao era lido antes da pagina existir na tela (BeginInvoke falhava e o status se perdia):
+        // agora fica guardado e entra quando a pagina for criada
+        readonly List<Action> pend = new List<Action>();
+        void Post(Action a)
+        {
+            lock (pend) { if (!IsHandleCreated) { pend.Add(a); return; } }
+            try { BeginInvoke(a); } catch (Exception) { }
+        }
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            List<Action> l;
+            lock (pend) { l = new List<Action>(pend); pend.Clear(); }
+            foreach (Action a in l) try { BeginInvoke(a); } catch (Exception) { }
+        }
+
         Label Add(string title, string desc, string runText, Func<string> run, string undoText, Func<string> undo, Func<string> state, string confirm)
         {
             XpGroup g = new XpGroup(); g.Title = title; g.SetBounds(12, top, 638, 78); top += 88;
@@ -36055,7 +36153,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             d.AutoSize = false; d.SetBounds(12, 22, 500, 32);
             Label st = UI.Lbl(g, "", 12, 56, Xp.Ui, Xp.GroupText);
             st.AutoSize = false; st.SetBounds(12, 56, 500, 18);
-            if (state != null) System.Threading.ThreadPool.QueueUserWorkItem(delegate { string t; try { t = state(); } catch (Exception) { t = ""; } try { BeginInvoke(new Action(delegate { if (st.Text.Length == 0) st.Text = t; })); } catch (Exception) { } });
+            if (state != null) System.Threading.ThreadPool.QueueUserWorkItem(delegate { string t; try { t = state(); } catch (Exception) { t = ""; } Post(delegate { if (st.Text.Length == 0) st.Text = t; }); });
             XpButton b1 = UI.Btn(g, runText, 524, 22, 112, null);
             XpButton b2 = undoText != null ? UI.Btn(g, undoText, 524, 50, 112, null) : null;
             b1.Height = 24;
@@ -36706,7 +36804,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 int sz = m.W(0x0C); double mb = 0;
                 if (sz == 0x7FFF && m.D(0x1C) > 0) mb = m.D(0x1C);
                 else if (sz > 0 && sz != 0xFFFF) mb = (sz & 0x8000) != 0 ? (sz & 0x7FFF) / 1024.0 : sz;
-                string loc = m.Str(0x10); if (loc.Length == 0) loc = m.Str(0x11);
+                string loc = m.Str(0x10); if (loc.Length == 0) loc = m.Str(0x11); else loc = RamInfo.Label(loc, m.Str(0x11));   // v1.55: com o canal
                 if (mb <= 0) { dimms.Add(new string[] { loc, Lang.Pick("vazio", "empty") }); continue; }
                 used++; totMb += mb;
                 string ty = MemType(m.B(0x12)); if (mtype.Length == 0) mtype = ty;
@@ -36829,10 +36927,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             {
                 foreach (Sn s in SensorHub.PcSensors)
                 {
-                    string g = s.Group ?? "";
-                    string chip = null;
-                    if (g.StartsWith("Placa-mãe (Super I/O) - ")) chip = g.Substring("Placa-mãe (Super I/O) - ".Length);
-                    else if (g.StartsWith("Controlador embarcado - ")) chip = "EC: " + g.Substring("Controlador embarcado - ".Length);
+                    string chip = SensorHub.BoardChip(s.Group);   // v1.55: o chip fica dentro da placa-mae ("Placa-mãe - <placa> > <chip>")
                     if (chip == null) continue;
                     int[] c;
                     if (!chips.TryGetValue(chip, out c)) { c = new int[3]; chips[chip] = c; corder.Add(chip); }
@@ -36887,8 +36982,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
     // (v1.53: enderecos conferidos nos sites da ASUS, MSI, Gigabyte e ASRock)
     static class MoboWeb
     {
-        public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-        public const string WikiUA = "BunoTunner/1.54 (https://github.com/Buno-o/BunoTunner)";
+        public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";   // v1.55: versao atual do Chrome
+        public const string WikiUA = "BunoTunner/1.55 (https://github.com/Buno-o/BunoTunner)";
         static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
@@ -36906,9 +37001,13 @@ float4 PF(FO i) : SV_Target { return i.c; }
             {
                 using (HttpWebResponse rs = (HttpWebResponse)Req(url, ms, ua, "GET").GetResponse())
                 using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8))
-                    return sr.ReadToEnd();
+                {
+                    string t = sr.ReadToEnd();
+                    Diag.Net(Host(url), "ok");
+                    return t;
+                }
             }
-            catch (Exception) { return null; }
+            catch (Exception ex) { Diag.Net(Host(url), Why(ex)); return null; }
         }
         public static byte[] TryBytes(string url, int ms, string ua)
         {
@@ -36919,10 +37018,91 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 using (MemoryStream ms2 = new MemoryStream())
                 {
                     st.CopyTo(ms2);
+                    Diag.Net(Host(url), "ok");
                     return ms2.Length > 0 ? ms2.ToArray() : null;
                 }
             }
+            catch (Exception ex) { Diag.Net(Host(url), Why(ex)); return null; }
+        }
+
+        // v1.55: para o relatorio de diagnostico: so o nome do site e o resultado (sem o resto do endereco)
+        static string Host(string url) { try { return new Uri(url).Host; } catch (Exception) { return "?"; } }
+        static int Code(Exception ex)
+        {
+            WebException we = ex as WebException;
+            HttpWebResponse r = we != null ? we.Response as HttpWebResponse : null;
+            try { return r != null ? (int)r.StatusCode : 0; } catch (Exception) { return 0; }
+        }
+        static string Why(Exception ex)
+        {
+            int c = Code(ex);
+            if (c > 0) return "HTTP " + c;
+            WebException we = ex as WebException;
+            return we != null ? we.Status.ToString() : ex.GetType().Name;
+        }
+        // v1.55: alguns sites (MSI, protegida pela Akamai) recusam (403) pedidos que nao parecem vir do navegador.
+        // Tenta 1) como o navegador pede (cabecalhos completos e Referer), 2) com a identificacao do BunoTunner, 3) do jeito antigo.
+        // So passa para o proximo jeito quando o site RECUSOU o pedido (401/403/406/429); o relatorio mostra qual funcionou.
+        static readonly string[] Modes = { "como navegador", "como BunoTunner", "padrão" };
+        static void Browserish(HttpWebRequest rq, bool api, string referer)
+        {
+            rq.Headers["Accept-Language"] = "en-US,en;q=0.9";
+            rq.Headers["sec-ch-ua"] = "\"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\", \"Not:A-Brand\";v=\"8\"";
+            rq.Headers["sec-ch-ua-mobile"] = "?0";
+            rq.Headers["sec-ch-ua-platform"] = "\"Windows\"";
+            if (api)
+            {
+                rq.Accept = "application/json, text/plain, */*";
+                rq.Headers["Sec-Fetch-Dest"] = "empty"; rq.Headers["Sec-Fetch-Mode"] = "cors"; rq.Headers["Sec-Fetch-Site"] = "same-origin";
+            }
+            else
+            {
+                rq.Accept = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8";
+                rq.Headers["Sec-Fetch-Dest"] = "document"; rq.Headers["Sec-Fetch-Mode"] = "navigate"; rq.Headers["Sec-Fetch-Site"] = "same-site"; rq.Headers["Sec-Fetch-User"] = "?1";
+                rq.Headers["Upgrade-Insecure-Requests"] = "1";
+            }
+            if (!string.IsNullOrEmpty(referer)) rq.Referer = referer;
+        }
+        public static HttpWebResponse Open(string url, int ms, bool api, string referer)
+        {
+            Exception last = null;
+            for (int mode = 0; mode < Modes.Length; mode++)
+            {
+                try
+                {
+                    HttpWebRequest rq = Req(url, ms, mode == 1 ? WikiUA : null, "GET");
+                    if (mode == 0) Browserish(rq, api, referer);
+                    else if (mode == 1) rq.Accept = api ? "application/json" : "*/*";
+                    HttpWebResponse rs = (HttpWebResponse)rq.GetResponse();
+                    Diag.Net(Host(url), "ok (" + Modes[mode] + ")");
+                    return rs;
+                }
+                catch (WebException ex)
+                {
+                    last = ex;
+                    int c = Code(ex);
+                    Diag.Net(Host(url), Modes[mode] + ": " + Why(ex));
+                    try { if (ex.Response != null) ex.Response.Close(); } catch (Exception) { }
+                    if (c != 401 && c != 403 && c != 406 && c != 429) break;
+                }
+            }
+            throw last ?? new WebException("sem resposta");
+        }
+        public static string GetApi(string url, string referer, int ms)
+        {
+            try
+            {
+                using (HttpWebResponse rs = Open(url, ms, true, referer))
+                using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8))
+                    return sr.ReadToEnd();
+            }
             catch (Exception) { return null; }
+        }
+        static string RefererFor(string url)
+        {
+            string h = Host(url).ToLowerInvariant();
+            if (h == "msi.com" || h.EndsWith(".msi.com")) return "https://www.msi.com/";
+            return null;
         }
         // a pagina existe? devolve o endereco final (depois dos redirecionamentos) ou null (404, erro...)
         public static string Resolve(string url, int ms)
@@ -37252,7 +37432,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 else if (d.Brand == "MSI" && b.Length > 0 && !MsiCodeOnly(b))
                 {
                     r.Page = "https://www.msi.com/Motherboard/" + MsiSlug(b) + "/support#bios";
-                    string j = TryGet("https://www.msi.com/api/v1/product/support/panel?product=" + Esc(MsiSlug(b)) + "&type=bios", 20000);
+                    string j = GetApi("https://www.msi.com/api/v1/product/support/panel?product=" + Esc(MsiSlug(b)) + "&type=bios", r.Page.Replace("#bios", ""), 20000);   // v1.55: a MSI recusava o pedido (403)
                     if (j != null) FromJson(j, r.Files);
                 }
                 else if (d.Brand == "Gigabyte" && !d.Laptop && b.Length > 0)
@@ -37299,7 +37479,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             name = Safe(name);
             if (name == "placa" || name.IndexOf('.') < 0) name = Safe(d.Model + "_BIOS_" + f.Version) + ".zip";
             string dst = Path.Combine(BiosDir(d), name), part = dst + ".part";
-            using (HttpWebResponse rs = (HttpWebResponse)Req(f.Url, 30000, null, "GET").GetResponse())
+            using (HttpWebResponse rs = Open(f.Url, 30000, false, RefererFor(f.Url)))   // v1.55: mesmo cuidado do 403 no download
             using (Stream st = rs.GetResponseStream())
             using (FileStream fs = new FileStream(part, FileMode.Create, FileAccess.Write))
             {
@@ -37844,7 +38024,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         // pagina da placa-mae: le a lista de BIOS do site uma vez por placa/versao
         public static string VendorCached(MoboData d, out string src)
         {
-            string key = d.Brand + "|" + d.Board + "|" + d.BiosVer + "|" + Lang.Cur;
+            string key = d.Brand + "|" + d.Board + "|" + d.BiosVer + "|" + (Lang.ForcePt ? 0 : Lang.Cur);
             string[] v;
             lock (vend) if (vend.TryGetValue(key, out v)) { src = v[1]; return v[0]; }
             string a = "";
@@ -37914,6 +38094,26 @@ float4 PF(FO i) : SV_Target { return i.c; }
             finally { inside = false; }
         }
         public static void Time(string what, long ms) { lock (lk) { if (!times.ContainsKey(what)) torder.Add(what); times[what] = ms; } }
+        // v1.55: sites consultados (so o nome do site e o resultado)
+        static readonly Dictionary<string, int> net = new Dictionary<string, int>();
+        static readonly List<string> norder = new List<string>();
+        public static void Net(string host, string what)
+        {
+            string k = host + ": " + what;
+            lock (lk)
+            {
+                int n;
+                if (net.TryGetValue(k, out n)) { net[k] = n + 1; return; }
+                if (net.Count >= 120) return;
+                net[k] = 1; norder.Add(k);
+            }
+        }
+        public static List<string> Nets()
+        {
+            List<string> r = new List<string>();
+            lock (lk) foreach (string k in norder) r.Add(k + (net[k] > 1 ? "  (" + net[k] + "x)" : ""));
+            return r;
+        }
         public static List<string> Errors(int max)
         {
             List<Ex> l = new List<Ex>();
@@ -38028,6 +38228,24 @@ float4 PF(FO i) : SV_Target { return i.c; }
             return l;
         }
         static string Gb(long b) { return (b / 1073741824.0).ToString(b % 1073741824 == 0 ? "0" : "0.#", CultureInfo.InvariantCulture) + " GB"; }
+        // v1.55: "CL16-21-21-42 1T GDM on"
+        static string MainTimings(Dictionary<string, string> v)
+        {
+            Dictionary<string, string> m = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, string> x in v) if (!m.ContainsKey(x.Key)) m[x.Key] = x.Value;
+            Func<string[], string> g = delegate(string[] ks)
+            {
+                foreach (string k in ks) { string t; if (m.TryGetValue(k, out t) && t != null && t.Trim().Length > 0) return t.Trim(); }
+                return null;
+            };
+            string cl = g(new string[] { "tCAS", "tCL", "CL" }), rcd = g(new string[] { "tRCDRD", "tRCD" }), rp = g(new string[] { "tRP" }), ras = g(new string[] { "tRAS" });
+            string cr = g(new string[] { "CR", "tCR", "Cmd2T" }), gdm = g(new string[] { "GDM" });
+            if (cl == null) return "";
+            string r = "CL" + cl + (rcd != null ? "-" + rcd : "") + (rp != null ? "-" + rp : "") + (ras != null ? "-" + ras : "");
+            if (cr != null) r += " " + (Regex.IsMatch(cr, @"^\d$") ? cr + "T" : cr);
+            if (gdm != null) r += " GDM " + (gdm.StartsWith("En", StringComparison.OrdinalIgnoreCase) ? "on" : gdm.StartsWith("Dis", StringComparison.OrdinalIgnoreCase) ? "off" : gdm);
+            return r;
+        }
         static string Ms(long ms) { return (ms / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " s"; }
 
         // ---------------- etapas (cada uma devolve "STATUS|texto" e preenche os detalhes) ----------------
@@ -38097,7 +38315,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 {
                     tot += r.Cap;
                     string pn = (r.Maker + " " + r.Part).Trim();
-                    d.Add((r.Slot.Length > 0 ? r.Slot : r.Bank) + ": " + Gb(r.Cap) + " " + r.Type + " " + (r.Conf > 0 ? r.Conf : r.Speed) + " MT/s" + (r.Speed > 0 && r.Conf > 0 && r.Speed != r.Conf ? " (máx. " + r.Speed + ")" : "") +
+                    d.Add(RamInfo.Label(r.Slot, r.Bank) + ": " + Gb(r.Cap) + " " + r.Type + " " + (r.Conf > 0 ? r.Conf : r.Speed) + " MT/s" + (r.Speed > 0 && r.Conf > 0 && r.Speed != r.Conf ? " (máx. " + r.Speed + ")" : "") +
                         (pn.Length > 0 ? " — " + pn : "") + (r.Volt > 0 ? " — " + (r.Volt / 1000.0).ToString("0.00", CultureInfo.InvariantCulture) + " V" : "") + (r.Rank > 0 ? " — " + r.Rank + " rank" : "") + (r.Ecc ? " — ECC" : ""));
                     if (pn.Length > 0 && !parts.Contains(pn)) parts.Add(pn);
                 }
@@ -38114,7 +38332,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 {
                     d.Add(string.Join(" · ", kv.ToArray()));
                     d.Add("Fonte: " + r.Source + (r.Kind.Length > 0 ? " (" + r.Kind + ")" : ""));
-                    PcAdd("RAM", " · " + string.Join(" ", kv.GetRange(0, Math.Min(6, kv.Count)).ToArray()));
+                    string main = MainTimings(r.V);   // v1.55: CL-tRCD-tRP-tRAS (antes pegava os 6 primeiros valores da lista)
+                    if (main.Length > 0) PcAdd("RAM", " · " + main);
                 }
                 if (r.Note.Length > 0) d.Add("Obs.: " + r.Note);
                 if (kv.Count >= 4) return "OK|" + kv.Count + " valores (" + r.Source + ")";
@@ -38225,9 +38444,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 int n = 0; List<string> chips = new List<string>();
                 foreach (Sn sn in Snap(SensorHub.PcSensors))
                 {
-                    string gr = sn.Group ?? "", c = null;
-                    if (gr.StartsWith("Placa-mãe (Super I/O) - ")) c = gr.Substring("Placa-mãe (Super I/O) - ".Length);
-                    else if (gr.StartsWith("Controlador embarcado - ")) c = "EC " + gr.Substring("Controlador embarcado - ".Length);
+                    string c = SensorHub.BoardChip(sn.Group);   // v1.55: antes procurava o nome errado do grupo (aviso falso)
                     if (c == null) continue;
                     n++; if (!chips.Contains(c)) chips.Add(c);
                 }
@@ -38289,8 +38506,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
             {
                 Process[] ps = Process.GetProcesses();
                 int n = ps.Length, denied = 0;
-                foreach (Process p in ps) { try { GC.KeepAlive(p.ProcessorAffinity); } catch (Exception) { denied++; } p.Dispose(); }
-                d.Add(n + " processos · sem permissão para ler a afinidade: " + denied + " (normal para processos do sistema sem administrador)");
+                foreach (Process p in ps) { TimeSpan t; if (!AffinityPage.CpuTime(p.Id, out t)) denied++; p.Dispose(); }   // v1.55: sem excecao
+                d.Add(n + " processos · sem acesso nem para consulta limitada: " + denied + " (normal: Ocioso do sistema e alguns processos protegidos)");
                 return n > 0 ? "OK|" + n + " processos (" + (n - denied) + " acessíveis)" : "FALHOU|lista de processos vazia";
             });
             add("Desinstalador (programas instalados)", delegate(List<string> d)
@@ -38366,6 +38583,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
             List<string> er = Diag.Errors(40);
             if (er.Count == 0) sb.AppendLine("(nenhuma)"); else foreach (string l in er) sb.AppendLine(l);
             sb.AppendLine();
+            sb.AppendLine("---- Sites consultados (só o nome do site e o resultado) ----");
+            List<string> nets = Diag.Nets();
+            if (nets.Count == 0) sb.AppendLine("(nenhum)"); else foreach (string l in nets) sb.AppendLine(l);
+            sb.AppendLine();
             sb.AppendLine("---- Tempos ----");
             foreach (string l in Diag.Times()) sb.AppendLine(l);
             sb.AppendLine("Abertura do programa:");
@@ -38435,6 +38656,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             float dpi = 96f; try { using (Graphics g = CreateGraphics()) dpi = g.DpiX; } catch (Exception) { }
             Th.Thread t = new Th.Thread(delegate()
             {
+                Lang.ForcePt = true;   // v1.55: o relatorio sai inteiro em portugues, mesmo com o programa em ingles
                 List<KeyValuePair<string, Func<List<string>, string>>> steps = run.Steps();
                 for (int i = 0; i < steps.Count; i++)
                 {
@@ -38718,11 +38940,21 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
 
         static readonly string[] PageNames = { "Ventoinhas", "Overclock", "Especificações da GPU", "Especificações da CPU", "Benchmark", "Memória RAM", "Afinidade", "Desinstalador", "Internet", "Discos", "Otimizações", "Placa-mãe" };
+        // v1.55: mede a 1a abertura de cada pagina ate a tela ficar pronta (desenhada e sem nada pendente), nao so a troca
+        readonly List<Panel> opened = new List<Panel>();
         void ShowPage(Panel p)
         {
+            bool first = p != null && !opened.Contains(p);
+            if (first) opened.Add(p);
             Stopwatch sw = Stopwatch.StartNew();
             ShowPage0(p);
-            for (int i = 0; i < PageNames.Length; i++) if (PageOf(i) == p) { Diag.Time("Abrir a página " + PageNames[i] + " (última vez)", sw.ElapsedMilliseconds); break; }
+            if (!first) return;
+            string nm = null;
+            for (int i = 0; i < PageNames.Length; i++) if (PageOf(i) == p) { nm = PageNames[i]; break; }
+            if (nm == null) return;
+            EventHandler h = null;
+            h = delegate { Application.Idle -= h; Diag.Time("Abrir a página " + nm + " (1ª vez, até ficar pronta)", sw.ElapsedMilliseconds); };
+            Application.Idle += h;
         }
         Panel PageOf(int i) { Panel[] pages = { pgFan, pgOc, pgSpec, pgCpu, pgBench, pgRam, pgAff, pgUnin, pgNet, pgSto, pgOpt, pgMobo }; return pages[i]; }
         void ShowPage0(Panel p)
