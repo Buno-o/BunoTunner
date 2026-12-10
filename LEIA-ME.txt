@@ -1061,3 +1061,13 @@ v1.56 (TESTE)
 - Intel integrada (HD/UHD/Iris/Xe): sem overclock pelo IGCL (so existe nas Intel Arc dedicadas); mensagem clara no lugar do codigo de erro. Memoria de video dedicada e compartilhada em linhas separadas; data do driver no formato dia/mes/ano.
 - Placa-mae: revisao com texto longo do fabricante (ex.: Samsung) nao aparece mais como "rev"; o texto fica na linha "Versao da placa (texto do fabricante)". Dica do botao sem a citacao do dump.
 - Relatorio de diagnostico: AGESA procurado no site ja na etapa da placa-mae (sem aviso quando o site encontra) e mostrado nos detalhes; "GDM on/off"; sem parenteses duplos; AGESA so no nome da etapa em PC AMD; Intel integrada sem overclock = nao suportado (nao falha); ControlLib.dll procurada tambem no DriverStore; driver do chipset Intel pelo dispositivo em uso (o pacote da Intel nao aparece em Programas); notebook sem ventoinhas controlaveis = nao suportado.
+
+v1.57 (TESTE)
+- GPU: nas Especificacoes da GPU, o consumo (package) da GPU selecionada ao vivo, atualizado a cada segundo (NVIDIA: placa inteira, com a % do limite de potencia; AMD/Intel: sensor "Package" do LibreHardwareMonitor).
+- Ventoinha das AMD RX 6000 em diante (Overdrive 8): controle pela curva de 5 pontos do driver (velocidade fixa = os 5 pontos iguais, sem parar em repouso); "automatico" e "restaurar padrao" voltam a curva do driver. As Especificacoes e o relatorio mostram se o driver libera a curva e o Zero RPM. (Nao testado em placa real.)
+- PC com GPU integrada + dedicada: as paginas abrem com a dedicada selecionada.
+- Sem PawnIO: mensagem clara nos timings da RAM (pede o PawnIO pelo botao no topo), nos sensores da placa e nas ventoinhas.
+- AGESA: quando a BIOS instalada ja saiu do site do fabricante, usa a versao mais proxima pela data e avisa que e estimado.
+- Discos: HD antigo que o Windows informa como "Unspecified" agora aparece como HD (sem "vida 100%"); nome do disco sem espacos duplos.
+- Placa-mae: revisao "Rev 1.xx" sem o "Rev" repetido. RAM acima do padrao JEDEC mostra "padrao JEDEC 5600, rodando com XMP/EXPO".
+- Relatorio: le os limites de overclock de todas as GPUs (antes so a selecionada); GPU integrada sem ajustes = nao suportado; nota de tensao so quando nao ha controle; temperatura ACPI sem leitura em dobro; Intel integrada sem parenteses duplos.

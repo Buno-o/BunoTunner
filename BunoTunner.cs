@@ -30,9 +30,9 @@ using Th = System.Threading;
 [assembly: AssemblyCompany("Buno")]
 [assembly: AssemblyProduct("BunoTunner")]
 [assembly: AssemblyCopyright("Copyright (c) Buno - código aberto: github.com/Buno-o/BunoTunner")]
-[assembly: AssemblyVersion("1.56.0.0")]
-[assembly: AssemblyFileVersion("1.56.0.0")]
-[assembly: AssemblyInformationalVersion("1.56")]
+[assembly: AssemblyVersion("1.57.0.0")]
+[assembly: AssemblyFileVersion("1.57.0.0")]
+[assembly: AssemblyInformationalVersion("1.57")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
@@ -2003,6 +2003,10 @@ namespace BunoTunner
             "não informado pelo driver (comum em notebooks: o fabricante controla o TDP)", "not reported by the driver (common on laptops: the maker controls the TDP)",
             "limite de potência não informado pelo driver (comum em notebooks: o fabricante controla o TDP)", "power limit not reported by the driver (common on laptops: the maker controls the TDP)",
             "GPU Intel integrada: o overclock pelo IGCL só existe nas placas Intel Arc dedicadas", "Integrated Intel GPU: IGCL overclocking only exists on dedicated Intel Arc cards",
+            // v1.57
+            "PawnIO não instalado: instale pelo botão \"PawnIO\" no topo do programa para ler os timings direto do processador", "PawnIO not installed: install it with the \"PawnIO\" button at the top to read the timings straight from the processor",
+            "Ventoinha pelo driver", "Fan via driver",
+            "Consumo da GPU agora\nAtualiza a cada segundo. NVIDIA: placa inteira (NVML). AMD e Intel: sensor \"Package\" do LibreHardwareMonitor.", "GPU power now\nUpdates every second. NVIDIA: whole board (NVML). AMD and Intel: LibreHardwareMonitor \"Package\" sensor.",
         };
 
         static Lang()
@@ -2745,7 +2749,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.56";
+        public const string Version = "v1.57";
         public const int LogoGrid = 20;
         public static Bitmap Logo(int scale)
         {
@@ -8475,6 +8479,7 @@ namespace BunoTunner
         public string Backend = "", Note = "";
         public OcCap Core = new OcCap(), Mem = new OcCap(), Power = new OcCap(), Temp = new OcCap();
         public bool CanLock, CanFan;
+        public string FanInfo = "";   // v1.57: como o driver libera a ventoinha (mostrado nas Especificacoes e no relatorio)
         public abstract void Refresh();
         public abstract string SetCore(int v);
         public abstract string SetMem(int v);
@@ -9433,13 +9438,20 @@ namespace BunoTunner
                 Power = Range(od, Adl.ID_POWER, false, "%");
                 Temp = Range(od, Adl.ID_TEMP_MAX, false, "\u00B0C");
                 OcCap fan = Range(od, Adl.ID_FAN_MIN, false, "%");
-                CanFan = fan.Ok;
+                CanFan = fan.Ok || HasCurve();   // v1.57: RX 6000+ = curva de 5 pontos
+                FanInfo = HasCurve()
+                    ? Lang.Pick("curva de 5 pontos liberada pelo driver (velocidade " + od.Min[FC_S1] + "–" + od.Max[FC_S1] + "%, temperatura " + od.Min[FC_T1] + "–" + od.Max[FC_T1 + 8] + " °C)",
+                                "5-point curve enabled by the driver (speed " + od.Min[FC_S1] + "–" + od.Max[FC_S1] + "%, temperature " + od.Min[FC_T1] + "–" + od.Max[FC_T1 + 8] + " °C)")
+                    : fan.Ok ? Lang.Pick("velocidade mínima liberada pelo driver", "minimum speed enabled by the driver")
+                    : Lang.Pick("curva de ventoinha não liberada pelo driver (ative \"Ajuste manual\" no AMD Adrenalin)", "fan curve not enabled by the driver (turn on \"Manual tuning\" in AMD Adrenalin)");
+                if (HasZero()) FanInfo += Lang.Pick(" · parada em repouso (Zero RPM): ", " · stop at idle (Zero RPM): ") + (od.Cur[Adl.ID_FAN_ZERO] != 0 ? Lang.Pick("ligada", "on") : Lang.Pick("desligada", "off"));
                 Note = "Overdrive8: núcleo = clock máximo; memória = clock máximo (MHz reais); potência em % relativo ao padrão.";
             }
             else
             {
                 Core = new OcCap(); Mem = new OcCap(); Power = new OcCap(); Temp = new OcCap();
                 CanFan = ad.Od == 6 && Adl.HasFan6;
+                FanInfo = "";
                 Note = why;
             }
             if (!Core.Ok) Core.Why = why;
@@ -9559,6 +9571,12 @@ namespace BunoTunner
             List<int> ids = new List<int>(), vals = new List<int>();
             int[] all = { Adl.ID_GFX_MAX, Adl.ID_UCLK_MAX, Adl.ID_POWER, Adl.ID_TEMP_MAX, Adl.ID_FAN_MIN };
             foreach (int id in all) if (id < od.Count && od.Max[id] > od.Min[id]) { ids.Add(id); vals.Add(od.Def[id]); }
+            if (HasCurve())   // v1.57: curva da ventoinha e "parar em repouso" tambem voltam ao padrao
+            {
+                for (int k = 0; k < 10; k++) { ids.Add(FC_T1 + k); vals.Add(od.Def[FC_T1 + k]); }
+                if (HasZero()) { ids.Add(Adl.ID_FAN_ZERO); vals.Add(od.Def[Adl.ID_FAN_ZERO]); }
+                lastFan = -1;
+            }
             string e = Adl.SetOd8(ad, od, ids.ToArray(), vals.ToArray());
             return e == null ? "OK" : "Falhou: " + e;
         }
@@ -9571,12 +9589,51 @@ namespace BunoTunner
                 string e = Adl.SetOd8(ad, od, new int[] { Adl.ID_FAN_MIN }, new int[] { v });
                 return e == null ? "OK (ADL Overdrive8): velocidade mínima da ventoinha em " + v + "% (a placa pode subir se esquentar)" : "Falhou: " + e;
             }
+            if (HasCurve()) return CurveFixed(pct);   // v1.57: RX 6000+
             if (ad.Od == 6 && Adl.HasFan6)
             {
                 string e = Adl.FanSet6(ad, pct);
                 return e == null ? "OK (ADL Overdrive6): ventoinha em " + pct + "%" : "Falhou: " + e;
             }
             return "Esta placa AMD não aceitou controle de ventoinha pelo ADL.";
+        }
+
+        // ---------- v1.57: Overdrive 8 das RX 6000+ (RDNA2/3): curva de 5 pontos (temperatura x velocidade) + "parar em repouso" ----------
+        // ids do ADL: temperatura N = 19 + 2*(N-1), velocidade N = 20 + 2*(N-1)
+        const int FC_T1 = 19, FC_S1 = 20;
+        bool HasCurve()
+        {
+            if (!od8 || od.Count <= FC_S1 + 8) return false;
+            for (int k = 0; k < 5; k++) if (od.Max[FC_S1 + 2 * k] <= od.Min[FC_S1 + 2 * k]) return false;
+            return true;
+        }
+        bool HasZero() { return od8 && od.Count > Adl.ID_FAN_ZERO && od.Max[Adl.ID_FAN_ZERO] > od.Min[Adl.ID_FAN_ZERO]; }
+        int lastFan = -1; DateTime lastFanAt = DateTime.MinValue;
+        // velocidade fixa = os 5 pontos da curva com o mesmo valor (e sem parar em repouso)
+        string CurveFixed(int pct)
+        {
+            if (lastFan >= 0 && Math.Abs(pct - lastFan) < 2 && (DateTime.Now - lastFanAt).TotalSeconds < 15)
+                return "OK (ADL Overdrive8): curva da ventoinha em " + lastFan + "%";   // nao regrava o driver a cada segundo
+            List<int> ids = new List<int>(), vals = new List<int>();
+            for (int k = 0; k < 5; k++) { int sid = FC_S1 + 2 * k; ids.Add(sid); vals.Add(Math.Max(od.Min[sid], Math.Min(od.Max[sid], pct))); }
+            if (HasZero() && pct > 0) { ids.Add(Adl.ID_FAN_ZERO); vals.Add(od.Min[Adl.ID_FAN_ZERO]); }
+            string e = Adl.SetOd8(ad, od, ids.ToArray(), vals.ToArray());
+            if (e != null) return "Falhou: " + e + " (confira se o ajuste manual esta liberado no AMD Adrenalin)";
+            for (int i = 0; i < ids.Count; i++) if (ids[i] < od.Count) od.Cur[ids[i]] = vals[i];
+            lastFan = pct; lastFanAt = DateTime.Now;
+            return "OK (ADL Overdrive8): curva da ventoinha em " + pct + "% nos 5 pontos";
+        }
+        // volta a curva e o "parar em repouso" do driver
+        string CurveDefault()
+        {
+            List<int> ids = new List<int>(), vals = new List<int>();
+            for (int k = 0; k < 5; k++) { ids.Add(FC_T1 + 2 * k); vals.Add(od.Def[FC_T1 + 2 * k]); ids.Add(FC_S1 + 2 * k); vals.Add(od.Def[FC_S1 + 2 * k]); }
+            if (HasZero()) { ids.Add(Adl.ID_FAN_ZERO); vals.Add(od.Def[Adl.ID_FAN_ZERO]); }
+            string e = Adl.SetOd8(ad, od, ids.ToArray(), vals.ToArray());
+            if (e != null) return "Falhou: " + e;
+            for (int i = 0; i < ids.Count; i++) if (ids[i] < od.Count) od.Cur[ids[i]] = vals[i];
+            lastFan = -1;
+            return "OK";
         }
         public override string FanAuto()
         {
@@ -9585,6 +9642,7 @@ namespace BunoTunner
                 string e = Adl.SetOd8(ad, od, new int[] { Adl.ID_FAN_MIN }, new int[] { od.Def[Adl.ID_FAN_MIN] });
                 return e == null ? "OK" : "Falhou: " + e;
             }
+            if (HasCurve()) return CurveDefault();   // v1.57
             if (ad.Od == 6) { string e = Adl.FanReset6(ad); return e == null ? "OK" : "Falhou: " + e; }
             return "Falhou";
         }
@@ -10169,6 +10227,17 @@ namespace BunoTunner
         public GpuOc Oc;          // backend de OC/ventoinha (NVIDIA, AMD ou Intel)
         public string OcWhy = ""; // por que nao ha backend
 
+        // v1.57: GPU integrada (no processador): Intel HD/UHD/Iris/Xe e AMD "Radeon(TM) Graphics"/Vega/780M
+        public bool Integrated
+        {
+            get
+            {
+                string n = Name ?? "";
+                if (Vendor == "Intel") return IntelIntegrated(n);
+                if (Vendor == "AMD") return !Regex.IsMatch(n, @"\bRX\b|\bPro\b|\bVII\b|FirePro|Instinct", RegexOptions.IgnoreCase) && Regex.IsMatch(n, @"Graphics|Vega", RegexOptions.IgnoreCase);
+                return false;
+            }
+        }
         public bool OcUnsupported;   // v1.56: a GPU nao tem overclock por nenhuma biblioteca publica (nao e erro)
         // Intel Arc dedicada = "Arc A380/A770/B580..."; o resto (HD, UHD, Iris, Xe, "Arc Graphics" do processador) e integrada
         public static bool IntelIntegrated(string name) { return !Regex.IsMatch(name ?? "", @"Arc(\(TM\))?\s*(Pro\s*)?[AB]\d{2,3}", RegexOptions.IgnoreCase); }
@@ -10187,7 +10256,7 @@ namespace BunoTunner
                     if (Oc == null && IntelIntegrated(Name))
                     {
                         OcUnsupported = true;
-                        why = "GPU Intel integrada: o overclock pelo IGCL só existe nas placas Intel Arc dedicadas" + (string.IsNullOrEmpty(why) ? "" : " (" + why + ")");
+                        why = "GPU Intel integrada: o overclock pelo IGCL só existe nas placas Intel Arc dedicadas" + (string.IsNullOrEmpty(why) ? "" : " · " + why);
                     }
                 }
                 else
@@ -10276,6 +10345,20 @@ namespace BunoTunner
             int c = 0;
             if (Hw != null) foreach (LHM.ISensor s in Hw.Sensors) if (s.SensorType.ToString() == "Fan") c++;
             return c;
+        }
+        // v1.57: consumo do "package" da GPU: NVIDIA = placa inteira (NVML); AMD/Intel = sensor "Package"/"PPT"/"Total" do LHM
+        public float? PackageW(out string src)
+        {
+            src = "";
+            if (Nv) { uint? p = Nvml.Power(H); if (p.HasValue) { src = Lang.Pick("NVML: placa inteira", "NVML: whole board"); return p.Value / 1000f; } }
+            foreach (string n in new string[] { "Package", "PPT", "Total", "Board" })
+            {
+                float? v = Lhm("Power", n);
+                if (v.HasValue) { src = "LHM: " + n; return v; }
+            }
+            float? any = Lhm("Power");
+            if (any.HasValue) src = "LHM";
+            return any;
         }
         public float? PowerW()
         {
@@ -10494,6 +10577,7 @@ namespace BunoTunner
                     cap("Offset do clock do núcleo", Oc.Core); cap("Offset do clock da memória", Oc.Mem);
                     cap("Limite de potência", Oc.Power); cap("Limite de temperatura", Oc.Temp);
                     add("Controle da ventoinha", Oc.CanFan ? "Ligado" : "Indisponível (placa/driver não expõe)");
+                    if (Oc.FanInfo.Length > 0) add("Ventoinha pelo driver", Oc.FanInfo);   // v1.57
                     if (Oc.Note.Length > 0) add("Observação", Oc.Note);
                 }
                 else add("Overclock / ventoinha", "Indisponível (" + (OcWhy.Length > 0 ? OcWhy : "sem backend para este fabricante") + ")");
@@ -10670,7 +10754,13 @@ namespace BunoTunner
             return me != null && (me.ErrorCode == ManagementStatus.NotSupported || me.ErrorCode == ManagementStatus.InvalidClass || me.ErrorCode == ManagementStatus.InvalidNamespace
                 || me.ErrorCode == ManagementStatus.AccessDenied || me.ErrorCode == ManagementStatus.InvalidQuery);
         }
+        static readonly object rlk = new object();
         public static void Refresh()
+        {
+            if (!Th.Monitor.TryEnter(rlk)) return;   // v1.57: duas leituras ao mesmo tempo davam o "Sem suporte" 2x
+            try { Refresh0(); } finally { Th.Monitor.Exit(rlk); }
+        }
+        static void Refresh0()
         {
             if (!noPerf)
             try
@@ -26370,7 +26460,9 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 r.Source = "controlador de memória da CPU (AMD Ryzen, canal " + (char)('A' + ch) + ")";
                 return r;
             }
-            r.Note = anyRead ? "registradores do controlador não reconhecidos nesta CPU (use o botão Diagnóstico)"
+            // v1.57: sem o PawnIO a leitura nao funciona (antes dizia "registradores nao reconhecidos", o que confundia)
+            r.Note = !PawnIo.Installed() ? "PawnIO não instalado: instale pelo botão \"PawnIO\" no topo do programa para ler os timings direto do processador"
+                : anyRead ? "registradores do controlador não reconhecidos nesta CPU (use o botão Diagnóstico)"
                 : "não foi possível ler o controlador de memória: " + (PawnIo.Installed() ? "" : "PawnIO não instalado; ") + DiagWhy + "rode como Administrador";
             return r;
         }
@@ -32592,6 +32684,14 @@ float4 PF(FO i) : SV_Target { return i.c; }
         // ciclos liga/desliga pelo atributo 12 (o StartStopCycleCount do Windows e partida/parada do motor do HD)
         public void Finish()
         {
+            Name = Regex.Replace((Name ?? "").Trim(), @"\s{2,}", " ");   // v1.57: "WDC  WDS200T2B0A" -> "WDC WDS200T2B0A"
+            // v1.57: o Windows as vezes informa a midia como "Unspecified" (HD antigo): deduz pelos atributos do S.M.A.R.T.
+            if (Media != "SSD" && Media != "HDD" && Media != "RAM" && Bus != "NVMe" && Smart.Count > 0)
+            {
+                if (Find(10) != null || Find(191) != null || Find(193) != null) Media = "HDD";                 // motor: tentativas de partida, choque, ciclos da cabeca
+                else if (Find(231) != null || Find(233) != null || Find(169) != null || Find(177) != null || Find(173) != null || Find(202) != null) Media = "SSD";
+                else if (Find(3) != null && Find(4) != null) Media = "HDD";                                     // tempo de partida + partidas/paradas
+            }
             if (Media == "HDD" && Bus != "NVMe") Wear = double.NaN;   // HD nao tem desgaste de gravacao: "nao se aplica"
             if (IsSsd && Bus != "NVMe")
                 foreach (int id in new int[] { 231, 233, 202, 177, 169, 173, 248 })
@@ -33074,7 +33174,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     string[] p = line.Split('|');
                     if (p.Length < 15) continue;
                     DiskInfo d = new DiskInfo();
-                    d.Id = p[1]; d.Name = p[2].Trim(); d.Media = p[3].Trim(); d.Bus = p[4].Trim(); d.Health = p[5].Trim(); d.Fw = p[7].Trim();
+                    d.Id = p[1]; d.Name = Regex.Replace(p[2].Trim(), @"\s{2,}", " "); d.Media = p[3].Trim(); d.Bus = p[4].Trim(); d.Health = p[5].Trim(); d.Fw = p[7].Trim();
                     if (p.Length > 15) d.Serial = p[15].Trim().Trim('.');
                     long sz; long.TryParse(p[6], out sz); d.Size = sz;
                     d.Temp = D(p[8]); d.TempMax = D(p[9]); d.Wear = D(p[10]); d.Hours = D(p[11]); d.ReadErr = D(p[12]); d.WriteErr = D(p[13]); d.StartStop = D(p[14]);
@@ -36817,7 +36917,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
             string maker = Pick(bb["Manufacturer"], t2 != null ? t2.Str(4) : "");
             string product = Pick(bb["Product"], t2 != null ? t2.Str(5) : "");
             d.RevRaw = (bb["Version"].Length > 0 ? bb["Version"] : (t2 != null ? t2.Str(6) : "")).Trim();
-            d.Rev = Junk(d.RevRaw) || !RevLike(d.RevRaw) ? "" : d.RevRaw;   // v1.56: ex. Samsung grava "SGL8992A0K-C01-G002-S0001+10.0.15063"
+            d.Rev = Junk(d.RevRaw) || !RevLike(d.RevRaw) ? "" : d.RevRaw;
+            d.Rev = Regex.Replace(d.Rev, @"^rev(ision)?[\s.:]*", "", RegexOptions.IgnoreCase).Trim();   // v1.57: "Rev 1.xx" -> "1.xx" (o rotulo ja diz Revisao)   // v1.56: ex. Samsung grava "SGL8992A0K-C01-G002-S0001+10.0.15063"
             string serial = Pick(bb["SerialNumber"], t2 != null ? t2.Str(7) : "");
             string sysMaker = Pick(cs["Manufacturer"], ""), sysModel = Pick(cs["Model"], ""), family = Pick(cs["SystemFamily"], ""), sku = Pick(cs["SystemSKUNumber"], "");
             if (BrandOf(sysMaker) == "Lenovo" && !Junk(csp["Version"])) sysModel = csp["Version"].Trim();   // Lenovo: o nome comercial fica em Version
@@ -37050,7 +37151,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
     static class MoboWeb
     {
         public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";   // v1.55: versao atual do Chrome
-        public const string WikiUA = "BunoTunner/1.56 (https://github.com/Buno-o/BunoTunner)";
+        public const string WikiUA = "BunoTunner/1.57 (https://github.com/Buno-o/BunoTunner)";
         static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
@@ -38067,22 +38168,45 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (s.Length == 0) return false;
             return i == s || i == s + "0" || (s.Length >= 3 && i.Length == s.Length + 1 && i.EndsWith(s) && char.IsLetter(i[0]));
         }
+        // data da BIOS como o MoboInfo guarda ("dd/MM/aaaa" ou, em ingles, "aaaa-MM-dd")
+        static DateTime BiosDt(string s)
+        {
+            DateTime t;
+            return DateTime.TryParseExact((s ?? "").Trim(), new string[] { "dd/MM/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t : DateTime.MinValue;
+        }
         public static string FromVendor(MoboData d, BiosFind r, out string src)
         {
             src = "";
             if (d == null || r == null || r.Files.Count == 0) return "";
-            int at = -1;
-            for (int i = 0; i < r.Files.Count; i++) if (SameVer(r.Files[i], d.BiosVer)) { at = i; break; }
-            if (at < 0) return "";
-            for (int i = at; i < r.Files.Count; i++)
+            // da mais nova para a mais antiga (pela data, quando todas tem data)
+            List<BiosFile> fs = new List<BiosFile>(r.Files);
+            bool dated = true;
+            foreach (BiosFile f in fs) if (f.Date == DateTime.MinValue) { dated = false; break; }
+            if (dated)
             {
-                BiosFile f = r.Files[i];
+                List<BiosFile> orig = new List<BiosFile>(fs);
+                fs.Sort(delegate(BiosFile x, BiosFile y) { int c = y.Date.CompareTo(x.Date); return c != 0 ? c : orig.IndexOf(x).CompareTo(orig.IndexOf(y)); });
+            }
+            int at = -1; bool est = false;
+            for (int i = 0; i < fs.Count; i++) if (SameVer(fs[i], d.BiosVer)) { at = i; break; }
+            // v1.57: a BIOS instalada pode ter saido do site (ex.: MSI A320M-A PRO 1.70): usa a mais nova com data ate a da instalada
+            if (at < 0 && dated)
+            {
+                DateTime bd = BiosDt(d.BiosDate);
+                if (bd != DateTime.MinValue)
+                    for (int i = 0; i < fs.Count; i++) if (fs[i].Date <= bd.AddDays(3)) { at = i; est = true; break; }
+            }
+            if (at < 0) return "";
+            for (int i = at; i < fs.Count; i++)
+            {
+                BiosFile f = fs[i];
                 string a = Parse(f.Desc + " " + f.Title);
                 if (a.Length == 0) continue;
                 string ver = Regex.Replace(f.Version.Length > 0 ? f.Version : f.Title, @"\s*\(\s*beta[^)]*\)", " beta", RegexOptions.IgnoreCase).Trim();   // v1.56: sem parenteses duplos
                 src = i == at
                     ? Lang.Pick("pela descrição da BIOS " + ver + " no site da " + d.Brand, "from the BIOS " + ver + " notes on the " + d.Brand + " website")
                     : Lang.Pick("pelo site da " + d.Brand + ": última versão citada, na BIOS " + ver + ", anterior à instalada", "from the " + d.Brand + " website: last version mentioned, in BIOS " + ver + ", older than the installed one");
+                if (est) src = Lang.Pick("estimado pela data (a BIOS instalada " + d.BiosVer + " não está mais no site): ", "estimated by date (the installed BIOS " + d.BiosVer + " is no longer on the website): ") + src;
                 return a;
             }
             return "";
@@ -38297,6 +38421,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             return l;
         }
         static string Gb(long b) { return (b / 1073741824.0).ToString(b % 1073741824 == 0 ? "0" : "0.#", CultureInfo.InvariantCulture) + " GB"; }
+        static int VoltCount(GpuOc oc) { try { return oc.Volts().Count; } catch (Exception) { return 0; } }
         // v1.55: "CL16-21-21-42 1T GDM on"
         static string MainTimings(Dictionary<string, string> v)
         {
@@ -38398,7 +38523,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 {
                     tot += r.Cap;
                     string pn = (r.Maker + " " + r.Part).Trim();
-                    d.Add(RamInfo.Label(r.Slot, r.Bank) + ": " + Gb(r.Cap) + " " + r.Type + " " + (r.Conf > 0 ? r.Conf : r.Speed) + " MT/s" + (r.Speed > 0 && r.Conf > 0 && r.Speed != r.Conf ? " (máx. " + r.Speed + ")" : "") +
+                    d.Add(RamInfo.Label(r.Slot, r.Bank) + ": " + Gb(r.Cap) + " " + r.Type + " " + (r.Conf > 0 ? r.Conf : r.Speed) + " MT/s" + (r.Speed > 0 && r.Conf > 0 && r.Conf > r.Speed ? " (padrão JEDEC " + r.Speed + ", rodando com XMP/EXPO)" : r.Speed > 0 && r.Conf > 0 && r.Conf < r.Speed ? " (o módulo suporta " + r.Speed + ")" : "") +
                         (pn.Length > 0 ? " — " + pn : "") + (r.Volt > 0 ? " — " + (r.Volt / 1000.0).ToString("0.00", CultureInfo.InvariantCulture) + " V" : "") + (r.Rank > 0 ? " — " + r.Rank + " rank" : "") + (r.Ecc ? " — ECC" : ""));
                     if (pn.Length > 0 && !parts.Contains(pn)) parts.Add(pn);
                 }
@@ -38421,7 +38546,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 if (r.Note.Length > 0) d.Add("Obs.: " + r.Note);
                 if (kv.Count >= 4) return "OK|" + kv.Count + " valores (" + r.Source + ")";
                 if (kv.Count > 0) return "AVISO|só " + kv.Count + " valores (" + r.Source + ")";
-                return "FALHOU|" + (r.Note.Length > 0 ? r.Note : "nenhum timing lido") + (PawnIo.Installed() ? "" : " (PawnIO não instalado)");
+                if (!PawnIo.Installed()) return "AVISO|precisa do PawnIO para ler os timings direto do processador (botão \"PawnIO\" no topo do programa)";   // v1.57
+                return "FALHOU|" + (r.Note.Length > 0 ? r.Note : "nenhum timing lido");
             });
             add("GPU — placas, driver e VBIOS", delegate(List<string> d)
             {
@@ -38460,20 +38586,29 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 {
                     n++;
                     GpuOc oc = g.Oc;
+                    if (oc != null) { try { oc.Refresh(); } catch (Exception) { } }   // v1.57: so le os limites (antes so a GPU selecionada na pagina era lida)
                     if (oc == null && g.OcUnsupported) { ns++; nsName.Add(g.Name); d.Add(g.Name + ": sem overclock — " + g.OcWhy); continue; }   // v1.56
+                    if (oc != null && !oc.Core.Ok && !oc.Mem.Ok && !oc.Power.Ok && !oc.Temp.Ok && !oc.CanFan && VoltCount(oc) == 0)
+                    {
+                        // v1.57: nada ajustavel: integrada = nao suportado; dedicada = aviso (ajuste manual desligado no driver?)
+                        if (g.Integrated) { ns++; nsName.Add(g.Name); d.Add(g.Name + ": sem overclock — GPU integrada: o driver não oferece ajustes" + (oc.Note.Length > 0 ? " (" + oc.Note + ")" : "")); continue; }
+                        d.Add(g.Name + ": nenhum ajuste liberado pelo driver" + (oc.Note.Length > 0 ? " — " + oc.Note : ""));
+                        why.Add(g.Name + ": nenhum ajuste liberado pelo driver");
+                        continue;
+                    }
                     if (oc == null) { d.Add(g.Name + ": sem controle de OC — " + g.OcWhy); why.Add(g.Name + ": " + g.OcWhy); continue; }
                     ok++;
                     Func<string, OcCap, string> cap = delegate(string nm, OcCap c) { return nm + " " + (c.Ok ? c.Min + ".." + c.Max + " " + c.Unit + " (agora " + c.Cur + ")" : "indisponível" + (c.Why.Length > 0 ? " — " + c.Why : "")); };
                     d.Add(g.Name + ": " + oc.Backend + (oc.Note.Length > 0 ? " (" + oc.Note + ")" : ""));
                     d.Add("  " + cap("Core", oc.Core) + " | " + cap("Memória", oc.Mem));
                     d.Add("  " + cap("Energia", oc.Power) + " | " + cap("Temperatura", oc.Temp));
-                    d.Add("  Ventoinha: " + (oc.CanFan ? "controle disponível" : "sem controle") + " · travar clock: " + (oc.CanLock ? "sim" : "não"));
+                    d.Add("  Ventoinha: " + (oc.CanFan ? "controle disponível" : "sem controle") + (oc.FanInfo.Length > 0 ? " (" + oc.FanInfo + ")" : "") + " · travar clock: " + (oc.CanLock ? "sim" : "não"));
                     try
                     {
                         List<string> vs = new List<string>();
                         foreach (VoltCtl v in oc.Volts()) vs.Add(v.Name + " " + (v.Ok ? v.Min + ".." + v.Max + " " + v.Unit + " (agora " + v.Cur + ")" : "indisponível" + (v.Why.Length > 0 ? " — " + v.Why : "")));
                         string vn = oc.VoltNote();
-                        d.Add("  Tensão: " + (vs.Count > 0 ? string.Join(" · ", vs.ToArray()) : "nenhum controle") + (vn.Length > 0 ? " · " + vn : ""));
+                        d.Add("  Tensão: " + (vs.Count > 0 ? string.Join(" · ", vs.ToArray()) : "nenhum controle") + (vs.Count == 0 && vn.Length > 0 ? " · " + vn : ""));   // v1.57: a nota so vale sem controles
                         double? cv = oc.CoreVolt();
                         if (cv.HasValue) d.Add("  Tensão do núcleo agora: " + cv.Value.ToString("0.000", CultureInfo.InvariantCulture) + " V");
                     }
@@ -38537,7 +38672,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 }
                 if (n > 0) return "OK|" + string.Join(", ", chips.ToArray()) + " — " + n + " sensores";
                 if (mobo != null && mobo.Laptop) return "N/SUP|notebook sem controlador de sensores reconhecido";
-                return "AVISO|nenhum chip Super I/O encontrado" + (PawnIo.Installed() ? "" : " (PawnIO não instalado)");
+                return "AVISO|nenhum chip Super I/O encontrado" + (PawnIo.Installed() ? "" : " — precisa do PawnIO (botão \"PawnIO\" no topo do programa)");
             });
             add("Ventoinhas", delegate(List<string> d)
             {
@@ -38545,6 +38680,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 foreach (Sn sn in Snap(SensorHub.PcSensors)) { if (sn.Type == "Fan") fans++; else if (sn.Type == "Control") ctl++; }
                 foreach (Gpu g in Snap(SensorHub.Gpus)) if (g.Oc != null && g.Oc.CanFan) gf++;
                 d.Add("Leitura de RPM no PC: " + fans + " · controles no PC: " + ctl + " · GPUs com controle: " + gf);
+                if (fans + ctl == 0 && !PawnIo.Installed() && (mobo == null || !mobo.Laptop))   // v1.57
+                    return "AVISO|ventoinhas da placa-mãe não lidas: precisa do PawnIO (botão \"PawnIO\" no topo do programa)" + (gf > 0 ? " · " + gf + " GPU(s) com controle" : "");
                 if (fans + ctl + gf > 0) return "OK|" + fans + " com RPM, " + ctl + " controláveis no PC, " + gf + " GPU(s)";
                 if (mobo != null && mobo.Laptop) return "N/SUP|notebook: as ventoinhas são controladas pelo próprio notebook (EC do fabricante), sem leitura pelo Windows";   // v1.56
                 return "AVISO|nenhuma ventoinha encontrada";
@@ -38632,7 +38769,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     BiosFile f = r.Files[0];
                     d.Add("Mais nova no site: " + (f.Version.Length > 0 ? f.Version : f.Title) + (f.Beta ? " (beta)" : "") + (f.DateText.Length > 0 ? " · " + f.DateText : "") + (f.Size.Length > 0 ? " · " + f.Size : ""));
                     bool found = false; foreach (BiosFile x in r.Files) if (FwScan.SameVer(x, mobo.BiosVer)) found = true;
-                    d.Add("BIOS instalada (" + mobo.BiosVer + ") " + (found ? "encontrada na lista" : "não encontrada na lista"));
+                    d.Add("BIOS instalada (" + mobo.BiosVer + ") " + (found ? "encontrada na lista" : "não encontrada na lista (o fabricante tirou do site)"));
                 }
                 if (cpuVendor == "AMD" && mobo.AgesaSrc.Length > 0 && mobo.AgesaSrc != "firmware") d.Add("AGESA pelo site: " + mobo.Agesa + " — " + mobo.AgesaSrc);
                 else if (cpuVendor == "AMD" && mobo.Agesa.Length == 0) d.Add("AGESA pelo site: não encontrado nas descrições");
@@ -38810,6 +38947,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         Label lblGpuSel;
         ListView lvCpu = new XpList(); BrandHeader hdrCpu = new BrandHeader(), hdrGpu = new BrandHeader() { IsGpu = true };
         List<ListViewItem> cpuLive = new List<ListViewItem>();
+        Label lblGpuPkg;   // v1.57: consumo (package) da GPU ao vivo
         Timer timer = new Timer();
         Label status = new Label();
         string statusText;
@@ -38999,7 +39137,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             ShowPage(pgCpu);
 
             cmb.SelectedIndexChanged += delegate { LoadGpu(); };
-            if (cmb.Items.Count > 0) cmb.SelectedIndex = 0;
+            if (cmb.Items.Count > 0) cmb.SelectedIndex = PreferredGpu();   // v1.57: a dedicada primeiro
             else
             {
                 Dlg.Show("Nenhuma placa de video foi detectada.\nRode como administrador e confira a pasta libs.", "BunoTunner");
@@ -39298,7 +39436,13 @@ float4 PF(FO i) : SV_Target { return i.c; }
             XpButton panelBtn = new XpButton(); panelBtn.Text = "Painel da GPU"; panelBtn.SetBounds(126, 0, 140, 24);
             panelBtn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             g.Controls.Add(panelBtn);
-            g.Resize += delegate { int y = g.Height - 32; copy.Top = y; panelBtn.Top = y; };
+            // v1.57: consumo (package) da GPU selecionada, ao vivo
+            lblGpuPkg = new Label(); lblGpuPkg.Tag = "nolang"; lblGpuPkg.AutoSize = false; lblGpuPkg.SetBounds(276, 0, 370, 24);
+            lblGpuPkg.TextAlign = ContentAlignment.MiddleLeft; lblGpuPkg.Font = Xp.UiBold; lblGpuPkg.ForeColor = Xp.Text; lblGpuPkg.BackColor = Color.Transparent;
+            lblGpuPkg.Anchor = AnchorStyles.Bottom | AnchorStyles.Left; lblGpuPkg.Text = Lang.Pick("Package agora: -", "Package now: -");
+            g.Controls.Add(lblGpuPkg);
+            tip.SetToolTip(lblGpuPkg, "Consumo da GPU agora\nAtualiza a cada segundo. NVIDIA: placa inteira (NVML). AMD e Intel: sensor \"Package\" do LibreHardwareMonitor.");
+            g.Resize += delegate { int y = g.Height - 32; copy.Top = y; panelBtn.Top = y; lblGpuPkg.Top = y; };
             tip.SetToolTip(panelBtn, "Painel da GPU\nAbre o painel do fabricante da placa selecionada: Painel de Controle NVIDIA (ou NVIDIA App), AMD Software: Adrenalin Edition ou Intel Graphics Software / Arc Control.");
             panelBtn.Click += delegate
             {
@@ -39866,6 +40010,13 @@ float4 PF(FO i) : SV_Target { return i.c; }
             cpuLive[3].SubItems[1].Text = cnt > 0 ? (sum / cnt).ToString("0") + " MHz" : "-";
         }
 
+        // v1.57: PC com integrada + dedicada: comeca pela dedicada (antes a integrada AMD/Intel vinha primeiro)
+        int PreferredGpu()
+        {
+            for (int i = 0; i < cmb.Items.Count; i++) { Gpu g = cmb.Items[i] as Gpu; if (g != null && !g.Integrated) return i; }
+            return 0;
+        }
+
         // ---------------- troca de GPU ----------------
         void LoadGpu()
         {
@@ -39894,12 +40045,30 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (pgCpu.Visible) UpdateCpuLive();
             fanPage.Tick(pgFan.Visible);
             Gpu g = cur; if (g == null) return;
+            if (pgSpec.Visible) UpdateGpuPkg(g);   // v1.57
             if (pgOc.Visible)
             {
                 float? clk = g.Clk(0, "Core"), sm = g.Clk(1, "Shader"), mem = g.Clk(2, "Memory"), vid = g.Clk(3, "Video");
                 lblClocks.Text = "Núcleo: " + (clk.HasValue ? clk.Value.ToString("0") : "-") + " MHz     SM: " + (sm.HasValue ? sm.Value.ToString("0") : "-") +
                     " MHz     Memória: " + (mem.HasValue ? mem.Value.ToString("0") : "-") + " MHz     Video: " + (vid.HasValue ? vid.Value.ToString("0") : "-") + " MHz";
             }
+        }
+
+        // v1.57: "Package agora: 182,4 W / 350 W (52% do limite)"
+        void UpdateGpuPkg(Gpu g)
+        {
+            if (lblGpuPkg == null) return;
+            string src; float? w = null;
+            try { w = g.PackageW(out src); } catch (Exception) { src = ""; }
+            string lim = "";
+            if (w.HasValue && g.Nv)
+            {
+                uint? pl = null; try { pl = Nvml.PowerLimit(g.H); } catch (Exception) { }
+                if (pl.HasValue && Nvml.PowerSane(pl.Value)) lim = " / " + (pl.Value / 1000f).ToString("0") + " W (" + (w.Value * 100000f / pl.Value).ToString("0") + Lang.Pick("% do limite)", "% of the limit)");
+            }
+            string t = Lang.Pick("Package agora: ", "Package now: ") + (w.HasValue ? w.Value.ToString("0.0") + " W" + lim : "-");
+            lblGpuPkg.AccessibleDescription = src;   // de onde veio a leitura (NVML / sensor do LHM)
+            if (lblGpuPkg.Text != t) lblGpuPkg.Text = t;
         }
 
         // ---------------- atualizar tudo ----------------
