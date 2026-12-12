@@ -42,6 +42,7 @@ namespace BunoTunner
         public bool Search;         // Page e uma busca: pode nao ser a pagina de download da BIOS
         public string Rev = "";     // Gigabyte: revisao da pagina usada (ex.: "Rev. 1.0/1.1")
         public bool RevGuess;       // Gigabyte: o Windows nao informou a revisao da placa
+        public bool SemResposta;    // v1.62: o site nao respondeu (tempo esgotado / sem conexao) nas 2 tentativas
     }
 
     // internet: pagina oficial da placa, lista de BIOS no site do fabricante e download
@@ -49,7 +50,7 @@ namespace BunoTunner
     static class MoboWeb
     {
         public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";   // v1.55: versao atual do Chrome
-        public const string WikiUA = "BunoTunner/1.61 (https://github.com/Buno-o/BunoTunner)";
+        public const string WikiUA = "BunoTunner/1.62 (https://github.com/Buno-o/BunoTunner)";
         static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
@@ -63,17 +64,34 @@ namespace BunoTunner
         public static string TryGet(string url, int ms) { return TryGet(url, ms, null); }
         public static string TryGet(string url, int ms, string ua)
         {
-            try
+            for (int tent = 1; tent <= 2; tent++)   // v1.62: o site nao respondeu -> tenta mais uma vez
             {
-                using (HttpWebResponse rs = (HttpWebResponse)Req(url, ms, ua, "GET").GetResponse())
-                using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8))
+                try
                 {
-                    string t = sr.ReadToEnd();
-                    Diag.Net(Host(url), "ok");
-                    return t;
+                    using (HttpWebResponse rs = (HttpWebResponse)Req(url, ms, ua, "GET").GetResponse())
+                    using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8))
+                    {
+                        string t = sr.ReadToEnd();
+                        Diag.Net(Host(url), "ok" + (tent > 1 ? " (2ª tentativa)" : ""));
+                        return t;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Diag.Net(Host(url), Why(ex) + (tent > 1 ? " (2ª tentativa)" : ""));
+                    if (!SemConexao(ex)) return null;
+                    if (tent == 2) SemResposta = true;
                 }
             }
-            catch (Exception ex) { Diag.Net(Host(url), Why(ex)); return null; }
+            return null;
+        }
+        // v1.62: o site nao respondeu (tempo esgotado, conexao recusada/caiu, nome nao encontrado) - diferente de o site responder com erro (404, 403...)
+        [ThreadStatic] public static bool SemResposta;
+        static bool SemConexao(Exception ex)
+        {
+            WebException we = ex as WebException;
+            if (we != null) return we.Response == null && we.Status != WebExceptionStatus.ProtocolError && we.Status != WebExceptionStatus.TrustFailure;
+            return ex is IOException || ex is System.Net.Sockets.SocketException;
         }
         public static byte[] TryBytes(string url, int ms, string ua)
         {
@@ -132,6 +150,7 @@ namespace BunoTunner
         public static HttpWebResponse Open(string url, int ms, bool api, string referer)
         {
             Exception last = null;
+            bool repetiu = false;
             for (int mode = 0; mode < Modes.Length; mode++)
             {
                 try
@@ -147,8 +166,10 @@ namespace BunoTunner
                 {
                     last = ex;
                     int c = Code(ex);
-                    Diag.Net(Host(url), Modes[mode] + ": " + Why(ex));
+                    Diag.Net(Host(url), Modes[mode] + ": " + Why(ex) + (repetiu ? " (2ª tentativa)" : ""));
                     try { if (ex.Response != null) ex.Response.Close(); } catch (Exception) { }
+                    // v1.62: o site nao respondeu -> tenta mais uma vez do mesmo jeito; na 2a falha, desiste
+                    if (SemConexao(ex)) { if (!repetiu) { repetiu = true; mode--; continue; } SemResposta = true; break; }
                     if (c != 401 && c != 403 && c != 406 && c != 429) break;
                 }
             }
@@ -483,6 +504,7 @@ namespace BunoTunner
         {
             BiosFind r = new BiosFind();
             string b = d.Board ?? "";
+            SemResposta = false;
             try
             {
                 if (d.Brand == "ASUS" && b.Length > 0)
@@ -528,6 +550,7 @@ namespace BunoTunner
             }
             catch (Exception) { }
             if (r.Page.Length == 0) { r.Page = SearchBios(d); r.Search = true; }
+            r.SemResposta = r.Files.Count == 0 && SemResposta;   // v1.62
             r.Files = Sorted(r.Files);
             return r;
         }

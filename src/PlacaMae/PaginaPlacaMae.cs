@@ -192,6 +192,14 @@ namespace BunoTunner
                 Msg("", false);
                 busy = false; hdr.Extra.Enabled = true;
                 if (r.Page.Length == 0) { OtherBrand(d); return; }
+                if (r.SemResposta && !r.Search)   // v1.62: o site nao respondeu nas 2 tentativas
+                {
+                    if (Dlg.Show(this, Lang.Pick("O site da " + d.Brand + " não respondeu (2 tentativas).\n", "The " + d.Brand + " website did not respond (2 attempts).\n") + RevNote(r)
+                            + Lang.Pick("\nAbrir a página oficial de BIOS da placa para baixar manualmente?", "\nOpen the board's official BIOS page to download it manually?"),
+                            "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                        MoboWeb.OpenUrl(this, r.Page);
+                    return;
+                }
                 string t = Lang.Pick("Não consegui ler a lista de BIOS do site da " + d.Brand + " automaticamente.\n", "I could not read the BIOS list from the " + d.Brand + " website automatically.\n")
                     + RevNote(r)
                     + (r.Search

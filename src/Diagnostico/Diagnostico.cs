@@ -30,7 +30,7 @@ namespace BunoTunner
     // registro (sem mudar nada no programa) das excecoes que acontecem durante o uso e de alguns tempos de carregamento
     static class Diag
     {
-        class Ex { public string Text, First; public int N; }
+        class Ex { public string Text, First, Ult = ""; public int N; public bool Rede; }
         static readonly Dictionary<string, Ex> errs = new Dictionary<string, Ex>();
         static readonly List<string> order = new List<string>();
         static readonly Dictionary<string, long> times = new Dictionary<string, long>();
@@ -52,41 +52,62 @@ namespace BunoTunner
                 // v1.60: so caminhos de pasta viram '…' (nomes curtos, como o da DLL, continuam aparecendo)
                 msg = Regex.Replace(msg, @"'[^']*[\\/][^']*'", "'…'");
                 string key = x.GetType().Name + "|" + msg;
+                // v1.62: uma unica falha de conexao gera varias excecoes em cadeia (SocketException, ObjectDisposed, WebException...):
+                // viram uma linha so por metodo do BunoTunner, com a ultima mensagem
+                bool rede = DeRede(x, msg);
+                string ours = null;
+                if (rede) { ours = Nosso(); key = "rede|" + ours; }
                 lock (lk)
                 {
                     Ex v;
-                    if (errs.TryGetValue(key, out v)) { v.N++; return; }
+                    if (errs.TryGetValue(key, out v)) { v.N++; if (rede && x is System.Net.WebException) v.Ult = msg; return; }
                     if (errs.Count >= 300) return;
                 }
                 // primeira vez: onde foi lancada e qual metodo do BunoTunner chamou (a pilha ainda esta inteira)
                 string site = "";
                 try { MethodBase tm = x.TargetSite; if (tm != null) site = (tm.DeclaringType != null ? tm.DeclaringType.Name + "." : "") + tm.Name; } catch (Exception) { }
-                string ours = "";
-                StackTrace st = new StackTrace(1, false);
-                Assembly me = typeof(Diag).Assembly;
-                for (int i = 0; i < st.FrameCount && i < 48; i++)
-                {
-                    MethodBase m = st.GetFrame(i).GetMethod();
-                    if (m == null || m.DeclaringType == null || m.DeclaringType == typeof(Diag) || m.DeclaringType.Assembly != me) continue;
-                    Type dt = m.DeclaringType;
-                    while (dt.Name.StartsWith("<") && dt.DeclaringType != null) dt = dt.DeclaringType;
-                    string mn = m.Name;
-                    Match an = Regex.Match(mn, @"^<([^>]+)>");
-                    if (an.Success) mn = an.Groups[1].Value + "(delegate)";
-                    ours = dt.Name + "." + mn;
-                    break;
-                }
+                if (ours == null) ours = Nosso();
+                // v1.62: esperada e tratada (desktop sem zona termica ACPI no WMI): nao entra no relatorio
+                if (ours == "AcpiTemp.Refresh0" && x is System.Management.ManagementException && ((System.Management.ManagementException)x).ErrorCode == System.Management.ManagementStatus.NotSupported) return;
                 lock (lk)
                 {
                     Ex v;
                     if (errs.TryGetValue(key, out v)) { v.N++; return; }
                     v = new Ex(); v.N = 1; v.First = DateTime.Now.ToString("HH:mm:ss");
-                    v.Text = (ours.Length > 0 ? ours : "?") + ": " + x.GetType().Name + (site.Length > 0 && site != ours ? " em " + site : "") + " — " + msg;
+                    if (rede) { v.Rede = true; v.Text = (ours.Length > 0 ? ours : "?") + ": falha de conexão (exceções em cadeia: " + x.GetType().Name + "…)"; v.Ult = msg; }
+                    else v.Text = (ours.Length > 0 ? ours : "?") + ": " + x.GetType().Name + (site.Length > 0 && site != ours ? " em " + site : "") + " — " + msg;
                     errs[key] = v; order.Add(key);
                 }
             }
             catch (Exception) { }
             finally { inside = false; }
+        }
+        // metodo do BunoTunner mais proximo na pilha
+        static string Nosso()
+        {
+            string ours = "";
+            StackTrace st = new StackTrace(2, false);
+            Assembly me = typeof(Diag).Assembly;
+            for (int i = 0; i < st.FrameCount && i < 48; i++)
+            {
+                MethodBase m = st.GetFrame(i).GetMethod();
+                if (m == null || m.DeclaringType == null || m.DeclaringType == typeof(Diag) || m.DeclaringType.Assembly != me) continue;
+                Type dt = m.DeclaringType;
+                while (dt.Name.StartsWith("<") && dt.DeclaringType != null) dt = dt.DeclaringType;
+                string mn = m.Name;
+                Match an = Regex.Match(mn, @"^<([^>]+)>");
+                if (an.Success) mn = an.Groups[1].Value + "(delegate)";
+                ours = dt.Name + "." + mn;
+                break;
+            }
+            return ours;
+        }
+        static bool DeRede(Exception x, string msg)
+        {
+            string ns = x.GetType().Namespace ?? "";
+            if (ns == "System.Net" || ns == "System.Net.Sockets") return true;
+            if (x is ObjectDisposedException && Regex.IsMatch(msg, "NetworkStream|SafeHandle|Socket", RegexOptions.IgnoreCase)) return true;
+            return x is IOException && x.InnerException is System.Net.Sockets.SocketException;
         }
         public static void Time(string what, long ms) { lock (lk) { if (!times.ContainsKey(what)) torder.Add(what); times[what] = ms; } }
         // v1.59: avisos internos que nao sao excecoes (ex.: a copia protegida nao pode ser atualizada)
@@ -122,7 +143,7 @@ namespace BunoTunner
             top.Sort(delegate(Ex a, Ex b) { return b.N.CompareTo(a.N); });
             if (top.Count > max) top.RemoveRange(max, top.Count - max);
             List<string> r = new List<string>();
-            foreach (Ex v in l) if (top.Contains(v)) r.Add(v.First + "  " + (v.N + "x").PadLeft(6) + "  " + v.Text);
+            foreach (Ex v in l) if (top.Contains(v)) r.Add(v.First + "  " + (v.N + "x").PadLeft(6) + "  " + v.Text + (v.Rede && v.Ult.Length > 0 ? " — última: " + v.Ult : ""));
             if (total > max) r.Add("(+" + (total - max) + " tipos de exceção menos frequentes)");
             return r;
         }
@@ -369,7 +390,7 @@ namespace BunoTunner
                 }
                 if (m.Model.Length == 0) return "FALHOU|modelo da placa não identificado";
                 if (m.Chipset.Length == 0) return "AVISO|chipset não identificado (" + m.Model + ")";
-                if (cpuVendor == "AMD" && m.Agesa.Length == 0) return "AVISO|AGESA não informado pela BIOS" + (MoboWeb.HasReader(m) ? " nem encontrado nas descrições do site" : "");
+                if (cpuVendor == "AMD" && m.Agesa.Length == 0) return "AVISO|AGESA não informado pela BIOS" + (MoboWeb.HasReader(m) ? (find != null && find.SemResposta ? " e o site da " + m.Brand + " não respondeu (2 tentativas)" : " nem encontrado nas descrições do site") : "");   // v1.62
                 return "OK|" + (m.Brand + " " + m.Model).Trim() + (agSrc.Length > 0 ? " · AGESA pelo site" : "");
             });
             add("Memória RAM — módulos", delegate(List<string> d)
@@ -508,15 +529,28 @@ namespace BunoTunner
                 if (all.Count == 0) return "FALHOU|nenhum sensor" + (string.IsNullOrEmpty(SensorHub.Error) ? "" : " — " + SensorHub.Error);
                 Dictionary<string, int[]> g = new Dictionary<string, int[]>(); List<string> go = new List<string>();
                 int none = 0;
+                List<string> semValor = new List<string>();   // v1.61+: nomes dos que nunca tem valor (so com 30 s ou mais aberto)
                 foreach (Sn sn in all)
                 {
                     string k = sn.IsGpu ? "GPU" : (sn.Group ?? "?");
                     int[] c; if (!g.TryGetValue(k, out c)) { c = new int[2]; g[k] = c; go.Add(k); }
                     c[0]++;
                     float? v = null; try { if (sn.Get != null) v = sn.Get(); } catch (Exception) { }
-                    if (!v.HasValue || float.IsNaN(v.Value)) { c[1]++; none++; }
+                    if (!v.HasValue || float.IsNaN(v.Value))
+                    {
+                        c[1]++; none++;
+                        string nm = (k.TrimEnd() + " > " + (sn.Name ?? "?") + (string.IsNullOrEmpty(sn.Type) ? "" : " (" + sn.Type + ")")).Trim();
+                        if (!semValor.Contains(nm)) semValor.Add(nm);
+                    }
                 }
                 foreach (string k in go) d.Add(k.TrimEnd() + ": " + g[k][0] + " sensores" + (g[k][1] > 0 ? " (" + g[k][1] + " sem valor agora)" : ""));
+                // v1.62: com o programa aberto ha 30 s ou mais, "sem valor" nao e mais efeito de abrir cedo: mostra quais sao
+                if (semValor.Count > 0 && Startup.Seconds >= 30)
+                {
+                    d.Add("Sem valor depois de " + Startup.Seconds.ToString("0") + " s aberto (" + semValor.Count + "):");
+                    for (int i = 0; i < semValor.Count && i < 40; i++) d.Add("  " + semValor[i]);
+                    if (semValor.Count > 40) d.Add("  (+" + (semValor.Count - 40) + ")");
+                }
                 if (!string.IsNullOrEmpty(SensorHub.Error)) d.Add("Erro informado: " + SensorHub.Error);
                 return none * 3 > all.Count ? "AVISO|" + all.Count + " sensores, " + none + " sem valor" : "OK|" + all.Count + " sensores em " + go.Count + " grupos";
             });
@@ -564,7 +598,8 @@ namespace BunoTunner
                     d.Add("Disco " + x.Id + ": " + x.Name + " · " + x.Bus + " · " + x.Media + " · " + DiskInfo.Bin(x.Size) + " · firmware " + x.Fw + " · saúde " + h +
                         (double.IsNaN(x.Life) ? "" : " · vida " + x.Life.ToString("0") + "%") + (double.IsNaN(x.Temp) ? "" : " · " + x.Temp.ToString("0") + " °C") +
                         (double.IsNaN(x.Hours) ? "" : " · " + x.Hours.ToString("0") + " h ligado") +
-                        " · S.M.A.R.T. " + x.Smart.Count + " atributos" + (x.Bus == "NVMe" ? " · log NVMe " + (x.NvUsed >= 0 ? "ok" : "não lido") : "") +
+                        (x.Bus == "NVMe" && x.Smart.Count == 0 ? " · S.M.A.R.T.: " + (x.NvUsed >= 0 ? "pelo log NVMe" : "log NVMe não lido") :   // v1.62: NVMe nao tem a tabela de atributos do SATA
+                         " · S.M.A.R.T. " + x.Smart.Count + " atributos" + (x.Bus == "NVMe" ? " · log NVMe " + (x.NvUsed >= 0 ? "ok" : "não lido") : "")) +
                         (letters.Count > 0 ? " · " + string.Join(" ", letters.ToArray()) : "") + (raid ? " · RAID/Espaço de Armazenamento" : "") + (x.Reason.Length > 0 ? " · motivo: " + x.Reason : ""));
                     if (x.Media != "RAM") sum.Add(x.Name + " " + DiskInfo.Bin(x.Size) + " (" + x.Bus + ")");
                 }
@@ -633,7 +668,8 @@ namespace BunoTunner
                     d.Add("BIOS instalada (" + mobo.BiosVer + ") " + (found ? "encontrada na lista" : "não encontrada na lista (o fabricante tirou do site)"));
                 }
                 if (cpuVendor == "AMD" && mobo.AgesaSrc.Length > 0 && mobo.AgesaSrc != "firmware") d.Add("AGESA pelo site: " + mobo.Agesa + " — " + mobo.AgesaSrc);
-                else if (cpuVendor == "AMD" && mobo.Agesa.Length == 0) d.Add("AGESA pelo site: não encontrado nas descrições");
+                else if (cpuVendor == "AMD" && mobo.Agesa.Length == 0) d.Add("AGESA pelo site: " + (r.SemResposta ? "o site não respondeu" : "não encontrado nas descrições"));
+                if (r.Files.Count == 0 && r.SemResposta) return "AVISO|o site da " + mobo.Brand + " não respondeu (2 tentativas) — para baixar manualmente: " + r.Page;   // v1.62
                 return r.Files.Count > 0 ? "OK|" + r.Files.Count + " BIOS na lista (" + mobo.Brand + ")" : "FALHOU|lista vazia (" + mobo.Brand + ")";
             });
             return s;
