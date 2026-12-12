@@ -1,0 +1,2 @@
+# dados embutidos no .exe: o Git nao deve mexer no fim de linha
+src/Recursos/*.txt -text

@@ -38,6 +38,8 @@ BunoTunner does not collect, store or send personal data and has no telemetry. I
 1. Put the LibreHardwareMonitor DLLs (0.9.6) in the `libs` folder (see `libs/COLOQUE-AS-DLLS-AQUI.txt`).
 2. Run `build.bat` (uses the `csc.exe` that ships with Windows).
 
+Source layout / Organizacao do codigo: `src/` (one folder per area: `Principal`, `Gpu`, `Sensores`, `Ventoinhas`, `Memoria`, `Discos`, `PlacaMae`, `Benchmark`, `Afinidade`, `Desinstalador`, `Internet`, `Otimizacoes`, `Diagnostico`). Images and binary data live in `src/Recursos/*.txt` and are embedded into the single `BunoTunner.exe` by `build.bat`.
+
 Full details and version history in `LEIA-ME.txt`.
 
 ## License

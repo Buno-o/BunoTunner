@@ -1,0 +1,639 @@
+// =====================================================================
+//  BunoTunner  -  controle de ventoinhas / OC / sensores (visual Windows XP)
+//  Compila com o csc.exe que ja vem no Windows (C# 5, .NET Framework 4.x): veja build.bat
+//  Pagina de memoria RAM
+// =====================================================================
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Management;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using Microsoft.Win32;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows.Forms;
+using LHM = LibreHardwareMonitor.Hardware;
+using Th = System.Threading;
+
+namespace BunoTunner
+{
+    class RamPage : Panel
+    {
+        Label lblType, lblCap, lblSpeed, lblChan, lblVolt, lblRank, lblBw, lblSrc, lblLat;
+        Dictionary<string, Label> tl = new Dictionary<string, Label>();
+        // "#titulo" abre uma secao; os demais sao pares chave / nome. Chave sem leitura fica "-".
+        static readonly string[] SpecIntel = {
+            "#", "Principais",
+            "tCAS", "tCL (CAS):", "tRCD", "tRCD:", "tRP", "tRP:", "tRAS", "tRAS:", "tRC", "tRC:", "tRFC", "tRFC:", "CR", "Command Rate:", "tCWL", "tCWL:", "tFAW", "tFAW:",
+            "#", "Ativação e escrita",
+            "tRRD_S", "tRRD_S:", "tRRD_L", "tRRD_L:", "tWR", "tWR:", "tRTP", "tRTP:", "tWTR_S", "tWTR_S:", "tWTR_L", "tWTR_L:", "tWRPRE", "tWRPRE:",
+            "#", "Refresh e calibração",
+            "tREFI", "tREFI:", "tREFIx9", "tREFIx9:", "OREF_RI", "OREF_RI:", "tXSDLL", "tXSDLL:", "tXS_Offset", "tXS Offset:", "tZQOPER", "tZQOPER:",
+            "tZQCS", "tZQCS:", "ZQCS_period", "ZQCS period:", "tMOD", "tMOD:",
+            "#", "Leitura / escrita entre bancos e ranks",
+            "tRDRD_sg", "tRDRD_sg:", "tRDRD_dg", "tRDRD_dg:", "tRDRD_dr", "tRDRD_dr:", "tRDRD_dd", "tRDRD_dd:",
+            "tRDWR_sg", "tRDWR_sg:", "tRDWR_dg", "tRDWR_dg:", "tRDWR_dr", "tRDWR_dr:", "tRDWR_dd", "tRDWR_dd:",
+            "tWRRD_sg", "tWRRD_sg:", "tWRRD_dg", "tWRRD_dg:", "tWRRD_dr", "tWRRD_dr:", "tWRRD_dd", "tWRRD_dd:",
+            "tWRWR_sg", "tWRWR_sg:", "tWRWR_dg", "tWRWR_dg:", "tWRWR_dr", "tWRWR_dr:", "tWRWR_dd", "tWRWR_dd:",
+            "#", "Economia de energia",
+            "tCKE", "tCKE:", "tXP", "tXP:", "tXPDLL", "tXPDLL:", "tPRPDEN", "tPRPDEN:", "tRDPDEN", "tRDPDEN:", "tWRPDEN", "tWRPDEN:", "tAONPD", "tAONPD:", "WEODT", "Write Early ODT:",
+            "#", "Treino do controlador (RTL / IOL)",
+            "RTL_A0", "RTL canal A / DIMM0:", "RTL_A1", "RTL canal A / DIMM1:", "RTL_B0", "RTL canal B / DIMM0:", "RTL_B1", "RTL canal B / DIMM1:",
+            "IOL_A0", "IOL canal A / DIMM0:", "IOL_A1", "IOL canal A / DIMM1:", "IOL_B0", "IOL canal B / DIMM0:", "IOL_B1", "IOL canal B / DIMM1:",
+            "IOL_off", "IOL offset:", "RFR_delay", "RFR delay:" };
+        static readonly string[] SpecBasic = {
+            "#", "Principais",
+            "tCAS", "tCL (CAS):", "tRCD", "tRCD:", "tRP", "tRP:", "tRAS", "tRAS:", "tRC", "tRC:", "tRFC", "tRFC:", "CR", "Command Rate:" };
+        // prefixo "4|" = so DDR4, "5|" = so DDR5
+        static readonly string[] SpecAmd = {
+            "#", "Principais",
+            "MTs", "Velocidade (MT/s):", "tCAS", "tCL (CAS):", "tRCD", "tRCDRD:", "tRCDWR", "tRCDWR:", "tRP", "tRP:", "tRAS", "tRAS:", "tRC", "tRC:", "tRFC", "tRFC:", "CR", "Command Rate:",
+            "tCWL", "tCWL:", "tFAW", "tFAW:", "GDM", "Gear Down Mode:", "BGS", "Bank Group Swap:", "BGSAlt", "BGS Alt:", "ECC", "ECC:", "BurstLength", "Burst length:",
+            "#", "Ativação e escrita",
+            "tRRD_S", "tRRD_S:", "tRRD_L", "tRRD_L:", "tWR", "tWR:", "tRTP", "tRTP:", "tWTR_S", "tWTR_S:", "tWTR_L", "tWTR_L:", "tWRPRE", "tWRPRE:", "tRDPRE", "tRDPRE:",
+            "5|tRPpb", "tRPpb:", "5|tRCpb", "tRCpb:", "5|tPPD", "tPPD:", "TRCPAGE", "tRCPAGE:", "5|tMW", "tMW:", "4|Preamble2t", "Preamble 2T:",
+            "#", "Refresh e calibração",
+            "tREFI", "tREFI:", "tRFC2", "tRFC2:", "4|tRFC4", "tRFC4:", "5|tRFCsb", "tRFCsb:", "tSTAG", "tSTAG:", "5|tSTAGsb", "tSTAGsb:", "tXS", "tXS:", "tDLLK", "tDLLK:",
+            "tMOD", "tMOD:", "tMODPDA", "tMODPDA:", "tMRD", "tMRD:", "tMRDPDA", "tMRDPDA:", "tZQOPER", "tZQOPER:", "tZQCS", "tZQCS:", "ZqcsInterval", "ZQCS interval:",
+            "5|tMRR", "tMRR:", "5|tMRW", "tMRW:", "5|tMRRI", "tMRRI:", "5|tSRX2SRX", "tSRX2SRX:", "5|tSTAB", "tSTAB:", "5|tECSc", "tECSc:",
+            "#", "Leitura / escrita entre bancos e ranks",
+            "tRDRDSCL", "tRDRDSCL:", "tRDRDSC", "tRDRDSC:", "tRDRDSD", "tRDRDSD:", "tRDRDDD", "tRDRDDD:",
+            "tWRWRSCL", "tWRWRSCL:", "tWRWRSC", "tWRWRSC:", "tWRWRSD", "tWRWRSD:", "tWRWRDD", "tWRWRDD:",
+            "tRDWR", "tRDWR:", "tWRRD", "tWRRD:", "RDRDBan", "RDRD Ban:", "WRWRBan", "WRWR Ban:",
+            "#", "Economia de energia",
+            "tCKE", "tCKE:", "tXP", "tXP:", "tPD", "tPD:", "tCPDED", "tCPDED:", "PowerDown", "Power Down:", "AggrPD", "Aggressive PD:",
+            "AggrPwrDownDly", "Aggr PD delay:", "PwrDownDly", "PD delay:", "LpExitDly", "LP exit delay:", "LpDly", "LP delay:",
+            "#", "Interface física (PHY)",
+            "tPHYWRD", "tPHYWRD:", "tPHYWRL", "tPHYWRL:", "tPHYRDL", "tPHYRDL:", "RDDATAEN", "RdDataEn:", "CmdStgCnt", "CmdStgCnt:", "RcvrWait", "RcvrWait:" };
+        string lastKind = "";
+        Label lblTrState; XpProgress pbMc; Label lblMcMem; ComboBox cbTr, cbMcPct; XpOption chkTrAuto; XpButton btnHk; Timer mcTm; bool hkCap; LTip rtip = new LTip();
+
+        Label Head(Control g, string t, int x, int y, int w)
+        {
+            Label l = UI.Lbl(g, t, x, y, Xp.UiBold, Xp.Dim); l.AutoSize = false; l.SetBounds(x, y, w, 16);
+            RuleLine ln = new RuleLine(); ln.SetBounds(x, y + 17, w, 2); g.Controls.Add(ln);
+            return l;
+        }
+        // divisoria entre blocos
+        void Divider(int y) { RuleLine ln = new RuleLine(); ln.SetBounds(0, y, 656, 2); Controls.Add(ln); }
+
+        // troca o texto de um botao por alguns segundos (retorno de uma acao sem ocupar espaco na tela)
+        void Flash(XpButton b, string txt, int ms, Action restore)
+        {
+            b.Text = txt;
+            Timer t = new Timer(); t.Interval = ms;
+            t.Tick += delegate { t.Stop(); t.Dispose(); if (!IsDisposed) restore(); };
+            t.Start();
+        }
+
+        void BuildClean()
+        {
+            rtip.InitialDelay = 300; rtip.AutoPopDelay = 9000;
+            XpGroup g = new XpGroup(); g.Title = "Limpar memória (Clear Memory)"; g.SetBounds(0, 0, 322, 328);
+            lblMcMem = UI.Lbl(g, "-", 14, 22, Xp.UiBold, Xp.GroupText); lblMcMem.AutoSize = false; lblMcMem.AutoEllipsis = true; lblMcMem.SetBounds(14, 22, 300, 18);
+            pbMc = new XpProgress(); pbMc.SetBounds(14, 45, 294, 11); g.Controls.Add(pbMc);
+
+            Head(g, "Atalho e limpeza automática", 13, 68, 296);
+            Label lHk = UI.Lbl(g, "Atalho:", 13, 100); lHk.AutoSize = false; lHk.SetBounds(13, 100, 52, 16);
+            btnHk = UI.Btn(g, "", 66, 94, 160, delegate { hkCap = true; MemClean.Pause(true); ShowHk(); });
+            btnHk.Height = 27;
+            btnHk.LostFocus += delegate { if (hkCap) { hkCap = false; MemClean.Pause(false); ShowHk(); } };
+            rtip.SetToolTip(btnHk, "Clique e aperte a combinação (Ctrl, Shift ou Alt + tecla, ou uma tecla F1 a F24). Esc cancela e Del remove. Funciona mesmo com o programa na bandeja e a combinação não chega aos outros programas.");
+            XpButton bRem = UI.Btn(g, "Remover", 230, 94, 78, delegate { MemClean.SetKey(0, 0); hkCap = false; MemClean.Pause(false); ShowHk(); });
+            bRem.Height = 27;
+            rtip.SetToolTip(bRem, "Apaga o atalho.");
+            XpOption oa = UI.Opt(g, "Limpar automaticamente", 14, 130, 190, false);
+            oa.Checked = MemClean.Opt("mc_auto", false);
+            oa.CheckedChanged += delegate { Settings.Set("mc_auto", oa.Checked ? "1" : "0"); };
+            Label oal = UI.Lbl(g, "quando a RAM em uso passar de", 32, 148, Xp.Ui, Xp.GroupText); oal.AutoSize = false; oal.SetBounds(32, 148, 180, 15);
+            oal.Click += delegate { oa.Checked = !oa.Checked; };
+            rtip.SetToolTip(oa, "Confere a memória a cada 5 segundos e limpa sozinho quando passar do limite (no máximo uma vez por minuto).");
+            rtip.SetToolTip(oal, "Confere a memória a cada 5 segundos e limpa sozinho quando passar do limite (no máximo uma vez por minuto).");
+            cbMcPct = new ComboBox(); cbMcPct.DropDownStyle = ComboBoxStyle.DropDownList; cbMcPct.Font = Xp.Ui; cbMcPct.SetBounds(232, 136, 76, 22);
+            int pct = 85; int.TryParse(Settings.Get("mc_autopct", "85"), out pct);
+            for (int v = 60; v <= 95; v += 5) { cbMcPct.Items.Add(v + " %"); if (v == pct) cbMcPct.SelectedIndex = cbMcPct.Items.Count - 1; }
+            if (cbMcPct.SelectedIndex < 0) cbMcPct.SelectedIndex = 5;
+            cbMcPct.SelectedIndexChanged += delegate { Settings.Set("mc_autopct", (60 + cbMcPct.SelectedIndex * 5).ToString()); };
+            g.Controls.Add(cbMcPct);
+
+            Head(g, "O que limpar", 13, 172, 296);
+            string[][] ops = {
+                new string[] { "mc_ws", "1", "Esvaziar o working set dos processos", "Pede ao Windows para devolver a RAM que os programas abertos não estão usando de verdade. Os programas voltam a pedir o que precisam." },
+                new string[] { "mc_cache", "0", "Limpar o cache de arquivos do sistema", "Esvazia o cache de arquivos do próprio Windows." },
+                new string[] { "mc_sb", "1", "Limpar a lista Standby", "Esvazia o cache de arquivos já lidos (RAM \"em espera\"). Libera bastante memória, mas os arquivos podem demorar um pouco mais para abrir na próxima vez." },
+                new string[] { "mc_mod", "0", "Limpar a lista de páginas Modificadas", "Grava no disco as páginas alteradas que ainda estão só na RAM e libera o espaço delas." } };
+            for (int i = 0; i < 4; i++)
+            {
+                string key = ops[i][0];
+                XpOption o = UI.Opt(g, ops[i][2], 14, new int[] { 198, 220, 242, 264 }[i], 296, false);
+                o.Checked = MemClean.Opt(key, ops[i][1] == "1");
+                o.CheckedChanged += delegate { Settings.Set(key, o.Checked ? "1" : "0"); };
+                rtip.SetToolTip(o, ops[i][3]);
+            }
+            XpButton bNow = UI.Btn(g, "Limpar agora", 14, 292, 110, delegate { System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { MemClean.CleanSaved(); } catch (Exception) { } }); }); bNow.Height = 26;
+            rtip.SetToolTip(bNow, "Limpa agora, com as opções marcadas acima.");
+            optHost.Controls.Add(g);
+            MemClean.Cleaned += delegate(string r)
+            {
+                try
+                {
+                    BeginInvoke(new Action(delegate
+                    {
+                        UpdateMc(); rtip.SetToolTip(lblMcMem, Lang.T(r));
+                    }));
+                }
+                catch (Exception) { }
+            };
+            mcTm = new Timer(); mcTm.Interval = 1000; mcTm.Tick += delegate { if (Visible) { UpdateMc(); UpdateTr(); UpdateVolt(); OptStatus(); } }; mcTm.Start();
+            UpdateMc();
+            ShowHk();
+        }
+
+        // atalho: capturado como no overlay (clica no botao e aperta a combinacao)
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (hkCap)
+            {
+                Keys code = keyData & Keys.KeyCode;
+                if (code == Keys.ControlKey || code == Keys.ShiftKey || code == Keys.Menu) return true;
+                hkCap = false; MemClean.Pause(false);
+                if (code == Keys.Escape) { }
+                else if (code == Keys.Delete || code == Keys.Back) MemClean.SetKey(0, 0);
+                else
+                {
+                    int mods = ((keyData & Keys.Control) != 0 ? 1 : 0) | ((keyData & Keys.Shift) != 0 ? 2 : 0) | ((keyData & Keys.Alt) != 0 ? 4 : 0);
+                    if (mods == 0 && !(code >= Keys.F1 && code <= Keys.F24)) { Flash(btnHk, Lang.T("Use Ctrl, Shift ou Alt + tecla"), 2500, delegate { ShowHk(); }); return true; }
+                    MemClean.SetKey(mods, (int)code);
+                }
+                ShowHk();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        public void ShowHk()
+        {
+            if (btnHk == null) return;
+            if (hkCap) { btnHk.Text = Lang.T("Pressione o atalho..."); return; }
+            MemClean.LoadKey();
+            btnHk.Text = MemClean.Vk == 0 ? Lang.T("Limpar memória: ") + Lang.T("(nenhum)") : MemClean.KeyName() + (!MemClean.KeyOk ? " " + Lang.T("(em uso!)") : "");
+        }
+
+        void UpdateMc()
+        {
+            long t, f; int load; MemClean.Memory(out t, out f, out load);
+            lblMcMem.Text = Lang.T("Total") + ": " + t + " MB    " + Lang.T("Livre") + ": " + f + " MB    " + Lang.T("Em uso") + ": " + load + " %";
+            pbMc.Value = Math.Max(0, Math.Min(100, load));
+        }
+
+        void BuildTimerRes()
+        {
+            XpGroup g = new XpGroup(); g.Title = ""; g.SetBounds(334, 0, 322, 132);
+            Head(g, "Resolução do timer", 15, 0, 292);
+            lblTrState = UI.Lbl(g, "", 150, 11, Xp.UiBold, Xp.Dim); lblTrState.AutoSize = false; lblTrState.SetBounds(150, 1, 155, 16); lblTrState.TextAlign = ContentAlignment.MiddleRight;
+            UI.Lbl(g, "Pedir:", 15, 35);
+            cbTr = new ComboBox(); cbTr.DropDownStyle = ComboBoxStyle.DropDownList; cbTr.Font = Xp.Ui; cbTr.SetBounds(60, 30, 102, 22); cbTr.DropDownWidth = 210;
+            foreach (string n in TimerRes.Names) cbTr.Items.Add(n);
+            cbTr.SelectedIndex = TimerRes.Selected;
+            cbTr.SelectedIndexChanged += delegate { Settings.Set("tr_idx", cbTr.SelectedIndex.ToString()); if (TimerRes.Active) TrStart(); UpdateTr(); };
+            g.Controls.Add(cbTr);
+            XpButton bi = UI.Btn(g, "Iniciar", 206, 29, 100, delegate { TrStart(); });
+            XpButton bp = UI.Btn(g, "Parar", 206, 57, 100, delegate { TimerRes.Stop(); lblTrState.ForeColor = Xp.Dim; UpdateTr(); });
+            bi.Height = 23; bp.Height = 23;
+            rtip.SetToolTip(bi, "Pede ao Windows essa resolução de timer. Vale enquanto o BunoTunner estiver aberto ou até clicar em Parar. Resoluções menores deixam o Windows mais responsivo (jogos, áudio), mas gastam um pouco mais de energia. No Windows 11 pode valer só para o próprio BunoTunner.");
+            rtip.SetToolTip(bp, "Volta ao padrão do Windows (15,625 ms).");
+            chkTrAuto = UI.Opt(g, "", 13, 66, 18, false);
+            chkTrAuto.Checked = Settings.Get("tr_auto", "0") == "1";
+            chkTrAuto.CheckedChanged += delegate { Settings.Set("tr_auto", chkTrAuto.Checked ? "1" : "0"); };
+            Label la = UI.Lbl(g, "Aplicar automaticamente ao abrir o BunoTunner", 32, 70, Xp.Ui, Xp.GroupText); la.AutoSize = false; la.SetBounds(33, 64, 168, 30);
+            la.Click += delegate { chkTrAuto.Checked = !chkTrAuto.Checked; };
+            foreach (Control c in g.Controls) c.Top += 20;
+            optHost.Controls.Add(g); g.BringToFront();
+            // canos decorativos no vao entre os blocos (nao passam por cima de nenhum texto)
+            PipeBar pv = new PipeBar(); pv.SetBounds(323, 4, 10, 320); optHost.Controls.Add(pv); pv.BringToFront();
+            PipeBar ph = new PipeBar(); ph.Horiz = true; ph.SetBounds(328, 133, 328, 9); optHost.Controls.Add(ph); ph.BringToFront();
+            UpdateTr();
+        }
+
+        void TrStart()
+        {
+            lblTrState.ForeColor = Xp.Dim;
+            string e = TimerRes.Start(cbTr.SelectedIndex);
+            if (e != null) { lblTrState.ForeColor = Xp.Bad; lblTrState.Text = Lang.T(e); }
+            UpdateTr();
+        }
+
+        void UpdateTr()
+        {
+            if (cbTr == null) return;
+            double a, b, c;
+            if (TimerRes.Query(out a, out b, out c))
+                rtip.SetToolTip(cbTr, Lang.T("Mínima") + ": " + a.ToString("0.###") + " ms    " + Lang.T("Máxima (mais fina)") + ": " + b.ToString("0.###") + " ms    " + Lang.T("Atual") + ": " + c.ToString("0.###") + " ms");
+            if (lblTrState != null && !lblTrState.ForeColor.Equals(Xp.Bad))
+            {
+                lblTrState.ForeColor = TimerRes.Active ? Xp.Good : Xp.Dim;
+                lblTrState.Text = TimerRes.Active ? Lang.T("Ativa") + " (" + (TimerRes.Req / 10000.0).ToString("0.###") + " ms)" : Lang.T("Parada");
+            }
+        }
+
+        XpGroup grpTim;
+        static string[] FilterSpec(string[] spec, string kind)
+        {
+            List<string> o = new List<string>();
+            for (int i = 0; i < spec.Length; i += 2)
+            {
+                string k = spec[i];
+                if (k.Length > 2 && k[1] == '|') { if ((k[0] == '5') != (kind == "AMD5")) continue; k = k.Substring(2); }
+                o.Add(k); o.Add(spec[i + 1]);
+            }
+            return o.ToArray();
+        }
+        static string[] SpecFor(string kind)
+        {
+            if (kind == "Intel") return SpecIntel;
+            if (kind == "AMD4" || kind == "AMD5") return FilterSpec(SpecAmd, kind);
+            return SpecBasic;
+        }
+        ListView lvMod = new XpList();
+        int speed, channels = 1;
+        bool reading, readOnce;
+        Dictionary<string, string> tim = new Dictionary<string, string>();
+
+        // Clear Memory, Resolucao do timer e Latencia ficam neste painel, mostrado na janela "Otimizacoes..." (os campos e timers continuam aqui)
+        Panel optHost = new Panel();
+        Label lblOptSt;
+        public RamPage()
+        {
+            Dock = DockStyle.Fill;
+            AutoScroll = true;
+            optHost.SetBounds(0, 0, 656, 330); optHost.BackColor = Color.Transparent;
+            BuildClean(); BuildTimerRes();
+            BuildLatency(); BuildBar(); BuildSummary(); BuildMods(); BuildTimings(SpecBasic);
+            VisibleChanged += delegate { if (Visible && !readOnce) { readOnce = true; ReadAsync(); } };
+        }
+
+        Label Val(Control g, string cap, int x, int y, int w)
+        {
+            UI.Lbl(g, cap, x, y);
+            Label v = UI.Lbl(g, "-", x + 128, y, Xp.UiBold, Xp.GroupText);
+            v.AutoSize = false; v.AutoEllipsis = true; v.SetBounds(x + 128, y, w, 18);
+            return v;
+        }
+
+        // ---------- latencia de memoria (estilo AIDA64): ponteiro encadeado aleatorio, de 4 KB a 256 MB ----------
+        LatGraph latGraph = new LatGraph(); Label lblLatBig, lblLatSub, lblLatSteps; XpProgress pbLat; XpButton bLat; bool latBusy, latStop;
+        public static int LatSink;
+
+        void BuildLatency()
+        {
+            XpGroup g = new XpGroup(); g.Title = ""; g.SetBounds(334, 143, 322, 185);
+            Head(g, "Latência da memória (ns)", 15, 3, 292).ForeColor = Xp.GroupText;
+            lblLatBig = UI.Lbl(g, "- ns", 24, 34, Xp.Big, Xp.GroupText);
+            lblLatBig.Font = new Font(Xp.Big.FontFamily, 22f, FontStyle.Bold);
+            lblLatSub = UI.Lbl(g, "Latência da RAM (bloco de 256 MB)", 19, 76, Xp.Ui, Xp.Dim);
+            lblLatSub.AutoSize = false; lblLatSub.AutoEllipsis = true; lblLatSub.SetBounds(19, 96, 290, 16);
+            bLat = UI.Btn(g, "Medir latência", 196, 32, 110, delegate { ToggleLat(); });
+            bLat.Height = 28;
+            pbLat = new XpProgress(); pbLat.SetBounds(196, 68, 110, 14); g.Controls.Add(pbLat);
+            // o grafico (ns x tamanho do bloco) saiu da tela (os dados medidos continuam sendo guardados)
+            lblLatSteps = UI.Lbl(g, "", 19, 114, Xp.Ui, Xp.Dim); lblLatSteps.Visible = false;
+            foreach (Control c in g.Controls) c.Top += 20;
+            optHost.Controls.Add(g); g.BringToFront();
+        }
+
+        void ToggleLat()
+        {
+            if (latBusy) { latStop = true; return; }
+            latBusy = true; latStop = false;
+            bLat.Text = "Parar"; latGraph.Kb.Clear(); latGraph.Ns.Clear(); latGraph.Invalidate();
+            lblLatBig.Text = "..."; lblLatSteps.Text = "Medindo (feche outros programas para um resultado melhor)..."; lblLatSub.Text = Lang.T("Medindo..."); rtip.SetToolTip(lblLatBig, Lang.T("Feche outros programas para um resultado melhor.")); pbLat.Value = 0;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { LatRun(); });
+        }
+
+        void LatRun()
+        {
+            Th.Thread me = Th.Thread.CurrentThread;
+            Th.ThreadPriority old = me.Priority;
+            string err = null;
+            IntPtr oldMask = IntPtr.Zero;
+            bool pinned = false;
+            try
+            {
+                me.Priority = Th.ThreadPriority.Highest;
+                // fixa em um nucleo (fora do 0, que atende interrupcoes) para o resultado nao oscilar
+                int cpus = Environment.ProcessorCount;
+                if (cpus >= 2 && cpus <= 64)
+                {
+                    Th.Thread.BeginThreadAffinity();
+                    oldMask = SetThreadAffinityMask(GetCurrentThread(), (IntPtr)(1L << (cpus >= 4 ? 2 : 1)));
+                    pinned = true;
+                }
+                long[] kbs = { 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144 };
+                for (int s = 0; s < kbs.Length && !latStop; s++)
+                {
+                    double ns = LatMeasure(kbs[s] * 1024L);
+                    double kb = kbs[s], v = ns; int pct = (s + 1) * 100 / kbs.Length;
+                    try { BeginInvoke(new Action(delegate { latGraph.Kb.Add(kb); latGraph.Ns.Add(v); latGraph.Invalidate(); pbLat.Value = pct; lblLatBig.Text = v.ToString("0.0") + " ns"; })); } catch (Exception) { }
+                }
+            }
+            catch (Exception ex) { err = ex.Message; }
+            if (pinned) { try { SetThreadAffinityMask(GetCurrentThread(), oldMask); Th.Thread.EndThreadAffinity(); } catch (Exception) { } }
+            me.Priority = old;
+            try
+            {
+                BeginInvoke(new Action(delegate
+                {
+                    latBusy = false; bLat.Text = "Medir latência"; pbLat.Value = 0;
+                    int n = latGraph.Ns.Count;
+                    if (n == 0) { lblLatBig.Text = "- ns"; lblLatSteps.Text = err != null ? "Falhou: " + err : "Cancelado."; lblLatSub.Text = Lang.T("Latência da RAM (bloco de 256 MB)") + "  -  " + Lang.T(lblLatSteps.Text); return; }
+                    lblLatBig.Text = latGraph.Ns[n - 1].ToString("0.0") + " ns";
+                    lblLatSub.Text = "Latência da RAM (bloco de " + (latGraph.Kb[n - 1] >= 1024 ? (latGraph.Kb[n - 1] / 1024).ToString("0") + " MB" : latGraph.Kb[n - 1].ToString("0") + " KB") + ")";
+                    StringBuilder sb = new StringBuilder();
+                    double[] want = { 16, 256, 8192 };
+                    string[] nm = { "16 KB", "256 KB", "8 MB" };
+                    for (int i = 0; i < want.Length; i++) { int k = latGraph.Kb.IndexOf(want[i]); if (k >= 0) sb.Append(nm[i] + ": " + latGraph.Ns[k].ToString("0.0") + " ns    "); }
+                    lblLatSteps.Text = sb.ToString() + (latStop ? "(interrompido)" : "") + (err != null ? " " + err : ""); rtip.SetToolTip(lblLatBig, lblLatSteps.Text);
+                }));
+            }
+            catch (Exception) { }
+        }
+
+        [DllImport("kernel32.dll")] static extern IntPtr SetThreadAffinityMask(IntPtr h, IntPtr mask);
+        [DllImport("kernel32.dll")] static extern IntPtr GetCurrentThread();
+
+        // Latencia como descrita na documentacao do AIDA64: um unico nucleo/thread, leituras dependentes (o endereco da proxima
+        // leitura vem do dado da anterior), paginas de 4 KB, acesso ALEATORIO com passo minimo de 128 bytes (evita o efeito do
+        // prefetcher da linha adjacente) e "block-random": salta aleatoriamente dentro de um bloco menor que a janela do TLB
+        // (limita a penalidade de falha de TLB), percorre o bloco e so entao passa para outro bloco do buffer.
+        // Mede o tempo medio (ns) de uma leitura em um buffer de 'bytes'.
+        const int LatBlock = 2 * 1024 * 1024;   // bloco: 512 paginas de 4 KB (ajustado por medicao contra o AIDA64)
+        static double LatMeasure(long bytes)
+        {
+            int slots = (int)(bytes / 128);                       // posicoes de 128 B
+            int blockSlots = (int)(Math.Min(bytes, (long)LatBlock) / 128);
+            int blocks = Math.Max(1, slots / blockSlots);
+            int[] a = new int[bytes / 4];                         // cada posicao guarda o indice (em ints) da proxima
+            int[] seq = new int[slots];
+            int[] bo = new int[blocks];
+            for (int i = 0; i < blocks; i++) bo[i] = i;
+            Random rnd = new Random(12345);
+            for (int i = blocks - 1; i > 0; i--) { int j = rnd.Next(i + 1); int tmp = bo[i]; bo[i] = bo[j]; bo[j] = tmp; }
+            int[] pos = new int[blockSlots];
+            int n = 0;
+            for (int q = 0; q < blocks; q++)
+            {
+                for (int i = 0; i < blockSlots; i++) pos[i] = i;
+                for (int i = blockSlots - 1; i > 0; i--) { int j = rnd.Next(i + 1); int tmp = pos[i]; pos[i] = pos[j]; pos[j] = tmp; }
+                for (int i = 0; i < blockSlots; i++) seq[n++] = bo[q] * blockSlots + pos[i];
+            }
+            for (int i = 0; i < slots; i++) a[seq[i] * 32] = seq[(i + 1) % slots] * 32;   // um unico ciclo (32 ints = 128 B)
+            seq = null;
+            long steps = Math.Max(4000000L, slots * 2L);
+            int p = 0;
+            for (long i = 0; i < slots; i++) p = a[p];            // aquecimento: uma volta completa (traz o buffer para o cache/TLB se couber)
+            double best = double.MaxValue;
+            int reps = bytes <= 8L * 1024 * 1024 ? 3 : 2;
+            for (int r = 0; r < reps; r++)
+            {
+                Stopwatch sw = Stopwatch.StartNew();
+                for (long i = 0; i < steps; i++) p = a[p];
+                sw.Stop();
+                best = Math.Min(best, sw.Elapsed.TotalMilliseconds * 1e6 / steps);
+            }
+            LatSink += p;
+            return best;
+        }
+
+        // barra no topo da pagina (nao precisa rolar ate o fim para achar os botoes)
+        void BuildBar()
+        {
+            UI.Btn(this, "Ler novamente", 0, 2, 110, delegate { ReadAsync(); });
+            UI.Btn(this, "Diagnóstico", 116, 2, 100, delegate
+            {
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    string d;
+                    try { d = MemRead.Diagnose(); } catch (Exception ex) { d = ex.ToString(); }
+                    try { BeginInvoke(new Action(delegate { try { Clipboard.SetText(d); } catch (Exception) { } Dlg.Show(this, d + "\n(copiado para a área de transferência)", "BunoTunner - diagnóstico dos timings"); })); } catch (Exception) { }
+                });
+            });
+            UI.Btn(this, "XFast RAM...", 222, 2, 110, delegate { new XFastRamForm().ShowDialog(FindForm()); });
+            XpButton bo = UI.Btn(this, "Otimizações...", 338, 2, 120, delegate { using (RamOptForm f = new RamOptForm(this, optHost)) f.ShowDialog(FindForm()); OptStatus(); });
+            bo.Font = Xp.UiBold;
+        }
+        // linha do resumo com o estado das otimizacoes (ficam na janela "Otimizacoes...")
+        public void OptStatus()
+        {
+            if (lblOptSt == null) return;
+            List<string> l = new List<string>();
+            if (MemClean.Opt("mc_auto", false)) l.Add(Lang.T("Clear Memory automático acima de") + " " + Settings.Get("mc_autopct", "85") + "%");
+            double mn, mx, cur;
+            if (TimerRes.Active && TimerRes.Query(out mn, out mx, out cur)) l.Add(Lang.T("Timer") + " " + cur.ToString("0.###") + " ms " + Lang.T("ativo"));
+            if (MemClean.Vk != 0) l.Add(Lang.T("Atalho") + ": " + MemClean.KeyName());
+            string t = Lang.T("Otimizações") + ": " + (l.Count == 0 ? Lang.T("nenhuma ativa") : string.Join("   •   ", l.ToArray()));
+            if (lblOptSt.Text != t) lblOptSt.Text = t;
+        }
+        // atalho do Clear Memory capturado com a janela "Otimizacoes..." aberta
+        public bool HotkeyKey(Keys keyData) { if (!hkCap) return false; Message m = new Message(); return ProcessCmdKey(ref m, keyData); }
+
+        void BuildSummary()
+        {
+            XpGroup g = new XpGroup(); g.Title = "Resumo da memória"; g.SetBounds(0, 40, 656, 146); grpSum = g;
+            lblType = Val(g, "Tipo:", 14, 24, 190); lblCap = Val(g, "Capacidade total:", 14, 46, 190); lblSpeed = Val(g, "Velocidade:", 14, 68, 190);
+            lblChan = Val(g, "Canais:", 336, 24, 182); lblVolt = Val(g, "Voltagem:", 336, 46, 182); lblRank = Val(g, "Ranks / ECC:", 336, 68, 182);
+            lblBw = UI.Lbl(g, "", 14, 94, Xp.Ui, Xp.Dim);
+            lblBw.AutoSize = false; lblBw.AutoEllipsis = true; lblBw.SetBounds(14, 94, 630, 20);
+            RuleLine rl = new RuleLine(); rl.SetBounds(14, 116, 628, 2); g.Controls.Add(rl);
+            lblOptSt = UI.Lbl(g, "", 14, 122, Xp.Ui, Xp.Good); lblOptSt.AutoSize = false; lblOptSt.AutoEllipsis = true; lblOptSt.SetBounds(14, 122, 630, 16);
+            lblOptSt.Cursor = Cursors.Hand; lblOptSt.Click += delegate { using (RamOptForm f = new RamOptForm(this, optHost)) f.ShowDialog(FindForm()); OptStatus(); };
+            Controls.Add(g);
+            OptStatus();
+        }
+
+        void BuildMods()
+        {
+            // a lista cresce/encolhe sozinha para mostrar TODOS os modulos (sem barra de rolagem) e o resto da pagina desce/sobe junto
+            ((XpList)lvMod).AutoFit = true; ((XpList)lvMod).SelfLayout = true; ((XpList)lvMod).Fitted += delegate { Relayout(); };
+            lvMod.SetBounds(0, 196, 656, 640); lvMod.View = View.Details; lvMod.FullRowSelect = true; lvMod.GridLines = true;
+            lvMod.BackColor = Xp.EditBg; lvMod.Font = Xp.Ui;
+            lvMod.Columns.Add("Slot", 124); lvMod.Columns.Add("Cap.", 44); lvMod.Columns.Add("Fabricante", 114); lvMod.Columns.Add("Part number", 142);
+            lvMod.Columns.Add("MT/s", 48); lvMod.Columns.Add("Volt (SPD)", 70); lvMod.Columns.Add("Tipo", 48); lvMod.Columns.Add("Ranks", 42); lvMod.ShowItemToolTips = true;
+            lvMod.Items.Add(new ListViewItem(new string[] { "Lendo módulos...", "", "", "", "", "", "", "" }));
+            Controls.Add(lvMod);
+        }
+
+        void BuildTimings(string[] TSpec)
+        {
+            tl.Clear();
+            if (grpTim != null) { Controls.Remove(grpTim); grpTim.Dispose(); }
+            XpGroup g = new XpGroup(); g.Title = "Timings atuais (leitura automática)"; grpTim = g;
+            int y = 26;
+            int pos = 0;
+            while (pos < TSpec.Length)
+            {
+                y += 4;
+                UI.Lbl(g, TSpec[pos + 1], 14, y, Xp.UiBold);
+                y += 22; pos += 2;
+                int start = pos;
+                while (pos < TSpec.Length && TSpec[pos] != "#") pos += 2;
+                int n = (pos - start) / 2, rows = (n + 2) / 3;   // ordem vertical: preenche a coluna 1, depois a 2, depois a 3
+                for (int k = 0; k < n; k++)
+                {
+                    int col = k / rows, row = k % rows, x = 14 + col * 214, yy = y + row * 20;
+                    UI.Lbl(g, TSpec[start + k * 2 + 1], x, yy);
+                    Label v = UI.Lbl(g, "-", x + 112, yy, Xp.UiBold, Xp.GroupText);
+                    v.AutoSize = false; v.AutoEllipsis = true; v.SetBounds(x + 112, yy, 96, 18);
+                    tl[TSpec[start + k * 2]] = v;
+                }
+                y += rows * 20;
+            }
+            lblLat = UI.Lbl(g, "", 14, y + 6, Xp.Ui, Xp.Dim);
+            lblLat.AutoSize = false; lblLat.AutoEllipsis = true; lblLat.SetBounds(14, y + 6, 630, 20);
+            lblSrc = UI.Lbl(g, "Lendo os timings...", 14, y + 28, Xp.Ui, Xp.Dim);
+            lblSrc.AutoSize = false; lblSrc.SetBounds(14, y + 28, 630, 36);
+            g.SetBounds(0, 520, 656, y + 70);
+            Controls.Add(g);
+            Relayout();
+        }
+        XpGroup grpSum;
+        // empilha: barra -> resumo -> lista de modulos -> timings (respeita a rolagem da pagina)
+        void Relayout()
+        {
+            if (grpSum == null) return;
+            lvMod.Top = grpSum.Bottom + 10;
+            if (grpTim != null) grpTim.Top = lvMod.Bottom + 10;
+        }
+
+        public void ReadAsync()
+        {
+            if (reading) return;
+            reading = true;
+            lblSrc.ForeColor = Xp.Dim; lblSrc.Text = "Lendo os timings direto do controlador de memória...";
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                MemRead.Result r;
+                try { r = MemRead.Read(); } catch (Exception ex) { r = new MemRead.Result(); r.Note = ex.Message; }
+                try { BeginInvoke(new Action(delegate { ShowRead(r); })); } catch (Exception) { }
+            });
+        }
+
+        void ShowRead(MemRead.Result r)
+        {
+            reading = false;
+            tim = r.V;
+            string[] want = SpecFor(r.Kind);
+            if (r.Kind != lastKind) BuildTimings(want);
+            lastKind = r.Kind;
+            foreach (KeyValuePair<string, Label> kv in tl)
+            {
+                string v; tim.TryGetValue(kv.Key, out v);
+                kv.Value.Text = v == null ? "-" : v;
+            }
+            if (r.V.Count > 0) { lblSrc.ForeColor = Xp.Good; lblSrc.Text = "Fonte: " + r.Source + "."; }
+            else { lblSrc.ForeColor = Xp.Bad; lblSrc.Text = "Não consegui ler: " + r.Note + ". Clique em Diagnóstico e envie o texto."; }
+            Recalc();
+        }
+
+        void Recalc()
+        {
+            string v; double cl;
+            if (speed > 0 && tim.TryGetValue("tCAS", out v) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out cl))
+                lblLat.Text = "Latência real do CAS: " + (cl * 2000.0 / speed).ToString("0.00") + " ns  (tCAS x 2000 / MT/s)";
+            else lblLat.Text = "";
+        }
+
+        // ---------- modulos ----------
+        public void LoadAsync()
+        {
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                List<RamMod> mods = RamInfo.Collect();
+                try { BeginInvoke(new Action(delegate { ShowMods(mods); })); } catch (Exception) { }
+            });
+        }
+
+        // tensao REAL da memoria: sensor da placa-mãe (DRAM/DIMM/VDDQ) ou o PMIC dos pentes DDR5. O valor do Windows/SPD (ex.: 1,200 V) e so o nominal JEDEC.
+        int spdVolt;
+        static Sn DramVoltSensor()
+        {
+            Sn best = null;
+            foreach (Sn s in SensorHub.PcSensors)
+            {
+                if (s.Type != "Voltage" || !s.Last.HasValue) continue;
+                float v = s.Last.Value; if (v < 0.9f || v > 2.1f) continue;
+                string n = s.Name.ToUpperInvariant();
+                if (n.Contains("VTT") || n.Contains("VPP") || n.Contains("VREF")) continue;
+                bool mem = n.Contains("DRAM") || n.Contains("DIMM") || n.Contains("VDDQ") || n.Contains("MEMORY") || n.Contains("MEM VDD") || n.Contains("VDDIO_MEM")
+                           || (s.Group.StartsWith("Memória RAM") && (n == "VDD" || n.StartsWith("VDD ")));
+                if (!mem) continue;
+                if (best == null || n.Contains("DRAM") || n.Contains("DIMM")) best = s;
+                if (n.Contains("DRAM") || n.Contains("DIMM")) break;
+            }
+            return best;
+        }
+        // sensor de memoria que existe mas da valor impossivel (ex.: "DIMM" do Nuvoton NCT6687D em placas MSI lendo ~2,2 V em DDR4)
+        static Sn DramVoltRejected()
+        {
+            foreach (Sn s in SensorHub.PcSensors)
+            {
+                if (s.Type != "Voltage" || !s.Last.HasValue) continue;
+                string n = s.Name.ToUpperInvariant();
+                if (n.Contains("VTT") || n.Contains("VPP") || n.Contains("VREF")) continue;
+                if (n.Contains("DRAM") || n.Contains("DIMM")) return s;
+            }
+            return null;
+        }
+        void UpdateVolt()
+        {
+            if (lblVolt == null) return;
+            string spd = spdVolt > 0 ? (spdVolt / 1000.0).ToString("0.000") + " V" : "";
+            Sn vs = null; try { vs = DramVoltSensor(); } catch (Exception) { }
+            string t;
+            if (vs != null) t = vs.Last.Value.ToString("0.000") + " V" + (spd.Length > 0 ? "  (SPD " + spd + ")" : "");
+            else t = spd.Length > 0 ? spd + "  (SPD, nominal)" : "não informado pela BIOS";
+            if (lblVolt.Text != t) lblVolt.Text = t;
+            Sn bad = null; if (vs == null) try { bad = DramVoltRejected(); } catch (Exception) { }
+            rtip.SetToolTip(lblVolt, vs != null ? Lang.T("Tensão real lida do sensor") + " \"" + vs.Name + "\" (" + vs.Group + "). " + Lang.T("O valor SPD é só o nominal gravado no pente.")
+                                   : bad != null ? Lang.T("O sensor da placa {0} lê {1} V, valor fora da faixa possível para a memória (0,9 a 2,1 V), então foi ignorado. Este é o valor nominal (SPD) do pente; confira a tensão real na BIOS.").Replace("{0}", "\"" + bad.Name + "\" (" + bad.Group + ")").Replace("{1}", bad.Last.Value.ToString("0.000"))
+                                               : Lang.T("A placa-mãe não expôs um sensor de tensão da memória; este é o valor nominal (SPD/JEDEC) informado pelo Windows, não a tensão real aplicada pela BIOS."));
+        }
+
+        void ShowMods(List<RamMod> mods)
+        {
+            lvMod.Items.Clear();
+            if (mods.Count == 0)
+            {
+                lvMod.Items.Add(new ListViewItem(new string[] { "Nenhum módulo informado pelo Windows (WMI)", "", "", "", "", "", "", "" }));
+                return;
+            }
+            long total = 0; int maxConf = 0, maxSpd = 0, volt = 0, ranks = 0; bool ecc = false; string type = mods[0].Type;
+            foreach (RamMod m in mods)
+            {
+                total += m.Cap; maxConf = Math.Max(maxConf, m.Conf); maxSpd = Math.Max(maxSpd, m.Speed); if (m.Volt > 0) volt = m.Volt; ranks += m.Rank; ecc |= m.Ecc;
+                lvMod.Items.Add(new ListViewItem(new string[] { m.Slot + (m.Bank.Length > 0 ? "  (" + m.Bank + ")" : ""), (m.Cap >> 30) + " GB", m.Maker, m.Part,
+                    (m.Conf > 0 ? m.Conf : m.Speed).ToString(), m.Volt > 0 ? (m.Volt / 1000.0).ToString("0.00") + " V" : "-", m.Type, m.Rank > 0 ? m.Rank.ToString() : "?" }));
+            }
+            bool est; channels = RamInfo.Channels(mods, out est);
+            speed = maxConf > 0 ? maxConf : maxSpd;
+            lblType.Text = type + "  (" + mods.Count + " módulo(s))";
+            lblCap.Text = (total >> 30) + " GB";
+            lblSpeed.Text = speed + " MT/s" + (maxSpd > 0 && maxSpd != speed ? "  (nominal " + maxSpd + ")" : "") + "  =  " + (speed / 2) + " MHz reais";
+            lblChan.Text = RamInfo.ChannelText(channels) + (est ? "  (estimado)" : "");
+            spdVolt = volt; UpdateVolt();
+            lblRank.Text = (ranks > 0 ? ranks + " rank(s) no total" : "ranks ?") + "  /  ECC: " + (ecc ? "sim" : "não");
+            lblBw.Text = "Banda teórica: " + (speed * 8.0 * channels / 1000.0).ToString("0.0") + " GB/s  (MT/s x 8 bytes x " + channels + " canal(ais)).  " +
+                         (type == "DDR5" ? "DDR5: cada módulo tem 2 subcanais de 32 bits." : "");
+            Recalc();
+        }
+    }
+}

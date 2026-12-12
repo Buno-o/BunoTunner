@@ -26,7 +26,7 @@ LIMITES REAIS (nao e falha do programa)
 
 DOACOES (PayPal / LivePix)
   Os dois icones no canto inferior direito abrem o PayPal e a LivePix. Para trocar os links, edite
-  PayPalUrl e LivePixUrl em BunoTunner.cs (classe MainForm) e rode build.bat de novo.
+  PayPalUrl e LivePixUrl em src\Principal\JanelaPrincipal.cs (classe MainForm) e rode build.bat de novo.
 
 SOBRE TRAVADAS
   A leitura dos sensores agora roda em segundo plano (discos so a cada 5 s), a janela nao trava mais.
@@ -37,7 +37,7 @@ SE O OC DE CORE/MEMORIA FALHAR
   Me mande essa mensagem que eu ajusto.
 
 VERSAO v1.1.0
-  - A versao aparece no canto inferior esquerdo do painel lateral (Xp.Version em BunoTunner.cs).
+  - A versao aparece no canto inferior esquerdo do painel lateral (Xp.Version em src\Principal\Tema.cs).
   - Nova pagina "Especificacoes da CPU" (icone abaixo do da GPU). Precisa de System.Management (ja no build.bat).
   - Memory clock agora e digitado em MHz reais; o programa envia o dobro ao driver (MemFactor = 2).
 
@@ -1071,3 +1071,9 @@ v1.57 (TESTE)
 - Discos: HD antigo que o Windows informa como "Unspecified" agora aparece como HD (sem "vida 100%"); nome do disco sem espacos duplos.
 - Placa-mae: revisao "Rev 1.xx" sem o "Rev" repetido. RAM acima do padrao JEDEC mostra "padrao JEDEC 5600, rodando com XMP/EXPO".
 - Relatorio: le os limites de overclock de todas as GPUs (antes so a selecionada); GPU integrada sem ajustes = nao suportado; nota de tensao so quando nao ha controle; temperatura ACPI sem leitura em dobro; Intel integrada sem parenteses duplos.
+
+v1.58 (TESTE)
+- Codigo reorganizado: o BunoTunner.cs unico virou varios arquivos na pasta src (um por parte do programa: GPU, Sensores, Ventoinhas, Benchmark, Memoria, Discos...). O programa continua um .exe unico e portable; o build.bat compila a pasta src inteira.
+- Imagens e dados (icones dos temas, logos das marcas, imagens do XFastRam/SSD, shader Vulkan) sairam do codigo para src\Recursos e vao embutidos no .exe. O .exe ficou menor e acabou o risco de estourar o limite de textos do compilador (estava em 95%, agora ~3%).
+- Correcoes de vazamento de recursos do Windows em uso longo: icone das janelas criado uma vez so; contorno da janela liberado a cada redimensionamento; objetos de desenho de texto e listas de processos (Bloat Cleaner, reinicio do Explorer, reinicio do programa) liberados apos o uso.
+- Funcoes que existiam copiadas em duas partes do programa agora ficam em um lugar so (src\Principal\Util.cs); variaveis e campos que nunca eram usados foram removidos (nenhum aviso do compilador).

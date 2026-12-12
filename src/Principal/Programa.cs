@@ -1,0 +1,343 @@
+// =====================================================================
+//  BunoTunner  -  controle de ventoinhas / OC / sensores (visual Windows XP)
+//  Compila com o csc.exe que ja vem no Windows (C# 5, .NET Framework 4.x): veja build.bat
+//  Entrada do programa, tela de abertura, configuracoes e iniciar com o Windows
+// =====================================================================
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Management;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using Microsoft.Win32;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows.Forms;
+using LHM = LibreHardwareMonitor.Hardware;
+using Th = System.Threading;
+
+namespace BunoTunner
+{
+    // ------------------------------------------------------------------
+    //  Entrada. As DLLs do LibreHardwareMonitor ficam embutidas no .exe
+    // ------------------------------------------------------------------
+    // Registro de tempos da abertura (BunoTunner_startup.log) + tela de abertura
+    static class Startup
+    {
+        static Stopwatch sw = Stopwatch.StartNew();
+        static long last;
+        static StringBuilder log = new StringBuilder();
+        static object lk = new object();
+        public static string Status = "Iniciando...";
+        public static void Mark(string what)
+        {
+            lock (lk)
+            {
+                long now = sw.ElapsedMilliseconds;
+                log.AppendLine(now.ToString().PadLeft(6) + " ms  (+" + (now - last).ToString().PadLeft(5) + ")  " + what);
+                last = now;
+                Status = what;
+            }
+        }
+        public static double Seconds { get { return sw.ElapsedMilliseconds / 1000.0; } }
+        // v1.54: tempos da abertura para o relatorio de diagnostico
+        public static string Text() { lock (lk) return log.ToString(); }
+        public static void Save()
+        {
+            try
+            {
+                lock (lk)
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BunoTunner_startup.log"),
+                        "BunoTunner - tempos da abertura (cada linha: tempo total, tempo desta etapa)\r\n" + log.ToString());
+            }
+            catch (Exception) { }
+        }
+
+        static Th.Thread st; static SplashForm sp;
+        public static void ShowSplash()
+        {
+            try
+            {
+                Th.ManualResetEvent ready = new Th.ManualResetEvent(false);
+                st = new Th.Thread(delegate ()
+                {
+                    sp = new SplashForm();
+                    sp.Shown += delegate { ready.Set(); };
+                    try { Application.Run(sp); } catch (Exception) { ready.Set(); }
+                });
+                st.SetApartmentState(Th.ApartmentState.STA);
+                st.IsBackground = true; st.Start();
+                ready.WaitOne(3000);
+            }
+            catch (Exception) { }
+        }
+        public static void CloseSplash()
+        {
+            try { SplashForm f = sp; if (f != null && f.IsHandleCreated) f.BeginInvoke(new Action(f.Close)); }
+            catch (Exception) { }
+        }
+    }
+
+    class SplashForm : Form
+    {
+        Timer t = new Timer(); int tick;
+        public SplashForm()
+        {
+            FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.CenterScreen;
+            ShowInTaskbar = false; TopMost = true; Size = new Size(380, 120);
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
+            t.Interval = 90; t.Tick += delegate { tick++; Invalidate(); }; t.Start();
+        }
+        protected override void OnFormClosed(FormClosedEventArgs e) { t.Stop(); t.Dispose(); base.OnFormClosed(e); Application.ExitThread(); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(Xp.Face);
+            using (Pen p = new Pen(Xp.CapFrame, 2)) g.DrawRectangle(p, 1, 1, Width - 3, Height - 3);
+            using (Font f = new Font(Xp.Ui.FontFamily, 15f, FontStyle.Bold))
+                TextRenderer.DrawText(g, "BunoTunner", f, new Point(18, 14), Xp.Text);
+            TextRenderer.DrawText(g, Lang.T("Carregando sensores e hardware..."), Xp.Ui, new Point(20, 50), Xp.Text);
+            string st = Lang.T(Startup.Status ?? "");
+            if (st.Length > 52) st = st.Substring(0, 52);
+            TextRenderer.DrawText(g, st, Xp.Ui, new Point(20, 68), Xp.Dim);
+            int x0 = 20, w = Width - 40, bw = 70, pos = (tick * 9) % (w + bw) - bw;
+            using (SolidBrush bg = new SolidBrush(Xp.ProgBg)) g.FillRectangle(bg, x0, 94, w, 10);
+            g.SetClip(new Rectangle(x0, 94, w, 10));
+            using (SolidBrush fg = new SolidBrush(Xp.Prog2)) g.FillRectangle(fg, x0 + pos, 94, bw, 10);
+        }
+    }
+
+    static class Program
+    {
+        [STAThread]
+        static void Main()
+        {
+            // processo filho do Benchmark de GPU (Vulkan / DirectX 12): so abre a janela do render, sem o resto do programa
+            try
+            {
+                string[] ra = Environment.GetCommandLineArgs();
+                for (int i = 1; i < ra.Length; i++) if (ra[i] == "--render") { Environment.Exit(RChild.Entry(ra)); return; }
+            }
+            catch (Exception) { }
+            // reinicio apos atualizar: espera o processo antigo terminar
+            try
+            {
+                string[] ca = Environment.GetCommandLineArgs();
+                for (int i = 1; i + 1 < ca.Length; i++) if (ca[i] == "--restart") { int pid; if (int.TryParse(ca[i + 1], out pid)) try { using (Process rp = Process.GetProcessById(pid)) rp.WaitForExit(8000); } catch (Exception) { } }
+            }
+            catch (Exception) { }
+            AppDomain.CurrentDomain.AssemblyResolve += Resolve;
+            // atalho de OC (area de trabalho / barra de tarefas): aplica o overclock salvo e fecha.
+            // Se o BunoTunner ja estiver aberto, manda o pedido para ele (assim nao abrem dois leitores de sensores ao mesmo tempo).
+            try
+            {
+                string[] oa = Environment.GetCommandLineArgs();
+                if (OcShortcut.IsOcArgs(oa))
+                {
+                    try { Lang.Init(); } catch (Exception) { }
+                    if (!OcShortcut.SendToRunning(oa)) Environment.ExitCode = OcShortcut.RunHeadless(oa);
+                    return;
+                }
+            }
+            catch (Exception) { }
+            // instancia unica: se o programa ja estiver aberto (inclusive na bandeja), so traz a janela dele para frente
+            try
+            {
+                bool created;
+                // permissao para todos: assim uma copia sem admin enxerga a copia com admin (e vice-versa)
+                SecurityIdentifier world = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
+                System.Security.AccessControl.MutexSecurity ms = new System.Security.AccessControl.MutexSecurity();
+                ms.AddAccessRule(new System.Security.AccessControl.MutexAccessRule(world, System.Security.AccessControl.MutexRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+                Mx = new System.Threading.Mutex(true, "Local\\BunoTunner_SingleInstance", out created, ms);
+                bool createdE;
+                System.Security.AccessControl.EventWaitHandleSecurity es = new System.Security.AccessControl.EventWaitHandleSecurity();
+                es.AddAccessRule(new System.Security.AccessControl.EventWaitHandleAccessRule(world, System.Security.AccessControl.EventWaitHandleRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+                ShowEv = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Local\\BunoTunner_ShowWindow", out createdE, es);
+                if (created) { bool createdO; OcEv = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, OcShortcut.ApplyEvent, out createdO, es); }
+                if (!created) { try { ShowEv.Set(); } catch (Exception) { } return; }
+            }
+            catch (Exception) { }
+            Start();
+        }
+
+        public static System.Threading.Mutex Mx; public static System.Threading.EventWaitHandle ShowEv, OcEv;
+        // pedidos dos atalhos de OC enquanto o programa esta aberto
+        public static void ListenOc(Control c, Action apply)
+        {
+            if (OcEv == null) return;
+            System.Threading.Thread t = new System.Threading.Thread(delegate()
+            {
+                while (true)
+                {
+                    try { OcEv.WaitOne(); } catch (Exception) { return; }
+                    try { if (c.IsDisposed) return; c.BeginInvoke(apply); } catch (Exception) { return; }
+                }
+            });
+            t.IsBackground = true; t.Name = "oc-shortcut"; t.Start();
+        }
+        public static void ListenShow(Control c, Action show)
+        {
+            if (ShowEv == null) return;
+            System.Threading.Thread t = new System.Threading.Thread(delegate()
+            {
+                while (true)
+                {
+                    try { ShowEv.WaitOne(); } catch (Exception) { return; }
+                    try { if (c.IsDisposed) return; c.BeginInvoke(show); } catch (Exception) { return; }
+                }
+            });
+            t.IsBackground = true; t.Name = "single-instance"; t.Start();
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Start()
+        {
+            try
+            {
+                Diag.Hook();   // v1.54: so registra as excecoes para o relatorio de diagnostico (nao muda o tratamento)
+                Application.SetCompatibleTextRenderingDefault(false);
+                Lang.Init();
+                Xp.SetTheme(Xp.IdOf(Settings.Get("theme", "luna")));
+                try { XFastRam.Housekeeping(); } catch (Exception) { }
+                Application.EnableVisualStyles();
+                try { PawnIo.CheckAtStartup(null); } catch (Exception) { }
+                Startup.Mark("tema e PawnIO verificados");
+                Startup.ShowSplash();
+                Application.Run(new MainForm());
+            }
+            catch (Exception ex)
+            {
+                Dlg.Show(ex.ToString(), "BunoTunner - erro fatal");
+            }
+        }
+
+        static Assembly Resolve(object sender, ResolveEventArgs args)
+        {
+            string n = new AssemblyName(args.Name).Name + ".dll";
+            using (Stream st = Assembly.GetExecutingAssembly().GetManifestResourceStream(n))
+            {
+                if (st == null) return null;
+                MemoryStream ms = new MemoryStream();
+                byte[] buf = new byte[81920];
+                int r;
+                while ((r = st.Read(buf, 0, buf.Length)) > 0) ms.Write(buf, 0, r);
+                return Assembly.Load(ms.ToArray());
+            }
+        }
+    }
+
+    static class AutoStart
+    {
+        const string TaskName = "BunoTunner";
+        public static bool IsOn()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                int c; Proc.Run("schtasks.exe", "/query /tn " + TaskName, 20000, out c);
+                if (c == 0) return true;
+                if (i < 2) System.Threading.Thread.Sleep(1200);   // logo apos o boot o Agendador pode demorar a responder
+            }
+            return false;
+        }
+        public static bool Set(bool on, out string err)
+        {
+            err = "";
+            int c; string o;
+            if (!on)
+            {
+                o = Proc.Run("schtasks.exe", "/delete /tn " + TaskName + " /f", 20000, out c);
+                if (c != 0) err = o;
+                return c == 0;
+            }
+            string exe = Application.ExecutablePath, user = WindowsIdentity.GetCurrent().Name;
+            Func<string, string> x = delegate(string s) { return System.Security.SecurityElement.Escape(s); };
+            string xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
+                "<RegistrationInfo><Description>BunoTunner - inicia com o Windows</Description></RegistrationInfo>\r\n" +
+                "<Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + x(user) + "</UserId><Delay>PT5S</Delay></LogonTrigger></Triggers>\r\n" +
+                "<Principals><Principal id=\"Author\"><UserId>" + x(user) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\r\n" +
+                "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>" +
+                "<AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>true</StartWhenAvailable><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden>" +
+                "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>7</Priority></Settings>\r\n" +
+                "<Actions Context=\"Author\"><Exec><Command>" + x(exe) + "</Command><Arguments>--tray</Arguments><WorkingDirectory>" + x(Path.GetDirectoryName(exe)) + "</WorkingDirectory></Exec></Actions>\r\n</Task>";
+            string tmp = Path.Combine(Path.GetTempPath(), "BunoTunner_task.xml");
+            try
+            {
+                File.WriteAllText(tmp, xml, Encoding.Unicode);
+                o = Proc.Run("schtasks.exe", "/create /tn " + TaskName + " /xml \"" + tmp + "\" /f", 30000, out c);
+                if (c != 0) err = o;
+                return c == 0;
+            }
+            catch (Exception ex) { err = ex.Message; return false; }
+            finally { try { File.Delete(tmp); } catch (Exception) { } }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    //  Configuracoes salvas ao lado do .exe (BunoTunner.ini) - portable
+    // ------------------------------------------------------------------
+    static class Settings
+    {
+        static Dictionary<string, string> d;
+        static string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BunoTunner.ini");
+        static void Load()
+        {
+            d = new Dictionary<string, string>();
+            try
+            {
+                string old = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BunosTunner.ini");
+                if (!File.Exists(path) && File.Exists(old)) File.Copy(old, path);   // migra as configuracoes do nome antigo
+                string src = path;
+                // arquivo sumiu ou ficou vazio (queda de energia no meio da gravacao): usa a copia de seguranca
+                try { if ((!File.Exists(path) || new FileInfo(path).Length == 0) && File.Exists(path + ".bak")) src = path + ".bak"; } catch (Exception) { }
+                if (File.Exists(src))
+                    foreach (string line in File.ReadAllLines(src, Encoding.UTF8))
+                    {
+                        int i = line.IndexOf('=');
+                        if (i > 0) d[line.Substring(0, i)] = line.Substring(i + 1);
+                    }
+            }
+            catch (Exception) { }
+        }
+        public static string Get(string k, string def)
+        {
+            lock (wlk)
+            {
+                if (d == null) Load();
+                string v;
+                return d.TryGetValue(k, out v) ? v : def;
+            }
+        }
+        static readonly object wlk = new object();
+        public static void Set(string k, string v)
+        {
+            lock (wlk)
+            {
+                if (d == null) Load();
+                d[k] = v;
+                try
+                {
+                    List<string> l = new List<string>();
+                    foreach (KeyValuePair<string, string> p in d) l.Add(p.Key + "=" + p.Value);
+                    // grava num arquivo temporario e so depois troca pelo verdadeiro (com .bak): uma queda de energia nao apaga as configuracoes
+                    string tmp = path + ".tmp";
+                    File.WriteAllLines(tmp, l.ToArray(), Encoding.UTF8);
+                    if (File.Exists(path)) File.Replace(tmp, path, path + ".bak", true);
+                    else File.Move(tmp, path);
+                }
+                catch (Exception)
+                {
+                    try { List<string> l2 = new List<string>(); foreach (KeyValuePair<string, string> p in d) l2.Add(p.Key + "=" + p.Value); File.WriteAllLines(path, l2.ToArray(), Encoding.UTF8); } catch (Exception) { }
+                }
+            }
+        }
+    }
+}

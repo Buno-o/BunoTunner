@@ -84,7 +84,7 @@ jobs:
         id: ver
         shell: pwsh
         run: |
-          $m = Select-String -Path BunoTunner.cs -Pattern 'Version = "(v[0-9.]+)"' | Select-Object -First 1
+          $m = Select-String -Path src/Principal/Tema.cs -Pattern 'Version = "(v[0-9.]+)"' | Select-Object -First 1
           "version=$($m.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
 
       - uses: actions/upload-artifact@v4
