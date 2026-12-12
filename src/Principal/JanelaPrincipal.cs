@@ -207,6 +207,7 @@ namespace BunoTunner
                 Lang.StartSweeper();
                 Startup.CloseSplash();
                 Startup.Save();
+                Instalacao.TarefasMudaram += RefreshAutoBtn;   // v1.61: a manutencao das tarefas corrigiu a de iniciar com o Windows
                 RefreshAutoBtn();
                 Overlay.Init();
                 MemClean.Init(); ramPage.ShowHk();

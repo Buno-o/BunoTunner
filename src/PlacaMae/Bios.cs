@@ -49,7 +49,7 @@ namespace BunoTunner
     static class MoboWeb
     {
         public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";   // v1.55: versao atual do Chrome
-        public const string WikiUA = "BunoTunner/1.60 (https://github.com/Buno-o/BunoTunner)";
+        public const string WikiUA = "BunoTunner/1.61 (https://github.com/Buno-o/BunoTunner)";
         static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }

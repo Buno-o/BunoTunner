@@ -1241,6 +1241,7 @@ Identificar = liga as selecionadas a 100% por 5 s para você descobrir qual é q
 Idioma:	Language:
 Imagem do gráfico (PNG)...	Graph image (PNG)...
 Indisponível (a leitura exata só existe no driver NVIDIA; veja no AMD Adrenalin: Smart Access Memory, ou na BIOS)	Unavailable (the exact reading only exists in the NVIDIA driver; check AMD Adrenalin: Smart Access Memory, or the BIOS)
+Indisponível (a leitura exata só existe no driver NVIDIA; confira na BIOS)	Unavailable (the exact reading only exists in the NVIDIA driver; check the BIOS)
 Indisponível (placa sem ECC)	Unavailable (board without ECC)
 Indisponível (placa/driver não expõe)	Unavailable (board/driver does not expose it)
 Indisponível (	Unavailable (

@@ -295,16 +295,27 @@ namespace BunoTunner
                 }
                 else cp = "rodando portable de " + Instalacao.Dados + " (não instalado)";
                 d.Add("Programa: " + cp);
-                int fora = 0;
+                // v1.61: espera a conferencia das tarefas (roda ~8 s depois de abrir) terminar, para mostrar o resultado dela
+                if (Instalacao.IsInstalled) for (int w = 0; w < 150 && !Instalacao.Mantido; w++) Th.Thread.Sleep(100);
+                int fora = 0, sem = 0;
                 foreach (string[] t in Instalacao.Tarefas())
                 {
                     string cmd = Instalacao.Comando(t[1]);
                     bool inst = Instalacao.ApontaInstalado(cmd);
-                    if (!inst && cmd.EndsWith("BunoTunner.exe", StringComparison.OrdinalIgnoreCase)) fora++;
-                    d.Add("Tarefa " + t[0] + " → " + (inst ? "BunoTunner instalado" : cmd));
+                    string obs = "";
+                    if (!inst && cmd.EndsWith("BunoTunner.exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        fora++;
+                        if (!File.Exists(cmd)) { sem++; obs = " (o arquivo não existe: o Windows não consegue abrir o BunoTunner por esta tarefa)"; }
+                    }
+                    d.Add("Tarefa " + t[0] + " → " + (inst ? "BunoTunner instalado" : cmd + obs));
                 }
+                if (Instalacao.Corrigidas.Length > 0) d.Add("Corrigida(s) agora (passaram para o BunoTunner instalado): " + Instalacao.Corrigidas);
+                string perr = Settings.Get("prot.err", "");
+                if (perr.Length > 0 && fora > 0) d.Add("A última tentativa de passar as tarefas para o instalado falhou: " + perr);
                 if (Instalacao.IsInstalled && !Instalacao.Mantido) d.Add("(a conferência das tarefas roda ~8 s depois de abrir; ainda não rodou nesta sessão)");
                 if (falta.Count > 0) return "FALHOU|faltando: " + string.Join(", ", falta.ToArray());
+                if (sem > 0) return "AVISO|" + fora + " tarefa(s) apontando para um BunoTunner.exe fora de Program Files (" + sem + " para um arquivo que não existe)";
                 if (fora > 0) return "AVISO|" + fora + " tarefa(s) apontando para um BunoTunner.exe fora de Program Files";
                 if (falta.Count > 0) return "FALHOU|faltando: " + string.Join(", ", falta.ToArray());
                 return "OK|" + n + " arquivos, " + dll + " DLLs, " + tr + " traduções";
@@ -409,7 +420,8 @@ namespace BunoTunner
                         foreach (string[] r in g.Specs())
                         {
                             if (Regex.IsMatch(r[0], "UUID|série|serial", RegexOptions.IgnoreCase)) continue;
-                            d.Add("  " + r[0] + ": " + r[1]);
+                            if (r[0].StartsWith("---") && (r[1] ?? "").Trim().Length == 0) d.Add("  " + r[0]);   // v1.61: titulo, sem ":"
+                            else d.Add("  " + r[0] + ": " + r[1]);
                             if (r[0].StartsWith("Driver") && drv.Length == 0) drv = r[1];
                             if (r[0] == "VBIOS") vb = r[1];
                         }

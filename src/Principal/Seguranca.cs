@@ -88,6 +88,30 @@ namespace BunoTunner
                 }
                 if (melhor != null) try { File.Copy(melhor, alvo, false); } catch (Exception ex) { Diag.Note("Instalação: não copiei " + melhor + ": " + ex.Message); return; }
             }
+            // v1.61: configuracoes do overlay (.bto do BunoTunner) das pastas antigas tambem vao para Dados
+            List<string> origens = new List<string>();
+            foreach (string d in fontes) if (MoverBto(d, dst) > 0) origens.Add(d);
+            bool oc = false;
+            try { oc = OcShortcut.IsOcArgs(Environment.GetCommandLineArgs()); } catch (Exception) { }
+            if (IsInstalled && !oc)   // o atalho de OC (processo rapido) nao mexe no .ini
+            {
+                // uma vez so: Downloads, Area de Trabalho e Documentos (so o 1o nivel) e as pastas de origem anotadas.
+                // Depois disso, um .bto salvo de proposito nessas pastas fica onde foi salvo.
+                if (Settings.Get("inst.bto", "0") != "1")
+                {
+                    List<string> us = PastasDoUsuario();
+                    foreach (string o in Settings.Get("inst.origem", "").Split(';')) if (o.Trim().Length > 0) us.Add(o.Trim());
+                    List<string> vistos = new List<string>(fontes);
+                    foreach (string d in us)
+                    {
+                        if (string.IsNullOrEmpty(d) || SamePath(d, dst) || !Directory.Exists(d) || vistos.Exists(delegate(string x) { return SamePath(x, d); })) continue;
+                        vistos.Add(d);
+                        if (MoverBto(d, dst) > 0) origens.Add(d);
+                    }
+                    Settings.Set("inst.bto", "1");
+                }
+                AnotarOrigem(origens.ToArray());
+            }
             if (!File.Exists(alvo)) return;
             // guarda o resto em Dados\antigo e limpa a pasta antiga
             string ant = Path.Combine(dst, "antigo");
@@ -114,6 +138,95 @@ namespace BunoTunner
                     try { if (Directory.Exists(s) && !Directory.Exists(t2)) { Directory.CreateDirectory(Path.GetDirectoryName(t2)); Directory.Move(s, t2); } } catch (Exception ex) { Diag.Note("Instalação: não movi a pasta " + s + ": " + ex.Message); }
                 }
             try { using (RegistryKey k = Registry.LocalMachine.OpenSubKey(Key, true)) if (k != null) k.DeleteValue("DataDir", false); } catch (Exception) { }
+        }
+
+        // ---------- v1.61: configuracoes do overlay (.bto) ----------
+        public const string BtoCabecalho = "# BunoTunner - configuração do overlay";   // 1a linha do Overlay.Export
+        // e um .bto do BunoTunner? (so pelo conteudo: outros programas tambem usam .bto)
+        public static bool EhBto(string f)
+        {
+            try
+            {
+                if (!f.EndsWith(".bto", StringComparison.OrdinalIgnoreCase)) return false;
+                FileInfo fi = new FileInfo(f);
+                if (!fi.Exists || fi.Length > 1024 * 1024) return false;
+                using (StreamReader r = new StreamReader(f, new UTF8Encoding(false), true))
+                {
+                    string l = r.ReadLine();
+                    return l != null && l.TrimStart('\uFEFF').Trim() == BtoCabecalho;
+                }
+            }
+            catch (Exception) { return false; }
+        }
+        // caminho livre na pasta: "nome.bto", "nome (2).bto", "nome (3).bto"...
+        public static string NomeLivre(string dir, string nome)
+        {
+            string b = Path.GetFileNameWithoutExtension(nome), e = Path.GetExtension(nome);
+            string f = Path.Combine(dir, nome);
+            for (int i = 2; File.Exists(f) && i < 10000; i++) f = Path.Combine(dir, b + " (" + i + ")" + e);
+            return f;
+        }
+        static bool Iguais(string a, string b)
+        {
+            try { return new FileInfo(a).Length == new FileInfo(b).Length && Sha256(a) == Sha256(b); } catch (Exception) { return false; }
+        }
+        // move os .bto do BunoTunner de uma pasta (so o 1o nivel, sem subpastas) para Dados; nunca sobrescreve
+        static int MoverBto(string de, string dst)
+        {
+            string[] fs;
+            try { fs = Directory.GetFiles(de, "*.bto", SearchOption.TopDirectoryOnly); } catch (Exception) { return 0; }
+            int n = 0;
+            foreach (string f in fs)
+            {
+                if (!EhBto(f)) continue;
+                try
+                {
+                    string g = Path.Combine(dst, Path.GetFileName(f));
+                    if (File.Exists(g) && Iguais(f, g)) File.Delete(f);   // copia identica a que ja esta em Dados: nada se perde
+                    else File.Move(f, NomeLivre(dst, Path.GetFileName(f)));
+                    n++;
+                }
+                catch (Exception ex) { Diag.Note("Instalação: não movi " + f + ": " + ex.Message); }
+            }
+            if (n > 0) Diag.Note("Instalação: " + n + " configuração(ões) do overlay (.bto) movida(s) de " + de + " para " + dst);
+            return n;
+        }
+        // Downloads (inclusive se foi mudada de lugar), Area de Trabalho e Documentos
+        static List<string> PastasDoUsuario()
+        {
+            List<string> r = new List<string>();
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"))
+                {
+                    string v = k == null ? null : k.GetValue("{374DE290-123F-4565-9164-39C4925E467B}") as string;
+                    if (!string.IsNullOrEmpty(v)) r.Add(Environment.ExpandEnvironmentVariables(v));
+                }
+            }
+            catch (Exception) { }
+            try { r.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")); } catch (Exception) { }
+            try { r.Add(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)); } catch (Exception) { }
+            try { r.Add(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)); } catch (Exception) { }
+            return r;
+        }
+        // guarda no .ini as pastas de onde o programa e as configuracoes vieram (para as proximas versoes acharem)
+        static void AnotarOrigem(params string[] pastas)
+        {
+            try
+            {
+                List<string> l = new List<string>();
+                foreach (string o in Settings.Get("inst.origem", "").Split(';')) if (o.Trim().Length > 0) l.Add(o.Trim());
+                bool mudou = false;
+                foreach (string p in pastas)
+                {
+                    if (string.IsNullOrEmpty(p) || SamePath(p, Dir) || SamePath(p, Path.Combine(Dir, "Dados"))) continue;
+                    if (l.Exists(delegate(string x) { return SamePath(x, p); })) continue;
+                    l.Add(p.TrimEnd('\\')); mudou = true;
+                }
+                while (l.Count > 6) { l.RemoveAt(0); mudou = true; }
+                if (mudou) Settings.Set("inst.origem", string.Join(";", l.ToArray()));
+            }
+            catch (Exception) { }
         }
 
         // ---------- instalar / atualizar o instalado com este .exe ----------
@@ -199,6 +312,7 @@ namespace BunoTunner
                 if (args[i] == "--apagar")
                 {
                     string f = args[i + 1];
+                    try { if (IsInstalled) AnotarOrigem(Path.GetDirectoryName(Path.GetFullPath(f))); } catch (Exception) { }   // v1.61
                     try
                     {
                         if (!IsInstalled || SamePath(f, Exe) || !f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(f)) return;
@@ -223,16 +337,34 @@ namespace BunoTunner
                 svc = Activator.CreateInstance(t);
                 Call(svc, "Connect");
                 object root = Call(svc, "GetFolder", "\\");
-                try { object tk = Call(root, "GetTask", "BunoTunner"); r.Add(new string[] { "BunoTunner", (string)Prop(tk, "Xml") }); } catch (Exception) { }
+                // v1.61: procura pelo nome nas listas (GetTask/GetFolder de algo que nao existe dava excecao, e ela aparecia no relatorio)
                 try
                 {
-                    object f = Call(svc, "GetFolder", "\\BunoTunner");
-                    object col = Call(f, "GetTasks", 1);   // 1 = inclui as ocultas
+                    object col = Call(root, "GetTasks", 1);   // 1 = inclui as ocultas
                     int n = Convert.ToInt32(Prop(col, "Count"));
                     for (int i = 1; i <= n; i++)
                     {
                         object tk = Prop(col, "Item", i);
-                        r.Add(new string[] { "BunoTunner\\" + (string)Prop(tk, "Name"), (string)Prop(tk, "Xml") });
+                        if (string.Equals((string)Prop(tk, "Name"), "BunoTunner", StringComparison.OrdinalIgnoreCase)) { r.Add(new string[] { "BunoTunner", (string)Prop(tk, "Xml") }); break; }
+                    }
+                }
+                catch (Exception) { }
+                try
+                {
+                    bool tem = false;
+                    object fs = Call(root, "GetFolders", 0);
+                    int m = Convert.ToInt32(Prop(fs, "Count"));
+                    for (int i = 1; i <= m && !tem; i++) tem = string.Equals((string)Prop(Prop(fs, "Item", i), "Name"), "BunoTunner", StringComparison.OrdinalIgnoreCase);
+                    if (tem)   // pasta dos atalhos de OC
+                    {
+                        object f = Call(svc, "GetFolder", "\\BunoTunner");
+                        object col = Call(f, "GetTasks", 1);
+                        int n = Convert.ToInt32(Prop(col, "Count"));
+                        for (int i = 1; i <= n; i++)
+                        {
+                            object tk = Prop(col, "Item", i);
+                            r.Add(new string[] { "BunoTunner\\" + (string)Prop(tk, "Name"), (string)Prop(tk, "Xml") });
+                        }
                     }
                 }
                 catch (Exception) { }
@@ -248,10 +380,13 @@ namespace BunoTunner
         }
         public static bool ApontaInstalado(string cmd) { return SamePath(cmd, Exe); }
         public static volatile bool Mantido;   // a manutencao das tarefas ja rodou nesta sessao
+        public static string Corrigidas = "";   // v1.61: tarefas que a manutencao passou para o instalado nesta sessao (para o relatorio)
+        public static event Action TarefasMudaram;   // v1.61: a tela principal atualiza o botao "Iniciar com o Windows"
 
         // na abertura (em segundo plano), so no instalado: tarefas antigas (que apontavam para outro BunoTunner.exe) passam para o instalado
         public static void Manter()
         {
+            bool mudou = false;
             try
             {
                 if (!IsInstalled) return;
@@ -260,31 +395,68 @@ namespace BunoTunner
                 foreach (string[] t in Tarefas()) if (Comando(t[1]).EndsWith("BunoTunner.exe", StringComparison.OrdinalIgnoreCase)) nossas.Add(t);
                 Settings.Set("prot.ver", Xp.Version);
                 Settings.Set("prot.on", nossas.Count > 0 ? "1" : "0");
+                List<string> ok = new List<string>(), falhas = new List<string>();
                 foreach (string[] t in nossas)
                 {
                     if (ApontaInstalado(Comando(t[1]))) continue;
                     string x = Regex.Replace(t[1], "<Command>[^<]*</Command>", "<Command>" + SecurityElement.Escape(Exe) + "</Command>");
                     x = Regex.Replace(x, "<WorkingDirectory>[^<]*</WorkingDirectory>", "<WorkingDirectory>" + SecurityElement.Escape(Dir) + "</WorkingDirectory>");
-                    string c; Registrar(t[0], x, out c);
-                    if (c.Length > 0) Diag.Note("Tarefa " + t[0] + ": " + c);
+                    string c; bool feito = Registrar(t[0], x, out c);
+                    // v1.61: a de iniciar com o Windows, se o XML antigo for recusado, e recriada do zero (o mesmo XML do botao)
+                    if (!feito && t[0] == "BunoTunner") { string c2; feito = Registrar(t[0], AutoStart.Xml(Exe), out c2); if (!feito) c += " / " + c2; }
+                    if (feito) { ok.Add(t[0]); mudou = true; Diag.Note("Tarefa " + t[0] + ": passou para o BunoTunner instalado"); }
+                    else { falhas.Add(t[0] + ": " + c); Diag.Note("Tarefa " + t[0] + ": não consegui passar para o instalado: " + c); }
                 }
+                Corrigidas = string.Join(", ", ok.ToArray());
+                // v1.61: guarda a ultima falha (aparece no relatorio mesmo se ele for gerado antes desta conferencia)
+                string e = Regex.Replace(string.Join(" | ", falhas.ToArray()), @"\s+", " ").Trim();
+                if (e.Length > 400) e = e.Substring(0, 400) + "…";
+                Settings.Set("prot.err", e);
             }
-            finally { Mantido = true; }
+            finally
+            {
+                Mantido = true;
+                if (mudou) { Action a = TarefasMudaram; if (a != null) try { a(); } catch (Exception) { } }
+            }
         }
         // cria/atualiza uma tarefa a partir do XML (o XML fica na pasta segura, que so administradores alteram)
         public static bool Registrar(string task, string xml, out string err)
         {
             err = "";
+            string e1;
             try
             {
                 string f = PastaSegura.Arquivo("tarefa.xml");
                 File.WriteAllText(f, xml, Encoding.Unicode);
                 int c; string o = Proc.Run("schtasks.exe", "/create /tn \"" + task + "\" /xml \"" + f + "\" /f", 30000, out c);
                 try { File.Delete(f); } catch (Exception) { }
-                if (c != 0) err = (o ?? "").Trim();
-                return c == 0;
+                if (c == 0) return true;
+                e1 = (o ?? "").Trim();
+                if (e1.Length == 0) e1 = "schtasks: código " + c;
             }
-            catch (Exception ex) { err = ex.Message; return false; }
+            catch (Exception ex) { e1 = ex.Message; }
+            // v1.61: o schtasks recusou: tenta o mesmo XML direto pelo Agendador de Tarefas
+            string e2 = RegistrarCom(task, xml);
+            if (e2 == null) { Diag.Note("Tarefa " + task + ": o schtasks recusou (" + e1 + "); registrada direto pelo Agendador"); return true; }
+            err = e1 + " / Agendador: " + e2;
+            return false;
+        }
+        static string RegistrarCom(string task, string xml)
+        {
+            object svc = null;
+            try
+            {
+                Type t = Type.GetTypeFromProgID("Schedule.Service");
+                if (t == null) return "indisponível";
+                svc = Activator.CreateInstance(t);
+                Call(svc, "Connect");
+                object root = Call(svc, "GetFolder", "\\");
+                // 6 = cria ou atualiza; 3 = so com o usuario conectado (InteractiveToken), como as tarefas do BunoTunner
+                Call(root, "RegisterTask", task, xml, 6, null, null, 3, null);
+                return null;
+            }
+            catch (Exception ex) { return (ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex).Message; }
+            finally { if (svc != null) try { Marshal.ReleaseComObject(svc); } catch (Exception) { } }
         }
         // caminho que uma tarefa nova deve usar; null = nao instalado (as tarefas so podem apontar para o .exe instalado)
         public static string ParaTarefa()

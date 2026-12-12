@@ -72,11 +72,40 @@ class Testes
         Try("funcoes auxiliares", Auxiliares);
         Try("leitores (JSON, AGESA, datas, BIOS)", Leitores);
         Try("traducao", Traducao);
+        Try("instalacao (.bto e tarefas)", InstalacaoBto);
 
         Console.WriteLine();
         Console.WriteLine("RESULTADO: " + ok + " OK, " + falhas + " falha(s)");
         foreach (string e in erros) Console.WriteLine("  - " + e);
         return falhas;
+    }
+
+    // v1.61: reconhecer .bto do BunoTunner, nome livre sem sobrescrever e XML da tarefa de iniciar com o Windows
+    static void InstalacaoBto()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "bt-teste-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string cab = (string)Field("Instalacao", "BtoCabecalho");
+            string a = Path.Combine(dir, "a.bto"), b = Path.Combine(dir, "b.bto"), c = Path.Combine(dir, "c.bto"), t = Path.Combine(dir, "d.txt");
+            File.WriteAllText(a, cab + "\nscale=100\n", new UTF8Encoding(false));
+            File.WriteAllText(b, cab + "\n", new UTF8Encoding(true));
+            File.WriteAllText(c, "outro programa\n", new UTF8Encoding(false));
+            File.WriteAllText(t, cab + "\n", new UTF8Encoding(false));
+            Chk(".bto do BunoTunner reconhecido (com e sem BOM)", (bool)Call("Instalacao", "EhBto", a) && (bool)Call("Instalacao", "EhBto", b), null);
+            Chk(".bto de outro programa e .txt ignorados", !(bool)Call("Instalacao", "EhBto", c) && !(bool)Call("Instalacao", "EhBto", t), null);
+            string n2 = Path.GetFileName((string)Call("Instalacao", "NomeLivre", dir, "a.bto"));
+            File.WriteAllText(Path.Combine(dir, "a (2).bto"), "x");
+            string n3 = Path.GetFileName((string)Call("Instalacao", "NomeLivre", dir, "a.bto"));
+            string n1 = Path.GetFileName((string)Call("Instalacao", "NomeLivre", dir, "novo.bto"));
+            Chk("nome repetido vira (2), (3)...", n2 == "a (2).bto" && n3 == "a (3).bto" && n1 == "novo.bto", n2 + " / " + n3 + " / " + n1);
+        }
+        finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+        string exe = @"C:\Program Files\BunoTunner\BunoTunner.exe";
+        string xml = (string)Call("AutoStart", "Xml", exe);
+        Chk("XML de iniciar com o Windows aponta para o instalado", (string)Call("Instalacao", "Comando", xml) == exe && xml.Contains("<Arguments>--tray</Arguments>"), null);
+        Chk("comando da tarefa com aspas e &amp;", (string)Call("Instalacao", "Comando", "<Exec><Command>\"C:\\A &amp; B\\BunoTunner.exe\"</Command></Exec>") == @"C:\A & B\BunoTunner.exe", null);
     }
 
     static void Embutidos()

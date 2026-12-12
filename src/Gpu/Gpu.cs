@@ -650,7 +650,9 @@ namespace BunoTunner
                 add("Resizable BAR (Re-Size BAR)", (big ? "Ligado" : "Desligado") + " (BAR1 = " + (bt / 1048576UL) + " MB)");
                 add("Above 4G Decoding", big ? "Ligado (exigido pelo BAR grande)" : "Desligado ou não confirmado (BAR1 de 256 MB)");
             }
-            else add("Resizable BAR / Above 4G Decoding", Nv ? "Indisponível" : "Indisponível (a leitura exata só existe no driver NVIDIA; veja no AMD Adrenalin: Smart Access Memory, ou na BIOS)");
+            else add("Resizable BAR / Above 4G Decoding", Nv ? "Indisponível" :
+                Vendor == "AMD" ? "Indisponível (a leitura exata só existe no driver NVIDIA; veja no AMD Adrenalin: Smart Access Memory, ou na BIOS)" :
+                "Indisponível (a leitura exata só existe no driver NVIDIA; confira na BIOS)");   // v1.61: a dica do Adrenalin so para AMD
             add("Boot em modo UEFI (necessário p/ ReBAR)", Platform.UefiText());
             add("Aceleração de GPU por hardware (HAGS)", Platform.Hags(Win));
             add("Modo de jogo (Game Mode)", Platform.GameMode());

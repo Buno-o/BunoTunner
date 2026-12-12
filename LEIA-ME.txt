@@ -1095,3 +1095,11 @@ v1.60 (TESTE)
 - Iniciar com o Windows e atalhos de OC so com o programa instalado (eles rodam como administrador sem perguntar). Acabou a "copia protegida" separada da v1.59.
 - Relatorio: nomes curtos entre aspas voltam a aparecer nos erros (ex.: a DLL); etapa "Arquivos embutidos e instalacao" mostra se esta instalado e para onde aponta cada tarefa; aviso quando o relatorio e gerado poucos segundos depois de abrir.
 - Overlay: exportar/importar configuracao (.bto) abre na pasta Dados.
+
+v1.61 (TESTE)
+- Overlay: os arquivos .bto do BunoTunner que ficaram em Downloads vao para C:\Program Files\BunoTunner\Dados sozinhos, inclusive quando a atualizacao e feita pelo botao Atualizar. Procura na pasta do .exe antigo e, uma vez so, em Downloads, Area de Trabalho e Documentos (sem entrar em subpastas). So move .bto do BunoTunner (pela 1a linha do arquivo); nome repetido vira "nome (2).bto", nada e sobrescrito; copia identica a que ja esta em Dados e so apagada. Depois disso, um .bto salvo de proposito nessas pastas fica onde foi salvo.
+- A pasta de onde o programa veio fica anotada no BunoTunner.ini (inst.origem), para as proximas versoes acharem.
+- Overlay: exportar volta a sugerir o nome BunoTunner-overlay.bto, e as janelas de exportar/importar voltam a ter titulo (erro da v1.60).
+- Iniciar com o Windows: se a tarefa antiga aponta para um BunoTunner.exe fora de Program Files, a correcao automatica tenta de novo de outro jeito quando o Windows recusa (direto pelo Agendador de Tarefas; a de iniciar com o Windows e recriada do zero). O botao aparece desligado quando a tarefa aponta para um .exe que nao existe mais, e atualiza sozinho quando a correcao termina.
+- Relatorio: espera a conferencia das tarefas terminar (ate 15 s) e mostra o resultado; diz quando o .exe de uma tarefa nao existe; mostra o erro da ultima tentativa de correcao mesmo em relatorio gerado cedo; nao lista mais excecoes normais de "Instalacao.Tarefas" quando nao ha atalhos de OC.
+- Relatorio (GPU): titulo "--- Recursos (ligado / desligado) ---" sem ":"; GPU Intel nao cita mais o AMD Adrenalin no Resizable BAR.

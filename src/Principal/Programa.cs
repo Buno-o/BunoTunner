@@ -261,10 +261,25 @@ namespace BunoTunner
             for (int i = 0; i < 3; i++)
             {
                 int c; Proc.Run("schtasks.exe", "/query /tn " + TaskName, 20000, out c);
-                if (c == 0) return true;
+                if (c == 0) return Funciona();
                 if (i < 2) System.Threading.Thread.Sleep(1200);   // logo apos o boot o Agendador pode demorar a responder
             }
             return false;
+        }
+        // v1.61: a tarefa existe, mas aponta para um BunoTunner.exe que nao existe mais (ex.: o baixado, apagado ao instalar) -> conta como desligado
+        static bool Funciona()
+        {
+            try
+            {
+                foreach (string[] t in Instalacao.Tarefas())
+                    if (t[0] == TaskName)
+                    {
+                        string cmd = Instalacao.Comando(t[1]);
+                        return cmd.Length == 0 || Instalacao.ApontaInstalado(cmd) || File.Exists(cmd);
+                    }
+            }
+            catch (Exception) { }
+            return true;   // nao deu para conferir: fica como o Agendador disse
         }
         public static bool Set(bool on, out string err)
         {
@@ -277,10 +292,16 @@ namespace BunoTunner
                 return c == 0;
             }
             // v1.59: a tarefa roda a copia protegida (Arquivos de Programas), nao o .exe portable
-            string exe = Instalacao.ParaTarefa(), user = WindowsIdentity.GetCurrent().Name;
+            string exe = Instalacao.ParaTarefa();
             if (exe == null) { err = Instalacao.PrecisaInstalar; return false; }
+            return Instalacao.Registrar(TaskName, Xml(exe), out err);   // v1.59: o XML fica na pasta segura (antes no %TEMP%)
+        }
+        // XML da tarefa "iniciar com o Windows" (v1.61: separado para a manutencao das tarefas tambem usar)
+        public static string Xml(string exe)
+        {
+            string user = WindowsIdentity.GetCurrent().Name;
             Func<string, string> x = delegate(string s) { return System.Security.SecurityElement.Escape(s); };
-            string xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
+            return "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
                 "<RegistrationInfo><Description>BunoTunner - inicia com o Windows</Description></RegistrationInfo>\r\n" +
                 "<Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + x(user) + "</UserId><Delay>PT5S</Delay></LogonTrigger></Triggers>\r\n" +
                 "<Principals><Principal id=\"Author\"><UserId>" + x(user) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\r\n" +
@@ -288,7 +309,6 @@ namespace BunoTunner
                 "<AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>true</StartWhenAvailable><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden>" +
                 "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>7</Priority></Settings>\r\n" +
                 "<Actions Context=\"Author\"><Exec><Command>" + x(exe) + "</Command><Arguments>--tray</Arguments><WorkingDirectory>" + x(Path.GetDirectoryName(exe)) + "</WorkingDirectory></Exec></Actions>\r\n</Task>";
-            return Instalacao.Registrar(TaskName, xml, out err);   // v1.59: o XML fica na pasta segura (antes no %TEMP%)
         }
     }
 
