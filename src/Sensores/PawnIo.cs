@@ -33,16 +33,6 @@ namespace BunoTunner
     // ------------------------------------------------------------------
     static class PawnIo
     {
-        public static bool LibUsesPawn()
-        {
-            try
-            {
-                foreach (Type t in typeof(LHM.Computer).Assembly.GetTypes())
-                    if (t.Name.Equals("PawnIo", StringComparison.OrdinalIgnoreCase) || (t.Namespace != null && t.Namespace.EndsWith("PawnIo", StringComparison.OrdinalIgnoreCase))) return true;
-            }
-            catch (Exception) { }
-            return false;
-        }
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr sa, uint disp, uint flags, IntPtr tpl);
         [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
@@ -87,7 +77,7 @@ namespace BunoTunner
                         if (err != null)
                         {
                             if (Dlg.Show(owner, "Não foi possível instalar automaticamente (" + err + ").\nAbrir o download no navegador?", "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
-                                try { Process.Start("https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe"); } catch (Exception) { }
+                                try { Proc.Open("https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe"); } catch (Exception) { }
                         }
                         else if (done) Dlg.Show(owner, Installed() ? "PawnIO instalado! Feche e abra o BunoTunner para os sensores, ventoinhas e timings passarem a usar o driver." : "O instalador foi fechado, mas o PawnIO não foi detectado. Tente novamente.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }));
@@ -112,11 +102,11 @@ namespace BunoTunner
             {
                 ProcessStartInfo psi = new ProcessStartInfo("https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe");
                 psi.UseShellExecute = true;
-                Process.Start(psi);
+                Proc.Open(psi);
             }
             catch (Exception)
             {
-                try { Process.Start("https://pawnio.eu"); } catch (Exception) { }
+                try { Proc.Open("https://pawnio.eu"); } catch (Exception) { }
             }
             Dlg.Show(owner, "Depois do download, execute o PawnIO_setup.exe (como administrador), conclua a instalação e abra o BunoTunner novamente.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }

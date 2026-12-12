@@ -111,7 +111,7 @@ namespace BunoTunner
                     string sys = Path.GetPathRoot(Environment.SystemDirectory).TrimEnd('\\');
                     bool on = false;
                     using (ManagementObjectSearcher q = new ManagementObjectSearcher(@"root\CIMV2\Security\MicrosoftVolumeEncryption", "SELECT ProtectionStatus FROM Win32_EncryptableVolume WHERE DriveLetter='" + sys + "'"))
-                        foreach (ManagementObject mo in q.Get()) using (mo) { object ps = mo["ProtectionStatus"]; if (ps != null && Convert.ToInt32(ps) == 1) on = true; }
+                        foreach (ManagementObject mo in Wmi.Each(q)) using (mo) { object ps = mo["ProtectionStatus"]; if (ps != null && Convert.ToInt32(ps) == 1) on = true; }
                     if (!on) return "";
                     string mbde = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem ? "System32" : "Sysnative", "manage-bde.exe");
                     int c; Proc.Run(mbde, "-protectors -disable " + sys + " -RebootCount 1", 30000, out c);
@@ -249,7 +249,7 @@ namespace BunoTunner
             System.Threading.Thread.Sleep(2500);   // o Windows reinicia o Explorer sozinho
             Process[] exs = Process.GetProcessesByName("explorer"); int nEx = exs.Length;
             foreach (Process x in exs) x.Dispose();   // v1.58: a lista de processos e liberada
-            if (nEx == 0) { try { Process.Start("explorer.exe"); } catch (Exception) { } }
+            if (nEx == 0) { try { Proc.Open("explorer.exe"); } catch (Exception) { } }
         }
 
         void AddTw(Tw t)

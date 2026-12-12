@@ -369,7 +369,7 @@ namespace BunoTunner
                 Region oc = g.Clip;
                 if (!string.IsNullOrEmpty(title)) g.SetClip(new Rectangle(7, 0, tz.Width + 6, 17), CombineMode.Exclude);
                 using (GraphicsPath p = Xp.Round(new Rectangle(0, 8, Width, Height - 8), 4)) using (Pen pen = new Pen(Xp.GroupLine)) g.DrawPath(pen, p);
-                g.Clip = oc;
+                g.Clip = oc; oc.Dispose();   // v1.59: a regiao copiada e liberada
                 TextRenderer.DrawText(g, title, Xp.UiBold, new Point(9, 1), Xp.GroupText);
                 return;
             }
@@ -1265,7 +1265,7 @@ namespace BunoTunner
                 using (Pen hl = new Pen(Color.FromArgb(70, 255, 255, 255))) g.DrawLine(hl, 8, 1, Width - 8, 1);
             }
             using (SolidBrush fb = new SolidBrush(Xp.Face)) g.FillRectangle(fb, 4, TB, Width - 8, Height - TB - 4);
-            if (Xp.Theme == 7) { Region oc = g.Clip; g.SetClip(new Rectangle(4, TB, Width - 8, Height - TB - 4)); Fx.DrawAcrylic(this, g); g.Clip = oc; }   // Realistic: fundo acrilico
+            if (Xp.Theme == 7) { Region oc = g.Clip; g.SetClip(new Rectangle(4, TB, Width - 8, Height - TB - 4)); Fx.DrawAcrylic(this, g); g.Clip = oc; oc.Dispose(); }   // Realistic: fundo acrilico (v1.59: regiao liberada)
             g.DrawImageUnscaled(logo, 6, 5);
             g.TextRenderingHint = TextRenderingHint.AntiAlias;
             if (!Xp.Bevel) using (SolidBrush sh = new SolidBrush(Xp.CapShadow)) g.DrawString(Text, Xp.Caption, sh, 31, 8);

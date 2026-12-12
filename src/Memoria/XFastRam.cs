@@ -309,20 +309,15 @@ namespace BunoTunner
     {
         const float W = 446f, CX = 222.5f, CY = 209f, DD = 384, AX = 119, AY = 282, AW = 212, AH = 211, PX = 178, PY = 435;
         public const int PW = 446, PH = 608;
-        static readonly string[] DBase = Res.Lines("SsdFx.DBase");   // dados em src/Recursos/SsdFx.DBase.txt (embutido no .exe)
-        static readonly string[] DPlat = Res.Lines("SsdFx.DPlat");   // dados em src/Recursos/SsdFx.DPlat.txt (embutido no .exe)
-        static readonly string[] DArm = Res.Lines("SsdFx.DArm");   // dados em src/Recursos/SsdFx.DArm.txt (embutido no .exe)
         static Bitmap bBase, bPlat, bArm; static bool tried;
-        static Bitmap Load(string[] p)
-        {
-            using (MemoryStream ms = new MemoryStream(Convert.FromBase64String(string.Concat(p)))) using (Image im = Image.FromStream(ms)) return new Bitmap(im);
-        }
+        // imagens em src/Recursos/SsdFx/*.png (embutidas no .exe)
+        static Bitmap Load(string name) { Bitmap b = Res.Image("SsdFx." + name + ".png"); if (b == null) throw new FileNotFoundException(name); return b; }
         public static void Draw(Graphics g, Rectangle dst, double ang, double armAng)
         {
             if (!tried)
             {
                 tried = true;
-                try { bBase = Load(DBase); bPlat = Load(DPlat); bArm = Load(DArm); } catch (Exception) { bBase = null; }
+                try { bBase = Load("base"); bPlat = Load("plat"); bArm = Load("arm"); } catch (Exception) { bBase = null; }
             }
             if (bBase == null || bPlat == null || bArm == null) return;
             float s = dst.Width / W;
@@ -344,7 +339,7 @@ namespace BunoTunner
     static class XfPayload
     {
         // ImDisk Virtual Disk Driver 64 bits (Olof Lagerkvist / LTR Data, licenca permissiva, binarios assinados): imdisk.sys, awealloc.sys, imdisk.exe, imdisk.cpl
-        public static readonly string[] P = Res.Lines("XfPayload.P");   // dados em src/Recursos/XfPayload.P.txt (embutido no .exe)
+        public static byte[] Bytes() { return Res.Bytes("XFastRam.payload.bin"); }   // src/Recursos/XFastRam/payload.bin (embutido no .exe)
     }
 
     // ------------------------------------------------------------------
@@ -404,7 +399,7 @@ namespace BunoTunner
         static Dictionary<string, byte[]> Unpack()
         {
             Dictionary<string, byte[]> r = new Dictionary<string, byte[]>();
-            byte[] all = Convert.FromBase64String(string.Concat(XfPayload.P)); int o = 0;
+            byte[] all = XfPayload.Bytes(); if (all == null) throw new FileNotFoundException("payload.bin"); int o = 0;
             while (o < all.Length)
             {
                 int nl = all[o++]; string name = Encoding.ASCII.GetString(all, o, nl); o += nl;
@@ -452,9 +447,9 @@ namespace BunoTunner
         static string RunSys(string exe, string args, int timeoutMs, out int code)
         {
             code = -1;
-            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BunoTunner"); Directory.CreateDirectory(dir);
-            string cmd = Path.Combine(dir, "xf-sys.cmd"), log = Path.Combine(dir, "xf-sys.log"); int c;
-            try { if (File.Exists(log)) File.Delete(log); } catch (Exception) { }
+            // v1.59: o script que roda como SYSTEM fica na pasta segura (Arquivos de Programas): antes ficava em %ProgramData%,
+            // onde um programa sem admin poderia trocar o arquivo antes da tarefa rodar
+            string cmd = PastaSegura.Arquivo("xf-sys.cmd"), log = PastaSegura.Arquivo("xf-sys.log"); int c;
             File.WriteAllText(cmd, "@echo off\r\n\"" + exe + "\" " + args + " < nul > \"" + log + "\" 2>&1\r\n>> \"" + log + "\" echo EXITCODE=%errorlevel%\r\n", Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage));
             Run2("schtasks.exe", "/create /tn BunoTunnerXF /tr \"" + cmd + "\" /sc once /st 00:00 /ru SYSTEM /rl HIGHEST /f", 20000, out c);
             if (c != 0) return "Não foi possível criar a tarefa do sistema (schtasks código " + c + ").";
@@ -577,7 +572,7 @@ namespace BunoTunner
             List<string> s = new List<string>(); foreach (string[] p in l) s.Add(p[0] + ">" + p[1]);
             Settings.Set("xf.links", string.Join(Sep, s.ToArray()));
         }
-        static string RevertScript { get { return Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BunoTunner"), "xf-revert.cmd"); } }
+        static string RevertScript { get { return Path.Combine(Path.Combine(CopiaProtegida.Dir, "dados"), "xf-revert.cmd"); } }   // v1.59: pasta segura
         const string RunOnceKey = @"Software\Microsoft\Windows\CurrentVersion\RunOnce", RunOnceName = "BunoTunnerXFastRevert";
         static void WriteRunOnce(List<string[]> links)
         {

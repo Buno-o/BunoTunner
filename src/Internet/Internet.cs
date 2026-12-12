@@ -392,11 +392,13 @@ namespace BunoTunner
         }
         static string Get(string url)
         {
-            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
-            HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
-            rq.Timeout = 8000; rq.UserAgent = "BunoTunner";
-            using (WebResponse rs = rq.GetResponse())
-            using (StreamReader sr = new StreamReader(rs.GetResponseStream())) return sr.ReadToEnd();
+            HttpWebRequest rq = Net.Req(url, 8000);
+            try
+            {
+                using (WebResponse rs = rq.GetResponse())
+                using (StreamReader sr = new StreamReader(rs.GetResponseStream())) return sr.ReadToEnd();
+            }
+            catch (WebException ex) { Net.Close(ex); throw; }
         }
         static string Gather()
         {

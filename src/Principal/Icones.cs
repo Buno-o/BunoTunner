@@ -28,31 +28,14 @@ using Th = System.Threading;
 namespace BunoTunner
 {
     // Botao quadrado so com icone (desenhado por codigo)
-    // icones em arte pixelada, embutidos em PNG (par: nome do icone, imagem em base64). Cada tema pode ter o seu conjunto.
+    // icones em arte pixelada (PNG em src/Recursos/Icones/<conjunto>/<icone>.png). Cada tema pode ter o seu conjunto.
+    // v1.59: lidos do arquivo embutido so quando o tema pede (antes os 6 conjuntos ficavam na memoria como texto o tempo todo)
     static class ArtIcons
     {
-        static readonly string[] Data = Res.Lines("ArtIcons.Data");   // dados em src/Recursos/ArtIcons.Data.txt (embutido no .exe)
-        // versao do tema Steampunk
-        static readonly string[] SteamData = Res.Lines("ArtIcons.SteamData");   // dados em src/Recursos/ArtIcons.SteamData.txt (embutido no .exe)
-        // versao dos temas Neon / Cyberpunk e Dark / AMOLED
-        static readonly string[] NeonData = Res.Lines("ArtIcons.NeonData");   // dados em src/Recursos/ArtIcons.NeonData.txt (embutido no .exe)
-        // versao do tema GTA VI (Vice City)
-        static readonly string[] GtaData = Res.Lines("ArtIcons.GtaData");   // dados em src/Recursos/ArtIcons.GtaData.txt (embutido no .exe)
-        // versao do tema Realistic (Win 10)
-        static readonly string[] RealData = Res.Lines("ArtIcons.RealData");   // dados em src/Recursos/ArtIcons.RealData.txt (embutido no .exe)
+        // conjunto de cada tema: padrao, Steampunk, Neon/Cyberpunk e Dark/AMOLED, GTA VI (Vice City), Realistic (Win 10), Matrix
+        static readonly string[] Sets = { "Padrao", "Steampunk", "Neon", "GTA", "Realistic", "Matrix" };
         static Dictionary<string, Bitmap> cache = new Dictionary<string, Bitmap>();
-        // versao do tema Matrix
-        static readonly string[] MatrixData = Res.Lines("ArtIcons.MatrixData");   // dados em src/Recursos/ArtIcons.MatrixData.txt (embutido no .exe)
-        static Bitmap Load(string[] src, string kind)
-        {
-            for (int i = 0; i + 1 < src.Length; i += 2)
-                if (src[i] == kind)
-                {
-                    try { using (MemoryStream ms = new MemoryStream(Convert.FromBase64String(src[i + 1]))) using (Image im = Image.FromStream(ms)) return new Bitmap(im); }
-                    catch (Exception) { return null; }
-                }
-            return null;
-        }
+        static Bitmap Load(int set, string kind) { return Res.Image("Icones." + Sets[set] + "." + kind + ".png"); }
         // imagem do icone no tema atual (resolucao nativa)
         public static Bitmap Get(string kind)
         {
@@ -60,8 +43,8 @@ namespace BunoTunner
             string key = set + ":" + kind;
             Bitmap b;
             if (cache.TryGetValue(key, out b)) return b;
-            b = set == 1 ? Load(SteamData, kind) : set == 2 ? Load(NeonData, kind) : set == 3 ? Load(GtaData, kind) : set == 4 ? Load(RealData, kind) : set == 5 ? Load(MatrixData, kind) : null;
-            if (b == null) b = Load(Data, kind);
+            b = set > 0 ? Load(set, kind) : null;
+            if (b == null) b = Load(0, kind);
             cache[key] = b; return b;
         }
         public static bool Has(string kind) { return Get(kind) != null; }

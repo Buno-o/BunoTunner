@@ -68,7 +68,7 @@ namespace BunoTunner
             prot = new List<int>();
             Dictionary<int, int> pai = new Dictionary<int, int>();
             using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT ProcessId, ParentProcessId FROM Win32_Process"))
-                foreach (ManagementObject o in q.Get()) { pai[Convert.ToInt32(o["ProcessId"])] = Convert.ToInt32(o["ParentProcessId"]); o.Dispose(); }
+                foreach (ManagementObject o in Wmi.Each(q)) { pai[Convert.ToInt32(o["ProcessId"])] = Convert.ToInt32(o["ParentProcessId"]); o.Dispose(); }
             int cur = Process.GetCurrentProcess().Id, guard = 0;
             while (pai.ContainsKey(cur) && guard++ < 25) { prot.Add(cur); cur = pai[cur]; }
         }
@@ -77,7 +77,7 @@ namespace BunoTunner
         {
             List<Svc> l = new List<Svc>();
             using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT Name, State, AcceptStop, ProcessId FROM Win32_Service"))
-                foreach (ManagementObject o in q.Get())
+                foreach (ManagementObject o in Wmi.Each(q))
                 {
                     Svc s = new Svc(); s.Name = Convert.ToString(o["Name"]); s.State = Convert.ToString(o["State"]);
                     s.CanStop = o["AcceptStop"] != null && Convert.ToBoolean(o["AcceptStop"]); s.Pid = o["ProcessId"] == null ? 0 : Convert.ToInt32(o["ProcessId"]);
@@ -140,7 +140,7 @@ namespace BunoTunner
                 }
                 List<int[]> alvo = new List<int[]>();
                 using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT ProcessId, Name FROM Win32_Process"))
-                    foreach (ManagementObject o in q.Get())
+                    foreach (ManagementObject o in Wmi.Each(q))
                     {
                         int id = Convert.ToInt32(o["ProcessId"]); string nome = Path.GetFileNameWithoutExtension(Convert.ToString(o["Name"])); o.Dispose();
                         if (id <= 4 || prot.Contains(id) || Cri(nome) || Prog(nome)) continue;

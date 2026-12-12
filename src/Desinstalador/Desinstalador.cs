@@ -178,12 +178,12 @@ namespace BunoTunner
             ToolStripMenuItem miForce = new ToolStripMenuItem("Remoção forçada...", null, delegate { DoUninstall(true); });
             ToolStripMenuItem miScan = new ToolStripMenuItem("Só procurar restos", null, delegate { StartScan(sel, false, false, Lang.T("Procurando restos...")); });
             ToolStripMenuItem miKill = new ToolStripMenuItem("Encerrar processos do programa", null, delegate { KillNow(); });
-            ToolStripMenuItem miDir = new ToolStripMenuItem("Abrir pasta de instalação", null, delegate { if (sel != null && Directory.Exists(sel.Loc)) try { Process.Start("explorer.exe", "\"" + sel.Loc + "\""); } catch (Exception) { } });
+            ToolStripMenuItem miDir = new ToolStripMenuItem("Abrir pasta de instalação", null, delegate { if (sel != null && Directory.Exists(sel.Loc)) try { Proc.Open("explorer.exe", "\"" + sel.Loc + "\""); } catch (Exception) { } });
             ToolStripMenuItem miReg = new ToolStripMenuItem("Abrir chave no Regedit", null, delegate { if (sel != null && sel.KeyFull.Length > 0) OpenRegedit(sel.KeyFull); });
             ToolStripMenuItem miWeb = new ToolStripMenuItem("Pesquisar na internet", null, delegate
             {
                 if (sel == null) return;
-                try { Process.Start("https://www.google.com/search?q=" + Uri.EscapeDataString(sel.Name + (sel.Publisher.Length > 0 ? " " + sel.Publisher : ""))); } catch (Exception) { }
+                try { Proc.Open("https://www.google.com/search?q=" + Uri.EscapeDataString(sel.Name + (sel.Publisher.Length > 0 ? " " + sel.Publisher : ""))); } catch (Exception) { }
             });
             ToolStripMenuItem miCopy = new ToolStripMenuItem("Copiar"); miCopy.Tag = "xpcopy";
             miCopy.DropDownItems.Add(new ToolStripMenuItem("Nome", null, delegate { if (sel != null) Util.Clip(sel.Name); }));
@@ -264,7 +264,7 @@ namespace BunoTunner
                     if (last.Length > 0 && !last.StartsWith("HKEY_", StringComparison.OrdinalIgnoreCase)) rootName = i > 0 ? last.Substring(0, i) : last;
                     rk.SetValue("LastKey", rootName + "\\" + k);
                 }
-                Process.Start("regedit.exe", "-m");
+                Proc.Open("regedit.exe", "-m");
             }
             catch (Exception) { }
         }
@@ -276,11 +276,11 @@ namespace BunoTunner
             {
                 switch (l.Kind)
                 {
-                    case "Pasta": if (Directory.Exists(l.Target)) Process.Start("explorer.exe", "\"" + l.Target + "\""); break;
-                    case "Arquivo": case "Atalho": if (File.Exists(l.Target)) Process.Start("explorer.exe", "/select,\"" + l.Target + "\""); break;
+                    case "Pasta": if (Directory.Exists(l.Target)) Proc.Open("explorer.exe", "\"" + l.Target + "\""); break;
+                    case "Arquivo": case "Atalho": if (File.Exists(l.Target)) Proc.Open("explorer.exe", "/select,\"" + l.Target + "\""); break;
                     case "Registro": case "Inicialização": OpenRegedit(l.Target); break;
-                    case "Serviço": Process.Start("services.msc"); break;
-                    case "Tarefa": Process.Start("taskschd.msc"); break;
+                    case "Serviço": Proc.Open("services.msc"); break;
+                    case "Tarefa": Proc.Open("taskschd.msc"); break;
                 }
             }
             catch (Exception) { }
@@ -1134,7 +1134,7 @@ namespace BunoTunner
             {
                 int ok = 0; rebootN = 0; List<string> fails = new List<string>();
                 if (kp != null && run.Count > 0) KillProcs(kp);
-                string bdir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BunoTunner_backup\\" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+                string bdir = Path.Combine(CopiaProtegida.Dados, "BunoTunner_backup\\" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
                 int regN = 0;
                 foreach (ULeft l in items)
                 {

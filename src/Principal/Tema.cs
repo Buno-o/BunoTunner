@@ -390,7 +390,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.58";
+        public const string Version = "v1.59";
         public const int LogoGrid = 20;
         // v1.58: icone das janelas criado uma vez so (antes cada janela criava um icone novo que nunca era liberado)
         static Icon appIcon;

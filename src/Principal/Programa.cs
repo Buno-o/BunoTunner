@@ -56,7 +56,7 @@ namespace BunoTunner
             try
             {
                 lock (lk)
-                    System.IO.File.WriteAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BunoTunner_startup.log"),
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(CopiaProtegida.Dados, "BunoTunner_startup.log"),
                         "BunoTunner - tempos da abertura (cada linha: tempo total, tempo desta etapa)\r\n" + log.ToString());
             }
             catch (Exception) { }
@@ -212,6 +212,8 @@ namespace BunoTunner
                 try { PawnIo.CheckAtStartup(null); } catch (Exception) { }
                 Startup.Mark("tema e PawnIO verificados");
                 Startup.ShowSplash();
+                // v1.59: em segundo plano, mantem a copia protegida das tarefas agendadas atualizada (e migra as tarefas antigas)
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { System.Threading.Thread.Sleep(8000); CopiaProtegida.Manter(); } catch (Exception) { } });
                 Application.Run(new MainForm());
             }
             catch (Exception ex)
@@ -223,13 +225,17 @@ namespace BunoTunner
         static Assembly Resolve(object sender, ResolveEventArgs args)
         {
             string n = new AssemblyName(args.Name).Name + ".dll";
-            using (Stream st = Assembly.GetExecutingAssembly().GetManifestResourceStream(n))
+            Assembly me = Assembly.GetExecutingAssembly();
+            // v1.59: as DLLs vao comprimidas (GZip) dentro do .exe; a versao sem compressao continua aceita
+            Stream st = me.GetManifestResourceStream(n + ".gz");
+            bool gz = st != null;
+            if (!gz) st = me.GetManifestResourceStream(n);
+            if (st == null) return null;
+            using (st)
+            using (Stream src = gz ? (Stream)new System.IO.Compression.GZipStream(st, System.IO.Compression.CompressionMode.Decompress) : st)
+            using (MemoryStream ms = new MemoryStream())
             {
-                if (st == null) return null;
-                MemoryStream ms = new MemoryStream();
-                byte[] buf = new byte[81920];
-                int r;
-                while ((r = st.Read(buf, 0, buf.Length)) > 0) ms.Write(buf, 0, r);
+                src.CopyTo(ms);
                 return Assembly.Load(ms.ToArray());
             }
         }
@@ -258,7 +264,8 @@ namespace BunoTunner
                 if (c != 0) err = o;
                 return c == 0;
             }
-            string exe = Application.ExecutablePath, user = WindowsIdentity.GetCurrent().Name;
+            // v1.59: a tarefa roda a copia protegida (Arquivos de Programas), nao o .exe portable
+            string exe = CopiaProtegida.ParaTarefa(), user = WindowsIdentity.GetCurrent().Name;
             Func<string, string> x = delegate(string s) { return System.Security.SecurityElement.Escape(s); };
             string xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
                 "<RegistrationInfo><Description>BunoTunner - inicia com o Windows</Description></RegistrationInfo>\r\n" +
@@ -268,16 +275,7 @@ namespace BunoTunner
                 "<AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>true</StartWhenAvailable><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden>" +
                 "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>7</Priority></Settings>\r\n" +
                 "<Actions Context=\"Author\"><Exec><Command>" + x(exe) + "</Command><Arguments>--tray</Arguments><WorkingDirectory>" + x(Path.GetDirectoryName(exe)) + "</WorkingDirectory></Exec></Actions>\r\n</Task>";
-            string tmp = Path.Combine(Path.GetTempPath(), "BunoTunner_task.xml");
-            try
-            {
-                File.WriteAllText(tmp, xml, Encoding.Unicode);
-                o = Proc.Run("schtasks.exe", "/create /tn " + TaskName + " /xml \"" + tmp + "\" /f", 30000, out c);
-                if (c != 0) err = o;
-                return c == 0;
-            }
-            catch (Exception ex) { err = ex.Message; return false; }
-            finally { try { File.Delete(tmp); } catch (Exception) { } }
+            return CopiaProtegida.Registrar(TaskName, xml, out err);   // v1.59: o XML fica na pasta segura (antes no %TEMP%)
         }
     }
 
@@ -287,13 +285,13 @@ namespace BunoTunner
     static class Settings
     {
         static Dictionary<string, string> d;
-        static string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BunoTunner.ini");
+        static string path = Path.Combine(CopiaProtegida.Dados, "BunoTunner.ini");   // v1.59: na copia protegida, a pasta do .exe portable
         static void Load()
         {
             d = new Dictionary<string, string>();
             try
             {
-                string old = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BunosTunner.ini");
+                string old = Path.Combine(CopiaProtegida.Dados, "BunosTunner.ini");
                 if (!File.Exists(path) && File.Exists(old)) File.Copy(old, path);   // migra as configuracoes do nome antigo
                 string src = path;
                 // arquivo sumiu ou ficou vazio (queda de energia no meio da gravacao): usa a copia de seguranca
@@ -317,12 +315,34 @@ namespace BunoTunner
             }
         }
         static readonly object wlk = new object();
+        // v1.59: as mudancas sao juntadas e gravadas ~0,6 s depois da ultima (antes cada mudanca regravava o arquivo inteiro:
+        // arrastar o controle das ventoinhas gravava dezenas de vezes). Ao fechar o programa, o que faltar e gravado na hora.
+        static System.Threading.Timer saveTm;
+        static bool dirty, hooked;
         public static void Set(string k, string v)
         {
             lock (wlk)
             {
                 if (d == null) Load();
-                d[k] = v;
+                string old;
+                if (d.TryGetValue(k, out old) && old == v) return;   // nada mudou
+                d[k] = v; dirty = true;
+                if (!hooked) { hooked = true; try { AppDomain.CurrentDomain.ProcessExit += delegate { Flush(); }; } catch (Exception) { } }
+                try
+                {
+                    if (saveTm == null) saveTm = new System.Threading.Timer(delegate { Flush(); }, null, 600, System.Threading.Timeout.Infinite);
+                    else saveTm.Change(600, System.Threading.Timeout.Infinite);
+                }
+                catch (Exception) { Flush(); }
+            }
+        }
+        // grava agora o que estiver pendente
+        public static void Flush()
+        {
+            lock (wlk)
+            {
+                if (!dirty || d == null) return;
+                dirty = false;
                 try
                 {
                     List<string> l = new List<string>();

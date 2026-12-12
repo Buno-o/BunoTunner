@@ -256,7 +256,7 @@ namespace BunoTunner
         void Donate(string url, string nome)
         {
             if (string.IsNullOrEmpty(url)) { Dlg.Show("O link do " + nome + " ainda não foi configurado.\nEm breve!", "BunoTunner"); return; }
-            try { Process.Start(url); } catch (Exception ex) { Dlg.Show(ex.Message, "BunoTunner"); }
+            try { Proc.Open(url); } catch (Exception ex) { Dlg.Show(ex.Message, "BunoTunner"); }
         }
 
         static readonly string[] PageNames = { "Ventoinhas", "Overclock", "Especificações da GPU", "Especificações da CPU", "Benchmark", "Memória RAM", "Afinidade", "Desinstalador", "Internet", "Discos", "Otimizações", "Placa-mãe" };
@@ -1228,9 +1228,7 @@ namespace BunoTunner
                 string tag = null, url = null, sha = null, err = null;
                 try
                 {
-                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
-                    HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(UpdApi);
-                    rq.UserAgent = "BunoTunner"; rq.Timeout = 15000; rq.Accept = "application/vnd.github+json";
+                    HttpWebRequest rq = Net.Req(UpdApi, 15000); rq.Accept = "application/vnd.github+json";
                     using (WebResponse rs = rq.GetResponse())
                     using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8))
                     {
@@ -1244,7 +1242,7 @@ namespace BunoTunner
                     }
                     if (tag == null || url == null) err = "A versão mais recente não foi encontrada.";
                 }
-                catch (Exception ex) { err = ex.Message; }
+                catch (Exception ex) { err = ex.Message; Net.Close(ex); }
                 try { BeginInvoke(new Action(delegate { UpdateAnswer(tag, url, sha, err, oldStatus); })); } catch (Exception) { }
             });
         }
@@ -1265,9 +1263,9 @@ namespace BunoTunner
                 string e2 = null;
                 try
                 {
-                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
-                    HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
-                    rq.UserAgent = "BunoTunner"; rq.Timeout = 30000;
+                    // v1.59: sem o SHA-256 publicado pelo GitHub nao da para conferir o arquivo: nao atualiza
+                    if (sha == null) throw new Exception("O GitHub não informou o SHA-256 do arquivo, então não dá para conferir se ele chegou inteiro e é o original. Por segurança a atualização não foi feita; baixe pela página de versões do projeto.");
+                    HttpWebRequest rq = Net.Req(url, 30000);
                     using (WebResponse rs = rq.GetResponse())
                     using (Stream ins = rs.GetResponseStream())
                     using (FileStream fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
@@ -1292,7 +1290,7 @@ namespace BunoTunner
                         if (h != sha.ToLower()) throw new Exception("O SHA-256 do arquivo baixado não confere com o publicado no GitHub; o arquivo foi descartado.");
                     }
                 }
-                catch (Exception ex) { e2 = ex.Message; try { File.Delete(tmp); } catch (Exception) { } }
+                catch (Exception ex) { e2 = ex.Message; Net.Close(ex); try { File.Delete(tmp); } catch (Exception) { } }
                 try { BeginInvoke(new Action(delegate { UpdateDone(e2, tag, cur, tmp, sha != null, oldStatus); })); } catch (Exception) { }
             });
         }
@@ -1318,7 +1316,7 @@ namespace BunoTunner
             if (Dlg.Show(this, "Atualizado para " + tag + (hashOk ? " (SHA-256 conferido)." : ".") + "\n\nReiniciar o BunoTunner agora?", "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             try
             {
-                Process.Start(new ProcessStartInfo(cur, "--restart " + Process.GetCurrentProcess().Id));
+                Proc.Open(new ProcessStartInfo(cur, "--restart " + Process.GetCurrentProcess().Id));
             }
             catch (Exception) { }
             Close();

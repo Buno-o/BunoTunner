@@ -837,7 +837,7 @@ namespace BunoTunner
             {
                 List<ProcRow> t = Sel(); if (t.Count == 0) return;
                 string p = t[0].Path.Length > 0 ? t[0].Path : ProcTune.PathOf(t[0].Pid);
-                if (p.Length > 0) try { Process.Start("explorer.exe", "/select,\"" + p + "\""); } catch (Exception) { }
+                if (p.Length > 0) try { Proc.Open("explorer.exe", "/select,\"" + p + "\""); } catch (Exception) { }
             }));
             m.Items.Add(new ToolStripMenuItem("Encerrar processo", null, delegate { Kill(); }));
             m.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e)

@@ -132,6 +132,21 @@ namespace BunoTunner
             Qai q = new Qai(); q.hAdapter = h; q.Type = type; q.pData = buf; q.Size = (uint)size;
             try { return D3DKMTQueryAdapterInfo(ref q) >= 0; } catch (Exception) { return false; }
         }
+        // v1.59: agendamento de GPU acelerado por hardware (HAGS) lido do proprio adaptador (WDDM 2.7, KMTQAITYPE_WDDM_2_7_CAPS = 70).
+        // -1 = sem leitura, 0 = placa/driver sem suporte, 1 = suportado e desligado, 2 = ligado
+        public static int Hags(Ad a)
+        {
+            if (a == null || a.H == 0) return -1;
+            IntPtr b = Marshal.AllocHGlobal(4);
+            try
+            {
+                Marshal.WriteInt32(b, 0);
+                if (!Kmt(a.H, 70, b, 4)) return -1;
+                int v = Marshal.ReadInt32(b);
+                return (v & 1) == 0 ? 0 : ((v & 2) != 0 ? 2 : 1);
+            }
+            finally { Marshal.FreeHGlobal(b); }
+        }
 
         static DateTime last = DateTime.MinValue; static bool pdhOff;
         static PerformanceCounterCategory catEng, catMem;
@@ -390,11 +405,6 @@ namespace BunoTunner
             if (any.HasValue) src = "LHM";
             return any;
         }
-        public float? PowerW()
-        {
-            if (Nv) { uint? p = Nvml.Power(H); if (p.HasValue) return p.Value / 1000f; }
-            return Lhm("Power");
-        }
         public float? Clk(int type, string lhmName)
         {
             if (Nv) { uint? c = Nvml.Clock(H, type); if (c.HasValue) return c.Value; }
@@ -642,7 +652,7 @@ namespace BunoTunner
             }
             else add("Resizable BAR / Above 4G Decoding", Nv ? "Indisponível" : "Indisponível (a leitura exata só existe no driver NVIDIA; veja no AMD Adrenalin: Smart Access Memory, ou na BIOS)");
             add("Boot em modo UEFI (necessário p/ ReBAR)", Platform.UefiText());
-            add("Aceleração de GPU por hardware (HAGS)", Platform.Hags());
+            add("Aceleração de GPU por hardware (HAGS)", Platform.Hags(Win));
             add("Modo de jogo (Game Mode)", Platform.GameMode());
             if (Nv)
             {
@@ -760,12 +770,12 @@ namespace BunoTunner
                     List<string[]> start = null;
                     foreach (App a in apps)
                     {
-                        if (a.Exe != null && File.Exists(a.Exe)) { Process.Start(a.Exe); ok = true; break; }
+                        if (a.Exe != null && File.Exists(a.Exe)) { Proc.Open(a.Exe); ok = true; break; }
                         if (start == null) start = StartApps();
                         string id = null;
                         foreach (string[] s in start)
                             if (Regex.IsMatch(s[1], a.IdRx, RegexOptions.IgnoreCase) || Regex.IsMatch(s[0], a.NameRx, RegexOptions.IgnoreCase)) { id = s[1]; break; }
-                        if (id != null) { Process.Start("explorer.exe", "shell:AppsFolder\\" + id); ok = true; break; }
+                        if (id != null) { Proc.Open("explorer.exe", "shell:AppsFolder\\" + id); ok = true; break; }
                     }
                 }
                 catch (Exception ex) { err = ex.Message; }

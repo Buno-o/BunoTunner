@@ -614,7 +614,6 @@ namespace BunoTunner
                 int i = e.IndexOf("~=~"); if (i > 0 && e.Length > i + 3) Names[e.Substring(0, i)] = e.Substring(i + 3);
             }
         }
-        public static void SetColor(string key, Color? c) { if (c.HasValue) Colors[key] = c.Value; else Colors.Remove(key); Commit(); }
         public static void SetHdr(string layout, string t, string def)
         {
             t = (t ?? "").Replace("~", "").Replace("\r", " ").Replace("\n", " ").Trim(); if (t.Length > 24) t = t.Substring(0, 24);
@@ -1672,7 +1671,7 @@ namespace BunoTunner
             UI.Btn(body, "-", 388, 280, 34, delegate { RemSel(); });
             UI.Btn(body, "+T", 388, 320, 34, delegate { AddText(); });
 
-            UI.Lbl(body, "Ordem no overlay  (arraste para reordenar)", 430, 72, Xp.UiBold);
+            UI.Lbl(body, "Ordem no overlay  (arraste ou Ctrl+Cima/Baixo)", 430, 72, Xp.UiBold);
             lbSel = new ListBox(); lbSel.SetBounds(430, 94, 346, 362); lbSel.DrawMode = DrawMode.OwnerDrawFixed; lbSel.ItemHeight = 24; lbSel.IntegralHeight = false;
             lbSel.BackColor = Xp.EditBg; lbSel.Font = Xp.Ui; lbSel.AllowDrop = true; UI.DoubleBuffer(lbSel);
             body.Controls.Add(lbSel);
@@ -1818,7 +1817,11 @@ namespace BunoTunner
                 }
                 Overlay.Commit();
             };
-            lbSel.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Delete) { RemSel(); e.Handled = true; } };
+            lbSel.KeyDown += delegate(object o, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Delete) { RemSel(); e.Handled = true; }
+                else if (e.Control && (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down)) { MoveSel(e.KeyCode == Keys.Up ? -1 : 1); e.Handled = true; e.SuppressKeyPress = true; }   // v1.59: Ctrl+Cima/Baixo muda a ordem
+            };
             lbSel.DoubleClick += delegate { PickColor(); };
 
             Overlay.StateChanged += OnState;

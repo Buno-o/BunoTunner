@@ -75,13 +75,13 @@ namespace BunoTunner
     static class MVolt
     {
         public const string Url = "https://github.com/b00nz/mVolt/releases/latest/download/mVolt+.exe";
-        public static string Dir { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Tools\mVolt+"); } }
+        public static string Dir { get { return Path.Combine(CopiaProtegida.Dados, @"Tools\mVolt+"); } }
         static readonly Dictionary<string, string> verCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public static string Exe()
         {
             string s = Settings.Get("mvolt.path", "");
             try { if (s.Length > 0 && File.Exists(s)) return s; } catch (Exception) { }
-            foreach (string f in new string[] { Path.Combine(Dir, "mVolt+.exe"), Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mVolt+.exe") })
+            foreach (string f in new string[] { Path.Combine(Dir, "mVolt+.exe"), Path.Combine(CopiaProtegida.Dados, "mVolt+.exe") })
                 try { if (File.Exists(f)) return f; } catch (Exception) { }
             return null;
         }
@@ -363,7 +363,7 @@ namespace BunoTunner
         void OpenMv()
         {
             string e = MVolt.Exe(); if (e == null) { GetMv(); return; }
-            try { ProcessStartInfo p = new ProcessStartInfo(e); p.UseShellExecute = true; p.WorkingDirectory = Path.GetDirectoryName(e); Process.Start(p); }
+            try { ProcessStartInfo p = new ProcessStartInfo(e); p.UseShellExecute = true; p.WorkingDirectory = Path.GetDirectoryName(e); Proc.Open(p); }
             catch (Exception ex) { Msg(ex.Message, true); }
         }
         // mVolt+ ausente: baixar do release oficial ou escolher um ja baixado
@@ -403,11 +403,10 @@ namespace BunoTunner
                 long size = -1; string err = null;
                 try
                 {
-                    try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
-                    HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(MVolt.Url); rq.Method = "HEAD"; rq.UserAgent = "BunoTunner"; rq.Timeout = 20000;
+                    HttpWebRequest rq = Net.Req(MVolt.Url, 20000); rq.Method = "HEAD";
                     using (WebResponse rs = rq.GetResponse()) size = rs.ContentLength;
                 }
-                catch (Exception ex) { err = ex.Message; }
+                catch (Exception ex) { err = ex.Message; Net.Close(ex); }
                 try
                 {
                     BeginInvoke(new Action(delegate

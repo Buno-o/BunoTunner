@@ -727,7 +727,7 @@ namespace BunoTunner
                     string tx = Lang.T(lt[i]); TextRenderer.DrawText(g, tx, lf, new Point(lx + 20, ly), Color.FromArgb(235, 200, 140));
                     lx += 20 + TextRenderer.MeasureText(tx, lf).Width + 16;
                 }
-                string info = Lang.T("Padrão") + ": 0x" + Bench.RamPattern.ToString("X16") + "     " + Lang.T("Passagem") + " " + Bench.RamRound + "     " + Lang.T("Blocos") + ": " + nb + " x 64 MB";
+                string info = Lang.Pick("Padrão", "Pattern") + ": 0x" + Bench.RamPattern.ToString("X16") + "     " + Lang.T("Passagem") + " " + Bench.RamRound + "     " + Lang.T("Blocos") + ": " + nb + " x 64 MB";
                 TextRenderer.DrawText(g, info, inf, new Point(low.X + 10, ly + 26), Color.FromArgb(225, 150, 85));
                 if (nb == 0) TextRenderer.DrawText(g, Lang.T("Reservando a memória do teste..."), hf, new Point(low.X + 10, ly + 54), Color.FromArgb(120, 170, 130));
                 // palavras reais da memoria que esta sendo gravada/conferida agora
@@ -850,37 +850,6 @@ namespace BunoTunner
             using (Pen fp = new Pen(Color.FromArgb(60, 60, 70))) g.DrawRectangle(fp, hd);
         }
 
-        void DrawGrid(Graphics g, Rectangle r, int cols, int rows, double t)
-        {
-            int cells = cols * rows;
-            float cw = r.Width / (float)cols, ch = r.Height / (float)rows;
-            Color[] pal = { Color.FromArgb(40, 90, 200), Color.FromArgb(40, 170, 80), Color.FromArgb(200, 160, 30), Color.FromArgb(150, 60, 190), Color.FromArgb(30, 160, 170), Color.FromArgb(200, 90, 40) };
-            int pos = (int)(t * (Kind == 3 ? 220 : 160));
-            int cur = pos / cells, head = pos % cells;
-            string ex = Extra ?? "";
-            bool rnd = Kind == 4 && ex.IndexOf("4K") >= 0, read = Kind == 4 && ex.IndexOf("Leitura") >= 0 && !rnd;
-            using (SolidBrush bg = new SolidBrush(Color.FromArgb(28, 28, 28)), br = new SolidBrush(Color.Black))
-            {
-                for (int i = 0; i < cells; i++)
-                {
-                    int c = i < head ? cur : cur - 1;
-                    Color col = c < 0 ? Color.FromArgb(28, 28, 28) : pal[(Kind == 4 ? (read ? 1 : 0) : c) % pal.Length];
-                    if (rnd) { int hsh = (int)(unchecked((uint)(i + (int)(t * 12)) * 2654435761u) >> 24); col = hsh < 90 ? Color.FromArgb(230, 200, 40) : Color.FromArgb(28, 28, 28); }
-                    if (i == head) col = Color.White;
-                    br.Color = col;
-                    g.FillRectangle(br, r.X + (i % cols) * cw + 1, r.Y + (i / cols) * ch + 1, cw - 2, ch - 2);
-                }
-                if (Errors > 0)
-                {
-                    br.Color = Color.Red;
-                    for (int k = 0; k < Math.Min(Errors, 40); k++)
-                    {
-                        int i = (int)((k * 977L + 13) % cells);
-                        g.FillRectangle(br, r.X + (i % cols) * cw + 1, r.Y + (i / cols) * ch + 1, cw - 2, ch - 2);
-                    }
-                }
-            }
-        }
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -971,7 +940,7 @@ namespace BunoTunner
             string q = Query(name, gpu);
             if (q.Length == 0) { Dlg.Show(owner, "Nome do hardware não identificado.", "BunoTunner"); return; }
             string url = "https://www.techpowerup.com/" + (gpu ? "gpu-specs/" : "cpu-specs/") + "?q=" + Uri.EscapeDataString(q);
-            try { ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Process.Start(psi); }
+            try { ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Proc.Open(psi); }
             catch (Exception ex) { Dlg.Show(owner, "Não foi possível abrir o navegador: " + ex.Message, "BunoTunner"); }
         }
     }

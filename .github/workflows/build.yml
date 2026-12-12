@@ -3,6 +3,13 @@ name: Build BunoTunner
 on:
   push:
     branches: [ main ]
+    # v1.59: mudancas so em textos/documentacao nao geram build novo
+    paths-ignore:
+      - '**.md'
+      - 'LEIA-ME.txt'
+      - 'LICENSE'
+      - 'tests/**'
+      - 'testes.cmd'
   workflow_dispatch:
 
 permissions:
@@ -12,10 +19,19 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+
+      # v1.59: as DLLs do LibreHardwareMonitor ficam guardadas entre os builds (o download levava ~22 s)
+      - name: Cache do LibreHardwareMonitor
+        id: cache-lhm
+        uses: actions/cache@v5
+        with:
+          path: libs/*.dll
+          key: lhm-0.9.6-v1
 
       # baixa o LibreHardwareMonitorLib 0.9.6 (e as dependencias) do NuGet para a pasta libs
       - name: Baixar LibreHardwareMonitor
+        if: steps.cache-lhm.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path lhm | Out-Null
@@ -74,7 +90,7 @@ jobs:
 
       - name: Log de compilacao
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: build-log
           path: build.log
@@ -87,7 +103,7 @@ jobs:
           $m = Select-String -Path src/Principal/Tema.cs -Pattern 'Version = "(v[0-9.]+)"' | Select-Object -First 1
           "version=$($m.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: BunoTunner-${{ steps.ver.outputs.version }}
           path: BunoTunner.exe

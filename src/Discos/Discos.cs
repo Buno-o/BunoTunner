@@ -427,7 +427,7 @@ namespace BunoTunner
             mDisk.Items.Add(new ToolStripMenuItem("Copiar relatório", null, delegate { CopyReport(); }));
             mDisk.Items.Add(new ToolStripMenuItem("Salvar relatório (.txt)...", null, delegate { SaveReport(); }));
             mDisk.Items.Add(new ToolStripSeparator());
-            mDisk.Items.Add(new ToolStripMenuItem("Abrir no Gerenciamento de Disco", null, delegate { try { Process.Start("diskmgmt.msc"); } catch (Exception) { } }));
+            mDisk.Items.Add(new ToolStripMenuItem("Abrir no Gerenciamento de Disco", null, delegate { try { Proc.Open("diskmgmt.msc"); } catch (Exception) { } }));
             mDisk.Items.Add(miProps); mDisk.Items.Add(miOpt); mDisk.Items.Add(miChk);
             mDisk.Items.Add(new ToolStripSeparator());
             mDisk.Items.Add(miCopy);
@@ -464,7 +464,7 @@ namespace BunoTunner
                 ? Lang.T("Otimizar a unidade") + " " + letter + ":?\n\n" + Lang.T("O Windows escolhe sozinho: TRIM em SSD e desfragmentação em HD (o mesmo que \"Desfragmentar e Otimizar Unidades\"). Pode demorar e deixar o disco mais lento enquanto roda; a janela mostra o andamento.")
                 : Lang.T("Verificar erros na unidade") + " " + letter + ":?\n\n" + Lang.T("Roda o chkdsk em modo SÓ LEITURA (não corrige nada, não pede reinício). A janela mostra o resultado.");
             if (Dlg.Show(FindForm(), q, "BunoTunner", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
-            try { Process.Start("cmd.exe", "/k " + (optimize ? "defrag " + letter + ": /O /U /V" : "chkdsk " + letter + ":")); } catch (Exception ex) { lblMsg.Text = ex.Message; }
+            try { Proc.Open("cmd.exe", "/k " + (optimize ? "defrag " + letter + ": /O /U /V" : "chkdsk " + letter + ":")); } catch (Exception ex) { lblMsg.Text = ex.Message; }
         }
         void BuildAttrMenu()
         {
@@ -562,14 +562,36 @@ namespace BunoTunner
         public static List<DiskInfo> ReadAll(out string errOut)
         {
             List<DiskInfo> l = new List<DiskInfo>(); string err = null;
+            string smartOut = null; Th.Thread smartTh = null;
             try
             {
                 int c;
+                // v1.59: os atributos S.M.A.R.T. (2o PowerShell) sao lidos em paralelo com a lista de discos; antes era um depois do outro
+                string smartPs = "$d=@{};$t=@{};$f=@{};"
+                  + "Get-CimInstance -Namespace root\\wmi -ClassName MSStorageDriver_ATAPISmartData -ErrorAction SilentlyContinue | ForEach-Object { $d[$_.InstanceName.ToUpper()]=$_.VendorSpecific };"
+                  + "Get-CimInstance -Namespace root\\wmi -ClassName MSStorageDriver_FailurePredictThresholds -ErrorAction SilentlyContinue | ForEach-Object { $t[$_.InstanceName.ToUpper()]=$_.VendorSpecific };"
+                  + "Get-CimInstance -Namespace root\\wmi -ClassName MSStorageDriver_FailurePredictStatus -ErrorAction SilentlyContinue | ForEach-Object { $f[$_.InstanceName.ToUpper()]=$_.PredictFailure };"
+                  + "Get-CimInstance Win32_DiskDrive | ForEach-Object { $p=$_.PNPDeviceID.ToUpper(); $k=$d.Keys | Where-Object { $_.StartsWith($p) } | Select-Object -First 1; $out=@(); $v=$null; if($k){$v=$d[$k]}; "
+                  + "if($v){ for($i=2;$i+11 -lt $v.Length;$i+=12){ $id=$v[$i]; if($id -eq 0){continue}; $raw=[int64]0; for($j=5;$j -ge 0;$j--){ $raw=$raw*256+$v[$i+5+$j] }; $th=0; if($t[$k]){$th=$t[$k][$i+1]}; $out+=('{0}:{1}:{2}:{3}:{4}' -f $id,$v[$i+3],$v[$i+4],$th,$raw) } }; "
+                  + "('SMART',$_.Index,$f[$k],($out -join ';')) -join '|' }";
+                try
+                {
+                    smartTh = new Th.Thread(delegate()
+                    {
+                        Stopwatch sws = Stopwatch.StartNew();
+                        try { int sc; smartOut = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"" + smartPs + "\"", 45000, out sc); } catch (Exception) { smartOut = ""; }
+                        Diag.Time("Discos — S.M.A.R.T. (PowerShell, em paralelo)", sws.ElapsedMilliseconds);
+                    });
+                    smartTh.IsBackground = true; smartTh.Name = "BunoSmart"; smartTh.Start();
+                }
+                catch (Exception) { smartTh = null; }
+                Stopwatch swd = Stopwatch.StartNew();
                 string cmd = "-NoProfile -NonInteractive -Command \"Get-PhysicalDisk | ForEach-Object { $r = $_ | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue; ('DISK',$_.DeviceId,$_.FriendlyName,$_.MediaType,$_.BusType,$_.HealthStatus,$_.Size,$_.FirmwareVersion,$r.Temperature,$r.TemperatureMax,$r.Wear,$r.PowerOnHours,$r.ReadErrorsTotal,$r.WriteErrorsTotal,$r.StartStopCycleCount,$_.SerialNumber,$r.ReadErrorsCorrected,$r.ReadErrorsUncorrected,$r.WriteErrorsCorrected,$r.WriteErrorsUncorrected) -join '|' }; "
                            + "Get-Partition -ErrorAction SilentlyContinue | ForEach-Object { ('PART',$_.DiskNumber,$_.DriveLetter,$_.Size,$_.Type) -join '|' }; "
                            // v1.52: Espacos de Armazenamento: numero do disco virtual -> discos fisicos que o formam
                            + "Get-VirtualDisk -ErrorAction SilentlyContinue | ForEach-Object { $n=($_ | Get-Disk -ErrorAction SilentlyContinue).Number; $m=(($_ | Get-PhysicalDisk -ErrorAction SilentlyContinue) | ForEach-Object { $_.DeviceId }) -join ','; ('VDISK',$n,$_.FriendlyName,$_.ResiliencySettingName,$m) -join '|' }\"";
                 string o = Proc.Run("powershell.exe", cmd, 45000, out c);
+                Diag.Time("Discos — lista, contadores e partições (PowerShell)", swd.ElapsedMilliseconds);
                 List<string[]> parts = new List<string[]>(), vdisks = new List<string[]>();
                 foreach (string line in o.Replace("\r", "").Split('\n'))
                 {
@@ -638,18 +660,14 @@ namespace BunoTunner
                 catch (Exception) { }
                 foreach (DiskInfo d in l) d.Parts.Sort(delegate(DiskInfo.Part a, DiskInfo.Part b) { return string.Compare(a.Letter.Length == 0 ? "~" : a.Letter, b.Letter.Length == 0 ? "~" : b.Letter, StringComparison.Ordinal); });
                 // log de saude NVMe direto do disco (erros de midia, desligamentos inseguros, reserva, dados gravados)
+                Stopwatch swn = Stopwatch.StartNew();
                 foreach (DiskInfo d in l) if (d.Bus == "NVMe") try { d.ReadNvme(); } catch (Exception) { }
+                Diag.Time("Discos — log NVMe", swn.ElapsedMilliseconds);
                 // atributos S.M.A.R.T. reais (WMI root\wmi): o 'Healthy' do Windows quase nunca acusa um HDD ruim
                 try
                 {
-                    string ps = "$d=@{};$t=@{};$f=@{};"
-                      + "Get-CimInstance -Namespace root\\wmi -ClassName MSStorageDriver_ATAPISmartData -ErrorAction SilentlyContinue | ForEach-Object { $d[$_.InstanceName.ToUpper()]=$_.VendorSpecific };"
-                      + "Get-CimInstance -Namespace root\\wmi -ClassName MSStorageDriver_FailurePredictThresholds -ErrorAction SilentlyContinue | ForEach-Object { $t[$_.InstanceName.ToUpper()]=$_.VendorSpecific };"
-                      + "Get-CimInstance -Namespace root\\wmi -ClassName MSStorageDriver_FailurePredictStatus -ErrorAction SilentlyContinue | ForEach-Object { $f[$_.InstanceName.ToUpper()]=$_.PredictFailure };"
-                      + "Get-CimInstance Win32_DiskDrive | ForEach-Object { $p=$_.PNPDeviceID.ToUpper(); $k=$d.Keys | Where-Object { $_.StartsWith($p) } | Select-Object -First 1; $out=@(); $v=$null; if($k){$v=$d[$k]}; "
-                      + "if($v){ for($i=2;$i+11 -lt $v.Length;$i+=12){ $id=$v[$i]; if($id -eq 0){continue}; $raw=[int64]0; for($j=5;$j -ge 0;$j--){ $raw=$raw*256+$v[$i+5+$j] }; $th=0; if($t[$k]){$th=$t[$k][$i+1]}; $out+=('{0}:{1}:{2}:{3}:{4}' -f $id,$v[$i+3],$v[$i+4],$th,$raw) } }; "
-                      + "('SMART',$_.Index,$f[$k],($out -join ';')) -join '|' }";
-                    string so = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"" + ps + "\"", 45000, out c);
+                    if (smartTh != null) smartTh.Join(50000);   // v1.59: a leitura do S.M.A.R.T. rodou ao mesmo tempo que a lista de discos
+                    string so = smartOut ?? "";
                     foreach (string line in so.Replace("\r", "").Split('\n'))
                     {
                         if (!line.StartsWith("SMART|")) continue;

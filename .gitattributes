@@ -1,2 +1,8 @@
-# dados embutidos no .exe: o Git nao deve mexer no fim de linha
+# arquivos embutidos no .exe: o Git nao deve mexer no fim de linha nem tratar imagens como texto
 src/Recursos/*.txt -text
+src/Recursos/**/*.png binary
+src/Recursos/**/*.ico binary
+src/Recursos/**/*.spv binary
+src/Recursos/**/*.bin binary
+src/Recursos/*.ico binary
+*.cmd text eol=crlf

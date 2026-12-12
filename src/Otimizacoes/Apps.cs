@@ -177,17 +177,18 @@ namespace BunoTunner
                 new string[] { "https://github.com/microsoft/microsoft-ui-xaml/releases/download/v2.8.6/Microsoft.UI.Xaml.2.8." + ar + ".appx", "BunoTunner-uixaml.appx" } };
             foreach (string[] dp in deps)
             {
-                string df = Path.Combine(Path.GetTempPath(), dp[1]);
+                string df = null;
                 try
                 {
+                    df = PastaSegura.Arquivo(dp[1]);   // v1.59: pasta segura (antes %TEMP%)
                     Tls(); using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner"; w.DownloadFile(dp[0], df); }
                     int dc; XFastRam.Run2("powershell.exe", "-NoProfile -NonInteractive -Command \"$ProgressPreference='SilentlyContinue'; Add-AppxPackage -Path '" + df + "'\"", 300000, out dc);
                 }
                 catch (Exception) { }   // ja instalada (versao igual ou maior) ou sem internet: segue e o passo seguinte diz se deu certo
-                try { File.Delete(df); } catch (Exception) { }
+                try { if (df != null) File.Delete(df); } catch (Exception) { }
             }
-            string f = Path.Combine(Path.GetTempPath(), "BunoTunner-winget.msixbundle");
-            try { Tls(); using (WebClient w = new WebClient()) w.DownloadFile("https://aka.ms/getwinget", f); }
+            string f;
+            try { f = PastaSegura.Arquivo("BunoTunner-winget.msixbundle"); Tls(); using (WebClient w = new WebClient()) w.DownloadFile("https://aka.ms/getwinget", f); }
             catch (Exception ex) { log("Falha ao baixar o App Installer: " + ex.Message); return false; }
             int c; string o = XFastRam.Run2("powershell.exe", "-NoProfile -NonInteractive -Command \"$ProgressPreference='SilentlyContinue'; Add-AppxPackage -ForceApplicationShutdown -Path '" + f + "'\"", 300000, out c);
             try { File.Delete(f); } catch (Exception) { }
@@ -215,9 +216,11 @@ namespace BunoTunner
         }
 
         // URL do .msi da versao mais recente do ArtCraft Launcher (API do GitHub; se falhar, usa o redirecionamento de /releases/latest)
-        public static string ArtUrl(out string err)
+        public static string ArtUrl(out string err) { string sha; return ArtUrl(out err, out sha); }
+        // v1.59: tambem devolve o SHA-256 que o GitHub publica para o arquivo (quando a API responde)
+        public static string ArtUrl(out string err, out string sha)
         {
-            err = null; string arch = Arch(); Tls();
+            err = null; sha = null; string arch = Arch(); Tls();
             try
             {
                 using (WebClient w = new WebClient())
@@ -225,14 +228,20 @@ namespace BunoTunner
                     w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner";
                     string j = w.DownloadString("https://api.github.com/repos/storytold/craft-launcher/releases?per_page=10");
                     System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(j, "\"browser_download_url\"\\s*:\\s*\"([^\"]+windows-" + arch + "\\.msi)\"");
-                    if (m.Success) return m.Groups[1].Value;
+                    if (m.Success)
+                    {
+                        string u = m.Groups[1].Value;
+                        System.Text.RegularExpressions.Match d = System.Text.RegularExpressions.Regex.Match(j, "\"digest\"\\s*:\\s*\"sha256:([0-9a-fA-F]{64})\"[^{}]*?\"browser_download_url\"\\s*:\\s*\"" + System.Text.RegularExpressions.Regex.Escape(u) + "\"");
+                        if (d.Success) sha = d.Groups[1].Value.ToLowerInvariant();
+                        return u;
+                    }
                 }
             }
             catch (Exception) { }
             try
             {
-                HttpWebRequest rq = (HttpWebRequest)WebRequest.Create("https://github.com/storytold/craft-launcher/releases/latest");
-                rq.AllowAutoRedirect = false; rq.UserAgent = "BunoTunner"; rq.Timeout = 30000;
+                HttpWebRequest rq = Net.Req("https://github.com/storytold/craft-launcher/releases/latest", 30000);
+                rq.AllowAutoRedirect = false;
                 using (HttpWebResponse rs = (HttpWebResponse)rq.GetResponse())
                 {
                     string loc = rs.Headers["Location"]; string tag = loc == null ? "" : loc.Substring(loc.LastIndexOf('/') + 1);
@@ -240,12 +249,12 @@ namespace BunoTunner
                     {
                         string ver = tag.TrimStart('v', 'V');
                         string url = "https://github.com/storytold/craft-launcher/releases/download/" + tag + "/artcraft-launcher-" + ver + "-windows-" + arch + ".msi";
-                        HttpWebRequest h = (HttpWebRequest)WebRequest.Create(url); h.Method = "HEAD"; h.UserAgent = "BunoTunner"; h.Timeout = 30000;
+                        HttpWebRequest h = Net.Req(url, 30000); h.Method = "HEAD";
                         using (HttpWebResponse hr = (HttpWebResponse)h.GetResponse()) { if ((int)hr.StatusCode == 200) return url; }
                     }
                 }
             }
-            catch (Exception ex) { err = ex.Message; }
+            catch (Exception ex) { err = ex.Message; Net.Close(ex); }
             if (err == null) err = "não achei o arquivo .msi na última versão";
             return null;
         }
@@ -266,16 +275,29 @@ namespace BunoTunner
             if (a.Id == "@exitlag")
             {
                 // o ExitLag nao esta no winget: abre a pagina oficial de download
-                try { Process.Start("https://www.exitlag.com/download"); } catch (Exception ex) { return new string[] { "erro", ex.Message }; }
+                try { Proc.Open("https://www.exitlag.com/download"); } catch (Exception ex) { return new string[] { "erro", ex.Message }; }
                 return new string[] { "site", "a página oficial de download foi aberta no navegador; instale por lá" };
             }
             if (a.Id == "@artcraft")
             {
-                string err; string url = ArtUrl(out err);
+                string err, sha; string url = ArtUrl(out err, out sha);
                 if (url == null) return new string[] { "erro", err };
-                string f = Path.Combine(Path.GetTempPath(), "BunoTunner-" + Path.GetFileName(new Uri(url).LocalPath));
-                try { Tls(); using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner"; w.DownloadFile(url, f); } }
+                string f;
+                try
+                {
+                    f = PastaSegura.Arquivo("BunoTunner-" + Path.GetFileName(new Uri(url).LocalPath));   // v1.59: pasta segura (antes %TEMP%)
+                    Tls(); using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner"; w.DownloadFile(url, f); }
+                }
                 catch (Exception ex) { return new string[] { "erro", "falha ao baixar: " + ex.Message }; }
+                // v1.59: so instala (como administrador e em silencio) se a assinatura digital for valida ou o SHA-256 bater com o publicado no GitHub
+                string who, st = Assinatura.Status(f, out who);
+                bool conf = st == "Valid";
+                if (!conf && sha != null) try { conf = CopiaProtegida.Sha256(f) == sha; } catch (Exception) { }
+                if (!conf)
+                {
+                    try { File.Delete(f); } catch (Exception) { }
+                    return new string[] { "erro", "o instalador baixado não tem assinatura digital válida (" + (st.Length > 0 ? st : "?") + ") nem SHA-256 publicado que confira; por segurança não foi instalado" };
+                }
                 string o2 = XFastRam.Run2("msiexec.exe", "/i \"" + f + "\" /qn /norestart", 1200000, out c);
                 try { File.Delete(f); } catch (Exception) { }
                 return c == 0 || c == 3010 ? new string[] { "ok", Path.GetFileName(url) } : new string[] { "erro", "msiexec código " + c + (o2.Length > 0 ? ": " + Last(o2) : "") };
@@ -367,8 +389,7 @@ namespace BunoTunner
 
     static class AppIcons
     {
-        // logos embutidos (PNG 32x32), de pacotes de icones de uso livre (Simple Icons / Iconify Logos, CC0)
-        static readonly string[] Data = Res.Lines("AppIcons.Data");   // dados em src/Recursos/AppIcons.Data.txt (embutido no .exe)
+        // logos embutidos (PNG 32x32 em src/Recursos/Apps/<nome>.png), de pacotes de icones de uso livre (Simple Icons / Iconify Logos, CC0)
         static Dictionary<string, Bitmap> mem = new Dictionary<string, Bitmap>();
         static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"BunoTunner\icons"); } }
         static string Safe(string n) { foreach (char c in Path.GetInvalidFileNameChars()) n = n.Replace(c, '_'); return n; }
@@ -377,18 +398,23 @@ namespace BunoTunner
             lock (mem)
             {
                 Bitmap b; if (mem.TryGetValue(name, out b)) return b;
-                for (int i = 0; i + 1 < Data.Length; i += 2)
-                    if (Data[i] == name)
-                    {
-                        try { using (MemoryStream ms = new MemoryStream(Convert.FromBase64String(Data[i + 1]))) b = new Bitmap(Image.FromStream(ms)); } catch (Exception) { b = null; }
-                        mem[name] = b; return b;
-                    }
-                return null;
+                b = Res.Image("Apps." + name + ".png");   // v1.59: a imagem lida e liberada (antes ficava uma copia presa a cada logo)
+                mem[name] = b; return b;
             }
+        }
+        // v1.59: so confere se o icone baixado existe (antes abria a imagem e nao liberava)
+        public static bool HasCached(string name)
+        {
+            try { return File.Exists(Path.Combine(Dir, Safe(name) + ".png")); } catch (Exception) { return false; }
         }
         public static Bitmap Cached(string name)
         {
-            try { string f = Path.Combine(Dir, Safe(name) + ".png"); if (File.Exists(f)) using (FileStream s = File.OpenRead(f)) return new Bitmap(Image.FromStream(s)); } catch (Exception) { }
+            try
+            {
+                string f = Path.Combine(Dir, Safe(name) + ".png");
+                if (File.Exists(f)) using (FileStream s = File.OpenRead(f)) using (Image im = Image.FromStream(s)) return new Bitmap(im);
+            }
+            catch (Exception) { }
             return null;
         }
         public static void Save(string name, Bitmap b)
@@ -684,7 +710,7 @@ namespace BunoTunner
                 {
                     foreach (AppTile t in tiles.ToArray())
                     {
-                        if (AppIcons.Embedded(t.App.Name) != null || AppIcons.Cached(t.App.Name) != null) continue;
+                        if (AppIcons.Embedded(t.App.Name) != null || AppIcons.HasCached(t.App.Name)) continue;
                         string ip; AppDetect.Installed(t.App, out ip);
                         Bitmap b = AppIcons.FromProgram(ip);
                         if (b != null) { Bitmap s = AppIcons.Scale(b, 32); b.Dispose(); Set(t, s, false); continue; }

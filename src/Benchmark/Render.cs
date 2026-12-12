@@ -271,20 +271,6 @@ namespace BunoTunner
                 Rc(g, Util.Mix(top, bot, (dy + r) / (2.0 * r)), cx - dx, cy + dy, dx * 2 + 1, 1);
             }
         }
-        // linha "pixelada" (sem suavizacao)
-        static void PLine(Graphics g, Color c, int x0, int y0, int x1, int y1, int th)
-        {
-            int dx = Math.Abs(x1 - x0), dy = Math.Abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy;
-            using (SolidBrush s = new SolidBrush(c))
-                while (true)
-                {
-                    g.FillRectangle(s, x0, y0, th, th);
-                    if (x0 == x1 && y0 == y1) break;
-                    int e2 = 2 * err;
-                    if (e2 > -dy) { err -= dy; x0 += sx; }
-                    if (e2 < dx) { err += dx; y0 += sy; }
-                }
-        }
         static void PalmPx(Graphics g, int bx, int by, int h, double lean, Color trunk, Color ring, Color leaf, Color leafHi)
         {
             int cx = bx, cy = by;
@@ -757,18 +743,6 @@ namespace BunoTunner
                 g.DrawLine(s, 1, h - 2, w - 2, h - 2);
             }
             BrassPlate(g, plate, false, false, true, false);
-        }
-        public static void GroupPipe(Graphics g, int w, int h)
-        {
-            using (GraphicsPath p = Xp.Round(new Rectangle(2, 10, w - 5, h - 13), 5))
-            {
-                using (Pen d = new Pen(A(255, 52, 26, 8), 5f)) g.DrawPath(d, p);
-                using (Pen m = new Pen(Hex(0xb5601f), 3.2f)) g.DrawPath(m, p);
-                g.TranslateTransform(-0.8f, -0.8f);
-                using (Pen l = new Pen(A(210, 246, 199, 154), 1f)) g.DrawPath(l, p);
-                g.TranslateTransform(0.8f, 0.8f);
-            }
-            Bolt(g, 3, 11, 2.6f); Bolt(g, w - 3, 11, 2.6f); Bolt(g, 3, h - 4, 2.6f); Bolt(g, w - 3, h - 4, 2.6f);
         }
 
         static Bitmap MakeSteam()
@@ -2149,7 +2123,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         }
         static void Ck(int r, string what) { if (r < 0) throw new Exception(what + " falhou (VkResult " + r + ")"); }
 
-        static readonly string[] SpvB64 = Res.Lines("VkR.SpvB64");   // dados em src/Recursos/VkR.SpvB64.txt (embutido no .exe)
+        // shaders SPIR-V em src/Recursos/Vulkan/*.spv (embutidos no .exe)
 
         static NMem m = new NMem();
         static ulong surface, swapchain, renderPass, layout, pipeBg, pipeFur, cmdPool, depthImg, depthMem, depthView, semAcq, fenceF;
@@ -2274,9 +2248,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
             curW = w; curH = h;
         }
 
-        static ulong Shader(string b64)
+        static ulong Shader(string name)
         {
-            byte[] code = Convert.FromBase64String(b64);
+            byte[] code = Res.Bytes("Vulkan." + name + ".spv");
+            if (code == null) throw new Exception("shader " + name + ".spv ausente");
             IntPtr ci = m.A(40); NMem.I(ci, 0, 16); NMem.L(ci, 24, code.Length); NMem.P(ci, 32, m.Bytes(code));
             ulong s; Ck(G<DCreate>("vkCreateShaderModule")(dev, ci, IntPtr.Zero, out s), "vkCreateShaderModule"); return s;
         }
@@ -2399,7 +2374,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             IntPtr pcr = m.A(12); NMem.I(pcr, 0, 0x11); NMem.I(pcr, 4, 0); NMem.I(pcr, 8, 80);
             IntPtr pli = m.A(48); NMem.I(pli, 0, 30); NMem.I(pli, 32, 1); NMem.P(pli, 40, pcr);
             Ck(G<DCreate>("vkCreatePipelineLayout")(dev, pli, IntPtr.Zero, out layout), "vkCreatePipelineLayout");
-            ulong sbv = Shader(SpvB64[0]), sbf = Shader(SpvB64[1]), sfv = Shader(SpvB64[2]), sff = Shader(SpvB64[3]);
+            ulong sbv = Shader("sbv"), sbf = Shader("sbf"), sfv = Shader("sfv"), sff = Shader("sff");
             pipeBg = Pipeline(sbv, sbf, false); pipeFur = Pipeline(sfv, sff, true);
 
             IntPtr cpi = m.A(24); NMem.I(cpi, 0, 39); NMem.I(cpi, 16, 2); NMem.I(cpi, 20, (int)qfi);

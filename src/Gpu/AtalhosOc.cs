@@ -38,8 +38,7 @@ namespace BunoTunner
     // ------------------------------------------------------------------
     static class OcShortcut
     {
-        static readonly string IcoB64 =
-            Res.Text("OcShortcut.IcoB64");   // dados em src/Recursos/OcShortcut.IcoB64.txt (embutido no .exe)
+        static byte[] IcoBytes() { return Res.Bytes("OcShortcut.ico"); }   // src/Recursos/OcShortcut.ico (embutido no .exe)
 
         public class Profile
         {
@@ -89,10 +88,38 @@ namespace BunoTunner
         public static string IconPath()
         {
             string f = Path.Combine(Folder, "oc_shortcut.ico");
-            try { byte[] b = Convert.FromBase64String(IcoB64); if (!File.Exists(f) || new FileInfo(f).Length != b.Length) File.WriteAllBytes(f, b); } catch (Exception) { }
+            try { byte[] b = IcoBytes(); if (b != null && (!File.Exists(f) || new FileInfo(f).Length != b.Length)) File.WriteAllBytes(f, b); } catch (Exception) { }
             return f;
         }
-        public static Icon Ico(int size) { try { using (MemoryStream ms = new MemoryStream(Convert.FromBase64String(IcoB64))) return new Icon(ms, size, size); } catch (Exception) { return null; } }
+        [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
+        // v1.59: o .ico so tem imagens PNG; se o Icon do .NET recusar, monta o icone a partir da imagem mais proxima do tamanho
+        public static Icon Ico(int size)
+        {
+            byte[] b = IcoBytes(); if (b == null) return null;
+            try { using (MemoryStream ms = new MemoryStream(b)) return new Icon(ms, size, size); } catch (Exception) { }
+            try
+            {
+                int n = BitConverter.ToUInt16(b, 4), best = -1, bd = int.MaxValue;
+                for (int i = 0; i < n && 6 + 16 * i + 16 <= b.Length; i++)
+                {
+                    int w = b[6 + 16 * i]; if (w == 0) w = 256;
+                    int d = Math.Abs(w - size) + (w < size ? 1000 : 0);   // prefere reduzir uma imagem maior
+                    if (d < bd) { bd = d; best = i; }
+                }
+                if (best < 0) return null;
+                int len = BitConverter.ToInt32(b, 6 + 16 * best + 8), off = BitConverter.ToInt32(b, 6 + 16 * best + 12);
+                if (off < 0 || len <= 0 || off + len > b.Length) return null;
+                using (MemoryStream ps = new MemoryStream(b, off, len))
+                using (Image im = Image.FromStream(ps))
+                using (Bitmap bm = new Bitmap(im, size, size))
+                {
+                    IntPtr h = bm.GetHicon();
+                    try { using (Icon t = Icon.FromHandle(h)) return (Icon)t.Clone(); }
+                    finally { try { DestroyIcon(h); } catch (Exception) { } }
+                }
+            }
+            catch (Exception) { return null; }
+        }
 
         static string Safe(string n)
         {
@@ -108,7 +135,8 @@ namespace BunoTunner
         {
             ok = false;
             p.Name = Safe(p.Name);
-            string exe = Application.ExecutablePath, task = @"BunoTunner\OC - " + p.Name, err;
+            // v1.59: a tarefa (que roda como administrador sem perguntar) usa a copia protegida em Arquivos de Programas
+            string exe = CopiaProtegida.ParaTarefa(), task = @"BunoTunner\OC - " + p.Name, err;
             bool viaTask = CreateTask(task, exe, p.Args(), out err);
             string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             string lnk = Path.Combine(desk, p.Name + ".lnk");
@@ -139,12 +167,7 @@ namespace BunoTunner
                     "<AllowHardTerminate>true</AllowHardTerminate><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden>" +
                     "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit><Priority>4</Priority></Settings>\r\n" +
                     "<Actions Context=\"Author\"><Exec><Command>" + x(exe) + "</Command><Arguments>" + x(args) + "</Arguments><WorkingDirectory>" + x(Path.GetDirectoryName(exe)) + "</WorkingDirectory></Exec></Actions>\r\n</Task>";
-                string tmp = Path.Combine(Path.GetTempPath(), "BunoTunner_octask.xml");
-                File.WriteAllText(tmp, xml, Encoding.Unicode);
-                int c; string o = Proc.Run("schtasks.exe", "/create /tn \"" + task + "\" /xml \"" + tmp + "\" /f", 30000, out c);
-                try { File.Delete(tmp); } catch (Exception) { }
-                if (c != 0) err = (o ?? "").Trim();
-                return c == 0;
+                return CopiaProtegida.Registrar(task, xml, out err);   // v1.59: o XML fica na pasta segura (antes no %TEMP%)
             }
             catch (Exception ex) { err = ex.Message; return false; }
         }

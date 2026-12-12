@@ -48,6 +48,8 @@ namespace BunoTunner
                 string msg = x.Message ?? "";
                 if (msg.Length > 160) msg = msg.Substring(0, 160) + "...";
                 msg = msg.Replace("\r", " ").Replace("\n", " ");
+                // v1.59: o mesmo erro em arquivos diferentes vira uma linha so (ex.: a limpeza de temporarios com arquivos em uso)
+                msg = Regex.Replace(msg, "'[^']*'", "'…'");
                 string key = x.GetType().Name + "|" + msg;
                 lock (lk)
                 {
@@ -86,6 +88,10 @@ namespace BunoTunner
             finally { inside = false; }
         }
         public static void Time(string what, long ms) { lock (lk) { if (!times.ContainsKey(what)) torder.Add(what); times[what] = ms; } }
+        // v1.59: avisos internos que nao sao excecoes (ex.: a copia protegida nao pode ser atualizada)
+        static readonly List<string> notes = new List<string>();
+        public static void Note(string s) { lock (lk) { if (notes.Count < 40 && !notes.Contains(s)) notes.Add(DateTime.Now.ToString("HH:mm:ss") + "  " + s); } }
+        public static List<string> Notes() { lock (lk) return new List<string>(notes); }
         // v1.55: sites consultados (so o nome do site e o resultado)
         static readonly Dictionary<string, int> net = new Dictionary<string, int>();
         static readonly List<string> norder = new List<string>();
@@ -262,6 +268,33 @@ namespace BunoTunner
                 Pc(".NET Framework", net);
                 d.Add("Idioma do Windows: " + CultureInfo.InstalledUICulture.Name + " · formato regional: " + CultureInfo.CurrentCulture.Name);
                 return prod.Length > 0 ? "OK|" + prod + (dv.Length > 0 ? " " + dv : "") : "AVISO|nome do Windows não lido";
+            });
+            // v1.59: arquivos embutidos no .exe (imagens, shaders, traducao, DLLs) e copia protegida das tarefas agendadas
+            add("Arquivos embutidos e cópia protegida", delegate(List<string> d)
+            {
+                List<string> falta = new List<string>();
+                foreach (string set in new string[] { "Padrao", "Steampunk", "Neon", "GTA", "Realistic", "Matrix" })
+                {
+                    int c = Res.Names("Icones." + set + ".").Count;
+                    if (c < 14) falta.Add("ícones " + set + " (" + c + " de 14)");
+                }
+                foreach (string f in new string[] { "Traducao.txt", "OcShortcut.ico", "XFastRam.payload.bin", "Vulkan.sbv.spv", "Vulkan.sbf.spv", "Vulkan.sfv.spv", "Vulkan.sff.spv", "SsdFx.base.png", "SsdFx.plat.png", "SsdFx.arm.png" })
+                    if (!Res.Has(f)) falta.Add(f);
+                int dll = 0;
+                foreach (string r in typeof(Res).Assembly.GetManifestResourceNames()) if (r.EndsWith(".dll.gz", StringComparison.OrdinalIgnoreCase) || r.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) dll++;
+                int n = Res.Count, tr = Lang.Count;
+                d.Add(n + " arquivos de src/Recursos · " + dll + " DLLs embutidas · tradução: " + tr + " textos");
+                string cp;
+                if (CopiaProtegida.IsSelf) cp = "este é a cópia protegida (configurações em " + CopiaProtegida.Dados + ")";
+                else if (File.Exists(CopiaProtegida.Exe))
+                {
+                    string v = ""; try { v = FileVersionInfo.GetVersionInfo(CopiaProtegida.Exe).FileVersion; } catch (Exception) { }
+                    cp = "existe em Arquivos de Programas (versão " + v + ")";
+                }
+                else cp = "não criada (nenhuma tarefa de iniciar com o Windows / atalho de OC)";
+                d.Add("Cópia protegida das tarefas: " + cp);
+                if (falta.Count > 0) return "FALHOU|faltando: " + string.Join(", ", falta.ToArray());
+                return "OK|" + n + " arquivos, " + dll + " DLLs, " + tr + " traduções";
             });
             add("CPU", delegate(List<string> d)
             {
@@ -458,7 +491,7 @@ namespace BunoTunner
                     float? v = null; try { if (sn.Get != null) v = sn.Get(); } catch (Exception) { }
                     if (!v.HasValue || float.IsNaN(v.Value)) { c[1]++; none++; }
                 }
-                foreach (string k in go) d.Add(k + ": " + g[k][0] + " sensores" + (g[k][1] > 0 ? " (" + g[k][1] + " sem valor agora)" : ""));
+                foreach (string k in go) d.Add(k.TrimEnd() + ": " + g[k][0] + " sensores" + (g[k][1] > 0 ? " (" + g[k][1] + " sem valor agora)" : ""));
                 if (!string.IsNullOrEmpty(SensorHub.Error)) d.Add("Erro informado: " + SensorHub.Error);
                 return none * 3 > all.Count ? "AVISO|" + all.Count + " sensores, " + none + " sem valor" : "OK|" + all.Count + " sensores em " + go.Count + " grupos";
             });
@@ -492,6 +525,8 @@ namespace BunoTunner
                 string err;
                 List<DiskInfo> l = StoragePage.ReadAll(out err);
                 if (l.Count == 0) return "FALHOU|" + (err ?? "nenhum disco");
+                // v1.59: na ordem do numero do disco (antes saia 0, 2, 1)
+                l.Sort(delegate(DiskInfo a, DiskInfo b) { int x, y; bool ax = int.TryParse(a.Id, out x), by = int.TryParse(b.Id, out y); return ax && by ? x.CompareTo(y) : ax ? -1 : by ? 1 : string.CompareOrdinal(a.Id, b.Id); });
                 List<string> sum = new List<string>(); int smart = 0, nvme = 0, nvOk = 0, bad = 0;
                 foreach (DiskInfo x in l)
                 {
@@ -612,6 +647,13 @@ namespace BunoTunner
             List<string> er = Diag.Errors(40);
             if (er.Count == 0) sb.AppendLine("(nenhuma)"); else foreach (string l in er) sb.AppendLine(l);
             sb.AppendLine();
+            List<string> nt = Diag.Notes();
+            if (nt.Count > 0)
+            {
+                sb.AppendLine("---- Avisos internos ----");
+                foreach (string l in nt) sb.AppendLine(l);
+                sb.AppendLine();
+            }
             sb.AppendLine("---- Sites consultados (só o nome do site e o resultado) ----");
             List<string> nets = Diag.Nets();
             if (nets.Count == 0) sb.AppendLine("(nenhum)"); else foreach (string l in nets) sb.AppendLine(l);

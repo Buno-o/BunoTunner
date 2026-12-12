@@ -52,6 +52,7 @@ namespace BunoTunner
             try { return Get1(url, post, ms); }
             catch (WebException ex)
             {
+                Net.Close(ex);   // v1.59
                 if (NetDown(ex)) WaitNet(120); else Th.Thread.Sleep(800);
                 return Get1(url, post, ms);   // 1 nova tentativa
             }
@@ -120,6 +121,7 @@ namespace BunoTunner
                 {
                     HttpWebResponse er = ex.Response as HttpWebResponse;
                     if (er != null && (int)er.StatusCode == 416) { try { File.Delete(file); } catch (Exception) { } }   // pedaco invalido: recomeca
+                    Net.Close(ex);   // v1.59: fecha a resposta de erro antes de tentar de novo (prendia a conexao)
                     if (++tries > 5) throw;
                     if (log != null) log("      conexão caiu (" + ex.Message + "); tentando continuar de onde parou...");
                     if (!WaitNet(180)) throw;
@@ -186,14 +188,14 @@ namespace BunoTunner
             try
             {
                 using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT DeviceID, DriverVersion, DriverProviderName, DriverDate FROM Win32_PnPSignedDriver"))
-                    foreach (ManagementObject o in q.Get()) using (o) { string id = Convert.ToString(o["DeviceID"]); if (!string.IsNullOrEmpty(id)) drv[id] = new string[] { Convert.ToString(o["DriverVersion"]) ?? "", Convert.ToString(o["DriverProviderName"]) ?? "", Convert.ToString(o["DriverDate"]) ?? "" }; }
+                    foreach (ManagementObject o in Wmi.Each(q)) using (o) { string id = Convert.ToString(o["DeviceID"]); if (!string.IsNullOrEmpty(id)) drv[id] = new string[] { Convert.ToString(o["DriverVersion"]) ?? "", Convert.ToString(o["DriverProviderName"]) ?? "", Convert.ToString(o["DriverDate"]) ?? "" }; }
             }
             catch (Exception ex) { log("  (lista de drivers instalados falhou: " + ex.Message + ")"); }
             List<Dev> l = new List<Dev>(); Dictionary<string, Dev> byChip = new Dictionary<string, Dev>(StringComparer.OrdinalIgnoreCase);
             try
             {
                 using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT Name, DeviceID, HardwareID, ConfigManagerErrorCode, PNPClass FROM Win32_PnPEntity"))
-                    foreach (ManagementObject o in q.Get())
+                    foreach (ManagementObject o in Wmi.Each(q))
                         using (o)
                         {
                             string id = Convert.ToString(o["DeviceID"]) ?? ""; string uid = id.ToUpperInvariant();
@@ -516,7 +518,7 @@ namespace BunoTunner
             Proc.Run("sc.exe", "start bits", 15000, out c);
         }
 
-        static string LogPath { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BunoTunner_drivers.log"); } }
+        static string LogPath { get { return Path.Combine(CopiaProtegida.Dados, "BunoTunner_drivers.log"); } }
         static void ToFile(string s) { try { File.AppendAllText(LogPath, s + "\r\n", new UTF8Encoding(true)); } catch (Exception) { } }
 
         static string Ps(string script, int ms)
@@ -532,7 +534,7 @@ namespace BunoTunner
             try
             {
                 using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT DeviceName, IsSigned FROM Win32_PnPSignedDriver WHERE DeviceName IS NOT NULL"))
-                    foreach (ManagementBaseObject o in s.Get())
+                    foreach (ManagementBaseObject o in Wmi.Each(s))
                     {
                         total++;
                         object sg = o["IsSigned"];
@@ -543,7 +545,7 @@ namespace BunoTunner
             try
             {
                 using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0"))
-                    foreach (ManagementBaseObject o in s.Get())
+                    foreach (ManagementBaseObject o in Wmi.Each(s))
                     {
                         bad++;
                         log("  Com problema (código " + S(o["ConfigManagerErrorCode"]) + "): " + S(o["Name"]));
@@ -847,7 +849,7 @@ namespace BunoTunner
             try
             {
                 using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, DriverVersion, PNPDeviceID FROM Win32_VideoController"))
-                    foreach (ManagementObject m in s.Get())
+                    foreach (ManagementObject m in Wmi.Each(s))
                     {
                         string pnp = Convert.ToString(m["PNPDeviceID"]);
                         Match v = Regex.Match(pnp ?? "", "VEN_([0-9A-Fa-f]{4})");
@@ -865,7 +867,7 @@ namespace BunoTunner
             try
             {
                 using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Manufacturer FROM Win32_Processor"))
-                    foreach (ManagementObject m in s.Get()) return Convert.ToString(m["Manufacturer"]) ?? "";
+                    foreach (ManagementObject m in Wmi.Each(s)) return Convert.ToString(m["Manufacturer"]) ?? "";
             }
             catch (Exception) { }
             return "";
@@ -873,7 +875,7 @@ namespace BunoTunner
 
         static bool HasBattery()
         {
-            try { using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT * FROM Win32_Battery")) foreach (ManagementObject m in s.Get()) return true; }
+            try { using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT * FROM Win32_Battery")) foreach (ManagementObject m in Wmi.Each(s)) return true; }
             catch (Exception) { }
             return false;
         }
@@ -1129,7 +1131,7 @@ namespace BunoTunner
             try
             {
                 using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT DriverVersion, Manufacturer, DeviceClass FROM Win32_PnPSignedDriver WHERE Manufacturer LIKE '%Intel%' AND DeviceClass='SYSTEM'"))
-                    foreach (ManagementObject m in q.Get())
+                    foreach (ManagementObject m in Wmi.Each(q))
                     {
                         string v = Convert.ToString(m["DriverVersion"]);
                         if (v == null || !Regex.IsMatch(v, "^10\\.\\d+\\.\\d+\\.\\d+$")) continue;
@@ -1195,7 +1197,7 @@ namespace BunoTunner
 
         static void OpenPage(string url)
         {
-            try { ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Process.Start(psi); } catch (Exception) { }
+            try { ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Proc.Open(psi); } catch (Exception) { }
         }
 
         static void Offer(VItem it, bool install, Action<string> log, Func<string, bool> confirm)

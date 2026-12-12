@@ -32,6 +32,7 @@ namespace BunoTunner
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
             if (keyData == Keys.Escape) { Close(); return true; }
+            if (keyData == Keys.F1) { ShowHelp(); return true; }   // v1.59: a ajuda existia mas nada a abria
             return base.ProcessCmdKey(ref msg, keyData);
         }
         static readonly string[] Cats = { "Temperatura", "Uso (%)", "Clock", "Potência", "Voltagem", "Corrente", "Ventoinha", "Controle (%)", "Memória/Dados", "Taxa de dados", "Outros" };
@@ -249,6 +250,7 @@ namespace BunoTunner
             UI.Btn(b, "OK", 412, 6, 40, delegate { CommitInterval(); });
             txInt.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; CommitInterval(); } };
             tip.SetToolTip(txInt, "Tempo entre as leituras dos sensores (100 a 10000 ms). Menos = mais fluido, mas usa mais CPU.");
+            tip.SetToolTip(ex, "Salva os valores, o histórico ou o gráfico. F1: como usar a janela de sensores.");
             UI.Btn(b, "Overlay em jogos...", 466, 6, 150, delegate { OverlayConfigForm.Open(this); });
             lblInfo = UI.Lbl(b, "", 626, 12, Xp.Ui, Xp.Dim);
             XpButton close = UI.Btn(b, "Fechar", 0, 6, 90, delegate { Close(); });
@@ -275,6 +277,8 @@ namespace BunoTunner
             menu.Items.Add("Copiar nome", null, delegate { CopySel(false); });
             menu.Items.Add("Copiar valor", null, delegate { CopySel(true); });
             menu.Items.Add("Zerar min/max deste sensor", null, delegate { foreach (ListViewItem it in lv.SelectedItems) ((Sn)it.Tag).ResetMinMax(); });
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Como usar (F1)", null, delegate { ShowHelp(); });   // v1.59
             lv.ContextMenuStrip = menu; Lang.Menu(menu);
 
             exportMenu = new ContextMenuStrip(); exportMenu.RenderMode = ToolStripRenderMode.System;
@@ -330,7 +334,7 @@ namespace BunoTunner
                 "3) Antivírus de terceiros.\n\n" +
                 "Enquanto isso o programa usa as zonas térmicas do Windows (menos precisas).\n\nAbrir agora a tela de Isolamento de núcleo?",
                 "Sensores da CPU sem leitura", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-            try { Process.Start("windowsdefender://coreisolation"); } catch (Exception) { }
+            try { Proc.Open("windowsdefender://coreisolation"); } catch (Exception) { }
         }
 
         void ApplyWindow()

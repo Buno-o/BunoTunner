@@ -19,13 +19,15 @@ if not exist libs\LibreHardwareMonitorLib.dll (
 )
 set ICON=
 if exist BunoTunner.ico set ICON=/win32icon:BunoTunner.ico
-set RES=
-for %%f in (libs\*.dll) do set RES=!RES! /resource:%%f,%%~nxf
-if exist libs\IntelMCHBAR.bin set RES=!RES! /resource:libs\IntelMCHBAR.bin,IntelMCHBAR.bin
-rem imagens e dados (base64) do programa: src\Recursos\*.txt viram recursos "bt.<nome>" dentro do .exe
-for %%f in (src\Recursos\*.txt) do set RES=!RES! /resource:%%f,bt.%%~nf
+rem v1.59: a lista do que vai embutido no .exe (imagens de src\Recursos e DLLs de libs comprimidas) e gerada pelo tools\recursos.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\recursos.ps1"
+if errorlevel 1 (
+  echo.
+  echo ERRO ao preparar os recursos ^(tools\recursos.ps1^) - copie as mensagens acima e me mande.
+  %PAUSECMD% & exit /b 1
+)
 echo Compilando para %PLAT% ...
-"%CSC%" /nologo /target:winexe /platform:%PLAT% /optimize+ /codepage:65001 /out:BunoTunner.exe /win32manifest:app.manifest !ICON! /lib:libs /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Management.dll /r:Microsoft.VisualBasic.dll /r:LibreHardwareMonitorLib.dll !RES! /recurse:src\*.cs
+"%CSC%" /nologo /target:winexe /platform:%PLAT% /optimize+ /codepage:65001 /out:BunoTunner.exe /win32manifest:app.manifest !ICON! /lib:libs /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Management.dll /r:Microsoft.VisualBasic.dll /r:LibreHardwareMonitorLib.dll @obj\recursos.rsp /recurse:src\*.cs
 if errorlevel 1 (
   echo.
   echo ERRO de compilacao - copie as mensagens acima e me mande.

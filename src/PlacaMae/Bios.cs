@@ -49,7 +49,7 @@ namespace BunoTunner
     static class MoboWeb
     {
         public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";   // v1.55: versao atual do Chrome
-        public const string WikiUA = "BunoTunner/1.58 (https://github.com/Buno-o/BunoTunner)";
+        public const string WikiUA = "BunoTunner/1.59 (https://github.com/Buno-o/BunoTunner)";
         static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
@@ -193,10 +193,10 @@ namespace BunoTunner
         }
         public static void OpenUrl(IWin32Window owner, string url)
         {
-            try { ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Process.Start(psi); }
+            try { ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Proc.Open(psi); }
             catch (Exception ex) { Dlg.Show(owner, Lang.Pick("Não foi possível abrir o navegador: ", "Could not open the browser: ") + ex.Message, "BunoTunner"); }
         }
-        public static void Reveal(string file) { try { Process.Start("explorer.exe", "/select,\"" + file + "\""); } catch (Exception) { } }
+        public static void Reveal(string file) { try { Proc.Open("explorer.exe", "/select,\"" + file + "\""); } catch (Exception) { } }
         public static string Safe(string s)
         {
             string r = Regex.Replace(s ?? "", @"[\\/:*?""<>|]+", "_").Trim().Trim('.');

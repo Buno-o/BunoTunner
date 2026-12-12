@@ -33,7 +33,7 @@ namespace BunoTunner
     // ------------------------------------------------------------------
     static class Brands
     {
-        static readonly string[][] B64 = Res.Rows("Brands.B64");   // dados em src/Recursos/Brands.B64.txt (embutido no .exe)
+        // logotipos em src/Recursos/Marcas/<marca>.png (v1.59: antes texto base64 sempre carregado)
         static readonly Dictionary<string, Bitmap> cache = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
         public static Bitmap Logo(string brand)
         {
@@ -42,9 +42,8 @@ namespace BunoTunner
             {
                 Bitmap b; if (cache.TryGetValue(brand, out b)) return b;
                 b = null;
-                foreach (string[] e in B64)
-                    if (string.Equals(e[0], brand, StringComparison.OrdinalIgnoreCase))
-                        try { using (MemoryStream ms = new MemoryStream(Convert.FromBase64String(e[1]))) using (Image im = Image.FromStream(ms)) b = new Bitmap(im); } catch (Exception) { b = null; }
+                foreach (string n in Res.Names("Marcas."))
+                    if (string.Equals(n, "Marcas." + brand + ".png", StringComparison.OrdinalIgnoreCase)) { b = Res.Image(n); break; }
                 cache[brand] = b; return b;
             }
         }

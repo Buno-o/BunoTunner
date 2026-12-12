@@ -91,6 +91,10 @@ namespace BunoTunner
 
     static class Proc
     {
+        // v1.59: abre um programa, pasta ou site e libera o objeto do processo na hora (antes ficava preso ate o coletor de lixo)
+        public static void Open(string file) { Process p = Process.Start(file); if (p != null) p.Dispose(); }
+        public static void Open(string file, string args) { Process p = Process.Start(file, args); if (p != null) p.Dispose(); }
+        public static void Open(ProcessStartInfo psi) { Process p = Process.Start(psi); if (p != null) p.Dispose(); }
         // roda um programa e devolve a saida (stdout + stderr) e o codigo de saida
         public static string Run(string exe, string args, int timeoutMs, out int code)
         {
@@ -366,7 +370,7 @@ namespace BunoTunner
                 foreach (string rn in asm.GetManifestResourceNames())
                     if (rn.EndsWith(file, StringComparison.OrdinalIgnoreCase))
                         using (Stream st = asm.GetManifestResourceStream(rn)) { MemoryStream ms = new MemoryStream(); st.CopyTo(ms); return ms.ToArray(); }
-                string b = AppDomain.CurrentDomain.BaseDirectory;
+                string b = CopiaProtegida.Dados;
                 foreach (string d in new string[] { b, Path.Combine(b, "libs") })
                 { string f = Path.Combine(d, file); if (File.Exists(f)) return File.ReadAllBytes(f); }
             }
@@ -689,7 +693,7 @@ namespace BunoTunner
         // ---------- Plano B: relatorio do CPU-Z, se o CPU-Z estiver na pasta do programa ----------
         static string FindCpuz()
         {
-            string b = AppDomain.CurrentDomain.BaseDirectory;
+            string b = CopiaProtegida.Dados;
             string saved = Settings.Get("cpuzpath", "");
             if (saved.Length > 0 && File.Exists(saved)) return saved;
             string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);

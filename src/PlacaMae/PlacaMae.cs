@@ -62,7 +62,17 @@ namespace BunoTunner
             return NA;
         }
         public static string SecureBoot() { return Flag(Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled"), 1, NA + " (BIOS legado ou sem suporte)"); }
-        public static string Hags() { return Flag(Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode"), 2, NA + " (Windows/driver sem suporte)"); }
+        // v1.59: le do adaptador (D3DKMT). No Windows 11 a chave HwSchMode costuma nao existir quando vale o padrao,
+        // e antes isso aparecia como "Indisponivel" mesmo em placas com HAGS ligado
+        public static string Hags(WinGpu.Ad a)
+        {
+            int s = WinGpu.Hags(a);
+            if (s == 2) return On;
+            if (s == 1) return Off;
+            if (s == 0) return NA + " (placa/driver sem suporte)";
+            object v = Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode");
+            return v == null ? "Padrão do Windows (não lido do driver)" : Flag(v, 2, NA);
+        }
         public static string GameMode()
         {
             object v = Reg(Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled");
@@ -503,8 +513,10 @@ namespace BunoTunner
         }
         static string Join(List<string> l, int max)
         {
-            List<string> u = new List<string>();
-            foreach (string s in l) if (s.Length > 0 && !u.Contains(s)) u.Add(s);
+            // v1.59: nomes repetidos aparecem uma vez com "(2x)" (antes "Controladoras USB: 3:" listava so 2 nomes)
+            List<string> u = new List<string>(); Dictionary<string, int> n = new Dictionary<string, int>();
+            foreach (string s in l) if (s.Length > 0) { if (!u.Contains(s)) { u.Add(s); n[s] = 0; } n[s]++; }
+            for (int i = 0; i < u.Count; i++) if (n[u[i]] > 1) u[i] = u[i] + " (" + n[u[i]] + "x)";
             if (u.Count <= max) return string.Join(", ", u.ToArray());
             return string.Join(", ", u.GetRange(0, max).ToArray()) + " (+" + (u.Count - max) + ")";
         }
@@ -767,7 +779,7 @@ namespace BunoTunner
             MatchCollection ms = Regex.Matches(s, @"AGESA([^\r\n]{0,40}?)(\d{1,2}\.\d{1,2}\.\d{1,2}\.[0-9A-Za-z]{1,4}(?:\s?Patch\s?[A-Za-z0-9])?)(?![0-9A-Za-z]|\.\d)", RegexOptions.IgnoreCase);
             if (ms.Count == 0) return "";
             Match m = ms[ms.Count - 1];
-            Match nm = Regex.Match(m.Groups[1].Value, @"(?i:combo)[A-Za-z0-9\-]*(?:\s?PI)?|[A-Za-z][A-Za-z0-9]*PI(?:-[A-Za-z0-9]+)?");
+            Match nm = Regex.Match(m.Groups[1].Value, @"(?i:combo)[A-Za-z0-9\-]*(?:\s?PI)?|[A-Za-z][A-Za-z0-9]*\s?PI(?:-[A-Za-z0-9]+)?");   // v1.59: aceita "V2 PI" (com espaco)
             return (nm.Success ? Regex.Replace(nm.Value, @"\s+", "") + " " : "") + m.Groups[2].Value;
         }
         static string cache;
@@ -806,7 +818,9 @@ namespace BunoTunner
             string s = N(v);
             if (s.Length == 0) s = N(Regex.Match(f.Title ?? "", @"\(([^)]+)\)").Groups[1].Value);
             if (s.Length == 0) return false;
-            return i == s || i == s + "0" || (s.Length >= 3 && i.Length == s.Length + 1 && i.EndsWith(s) && char.IsLetter(i[0]));
+            // v1.59: o "0" a mais so vale quando a versao instalada tem ponto ("1.7" = "1.70", MSI "AA" = "A.A0"); antes a Gigabyte F2 batia com a F20
+            bool dot = (installed ?? "").IndexOf('.') >= 0;
+            return i == s || (dot && i == s + "0") || (s.Length >= 3 && i.Length == s.Length + 1 && i.EndsWith(s) && char.IsLetter(i[0]));
         }
         // data da BIOS como o MoboInfo guarda ("dd/MM/aaaa" ou, em ingles, "aaaa-MM-dd")
         static DateTime BiosDt(string s)

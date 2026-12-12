@@ -84,8 +84,6 @@ namespace BunoTunner
             RuleLine ln = new RuleLine(); ln.SetBounds(x, y + 17, w, 2); g.Controls.Add(ln);
             return l;
         }
-        // divisoria entre blocos
-        void Divider(int y) { RuleLine ln = new RuleLine(); ln.SetBounds(0, y, 656, 2); Controls.Add(ln); }
 
         // troca o texto de um botao por alguns segundos (retorno de uma acao sem ocupar espaco na tela)
         void Flash(XpButton b, string txt, int ms, Action restore)
