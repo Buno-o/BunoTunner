@@ -518,7 +518,7 @@ namespace BunoTunner
             Proc.Run("sc.exe", "start bits", 15000, out c);
         }
 
-        static string LogPath { get { return Path.Combine(CopiaProtegida.Dados, "BunoTunner_drivers.log"); } }
+        static string LogPath { get { return Path.Combine(Instalacao.Dados, "BunoTunner_drivers.log"); } }
         static void ToFile(string s) { try { File.AppendAllText(LogPath, s + "\r\n", new UTF8Encoding(true)); } catch (Exception) { } }
 
         static string Ps(string script, int ms)

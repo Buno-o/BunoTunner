@@ -1867,7 +1867,7 @@ namespace BunoTunner
         {
             using (SaveFileDialog sd = new SaveFileDialog())
             {
-                sd.Filter = Lang.T("Configuração do overlay (*.bto)|*.bto|Todos os arquivos|*.*"); sd.FileName = "BunoTunner-overlay.bto"; sd.Title = Lang.T("Exportar configuração do overlay");
+                sd.Filter = Lang.T("Configuração do overlay (*.bto)|*.bto|Todos os arquivos|*.*"); try { sd.InitialDirectory = Instalacao.Dados; } catch (Exception) { }   // v1.60 sd.FileName = "BunoTunner-overlay.bto"; sd.Title = Lang.T("Exportar configuração do overlay");
                 if (sd.ShowDialog(this) != DialogResult.OK) return;
                 try { File.WriteAllText(sd.FileName, Overlay.Export(), new UTF8Encoding(false)); Dlg.Show(this, "Configuração exportada.", "Overlay em jogos"); }
                 catch (Exception ex) { Dlg.Show(this, "Não consegui salvar: " + ex.Message, "Overlay em jogos"); }
@@ -1877,7 +1877,7 @@ namespace BunoTunner
         {
             using (OpenFileDialog od = new OpenFileDialog())
             {
-                od.Filter = Lang.T("Configuração do overlay (*.bto)|*.bto|Todos os arquivos|*.*"); od.Title = Lang.T("Importar configuração do overlay");
+                od.Filter = Lang.T("Configuração do overlay (*.bto)|*.bto|Todos os arquivos|*.*"); try { od.InitialDirectory = Instalacao.Dados; } catch (Exception) { }   // v1.60 od.Title = Lang.T("Importar configuração do overlay");
                 if (od.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {

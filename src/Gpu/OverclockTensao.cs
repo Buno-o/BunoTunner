@@ -75,13 +75,13 @@ namespace BunoTunner
     static class MVolt
     {
         public const string Url = "https://github.com/b00nz/mVolt/releases/latest/download/mVolt+.exe";
-        public static string Dir { get { return Path.Combine(CopiaProtegida.Dados, @"Tools\mVolt+"); } }
+        public static string Dir { get { return Path.Combine(Instalacao.Dados, @"Tools\mVolt+"); } }
         static readonly Dictionary<string, string> verCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public static string Exe()
         {
             string s = Settings.Get("mvolt.path", "");
             try { if (s.Length > 0 && File.Exists(s)) return s; } catch (Exception) { }
-            foreach (string f in new string[] { Path.Combine(Dir, "mVolt+.exe"), Path.Combine(CopiaProtegida.Dados, "mVolt+.exe") })
+            foreach (string f in new string[] { Path.Combine(Dir, "mVolt+.exe"), Path.Combine(Instalacao.Dados, "mVolt+.exe") })
                 try { if (File.Exists(f)) return f; } catch (Exception) { }
             return null;
         }

@@ -136,7 +136,8 @@ namespace BunoTunner
             ok = false;
             p.Name = Safe(p.Name);
             // v1.59: a tarefa (que roda como administrador sem perguntar) usa a copia protegida em Arquivos de Programas
-            string exe = CopiaProtegida.ParaTarefa(), task = @"BunoTunner\OC - " + p.Name, err;
+            string exe = Instalacao.ParaTarefa(), task = @"BunoTunner\OC - " + p.Name, err;
+            if (exe == null) return Lang.T(Instalacao.PrecisaInstalar);
             bool viaTask = CreateTask(task, exe, p.Args(), out err);
             string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             string lnk = Path.Combine(desk, p.Name + ".lnk");
@@ -167,7 +168,7 @@ namespace BunoTunner
                     "<AllowHardTerminate>true</AllowHardTerminate><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden>" +
                     "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit><Priority>4</Priority></Settings>\r\n" +
                     "<Actions Context=\"Author\"><Exec><Command>" + x(exe) + "</Command><Arguments>" + x(args) + "</Arguments><WorkingDirectory>" + x(Path.GetDirectoryName(exe)) + "</WorkingDirectory></Exec></Actions>\r\n</Task>";
-                return CopiaProtegida.Registrar(task, xml, out err);   // v1.59: o XML fica na pasta segura (antes no %TEMP%)
+                return Instalacao.Registrar(task, xml, out err);   // v1.59: o XML fica na pasta segura (antes no %TEMP%)
             }
             catch (Exception ex) { err = ex.Message; return false; }
         }

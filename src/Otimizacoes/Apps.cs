@@ -292,7 +292,7 @@ namespace BunoTunner
                 // v1.59: so instala (como administrador e em silencio) se a assinatura digital for valida ou o SHA-256 bater com o publicado no GitHub
                 string who, st = Assinatura.Status(f, out who);
                 bool conf = st == "Valid";
-                if (!conf && sha != null) try { conf = CopiaProtegida.Sha256(f) == sha; } catch (Exception) { }
+                if (!conf && sha != null) try { conf = Instalacao.Sha256(f) == sha; } catch (Exception) { }
                 if (!conf)
                 {
                     try { File.Delete(f); } catch (Exception) { }

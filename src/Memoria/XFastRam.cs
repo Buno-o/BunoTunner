@@ -572,7 +572,7 @@ namespace BunoTunner
             List<string> s = new List<string>(); foreach (string[] p in l) s.Add(p[0] + ">" + p[1]);
             Settings.Set("xf.links", string.Join(Sep, s.ToArray()));
         }
-        static string RevertScript { get { return Path.Combine(Path.Combine(CopiaProtegida.Dir, "dados"), "xf-revert.cmd"); } }   // v1.59: pasta segura
+        static string RevertScript { get { return Path.Combine(Path.Combine(Instalacao.Dir, "Dados"), "xf-revert.cmd"); } }   // v1.59: pasta segura (v1.60: Program Files\BunoTunner\Dados)
         const string RunOnceKey = @"Software\Microsoft\Windows\CurrentVersion\RunOnce", RunOnceName = "BunoTunnerXFastRevert";
         static void WriteRunOnce(List<string[]> links)
         {

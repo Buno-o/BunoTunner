@@ -1088,3 +1088,10 @@ v1.59 (TESTE)
 - Correcoes: regiao de recorte liberada no tema Realistic; icones dos apps liberados; resposta de erro fechada nos downloads; BIOS Gigabyte F2 nao bate mais com F20; nome do AGESA com espaco ("V2 PI"); configuracoes gravadas ~0,6 s depois da ultima mudanca (antes cada movimento do controle de ventoinha regravava o arquivo); icone da bandeja do atalho de OC montado do PNG se o Windows recusar o .ico.
 - Sensores: F1 (ou botao direito > Como usar) abre a ajuda. Overlay: Ctrl+Cima/Baixo muda a ordem do item selecionado.
 - Codigo: funcoes sem uso removidas; ajudantes unicos para internet, processos e WMI (liberam tudo no fim); testes rapidos em testes.cmd; build no GitHub com Node 24 e cache das DLLs.
+
+v1.60 (TESTE)
+- Instalacao em C:\Program Files\BunoTunner: na primeira vez que o .exe roda de outro lugar (ex.: Downloads), pergunta se pode se instalar. Se sim, copia o .exe para la, leva as configuracoes e abre o instalado; o .exe baixado e apagado. Se nao, continua portable (a pergunta nao volta).
+- Configuracoes, .bak, logs e backups ficam em C:\Program Files\BunoTunner\Dados. Na primeira abertura do instalado, o BunoTunner.ini mais novo (de Downloads ou da pasta do programa) vai para Dados; as outras copias ficam em Dados\antigo. BIOS baixadas continuam em Downloads\BunoTunner\BIOS; relatorios na Area de Trabalho.
+- Iniciar com o Windows e atalhos de OC so com o programa instalado (eles rodam como administrador sem perguntar). Acabou a "copia protegida" separada da v1.59.
+- Relatorio: nomes curtos entre aspas voltam a aparecer nos erros (ex.: a DLL); etapa "Arquivos embutidos e instalacao" mostra se esta instalado e para onde aponta cada tarefa; aviso quando o relatorio e gerado poucos segundos depois de abrir.
+- Overlay: exportar/importar configuracao (.bto) abre na pasta Dados.

@@ -370,7 +370,7 @@ namespace BunoTunner
                 foreach (string rn in asm.GetManifestResourceNames())
                     if (rn.EndsWith(file, StringComparison.OrdinalIgnoreCase))
                         using (Stream st = asm.GetManifestResourceStream(rn)) { MemoryStream ms = new MemoryStream(); st.CopyTo(ms); return ms.ToArray(); }
-                string b = CopiaProtegida.Dados;
+                string b = Instalacao.Dados;
                 foreach (string d in new string[] { b, Path.Combine(b, "libs") })
                 { string f = Path.Combine(d, file); if (File.Exists(f)) return File.ReadAllBytes(f); }
             }
@@ -693,7 +693,7 @@ namespace BunoTunner
         // ---------- Plano B: relatorio do CPU-Z, se o CPU-Z estiver na pasta do programa ----------
         static string FindCpuz()
         {
-            string b = CopiaProtegida.Dados;
+            string b = Instalacao.Dados;
             string saved = Settings.Get("cpuzpath", "");
             if (saved.Length > 0 && File.Exists(saved)) return saved;
             string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);

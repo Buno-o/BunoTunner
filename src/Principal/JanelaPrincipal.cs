@@ -443,6 +443,7 @@ namespace BunoTunner
             string name = PromptForm.Ask(this, Lang.T("Criar atalho do OC"), Lang.T("Nome do atalho (aparece embaixo do ícone na área de trabalho):") + "\n" + p.Summary(), def);
             if (string.IsNullOrEmpty(name)) return;
             p.Name = name;
+            if (!Instalacao.IsInstalled) { Instalacao.PedirInstalar(this); return; }   // v1.60: atalhos de OC so com o programa instalado
             bool ok; string r = OcShortcut.Create(p, out ok);
             lblOcMsg.ForeColor = ok ? Xp.Good : Xp.Bad; lblOcMsg.Text = r;
         }
@@ -1329,6 +1330,7 @@ namespace BunoTunner
         void ToggleAutoStart()
         {
             bool want = bWin.Kind != "win10on";
+            if (want && !Instalacao.IsInstalled) { Instalacao.PedirInstalar(this); return; }   // v1.60: tarefas so com o programa instalado
             bWin.Enabled = false;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {

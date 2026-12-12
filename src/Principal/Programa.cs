@@ -56,7 +56,7 @@ namespace BunoTunner
             try
             {
                 lock (lk)
-                    System.IO.File.WriteAllText(System.IO.Path.Combine(CopiaProtegida.Dados, "BunoTunner_startup.log"),
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(Instalacao.Dados, "BunoTunner_startup.log"),
                         "BunoTunner - tempos da abertura (cada linha: tempo total, tempo desta etapa)\r\n" + log.ToString());
             }
             catch (Exception) { }
@@ -136,6 +136,9 @@ namespace BunoTunner
             }
             catch (Exception) { }
             AppDomain.CurrentDomain.AssemblyResolve += Resolve;
+            // v1.60: no instalado (Program Files), traz as configuracoes das pastas antigas para Dados e apaga o .exe baixado que o instalou
+            try { Instalacao.MigrarDados(null); } catch (Exception) { }
+            try { Instalacao.ApagarAntigo(Environment.GetCommandLineArgs()); } catch (Exception) { }
             // atalho de OC (area de trabalho / barra de tarefas): aplica o overclock salvo e fecha.
             // Se o BunoTunner ja estiver aberto, manda o pedido para ele (assim nao abrem dois leitores de sensores ao mesmo tempo).
             try
@@ -164,6 +167,15 @@ namespace BunoTunner
                 ShowEv = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Local\\BunoTunner_ShowWindow", out createdE, es);
                 if (created) { bool createdO; OcEv = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, OcShortcut.ApplyEvent, out createdO, es); }
                 if (!created) { try { ShowEv.Set(); } catch (Exception) { } return; }
+            }
+            catch (Exception) { }
+            // v1.60: rodando fora de Program Files (ex.: Downloads), pergunta uma vez se pode instalar
+            try
+            {
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Lang.Init();
+                if (Instalacao.Oferecer()) return;
             }
             catch (Exception) { }
             Start();
@@ -204,7 +216,7 @@ namespace BunoTunner
             try
             {
                 Diag.Hook();   // v1.54: so registra as excecoes para o relatorio de diagnostico (nao muda o tratamento)
-                Application.SetCompatibleTextRenderingDefault(false);
+                try { Application.SetCompatibleTextRenderingDefault(false); } catch (Exception) { }   // ja chamado antes da pergunta de instalacao
                 Lang.Init();
                 Xp.SetTheme(Xp.IdOf(Settings.Get("theme", "luna")));
                 try { XFastRam.Housekeeping(); } catch (Exception) { }
@@ -213,7 +225,7 @@ namespace BunoTunner
                 Startup.Mark("tema e PawnIO verificados");
                 Startup.ShowSplash();
                 // v1.59: em segundo plano, mantem a copia protegida das tarefas agendadas atualizada (e migra as tarefas antigas)
-                System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { System.Threading.Thread.Sleep(8000); CopiaProtegida.Manter(); } catch (Exception) { } });
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { System.Threading.Thread.Sleep(8000); Instalacao.Manter(); } catch (Exception) { } });
                 Application.Run(new MainForm());
             }
             catch (Exception ex)
@@ -265,7 +277,8 @@ namespace BunoTunner
                 return c == 0;
             }
             // v1.59: a tarefa roda a copia protegida (Arquivos de Programas), nao o .exe portable
-            string exe = CopiaProtegida.ParaTarefa(), user = WindowsIdentity.GetCurrent().Name;
+            string exe = Instalacao.ParaTarefa(), user = WindowsIdentity.GetCurrent().Name;
+            if (exe == null) { err = Instalacao.PrecisaInstalar; return false; }
             Func<string, string> x = delegate(string s) { return System.Security.SecurityElement.Escape(s); };
             string xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
                 "<RegistrationInfo><Description>BunoTunner - inicia com o Windows</Description></RegistrationInfo>\r\n" +
@@ -275,7 +288,7 @@ namespace BunoTunner
                 "<AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>true</StartWhenAvailable><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden>" +
                 "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>7</Priority></Settings>\r\n" +
                 "<Actions Context=\"Author\"><Exec><Command>" + x(exe) + "</Command><Arguments>--tray</Arguments><WorkingDirectory>" + x(Path.GetDirectoryName(exe)) + "</WorkingDirectory></Exec></Actions>\r\n</Task>";
-            return CopiaProtegida.Registrar(TaskName, xml, out err);   // v1.59: o XML fica na pasta segura (antes no %TEMP%)
+            return Instalacao.Registrar(TaskName, xml, out err);   // v1.59: o XML fica na pasta segura (antes no %TEMP%)
         }
     }
 
@@ -285,13 +298,13 @@ namespace BunoTunner
     static class Settings
     {
         static Dictionary<string, string> d;
-        static string path = Path.Combine(CopiaProtegida.Dados, "BunoTunner.ini");   // v1.59: na copia protegida, a pasta do .exe portable
+        static string path = Path.Combine(Instalacao.Dados, "BunoTunner.ini");   // v1.59: na copia protegida, a pasta do .exe portable
         static void Load()
         {
             d = new Dictionary<string, string>();
             try
             {
-                string old = Path.Combine(CopiaProtegida.Dados, "BunosTunner.ini");
+                string old = Path.Combine(Instalacao.Dados, "BunosTunner.ini");
                 if (!File.Exists(path) && File.Exists(old)) File.Copy(old, path);   // migra as configuracoes do nome antigo
                 string src = path;
                 // arquivo sumiu ou ficou vazio (queda de energia no meio da gravacao): usa a copia de seguranca

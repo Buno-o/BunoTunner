@@ -49,7 +49,8 @@ namespace BunoTunner
                 if (msg.Length > 160) msg = msg.Substring(0, 160) + "...";
                 msg = msg.Replace("\r", " ").Replace("\n", " ");
                 // v1.59: o mesmo erro em arquivos diferentes vira uma linha so (ex.: a limpeza de temporarios com arquivos em uso)
-                msg = Regex.Replace(msg, "'[^']*'", "'…'");
+                // v1.60: so caminhos de pasta viram '…' (nomes curtos, como o da DLL, continuam aparecendo)
+                msg = Regex.Replace(msg, @"'[^']*[\\/][^']*'", "'…'");
                 string key = x.GetType().Name + "|" + msg;
                 lock (lk)
                 {
@@ -270,7 +271,7 @@ namespace BunoTunner
                 return prod.Length > 0 ? "OK|" + prod + (dv.Length > 0 ? " " + dv : "") : "AVISO|nome do Windows não lido";
             });
             // v1.59: arquivos embutidos no .exe (imagens, shaders, traducao, DLLs) e copia protegida das tarefas agendadas
-            add("Arquivos embutidos e cópia protegida", delegate(List<string> d)
+            add("Arquivos embutidos e instalação", delegate(List<string> d)
             {
                 List<string> falta = new List<string>();
                 foreach (string set in new string[] { "Padrao", "Steampunk", "Neon", "GTA", "Realistic", "Matrix" })
@@ -284,15 +285,27 @@ namespace BunoTunner
                 foreach (string r in typeof(Res).Assembly.GetManifestResourceNames()) if (r.EndsWith(".dll.gz", StringComparison.OrdinalIgnoreCase) || r.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) dll++;
                 int n = Res.Count, tr = Lang.Count;
                 d.Add(n + " arquivos de src/Recursos · " + dll + " DLLs embutidas · tradução: " + tr + " textos");
+                // v1.60: instalado em Program Files ou portable, e para onde apontam as tarefas
                 string cp;
-                if (CopiaProtegida.IsSelf) cp = "este é a cópia protegida (configurações em " + CopiaProtegida.Dados + ")";
-                else if (File.Exists(CopiaProtegida.Exe))
+                if (Instalacao.IsInstalled) cp = "instalado em " + Instalacao.Dir + " (configurações em " + Instalacao.Dados + ")";
+                else if (File.Exists(Instalacao.Exe))
                 {
-                    string v = ""; try { v = FileVersionInfo.GetVersionInfo(CopiaProtegida.Exe).FileVersion; } catch (Exception) { }
-                    cp = "existe em Arquivos de Programas (versão " + v + ")";
+                    string v = ""; try { v = FileVersionInfo.GetVersionInfo(Instalacao.Exe).FileVersion; } catch (Exception) { }
+                    cp = "rodando portable de " + Instalacao.Dados + "; há uma instalação em " + Instalacao.Dir + " (versão " + v + ")";
                 }
-                else cp = "não criada (nenhuma tarefa de iniciar com o Windows / atalho de OC)";
-                d.Add("Cópia protegida das tarefas: " + cp);
+                else cp = "rodando portable de " + Instalacao.Dados + " (não instalado)";
+                d.Add("Programa: " + cp);
+                int fora = 0;
+                foreach (string[] t in Instalacao.Tarefas())
+                {
+                    string cmd = Instalacao.Comando(t[1]);
+                    bool inst = Instalacao.ApontaInstalado(cmd);
+                    if (!inst && cmd.EndsWith("BunoTunner.exe", StringComparison.OrdinalIgnoreCase)) fora++;
+                    d.Add("Tarefa " + t[0] + " → " + (inst ? "BunoTunner instalado" : cmd));
+                }
+                if (Instalacao.IsInstalled && !Instalacao.Mantido) d.Add("(a conferência das tarefas roda ~8 s depois de abrir; ainda não rodou nesta sessão)");
+                if (falta.Count > 0) return "FALHOU|faltando: " + string.Join(", ", falta.ToArray());
+                if (fora > 0) return "AVISO|" + fora + " tarefa(s) apontando para um BunoTunner.exe fora de Program Files";
                 if (falta.Count > 0) return "FALHOU|faltando: " + string.Join(", ", falta.ToArray());
                 return "OK|" + n + " arquivos, " + dll + " DLLs, " + tr + " traduções";
             });
@@ -634,6 +647,8 @@ namespace BunoTunner
             sb.AppendLine("Gerado em: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + " · administrador: " + (admin ? "sim" : "NÃO") + " · escala da tela: " + Math.Round(dpi / 96f * 100) + "% · programa aberto há " + Startup.Seconds.ToString("0") + " s");
             sb.AppendLine("Resumo: " + Ok + " OK · " + Fail + " falharam · " + Warn + " avisos · " + NotSup + " não suportados" + (cancelled ? " · CANCELADO (relatório parcial)" : ""));
             sb.AppendLine("Só leitura: nada foi alterado no PC. Sem números de série, nome de usuário ou nome do PC.");
+            // v1.60: logo depois de abrir, parte dos sensores (discos, rede) ainda nao teve a 2a leitura
+            if (Startup.Seconds < 15) sb.AppendLine("Atenção: relatório gerado " + Startup.Seconds.ToString("0") + " s depois de abrir o programa; alguns sensores (discos, rede) ainda podem aparecer \"sem valor agora\". Para um retrato completo, gere de novo depois de ~15 s.");
             sb.AppendLine();
             sb.AppendLine("---- PC ----");
             foreach (string k in pcOrder) sb.AppendLine(k.PadRight(18) + ": " + pc[k]);

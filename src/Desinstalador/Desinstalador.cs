@@ -1134,7 +1134,7 @@ namespace BunoTunner
             {
                 int ok = 0; rebootN = 0; List<string> fails = new List<string>();
                 if (kp != null && run.Count > 0) KillProcs(kp);
-                string bdir = Path.Combine(CopiaProtegida.Dados, "BunoTunner_backup\\" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+                string bdir = Path.Combine(Instalacao.Dados, "BunoTunner_backup\\" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
                 int regN = 0;
                 foreach (ULeft l in items)
                 {

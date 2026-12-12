@@ -2224,3 +2224,23 @@ placa/driver sem suporte	card/driver not supported
 o instalador baixado não tem assinatura digital válida	the downloaded installer has no valid digital signature
 nem SHA-256 publicado que confira; por segurança não foi instalado	nor a published SHA-256 that matches; for safety it was not installed
 O GitHub não informou o SHA-256 do arquivo, então não dá para conferir se ele chegou inteiro e é o original. Por segurança a atualização não foi feita; baixe pela página de versões do projeto.	GitHub did not provide the SHA-256 of the file, so there is no way to check that it arrived complete and is the original. For safety the update was not done; download it from the project's releases page.
+
+# ---- v1.60: instalacao em Program Files ----
+BunoTunner - instalação	BunoTunner - installation
+O BunoTunner já está instalado em	BunoTunner is already installed in
+Atualizar o instalado para a versão	Update the installed one to version
+(este arquivo) e abrir de lá?	(this file) and open it from there?
+Abrir o instalado?	Open the installed one?
+Instalar o BunoTunner em	Install BunoTunner in
+O programa e as configurações (pasta Dados) ficam lá, onde só administradores alteram.	The program and its settings (Dados folder) stay there, where only administrators can make changes.
+As configurações que estiverem ao lado deste arquivo são levadas junto.	The settings next to this file are taken along.
+BIOS baixadas continuam em Downloads\\BunoTunner\\BIOS e os relatórios na Área de Trabalho.	Downloaded BIOS files stay in Downloads\\BunoTunner\\BIOS and reports on the Desktop.
+Este arquivo é apagado depois de instalar.	This file is deleted after installing.
+Não = continuar usando daqui (portable). Esta pergunta não aparece de novo.	No = keep using it from here (portable). This question will not appear again.
+Não foi possível instalar em	Could not install in
+O BunoTunner vai abrir daqui mesmo (portable).	BunoTunner will open from here (portable).
+mas não consegui abrir de lá	but could not open it from there
+Iniciar com o Windows e os atalhos de OC rodam como administrador sem perguntar. Por segurança, isso só funciona com o BunoTunner instalado em	Start with Windows and the OC shortcuts run as administrator without asking. For safety, this only works with BunoTunner installed in
+Instalar agora? O programa fecha e abre de lá (com as suas configurações); depois é só ativar de novo.	Install now? The program closes and opens from there (with your settings); then just turn it on again.
+Iniciar com o Windows e os atalhos de OC só funcionam com o BunoTunner instalado em C:\\Program Files\\BunoTunner.	Start with Windows and the OC shortcuts only work with BunoTunner installed in C:\\Program Files\\BunoTunner.
+versão	version
