@@ -1109,3 +1109,6 @@ v1.62 (TESTE)
 - Relatorio: as varias excecoes em cadeia de uma unica falha de conexao viram uma linha so ("falha de conexao", com a ultima mensagem); "AcpiTemp: Sem suporte" (normal em desktop) nao aparece mais.
 - Relatorio: disco NVMe mostra "S.M.A.R.T.: pelo log NVMe" em vez de "0 atributos".
 - Relatorio: com o programa aberto ha 30 s ou mais, lista os nomes dos sensores que continuam sem valor (para decidir se escondemos da tela).
+
+v1.63 (TESTE)
+- Instalador de aplicativos (Hardware e testes): MFG SUPER MOTION (geração de quadros em qualquer jogo). Não está no winget e a licença dele (PolyForm Strict) não permite redistribuir: o BunoTunner só abre a página de versões no GitHub oficial (NODIX-TECH/MFG-SUPER-MOTION) para baixar e instalar por lá.

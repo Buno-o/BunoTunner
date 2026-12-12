@@ -37,6 +37,7 @@ namespace BunoTunner
         }
         public static readonly string[] Cats = { "Navegadores", "Jogos e launchers", "Comunicação", "Áudio, vídeo e streaming", "Imagem e 3D", "Hardware e testes", "Utilitários", "Escritório", "Acesso remoto e rede", "Desenvolvimento e IA", "Componentes do Windows" };
         // Id "@artcraft" = MSI da ultima versao no GitHub; "@exitlag" = nao esta no winget: abre o site oficial;
+        // "@mfgsm" (v1.63) = nao esta no winget e a licenca (PolyForm Strict) nao permite redistribuir: abre a pagina de versoes no GitHub oficial;
         // os demais sao ids do winget (repositorio oficial, fonte "winget"), conferidos no microsoft/winget-pkgs
         public static readonly App[] Apps = {
             new App("Brave", "Brave.Brave", "Navegadores", "Navegador com bloqueador de anúncios", "", "^Brave"),
@@ -89,6 +90,7 @@ namespace BunoTunner
             new App("CrystalDiskMark", "CrystalDewWorld.CrystalDiskMark", "Hardware e testes", "Velocidade do SSD/HD", "crystalmark.info", "CrystalDiskMark"),
             new App("MSI Afterburner", "Guru3D.Afterburner", "Hardware e testes", "OC da placa de vídeo", "", "MSI Afterburner"),
             new App("RivaTuner (RTSS)", "Guru3D.RTSS", "Hardware e testes", "Liga com o overlay do BunoTunner", "guru3d.com", "RivaTuner Statistics Server"),
+            new App("MFG SUPER MOTION", "@mfgsm", "Hardware e testes", "Geração de quadros em qualquer jogo (página no GitHub)", "mfgsm.com", "MFG SUPER MOTION"),   // v1.63
             new App("OCCT", "OCBase.OCCT.Personal", "Hardware e testes", "Teste de estabilidade", "ocbase.com", "^OCCT"),
             new App("FurMark 2", "Geeks3D.FurMark.2", "Hardware e testes", "Estresse da placa de vídeo", "geeks3d.com", "FurMark"),
             new App("Cinebench R23", "Maxon.CinebenchR23", "Hardware e testes", "Benchmark da CPU", "maxon.net", "Cinebench"),
@@ -152,6 +154,7 @@ namespace BunoTunner
             new App("DirectX (runtime)", "Microsoft.DirectX", "Componentes do Windows", "DLLs antigas do DirectX para jogos", "microsoft.com", ""),
             new App("Java (Temurin 21)", "EclipseAdoptium.Temurin.21.JRE", "Componentes do Windows", "Para Minecraft Java e outros", "", "Temurin.*21"),
         };
+        public const string MfgUrl = "https://github.com/NODIX-TECH/MFG-SUPER-MOTION/releases/latest";   // v1.63
         static string wg = "winget.exe";
         public static string Wg(string args, int ms, out int c) { return XFastRam.Run2(wg, args, ms, out c); }
 
@@ -263,7 +266,7 @@ namespace BunoTunner
         public static string Check(App a)
         {
             if (a.Id == "@artcraft") { string err; return ArtUrl(out err) != null ? null : "ArtCraft: " + err; }
-            if (a.Id == "@exitlag") return null;
+            if (a.Id == "@exitlag" || a.Id == "@mfgsm") return null;
             int c; string o = XFastRam.Run2(wg, "show --id " + a.Id + " --exact --source winget --accept-source-agreements --disable-interactivity", 120000, out c);
             return c == 0 ? null : "não encontrado no winget" + (o.Length > 0 ? " (" + Last(o) + ")" : "");
         }
@@ -277,6 +280,12 @@ namespace BunoTunner
                 // o ExitLag nao esta no winget: abre a pagina oficial de download
                 try { Proc.Open("https://www.exitlag.com/download"); } catch (Exception ex) { return new string[] { "erro", ex.Message }; }
                 return new string[] { "site", "a página oficial de download foi aberta no navegador; instale por lá" };
+            }
+            if (a.Id == "@mfgsm")
+            {
+                // v1.63: o MFG SUPER MOTION nao esta no winget e a licenca nao permite redistribuir: abre as versoes no GitHub oficial
+                try { Proc.Open(MfgUrl); } catch (Exception ex) { return new string[] { "erro", ex.Message }; }
+                return new string[] { "site", "a página de versões no GitHub oficial foi aberta no navegador; baixe e instale por lá" };
             }
             if (a.Id == "@artcraft")
             {
@@ -533,7 +542,7 @@ namespace BunoTunner
             // logo
             Bitmap lg = Logo; if (lg != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(lg, 27, (Height - 28) / 2, 28, 28); }
             int tx = 62, tw = Width - tx - 6;
-            string tag = Inst ? Lang.T("Instalado") : App.Id == "@exitlag" ? Lang.T("Site oficial") : App.Id == "@artcraft" ? "GitHub" : null;
+            string tag = Inst ? Lang.T("Instalado") : App.Id == "@exitlag" ? Lang.T("Site oficial") : App.Id == "@artcraft" || App.Id == "@mfgsm" ? "GitHub" : null;
             int tagW = 0;
             using (Font nf = new Font(Xp.UiBold.FontFamily, Xp.UiBold.Size, FontStyle.Bold))
             {

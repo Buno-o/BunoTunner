@@ -631,6 +631,8 @@ LAN virtual	Virtual LAN
 DNS/VPN rápido da Cloudflare	Fast DNS/VPN from Cloudflare
 VPN gratuita	Free VPN
 Otimizador de rota (site oficial)	Route optimizer (official site)
+Geração de quadros em qualquer jogo (página no GitHub)	Frame generation for any game (GitHub page)
+a página de versões no GitHub oficial foi aberta no navegador; baixe e instale por lá	the releases page on the official GitHub was opened in the browser; download and install it there
 App do Claude	Claude app
 IA local	Local AI
 Editor de código	Code editor
