@@ -37,7 +37,7 @@ namespace BunoTunner
         Label lblGpuSel;
         ListView lvCpu = new XpList(); BrandHeader hdrCpu = new BrandHeader(), hdrGpu = new BrandHeader() { IsGpu = true };
         List<ListViewItem> cpuLive = new List<ListViewItem>();
-        Label lblGpuPkg;   // v1.57: consumo (package) da GPU ao vivo
+        ListViewItem gpuLiveSep, gpuPkgItem;   // v1.64: consumo (package) da GPU ao vivo, dentro da lista (antes um rotulo embaixo)
         Timer timer = new Timer();
         Label status = new Label();
         string statusText;
@@ -528,13 +528,9 @@ namespace BunoTunner
             XpButton panelBtn = new XpButton(); panelBtn.Text = "Painel da GPU"; panelBtn.SetBounds(126, 0, 140, 24);
             panelBtn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             g.Controls.Add(panelBtn);
-            // v1.57: consumo (package) da GPU selecionada, ao vivo
-            lblGpuPkg = new Label(); lblGpuPkg.Tag = "nolang"; lblGpuPkg.AutoSize = false; lblGpuPkg.SetBounds(276, 0, 370, 24);
-            lblGpuPkg.TextAlign = ContentAlignment.MiddleLeft; lblGpuPkg.Font = Xp.UiBold; lblGpuPkg.ForeColor = Xp.Text; lblGpuPkg.BackColor = Color.Transparent;
-            lblGpuPkg.Anchor = AnchorStyles.Bottom | AnchorStyles.Left; lblGpuPkg.Text = Lang.Pick("Package agora: -", "Package now: -");
-            g.Controls.Add(lblGpuPkg);
-            tip.SetToolTip(lblGpuPkg, "Consumo da GPU agora\nAtualiza a cada segundo. NVIDIA: placa inteira (NVML). AMD e Intel: sensor \"Package\" do LibreHardwareMonitor.");
-            g.Resize += delegate { int y = g.Height - 32; copy.Top = y; panelBtn.Top = y; lblGpuPkg.Top = y; };
+            // v1.64: o consumo (package) da GPU fica na lista, na secao "--- Ao vivo ---" (igual a CPU), e nao mais num rotulo aqui embaixo
+            lvSpec.ShowItemToolTips = true;
+            g.Resize += delegate { int y = g.Height - 32; copy.Top = y; panelBtn.Top = y; };
             tip.SetToolTip(panelBtn, "Painel da GPU\nAbre o painel do fabricante da placa selecionada: Painel de Controle NVIDIA (ou NVIDIA App), AMD Software: Adrenalin Edition ou Intel Graphics Software / Arc Control.");
             panelBtn.Click += delegate
             {
@@ -555,13 +551,18 @@ namespace BunoTunner
         // ---------------- helpers de lista / combos ----------------
         static void AddSpec(ListView lv, string[] r)
         {
+            lv.Items.Add(SpecItem(r));
+        }
+        // v1.64: o item pronto (cor conforme o valor), para poder inserir antes da secao "Ao vivo"
+        static ListViewItem SpecItem(string[] r)
+        {
             ListViewItem it = new ListViewItem(r);
             string v = r.Length > 1 ? r[1] : "";
             if (r[0].StartsWith("---")) it.ForeColor = Xp.GroupText;
             else if (v.StartsWith("Ligado")) it.ForeColor = Xp.Good;
             else if (v.StartsWith("Desligado")) it.ForeColor = Xp.Bad;
             else if (v.StartsWith("Indisponível")) it.ForeColor = Xp.Dim;
-            lv.Items.Add(it);
+            return it;
         }
 
         ComboBox Combo(Control parent, int x, int y, int w, params string[] items)
@@ -586,7 +587,9 @@ namespace BunoTunner
                     BeginInvoke(new Action(delegate
                     {
                         if (gen != gpuGen) return;
-                        foreach (string[] r in rows) AddSpec(lvSpec, r);
+                        // v1.64: entram antes da secao "Ao vivo", que fica sempre no fim
+                        int at = gpuLiveSep != null ? lvSpec.Items.IndexOf(gpuLiveSep) : -1;
+                        foreach (string[] r in rows) { if (at >= 0) lvSpec.Items.Insert(at++, SpecItem(r)); else AddSpec(lvSpec, r); }
                     }));
                 }
                 catch (Exception) { }
@@ -1122,6 +1125,10 @@ namespace BunoTunner
             gpuGen++;
             List<string[]> specs = cur.Specs();
             foreach (string[] row in specs) AddSpec(lvSpec, row);
+            // v1.64: secao ao vivo no fim da lista, igual a da CPU
+            gpuLiveSep = new ListViewItem(new string[] { "--- Ao vivo ---", "" }); gpuLiveSep.ForeColor = Xp.GroupText; lvSpec.Items.Add(gpuLiveSep);
+            gpuPkgItem = new ListViewItem(new string[] { "Consumo do pacote", "-" }); lvSpec.Items.Add(gpuPkgItem);
+            UpdateGpuPkg(cur);
             string gb = Brands.Gpu(cur.Name, ""); if (gb.Length == 0 && cur.Vendor != "Outro") gb = cur.Vendor ?? "";
             hdrGpu.Set(gb, Brands.Short(cur.Name, gb), BrandHeader.Pick(specs, "Memória de video (VRAM)", "VRAM", "Arquitetura", "Arquitetura", "Núcleos CUDA", "Núcleos CUDA",
                 "Driver NVIDIA", "Driver", "Driver (registro)", "Driver", "Barramento da memória", "Barramento", "PCIe (máximo da placa)", "PCIe", "Limite de potência padrão", "TDP padrão"));
@@ -1146,10 +1153,11 @@ namespace BunoTunner
             }
         }
 
-        // v1.57: "Package agora: 182,4 W / 350 W (52% do limite)"
+        // v1.57: "182,4 W / 350 W (52% do limite)" (v1.64: na linha "Consumo do pacote" da lista)
         void UpdateGpuPkg(Gpu g)
         {
-            if (lblGpuPkg == null) return;
+            ListViewItem it = gpuPkgItem;
+            if (it == null || it.ListView == null) return;
             string src; float? w = null;
             try { w = g.PackageW(out src); } catch (Exception) { src = ""; }
             string lim = "";
@@ -1158,9 +1166,11 @@ namespace BunoTunner
                 uint? pl = null; try { pl = Nvml.PowerLimit(g.H); } catch (Exception) { }
                 if (pl.HasValue && Nvml.PowerSane(pl.Value)) lim = " / " + (pl.Value / 1000f).ToString("0") + " W (" + (w.Value * 100000f / pl.Value).ToString("0") + Lang.Pick("% do limite)", "% of the limit)");
             }
-            string t = Lang.Pick("Package agora: ", "Package now: ") + (w.HasValue ? w.Value.ToString("0.0") + " W" + lim : "-");
-            lblGpuPkg.AccessibleDescription = src;   // de onde veio a leitura (NVML / sensor do LHM)
-            if (lblGpuPkg.Text != t) lblGpuPkg.Text = t;
+            string t = w.HasValue ? w.Value.ToString("0.0") + " W" + lim : "-";
+            if (it.SubItems[1].Text != t) it.SubItems[1].Text = t;
+            string tt = Lang.Pick("Consumo da GPU agora. Atualiza a cada segundo. NVIDIA: placa inteira (NVML). AMD e Intel: sensor \"Package\" do LibreHardwareMonitor.",
+                "GPU power now. Updates every second. NVIDIA: whole card (NVML). AMD and Intel: LibreHardwareMonitor's \"Package\" sensor.") + (string.IsNullOrEmpty(src) ? "" : " (" + src + ")");
+            if (it.ToolTipText != tt) it.ToolTipText = tt;   // de onde veio a leitura (NVML / sensor do LHM)
         }
 
         // ---------------- atualizar tudo ----------------

@@ -123,7 +123,7 @@ namespace BunoTunner
             if (d != data) return;
             d.Agesa = a; d.AgesaSrc = src;
             if (agesaItem != null && agesaItem.SubItems.Count > 1) agesaItem.SubItems[1].Text = a + (src.Length > 0 ? " — " + src : "");
-            for (int i = 0; i < d.Head.Count; i++) if (d.Head[i][0] == "Data da BIOS") { d.Head[i] = new string[] { "AGESA", a }; break; }
+            for (int i = 0; i < d.Head.Count; i++) if (d.Head[i][0] == "Data da BIOS") { d.Head[i] = new string[] { "AGESA", FwScan.Ver(a) }; break; }   // v1.64: so a versao no cabecalho
             hdr.Set(d.Brand, d.Model, d.Head);
         }
 

@@ -675,7 +675,7 @@ namespace BunoTunner
         {
             if (fx == null) fx = new RamFx();
             fx.Step(t, Rate);
-            byte[] st = Bench.RamState; int[] pr = Bench.RamProg; int nb = st.Length;
+            byte[] st = Bench.RamState; int[] pr = Bench.RamProg; bool[] rbad = Bench.RamBad; int nb = st.Length;
             Color cWrite = Color.FromArgb(225, 215, 190), cVer = Color.FromArgb(245, 205, 90), cOk = Color.FromArgb(90, 200, 100), cBad = Color.FromArgb(235, 70, 60);
             int rw = r.Width - 20, ah = (int)(RamFx.AH * rw / (double)RamFx.AW), maxAh = Math.Max(80, r.Height * 62 / 100);
             if (ah > maxAh) { ah = maxAh; rw = (int)(RamFx.AW * ah / (double)RamFx.AH); }
@@ -702,8 +702,13 @@ namespace BunoTunner
                     for (int i = 0; i < nb; i++)
                     {
                         byte s0 = st[i]; int pg = i < pr.Length ? pr[i] : 0; float x = strip.X + i * cw;
-                        if (s0 == 3 || s0 == 4) { br.Color = s0 == 3 ? cOk : cBad; g.FillRectangle(br, x + 1, strip.Y + 1, Math.Max(1f, cw - 2), strip.Height - 2); }
-                        else if (s0 == 1 || s0 == 2) { br.Color = s0 == 1 ? cWrite : cVer; float w = Math.Max(1f, (cw - 2) * pg / 1000f); g.FillRectangle(br, x + 1, strip.Y + 1, w, strip.Height - 2); }
+                        bool rb = i < rbad.Length && rbad[i];   // v1.64: bloco que ja deu erro fica vermelho ate parar o teste
+                        if (s0 == 3 || s0 == 4) { br.Color = s0 == 4 || rb ? cBad : cOk; g.FillRectangle(br, x + 1, strip.Y + 1, Math.Max(1f, cw - 2), strip.Height - 2); }
+                        else if (s0 == 1 || s0 == 2)
+                        {
+                            if (rb) { br.Color = cBad; g.FillRectangle(br, x + 1, strip.Y + 1, Math.Max(1f, cw - 2), strip.Height - 2); }
+                            br.Color = s0 == 1 ? cWrite : cVer; float w = Math.Max(1f, (cw - 2) * pg / 1000f); g.FillRectangle(br, x + 1, strip.Y + 1, w, strip.Height - 2);
+                        }
                     }
             }
             using (Pen fp = new Pen(Color.FromArgb(125, 90, 55), 2f)) g.DrawRectangle(fp, map.X, map.Y, map.Width - 1, map.Height - 1);
@@ -979,6 +984,15 @@ namespace BunoTunner
         // estado REAL dos testes de RAM e SSD (o desenho do render le estes campos)
         public const int RamChunk = 8 * 1024 * 1024;                    // palavras de 8 bytes por bloco (64 MB)
         public static volatile byte[] RamState = new byte[0];            // por bloco: 0 parado, 1 gravando, 2 conferindo, 3 conferido sem erro, 4 com erro
+        public static volatile bool[] RamBad = new bool[0];              // v1.64: bloco que ja deu erro (fica vermelho ate parar o teste)
+        // v1.64: fim da conferencia do bloco: erro marca o bloco para sempre; parado no meio nao vira "conferido sem erro"
+        static void RamMark(int idx, long bad)
+        {
+            bool[] rb = RamBad;
+            if (bad > 0 && idx < rb.Length) rb[idx] = true;
+            if (idx < rb.Length && rb[idx]) RamState[idx] = 4;
+            else if (!Stop) RamState[idx] = 3;
+        }
         public static volatile int[] RamProg = new int[0];               // 0..1000 dentro da fase atual do bloco
         public static volatile int RamRound, RamViewPos; public static long RamPattern;
         public static volatile long[] RamView;                           // bloco que a primeira thread esta gravando/conferindo agora
@@ -1074,7 +1088,7 @@ namespace BunoTunner
         }
         static void RamRelease()
         {
-            RamView = null; RamState = new byte[0]; RamProg = new int[0];
+            RamView = null; RamState = new byte[0]; RamProg = new int[0]; RamBad = new bool[0];
             try
             {
                 System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
@@ -1119,7 +1133,7 @@ namespace BunoTunner
                         int th = Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2));
                         long per = total / th;
                         int nPer = (int)Math.Max(1, per / (RamChunk * 8L));
-                        RamState = new byte[th * nPer]; RamProg = new int[th * nPer]; RamRound = 0; RamView = null; RamViewPos = 0;
+                        RamState = new byte[th * nPer]; RamProg = new int[th * nPer]; RamBad = new bool[th * nPer]; RamRound = 0; RamView = null; RamViewPos = 0;
                         RamTest = 0; RamCycle = 0; RamWait = false; RamChecked = 0; RamBitMask = 0; RamTestErr = new long[9]; lock (ramLk) { ramLog.Clear(); }
                         total = (long)th * nPer * RamChunk * 8L;
                         for (int i = 0; i < th; i++) { int bi = i * nPer; Spawn(delegate(object o) { RamWorker(per, bi, nPer); }, i, "bench-ram"); }
@@ -1330,7 +1344,7 @@ namespace BunoTunner
                         for (int s0 = 0; s0 < b.Length && !Stop; s0 += 1 << 16) { int e0 = Math.Min(b.Length, s0 + (1 << 16)); bad += RamCheck(b, s0, e0, 3, p, ref rs, 0, test, idx); RamStep(idx, e0, b.Length, s0, lead); }
                         Th.Interlocked.Add(ref Counter, (long)b.Length * 8); Th.Interlocked.Add(ref RamChecked, (long)b.Length * 8);
                         if (bad > 0) { Th.Interlocked.Add(ref Errors, bad); Th.Interlocked.Add(ref RamTestErr[test], bad); }
-                        RamState[idx] = (byte)(bad > 0 ? 4 : 3); RamProg[idx] = 0;
+                        RamMark(idx, bad); RamProg[idx] = 0;
                     }
                     continue;
                 }
@@ -1351,7 +1365,7 @@ namespace BunoTunner
                         default: bad = RamWriteCheck(b, idx, 6, p, sh, test, lead, 0); break;
                     }
                     if (bad > 0) { Th.Interlocked.Add(ref Errors, bad); Th.Interlocked.Add(ref RamTestErr[test], bad); }
-                    RamState[idx] = (byte)(bad > 0 ? 4 : 3); RamProg[idx] = 0;
+                    RamMark(idx, bad); RamProg[idx] = 0;
                 }
             }
         }

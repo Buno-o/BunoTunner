@@ -1112,3 +1112,10 @@ v1.62 (TESTE)
 
 v1.63 (TESTE)
 - Instalador de aplicativos (Hardware e testes): MFG SUPER MOTION (geração de quadros em qualquer jogo). Não está no winget e a licença dele (PolyForm Strict) não permite redistribuir: o BunoTunner só abre a página de versões no GitHub oficial (NODIX-TECH/MFG-SUPER-MOTION) para baixar e instalar por lá.
+
+v1.64 (TESTE)
+- GPU > Especificações: o consumo (package) da GPU agora fica dentro da lista, na seção "--- Ao vivo ---" (linha "Consumo do pacote"), igual à da CPU; o texto separado embaixo da lista saiu.
+- Placa-mãe: no topo da página, o AGESA mostra só a versão (ex.: 1.2.0.Ca). A lista e o relatório continuam com o nome completo.
+- Teste de RAM: um bloco que deu erro fica vermelho até parar o teste (antes voltava a verde na passada seguinte); ao parar no meio, o bloco pela metade não aparece mais como "conferido sem erro".
+- Relatório, Sensores: os sensores de reserva do Windows desligados (o leitor padrão já lê esses tipos) não contam mais como "sem valor"; o que a placa não informa (ex.: consumo da GPU de notebook) aparece à parte, por placa, como normal; e lista leituras de temperatura/clock dos núcleos que ficaram iguais por 60 s ou mais.
+- Relatório, novas conferências (só leitura): resultado da última execução de cada tarefa (iniciar com o Windows e atalhos de OC) e se o atalho/ícone de OC existe; se o BunoTunner.exe em uso é o oficial da versão (SHA-256 igual ao publicado no GitHub); se o BunoTunner.ini e o .bak abrem e a pasta Dados grava; curvas/modos de ventoinha e alertas que apontam para ventoinha/sensor que não existe mais; overlay (RivaTuner conectado, leitura de FPS, atalho aceito pelo Windows, arquivos .bto); APIs do benchmark (DirectX 12, Vulkan e OpenGL).

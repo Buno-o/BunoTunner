@@ -85,6 +85,8 @@ namespace BunoTunner
         public static bool IsOcArgs(string[] a) { foreach (string x in a) if (x == "--oc") return true; return false; }
 
         static string Folder { get { string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BunoTunner"); Directory.CreateDirectory(d); return d; } }
+        // v1.64: onde o icone fica, sem criar nada (para o relatorio)
+        public static string IconFile { get { return Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BunoTunner"), "oc_shortcut.ico"); } }
         public static string IconPath()
         {
             string f = Path.Combine(Folder, "oc_shortcut.ico");

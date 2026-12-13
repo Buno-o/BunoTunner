@@ -318,7 +318,7 @@ namespace BunoTunner
                 d.Add("Programa: " + cp);
                 // v1.61: espera a conferencia das tarefas (roda ~8 s depois de abrir) terminar, para mostrar o resultado dela
                 if (Instalacao.IsInstalled) for (int w = 0; w < 150 && !Instalacao.Mantido; w++) Th.Thread.Sleep(100);
-                int fora = 0, sem = 0;
+                int fora = 0, sem = 0, falhou = 0, oc = 0, ocSemLnk = 0;
                 foreach (string[] t in Instalacao.Tarefas())
                 {
                     string cmd = Instalacao.Comando(t[1]);
@@ -329,8 +329,29 @@ namespace BunoTunner
                         fora++;
                         if (!File.Exists(cmd)) { sem++; obs = " (o arquivo não existe: o Windows não consegue abrir o BunoTunner por esta tarefa)"; }
                     }
-                    d.Add("Tarefa " + t[0] + " → " + (inst ? "BunoTunner instalado" : cmd + obs));
+                    // v1.64: como foi a ultima execucao
+                    string ult = "";
+                    if (t.Length > 2 && t[2].Length > 0)
+                    {
+                        string[] u = t[2].Split('|'); int code; bool okc;
+                        if (u.Length == 2 && int.TryParse(u[1], out code))
+                        {
+                            string res = Instalacao.Resultado(code, out okc);
+                            if (u[0].Length == 0) ult = " · nunca rodou";
+                            else { ult = " · última execução " + u[0] + ": " + res; if (!okc) falhou++; }
+                        }
+                    }
+                    // v1.64: atalho de OC: o icone e o atalho na area de trabalho
+                    if (t[0].StartsWith("BunoTunner\\OC - "))
+                    {
+                        oc++;
+                        string nome = t[0].Substring("BunoTunner\\OC - ".Length), lnk = "";
+                        try { lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), nome + ".lnk"); } catch (Exception) { }
+                        if (lnk.Length == 0 || !File.Exists(lnk)) { ocSemLnk++; ult += " · atalho \"" + nome + "\" não está na área de trabalho (movido ou apagado)"; }
+                    }
+                    d.Add("Tarefa " + t[0] + " → " + (inst ? "BunoTunner instalado" : cmd + obs) + ult);
                 }
+                if (oc > 0) d.Add("Ícone dos atalhos de OC: " + (File.Exists(OcShortcut.IconFile) ? "ok" : "não encontrado (" + OcShortcut.IconFile + "; volta ao criar um atalho)"));
                 if (Instalacao.Corrigidas.Length > 0) d.Add("Corrigida(s) agora (passaram para o BunoTunner instalado): " + Instalacao.Corrigidas);
                 string perr = Settings.Get("prot.err", "");
                 if (perr.Length > 0 && fora > 0) d.Add("A última tentativa de passar as tarefas para o instalado falhou: " + perr);
@@ -338,8 +359,73 @@ namespace BunoTunner
                 if (falta.Count > 0) return "FALHOU|faltando: " + string.Join(", ", falta.ToArray());
                 if (sem > 0) return "AVISO|" + fora + " tarefa(s) apontando para um BunoTunner.exe fora de Program Files (" + sem + " para um arquivo que não existe)";
                 if (fora > 0) return "AVISO|" + fora + " tarefa(s) apontando para um BunoTunner.exe fora de Program Files";
+                if (falhou > 0) return "AVISO|" + falhou + " tarefa(s) com erro na última execução (veja os detalhes)";   // v1.64
+                if (oc > 0 && !File.Exists(OcShortcut.IconFile)) return "AVISO|ícone dos atalhos de OC não encontrado";
                 if (falta.Count > 0) return "FALHOU|faltando: " + string.Join(", ", falta.ToArray());
                 return "OK|" + n + " arquivos, " + dll + " DLLs, " + tr + " traduções";
+            });
+            // v1.64: o .exe em uso e o oficial desta versao? as configuracoes abrem? a pasta Dados aceita gravar?
+            add("Programa (arquivo oficial e configurações)", delegate(List<string> d)
+            {
+                List<string> av = new List<string>();
+                string res;
+                string mine = "";
+                try { mine = Instalacao.Sha256(Application.ExecutablePath); } catch (Exception ex) { d.Add("SHA-256 do BunoTunner.exe: não consegui ler (" + ex.Message + ")"); }
+                string pub = null, why = null, tag = Xp.Version;
+                try
+                {
+                    HttpWebRequest rq = Net.Req("https://api.github.com/repos/Buno-o/BunoTunner/releases/tags/" + tag, 15000); rq.Accept = "application/vnd.github+json";
+                    using (WebResponse rs = rq.GetResponse())
+                    using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8))
+                    {
+                        Match m = Regex.Match(sr.ReadToEnd(), "\"name\"\\s*:\\s*\"BunoTunner\\.exe\".*?\"digest\"\\s*:\\s*\"sha256:([0-9a-fA-F]{64})\"", RegexOptions.Singleline);
+                        if (m.Success) pub = m.Groups[1].Value.ToLowerInvariant(); else why = "a " + tag + " publicada não informa o SHA-256";
+                    }
+                    Diag.Net("api.github.com", "ok");
+                }
+                catch (Exception ex)
+                {
+                    WebException we = ex as WebException; HttpWebResponse hr = we == null ? null : we.Response as HttpWebResponse;
+                    why = hr != null && (int)hr.StatusCode == 404 ? "a " + tag + " não está publicada no GitHub (versão de teste?)" : "o GitHub não respondeu (" + ex.Message + ")";
+                    Diag.Net("api.github.com", hr != null ? ((int)hr.StatusCode).ToString() : ex.Message);
+                    Net.Close(ex);
+                }
+                if (pub != null && mine.Length > 0)
+                {
+                    if (pub == mine) { d.Add("BunoTunner.exe: é o oficial da " + tag + " (SHA-256 igual ao publicado no GitHub)"); res = "arquivo oficial"; }
+                    else { d.Add("BunoTunner.exe: DIFERENTE do publicado no GitHub para a " + tag + " (arquivo alterado, corrompido ou compilado à parte)"); av.Add("BunoTunner.exe diferente do publicado no GitHub"); res = "arquivo diferente do oficial"; }
+                }
+                else { d.Add("BunoTunner.exe: não conferido — " + (why ?? "sem o SHA-256 do arquivo")); res = "arquivo não conferido"; }
+                // configuracoes
+                string ini = Path.Combine(Instalacao.Dados, "BunoTunner.ini");
+                foreach (string f in new string[] { ini, ini + ".bak" })
+                {
+                    string nm = Path.GetFileName(f);
+                    if (!File.Exists(f)) { d.Add(nm + ": não existe" + (f == ini ? " (ainda nada salvo?)" : " (cópia de segurança: aparece na 2ª gravação)")); continue; }
+                    try
+                    {
+                        int ok = 0, bad = 0;
+                        foreach (string line in File.ReadAllLines(f, Encoding.UTF8))
+                        {
+                            if (line.Trim().Length == 0) continue;
+                            if (line.IndexOf('=') > 0) ok++; else bad++;
+                        }
+                        d.Add(nm + ": " + ok + " configurações" + (bad > 0 ? ", " + bad + " linha(s) inválida(s)" : "") + " · gravado em " + File.GetLastWriteTime(f).ToString("dd/MM/yyyy HH:mm"));
+                        if (bad > 0) av.Add(nm + " com " + bad + " linha(s) inválida(s)");
+                        if (ok == 0 && f == ini) av.Add(nm + " vazio");
+                    }
+                    catch (Exception ex) { d.Add(nm + ": não abre (" + ex.Message + ")"); av.Add(nm + " não abre"); }
+                }
+                try
+                {
+                    string t = Path.Combine(Instalacao.Dados, "teste-gravacao.tmp");
+                    File.WriteAllText(t, "BunoTunner"); bool lido = File.ReadAllText(t) == "BunoTunner"; File.Delete(t);
+                    d.Add("Pasta das configurações (" + Instalacao.Dados + "): grava e lê " + (lido ? "ok" : "com diferença"));
+                    if (!lido) av.Add("a pasta das configurações não devolveu o que foi gravado");
+                }
+                catch (Exception ex) { d.Add("Pasta das configurações (" + Instalacao.Dados + "): não aceita gravar (" + ex.Message + ")"); av.Add("a pasta das configurações não aceita gravar"); }
+                if (av.Count > 0) return "AVISO|" + string.Join(" · ", av.ToArray());
+                return "OK|" + res + " · configurações ok";
             });
             add("CPU", delegate(List<string> d)
             {
@@ -529,30 +615,83 @@ namespace BunoTunner
                 if (all.Count == 0) return "FALHOU|nenhum sensor" + (string.IsNullOrEmpty(SensorHub.Error) ? "" : " — " + SensorHub.Error);
                 Dictionary<string, int[]> g = new Dictionary<string, int[]>(); List<string> go = new List<string>();
                 int none = 0;
-                List<string> semValor = new List<string>();   // v1.61+: nomes dos que nunca tem valor (so com 30 s ou mais aberto)
+                bool tarde = Startup.Seconds >= 30;   // com 30 s ou mais aberto, "sem valor" nao e mais efeito de abrir cedo
+                // v1.64: separa o que fica sem valor de proposito (reserva do Windows desligada) e o que o driver nao informa nesta placa
+                Dictionary<string, Gpu> porGrupo = new Dictionary<string, Gpu>();
+                foreach (Gpu gp in Snap(SensorHub.Gpus)) { porGrupo["Windows - " + gp.Name] = gp; porGrupo["NVML - " + gp.Name] = gp; }
+                Dictionary<string, int[]> nvml = new Dictionary<string, int[]>();   // por grupo NVML: {total, sem valor}
+                foreach (Sn sn in all)
+                {
+                    if (sn.Group == null || !sn.Group.StartsWith("NVML - ")) continue;
+                    int[] c; if (!nvml.TryGetValue(sn.Group, out c)) { c = new int[2]; nvml[sn.Group] = c; }
+                    c[0]++; float? v = null; try { if (sn.Get != null) v = sn.Get(); } catch (Exception) { }
+                    if (!v.HasValue || float.IsNaN(v.Value)) c[1]++;
+                }
+                Dictionary<string, List<string>> semLeitura = new Dictionary<string, List<string>>(); List<string> slOrdem = new List<string>();
+                List<string> semValor = new List<string>();   // v1.62: nomes dos que continuam sem valor (so com 30 s ou mais aberto)
                 foreach (Sn sn in all)
                 {
                     string k = sn.IsGpu ? "GPU" : (sn.Group ?? "?");
-                    int[] c; if (!g.TryGetValue(k, out c)) { c = new int[2]; g[k] = c; go.Add(k); }
+                    int[] c; if (!g.TryGetValue(k, out c)) { c = new int[4]; g[k] = c; go.Add(k); }   // {total, sem valor, reserva desligada, sem leitura nesta placa}
                     c[0]++;
                     float? v = null; try { if (sn.Get != null) v = sn.Get(); } catch (Exception) { }
-                    if (!v.HasValue || float.IsNaN(v.Value))
+                    if (v.HasValue && !float.IsNaN(v.Value)) continue;
+                    Gpu dono; porGrupo.TryGetValue(sn.Group ?? "", out dono);
+                    bool resDesl = false; try { resDesl = sn.Reserva != null && dono != null && dono.HasNative(sn.Reserva); } catch (Exception) { }
+                    if (resDesl) { c[2]++; continue; }
+                    int[] nv = null; if (sn.Group != null && sn.Group.StartsWith("NVML - ")) nvml.TryGetValue(sn.Group, out nv);
+                    // reserva ativa esperando o driver, ou sensor do NVML que esta placa nao informa (se o NVML inteiro estiver sem valor, ai e problema)
+                    if (tarde && (sn.Reserva != null || (nv != null && nv[1] < nv[0])))
                     {
-                        c[1]++; none++;
-                        string nm = (k.TrimEnd() + " > " + (sn.Name ?? "?") + (string.IsNullOrEmpty(sn.Type) ? "" : " (" + sn.Type + ")")).Trim();
-                        if (!semValor.Contains(nm)) semValor.Add(nm);
+                        c[3]++;
+                        List<string> lst; if (!semLeitura.TryGetValue(sn.Group, out lst)) { lst = new List<string>(); semLeitura[sn.Group] = lst; slOrdem.Add(sn.Group); }
+                        if (!lst.Contains(sn.Name ?? "?")) lst.Add(sn.Name ?? "?");
+                        continue;
                     }
+                    c[1]++; none++;
+                    string nm = ((sn.Group ?? k).TrimEnd() + " > " + (sn.Name ?? "?") + (string.IsNullOrEmpty(sn.Type) ? "" : " (" + sn.Type + ")")).Trim();
+                    if (!semValor.Contains(nm)) semValor.Add(nm);
                 }
-                foreach (string k in go) d.Add(k.TrimEnd() + ": " + g[k][0] + " sensores" + (g[k][1] > 0 ? " (" + g[k][1] + " sem valor agora)" : ""));
-                // v1.62: com o programa aberto ha 30 s ou mais, "sem valor" nao e mais efeito de abrir cedo: mostra quais sao
-                if (semValor.Count > 0 && Startup.Seconds >= 30)
+                foreach (string k in go)
+                {
+                    int[] c = g[k];
+                    d.Add(k.TrimEnd() + ": " + (c[0] - c[2]) + " sensores" + (c[2] > 0 ? " (+" + c[2] + " de reserva do Windows, desligados: o leitor padrão já lê esses tipos)" : "")
+                        + (c[3] > 0 ? " · " + c[3] + " sem leitura nesta placa (normal)" : "") + (c[1] > 0 ? " (" + c[1] + " sem valor agora)" : ""));
+                }
+                if (slOrdem.Count > 0)
+                {
+                    d.Add("Sem leitura nesta placa (normal: o driver não informa ou a reserva do Windows espera o driver):");
+                    foreach (string grp in slOrdem) d.Add("  " + grp + ": " + string.Join(", ", semLeitura[grp].ToArray()));
+                }
+                if (semValor.Count > 0 && tarde)
                 {
                     d.Add("Sem valor depois de " + Startup.Seconds.ToString("0") + " s aberto (" + semValor.Count + "):");
                     for (int i = 0; i < semValor.Count && i < 40; i++) d.Add("  " + semValor[i]);
                     if (semValor.Count > 40) d.Add("  (+" + (semValor.Count - 40) + ")");
                 }
+                // v1.64: leitura travada: temperatura real (fora discos/bateria) ou clock de nucleo da CPU com o mesmo valor por 60 s ou mais
+                if (Startup.Seconds >= 90)
+                {
+                    List<string> trav = new List<string>(); DateTime agora = DateTime.UtcNow;
+                    foreach (Sn sn in all)
+                    {
+                        if (!sn.Seen || sn.Mudou == DateTime.MinValue || (agora - sn.Mudou).TotalSeconds < 60) continue;
+                        string grp = sn.Group ?? "";
+                        bool temp = sn.IsRealTemp && !grp.StartsWith("Armazenamento") && !grp.StartsWith("Bateria");
+                        bool clk = sn.Type == "Clock" && grp.StartsWith("Processador") && (sn.Name ?? "").StartsWith("Core #");
+                        if (!temp && !clk) continue;
+                        float? lv = sn.Last; if (!lv.HasValue) continue;
+                        trav.Add(grp.TrimEnd() + " > " + sn.Name + " = " + sn.Fmt(lv) + " há " + ((int)(agora - sn.Mudou).TotalSeconds) + " s");
+                    }
+                    if (trav.Count > 0)
+                    {
+                        d.Add("Mesmo valor por 60 s ou mais (pode ser normal com o PC parado; se repetir com o PC em uso, a leitura travou) (" + trav.Count + "):");
+                        for (int i = 0; i < trav.Count && i < 20; i++) d.Add("  " + trav[i]);
+                    }
+                    else d.Add("Leituras travadas: nenhuma (temperaturas e clocks dos núcleos mudando)");
+                }
                 if (!string.IsNullOrEmpty(SensorHub.Error)) d.Add("Erro informado: " + SensorHub.Error);
-                return none * 3 > all.Count ? "AVISO|" + all.Count + " sensores, " + none + " sem valor" : "OK|" + all.Count + " sensores em " + go.Count + " grupos";
+                return none * 3 > all.Count ? "AVISO|" + all.Count + " sensores, " + none + " sem valor" : "OK|" + all.Count + " sensores em " + go.Count + " grupos";   // (v1.64: "none" nao conta a reserva desligada nem o que a placa nao informa)
             });
             add("Sensores da placa-mãe (Super I/O / controlador embarcado)", delegate(List<string> d)
             {
@@ -623,6 +762,90 @@ namespace BunoTunner
                     catch (Exception) { }
                 }
                 return up > 0 ? "OK|" + up + " adaptador(es) conectado(s)" : "AVISO|nenhum adaptador conectado";
+            });
+            // v1.64: curvas/modos de ventoinha e alertas salvos que apontam para algo que nao existe mais (ex.: depois de trocar GPU ou driver)
+            add("Ventoinhas e alertas salvos (só confere)", delegate(List<string> d)
+            {
+                if (Startup.Seconds < 15) for (int w = 0; w < 150 && Startup.Seconds < 15; w++) Th.Thread.Sleep(100);   // os sensores da 2a fase entram em ~4 s
+                List<Sn> all = Snap(SensorHub.GpuSensors); all.AddRange(Snap(SensorHub.PcSensors));
+                HashSet<string> keys = new HashSet<string>(), canais = new HashSet<string>();
+                foreach (Sn sn in all) keys.Add(sn.Key);
+                foreach (Gpu gp in Snap(SensorHub.Gpus)) canais.Add("gpu:" + gp.Name);
+                foreach (Sn sn in Snap(SensorHub.PcSensors)) if (sn.Type == "Control" || sn.Type == "Fan") canais.Add(sn.Key);
+                List<string> av = new List<string>();
+                int modos = 0, curvas = 0;
+                foreach (string[] kv in Settings.Keys("fan.mode."))
+                {
+                    if (kv[1] != "1" && kv[1] != "2") continue;
+                    string ch = kv[0].Substring("fan.mode.".Length); modos++;
+                    string nome = ch.Replace("~:~", " > ");
+                    if (!canais.Contains(ch)) { av.Add("ventoinha \"" + nome + "\" (" + (kv[1] == "2" ? "curva" : "fixa") + ") não existe mais neste PC"); continue; }
+                    if (kv[1] == "2")
+                    {
+                        curvas++;
+                        FanCurve f = null; try { f = FanCurve.Load(Settings.Get("fan.curve." + ch, "")); } catch (Exception) { }
+                        if (f == null) av.Add("curva da ventoinha \"" + nome + "\" não abre");
+                        else if (f.Src.StartsWith("sn:") && !keys.Contains(f.Src.Substring(3))) av.Add("curva da ventoinha \"" + nome + "\" usa o sensor \"" + f.Src.Substring(3).Replace("~:~", " > ") + "\", que não existe mais (a curva fica sem temperatura)");
+                    }
+                }
+                d.Add("Ventoinhas com modo salvo: " + modos + " (" + curvas + " com curva)");
+                int alertas = 0;
+                string al = Settings.Get("alerts", "");
+                if (al.Length > 0)
+                    foreach (string e in al.Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        string[] p = e.Split(new string[] { "~=~" }, StringSplitOptions.None);
+                        if (p.Length != 2) continue;
+                        alertas++;
+                        if (!keys.Contains(p[0])) av.Add("alerta do sensor \"" + p[0].Replace("~:~", " > ") + "\" não dispara: o sensor não existe mais");
+                    }
+                d.Add("Alertas salvos: " + alertas);
+                foreach (string a in av) d.Add("  " + a);
+                if (av.Count > 0) return "AVISO|" + av.Count + " item(ns) apontando para ventoinha/sensor que não existe mais";
+                return "OK|" + modos + " ventoinha(s) com modo salvo, " + alertas + " alerta(s), tudo encontrado";
+            });
+            // v1.64: overlay: RivaTuner, leitura de FPS, atalho e arquivos .bto
+            add("Overlay (RivaTuner, FPS, atalho, .bto)", delegate(List<string> d)
+            {
+                List<string> av = new List<string>();
+                d.Add("Overlay: " + (Overlay.On ? (Overlay.Hidden ? "ligado (escondido)" : "ligado") : "desligado"));
+                string rv = null; try { rv = Rtss.Versao(); } catch (Exception) { }
+                d.Add("RivaTuner (RTSS): " + (rv != null ? "aberto e conversando com o BunoTunner (memória compartilhada v" + rv + ")" : "fechado (o overlay usa a janela própria do BunoTunner)"));
+                if (FpsMon.Running) d.Add("Leitura de FPS (ETW): funcionando");
+                else if (!string.IsNullOrEmpty(FpsMon.Error)) { d.Add("Leitura de FPS (ETW): " + FpsMon.Error); if (Overlay.On) av.Add("a leitura de FPS não inicia: " + FpsMon.Error); }
+                else d.Add("Leitura de FPS (ETW): parada (só liga com o overlay ligado)");
+                if (Overlay.KeyVk == 0) d.Add("Atalho do overlay: nenhum");
+                else
+                {
+                    d.Add("Atalho do overlay: " + Overlay.KeyName() + " — " + (Overlay.KeyOk ? "aceito pelo Windows" : "RECUSADO pelo Windows (outro programa já usa essa combinação)"));
+                    if (!Overlay.KeyOk) av.Add("o atalho " + Overlay.KeyName() + " foi recusado pelo Windows");
+                }
+                int bto = 0, ruins = 0;
+                try
+                {
+                    foreach (string f in Directory.GetFiles(Instalacao.Dados, "*.bto", SearchOption.TopDirectoryOnly))
+                    {
+                        bto++;
+                        if (!Instalacao.EhBto(f)) { ruins++; d.Add("  " + Path.GetFileName(f) + ": não é uma configuração do BunoTunner (1ª linha diferente)"); }
+                    }
+                }
+                catch (Exception) { }
+                d.Add("Configurações do overlay (.bto) em Dados: " + bto + (ruins > 0 ? " (" + ruins + " com problema)" : ""));
+                if (ruins > 0) av.Add(ruins + " arquivo(s) .bto com problema");
+                if (av.Count > 0) return "AVISO|" + string.Join(" · ", av.ToArray());
+                return "OK|RTSS " + (rv != null ? "aberto" : "fechado") + " · FPS " + (FpsMon.Running ? "lendo" : "parado") + " · " + bto + " .bto";
+            });
+            // v1.64: APIs que o benchmark grafico usa (so confere se existem; nao abre o render)
+            add("APIs gráficas do benchmark (DirectX 12, Vulkan, OpenGL)", delegate(List<string> d)
+            {
+                List<string> l = new List<string>();
+                string dx = ApiCheck.Dx12(), vk = ApiCheck.Vulkan(), gl = ApiCheck.OpenGl();
+                d.Add("DirectX 12: " + dx); d.Add("Vulkan: " + vk); d.Add("OpenGL: " + gl);
+                foreach (string[] x in new string[][] { new string[] { "DirectX 12", dx }, new string[] { "Vulkan", vk }, new string[] { "OpenGL", gl } })
+                    if (!x[1].StartsWith("ok")) l.Add(x[0]);
+                if (l.Count == 3) return "AVISO|nenhuma API gráfica respondeu";
+                if (l.Count > 0) return "OK|sem " + string.Join(" e ", l.ToArray()) + " (o benchmark usa as outras)";
+                return "OK|DirectX 12, Vulkan e OpenGL disponíveis";
             });
             add("Afinidade de processos (lista de processos)", delegate(List<string> d)
             {
@@ -840,6 +1063,71 @@ namespace BunoTunner
                 MoboWeb.Reveal(f);
             }
             catch (Exception ex) { Dlg.Show(this, Lang.Pick("Não foi possível salvar: ", "Could not save: ") + ex.Message, "BunoTunner"); }
+        }
+    }
+
+    // v1.64: confere se as APIs graficas do benchmark existem, sem abrir o render (so leitura)
+    static class ApiCheck
+    {
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibraryW(string n);
+        [DllImport("kernel32.dll", CharSet = CharSet.Ansi)] static extern IntPtr GetProcAddress(IntPtr m, string n);
+        [DllImport("kernel32.dll")] static extern bool FreeLibrary(IntPtr m);
+        [DllImport("d3d12.dll", EntryPoint = "D3D12CreateDevice")] static extern int D3D12Test(IntPtr adapter, int fl, ref Guid riid, IntPtr dev);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int DVer(out uint v);
+        static string Sys(string f) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), f); }
+        public static string Dx12()
+        {
+            try
+            {
+                if (!File.Exists(Sys("d3d12.dll"))) return "não existe neste Windows";
+                Guid g = new Guid("189819f1-1db6-4b57-be54-1821339b85f7");   // ID3D12Device; ppDevice nulo = so testa, nao cria
+                int r = D3D12Test(IntPtr.Zero, 0xb000, ref g, IntPtr.Zero);
+                return r >= 0 ? "ok (a placa padrão aceita o nível 11_0)" : "a placa padrão recusou (0x" + r.ToString("X8") + ")";
+            }
+            catch (Exception ex) { return "não respondeu (" + ex.Message + ")"; }
+        }
+        public static string Vulkan()
+        {
+            IntPtr m = IntPtr.Zero;
+            try
+            {
+                m = LoadLibraryW("vulkan-1.dll");
+                if (m == IntPtr.Zero) return "vulkan-1.dll não encontrado (driver da placa sem Vulkan)";
+                IntPtr f = GetProcAddress(m, "vkEnumerateInstanceVersion");
+                if (f == IntPtr.Zero) return "ok (Vulkan 1.0)";
+                uint v; int r = ((DVer)Marshal.GetDelegateForFunctionPointer(f, typeof(DVer)))(out v);
+                return r == 0 ? "ok (Vulkan " + ((v >> 22) & 0x7F) + "." + ((v >> 12) & 0x3FF) + "." + (v & 0xFFF) + ")" : "vulkan-1.dll respondeu com erro " + r;
+            }
+            catch (Exception ex) { return "não respondeu (" + ex.Message + ")"; }
+            finally { if (m != IntPtr.Zero) try { FreeLibrary(m); } catch (Exception) { } }
+        }
+        // driver OpenGL de cada placa (OpenGLDriverName no registro do adaptador de video)
+        public static string OpenGl()
+        {
+            List<string> l = new List<string>();
+            try
+            {
+                using (RegistryKey cls = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"))
+                    if (cls != null)
+                        foreach (string sk in cls.GetSubKeyNames())
+                        {
+                            if (sk.Length != 4) continue;
+                            try
+                            {
+                                using (RegistryKey k = cls.OpenSubKey(sk))
+                                {
+                                    if (k == null) continue;
+                                    object gl = k.GetValue("OpenGLDriverName");
+                                    string desc = k.GetValue("DriverDesc") as string;
+                                    if (gl != null && !string.IsNullOrEmpty(desc) && !l.Contains(desc)) l.Add(desc);
+                                }
+                            }
+                            catch (Exception) { }
+                        }
+            }
+            catch (Exception) { }
+            if (!File.Exists(Sys("opengl32.dll"))) return "opengl32.dll não existe";
+            return l.Count > 0 ? "ok (driver OpenGL: " + string.Join(", ", l.ToArray()) + ")" : "só o OpenGL básico do Windows (nenhuma placa com driver OpenGL)";
         }
     }
 }

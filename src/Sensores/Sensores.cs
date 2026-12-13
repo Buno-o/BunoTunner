@@ -36,6 +36,9 @@ namespace BunoTunner
         public Func<float?> Get;
         public LHM.ISensor Ls;
         public bool IsGpu;
+        float prevV = float.NaN;
+        public DateTime Mudou = DateTime.MinValue;   // v1.64: ultima vez que o valor mudou (UTC)
+        public string Reserva;   // v1.64: sensor generico de reserva do Windows: o tipo nativo que o desliga (o leitor padrao ja le esse tipo)
         public string Area
         {
             get
@@ -119,6 +122,7 @@ namespace BunoTunner
             if (v.HasValue && (Type == "Load" || Type == "Control" || Type == "Level") && (v.Value < 0f || v.Value > 100.5f)) v = null;
             lastBox = v.HasValue ? (object)v.Value : null;
             if (!v.HasValue) return;
+            if (v.Value != prevV) { prevV = v.Value; Mudou = DateTime.UtcNow; }   // v1.64: para o relatorio achar leitura travada
             if (!seen) { Min = Max = v.Value; seen = true; }
             else { Min = Math.Min(Min, v.Value); Max = Math.Max(Max, v.Value); }
         }

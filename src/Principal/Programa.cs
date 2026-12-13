@@ -347,6 +347,17 @@ namespace BunoTunner
                 return d.TryGetValue(k, out v) ? v : def;
             }
         }
+        // v1.64: chaves salvas que comecam com o prefixo (para o relatorio conferir curvas e alertas)
+        public static List<string[]> Keys(string prefix)
+        {
+            List<string[]> r = new List<string[]>();
+            lock (wlk)
+            {
+                if (d == null) Load();
+                foreach (KeyValuePair<string, string> kv in d) if (kv.Key.StartsWith(prefix, StringComparison.Ordinal)) r.Add(new string[] { kv.Key, kv.Value });
+            }
+            return r;
+        }
         static readonly object wlk = new object();
         // v1.59: as mudancas sao juntadas e gravadas ~0,6 s depois da ultima (antes cada mudanca regravava o arquivo inteiro:
         // arrastar o controle das ventoinhas gravava dezenas de vezes). Ao fechar o programa, o que faltar e gravado na hora.

@@ -492,6 +492,7 @@ namespace BunoTunner
 
         // Sensores extras lidos direto do NVML (somam com os do LibreHardwareMonitor)
         static Sn Mk(string g, string n, string t, Func<float?> f) { Sn s = new Sn(); s.Group = g; s.Name = n; s.Type = t; s.Get = f; return s; }
+        static Sn Res(Sn s, string nativo) { s.Reserva = nativo; return s; }   // v1.64: marca a reserva do Windows (para o relatorio)
         public List<Sn> Virtual()
         {
             List<Sn> l = new List<Sn>();
@@ -499,20 +500,20 @@ namespace BunoTunner
             {
                 // sensores genericos do Windows: so aparecem (tem leitura) quando o leitor padrao nao le aquele tipo
                 WinGpu.Ad w = Win; Gpu me = this; string gw = "Windows - " + Name;
-                l.Add(Mk(gw, "Uso da GPU", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.Util); }));
-                l.Add(Mk(gw, "Uso 3D", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.U3D); }));
-                l.Add(Mk(gw, "Uso de cópia", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UCopy); }));
-                l.Add(Mk(gw, "Decodificação de vídeo", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UDec); }));
-                l.Add(Mk(gw, "Codificação de vídeo", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UEnc); }));
-                l.Add(Mk(gw, "Uso de compute", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UComp); }));
-                l.Add(Mk(gw, "VRAM usada", "SmallData", delegate { return me.HasNative("SmallData") ? null : WinGpu.V(w.VramMB); }));
-                l.Add(Mk(gw, "Memória compartilhada usada", "SmallData", delegate { return me.HasNative("SmallData") ? null : WinGpu.V(w.SharedMB); }));
-                l.Add(Mk(gw, "VRAM em uso (%)", "Load", delegate { float? u = WinGpu.V(w.VramMB); return me.HasNative("SmallData") || !u.HasValue || w.DedMB <= 0 ? null : (float?)(100.0 * u.Value / w.DedMB); }));
-                l.Add(Mk(gw, "Temperatura", "Temperature", delegate { return me.HasNative("Temperature") ? null : WinGpu.V(w.TempC); }));
-                l.Add(Mk(gw, "Ventoinha (RPM)", "Fan", delegate { return me.HasNative("Fan") ? null : WinGpu.V(w.FanRpm); }));
-                l.Add(Mk(gw, "Potência (% do limite)", "Load", delegate { return me.HasNative("Power") ? null : WinGpu.V(w.PowerPct); }));
-                l.Add(Mk(gw, "Clock do núcleo", "Clock", delegate { return me.HasNative("Clock") ? null : WinGpu.V(w.CoreMHz); }));
-                l.Add(Mk(gw, "Clock da memória", "Clock", delegate { return me.HasNative("Clock") ? null : WinGpu.V(w.MemMHz); }));
+                l.Add(Res(Mk(gw, "Uso da GPU", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.Util); }), "Load"));
+                l.Add(Res(Mk(gw, "Uso 3D", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.U3D); }), "Load"));
+                l.Add(Res(Mk(gw, "Uso de cópia", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UCopy); }), "Load"));
+                l.Add(Res(Mk(gw, "Decodificação de vídeo", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UDec); }), "Load"));
+                l.Add(Res(Mk(gw, "Codificação de vídeo", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UEnc); }), "Load"));
+                l.Add(Res(Mk(gw, "Uso de compute", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UComp); }), "Load"));
+                l.Add(Res(Mk(gw, "VRAM usada", "SmallData", delegate { return me.HasNative("SmallData") ? null : WinGpu.V(w.VramMB); }), "SmallData"));
+                l.Add(Res(Mk(gw, "Memória compartilhada usada", "SmallData", delegate { return me.HasNative("SmallData") ? null : WinGpu.V(w.SharedMB); }), "SmallData"));
+                l.Add(Res(Mk(gw, "VRAM em uso (%)", "Load", delegate { float? u = WinGpu.V(w.VramMB); return me.HasNative("SmallData") || !u.HasValue || w.DedMB <= 0 ? null : (float?)(100.0 * u.Value / w.DedMB); }), "SmallData"));
+                l.Add(Res(Mk(gw, "Temperatura", "Temperature", delegate { return me.HasNative("Temperature") ? null : WinGpu.V(w.TempC); }), "Temperature"));
+                l.Add(Res(Mk(gw, "Ventoinha (RPM)", "Fan", delegate { return me.HasNative("Fan") ? null : WinGpu.V(w.FanRpm); }), "Fan"));
+                l.Add(Res(Mk(gw, "Potência (% do limite)", "Load", delegate { return me.HasNative("Power") ? null : WinGpu.V(w.PowerPct); }), "Power"));
+                l.Add(Res(Mk(gw, "Clock do núcleo", "Clock", delegate { return me.HasNative("Clock") ? null : WinGpu.V(w.CoreMHz); }), "Clock"));
+                l.Add(Res(Mk(gw, "Clock da memória", "Clock", delegate { return me.HasNative("Clock") ? null : WinGpu.V(w.MemMHz); }), "Clock"));
             }
             if (!Nv) return l;
             IntPtr h = H;

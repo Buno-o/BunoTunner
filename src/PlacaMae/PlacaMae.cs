@@ -742,7 +742,7 @@ namespace BunoTunner
             head("Chipset", d.Chipset);
             head("Soquete", d.Socket);
             head("BIOS", d.BiosVer);
-            if (d.Agesa.Length > 0) head("AGESA", d.Agesa); else head("Data da BIOS", d.BiosDate);   // v1.54
+            if (d.Agesa.Length > 0) head("AGESA", FwScan.Ver(d.Agesa)); else head("Data da BIOS", d.BiosDate);   // v1.54 (v1.64: so a versao no cabecalho)
             if (slots > 0) head("Slots de RAM", slots + " (" + used + " " + Lang.Pick(used == 1 ? "ocupado" : "ocupados", "in use") + ")");
             if (maxKb > 0) head("Memória máx.", Gb(maxKb / 1024.0));
             head("Gabinete", chassis);
@@ -781,6 +781,14 @@ namespace BunoTunner
             Match m = ms[ms.Count - 1];
             Match nm = Regex.Match(m.Groups[1].Value, @"(?i:combo)[A-Za-z0-9\-]*(?:\s?PI)?|[A-Za-z][A-Za-z0-9]*\s?PI(?:-[A-Za-z0-9]+)?");   // v1.59: aceita "V2 PI" (com espaco)
             return (nm.Success ? Regex.Replace(nm.Value, @"\s+", "") + " " : "") + m.Groups[2].Value;
+        }
+        // v1.64: so o numero da versao, para o cabecalho ("ComboAm4v2PI 1.2.0.Ca" -> "1.2.0.Ca"; "... 1.2.0.3 Patch A" -> "1.2.0.3 Patch A");
+        // sem numero reconhecivel, o texto como veio
+        public static string Ver(string a)
+        {
+            if (string.IsNullOrEmpty(a)) return a ?? "";
+            Match m = Regex.Match(a, @"\d{1,2}\.\d{1,2}\.\d{1,2}\.[0-9A-Za-z]{1,4}(?:\s?Patch\s?[A-Za-z0-9])?(?![0-9A-Za-z])", RegexOptions.IgnoreCase);
+            return m.Success ? m.Value : a;
         }
         static string cache;
         public static string Agesa()

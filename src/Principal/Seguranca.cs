@@ -345,7 +345,7 @@ namespace BunoTunner
                     for (int i = 1; i <= n; i++)
                     {
                         object tk = Prop(col, "Item", i);
-                        if (string.Equals((string)Prop(tk, "Name"), "BunoTunner", StringComparison.OrdinalIgnoreCase)) { r.Add(new string[] { "BunoTunner", (string)Prop(tk, "Xml") }); break; }
+                        if (string.Equals((string)Prop(tk, "Name"), "BunoTunner", StringComparison.OrdinalIgnoreCase)) { r.Add(new string[] { "BunoTunner", (string)Prop(tk, "Xml"), Ultima(tk) }); break; }
                     }
                 }
                 catch (Exception) { }
@@ -363,7 +363,7 @@ namespace BunoTunner
                         for (int i = 1; i <= n; i++)
                         {
                             object tk = Prop(col, "Item", i);
-                            r.Add(new string[] { "BunoTunner\\" + (string)Prop(tk, "Name"), (string)Prop(tk, "Xml") });
+                            r.Add(new string[] { "BunoTunner\\" + (string)Prop(tk, "Name"), (string)Prop(tk, "Xml"), Ultima(tk) });
                         }
                     }
                 }
@@ -372,6 +372,42 @@ namespace BunoTunner
             catch (Exception) { }
             finally { if (svc != null) try { Marshal.ReleaseComObject(svc); } catch (Exception) { } }
             return r;
+        }
+        // v1.64: ultima execucao da tarefa: "data|codigo" (codigo = LastTaskResult; data vazia = nunca rodou)
+        static string Ultima(object tk)
+        {
+            try
+            {
+                DateTime t = Convert.ToDateTime(Prop(tk, "LastRunTime"));
+                int c = Convert.ToInt32(Prop(tk, "LastTaskResult"));
+                return (t.Year < 2000 ? "" : t.ToString("dd/MM/yyyy HH:mm")) + "|" + c;
+            }
+            catch (Exception) { return ""; }
+        }
+        // v1.64: o que o codigo da ultima execucao quer dizer (para o relatorio); ok = funcionou
+        public static string Resultado(int c, out bool ok)
+        {
+            ok = true;
+            switch (c)
+            {
+                case 0: return "ok";
+                case 0x41301: return "em execução agora (ok)";
+                case 0x41303: return "ainda não rodou";
+                case unchecked((int)0x8004131F): return "já estava aberto (ok)";
+                case unchecked((int)0xC000013A): return "fechado pelo usuário/Windows (ok)";
+            }
+            ok = false;
+            if (c == 1) return "terminou com código 1 (no atalho de OC: o OC não foi aplicado)";
+            string h = "0x" + c.ToString("X8");
+            switch (c)
+            {
+                case unchecked((int)0x80070002): return "erro " + h + " (arquivo não encontrado)";
+                case unchecked((int)0x8007010B): return "erro " + h + " (pasta de trabalho inválida)";
+                case unchecked((int)0x80070005): return "erro " + h + " (acesso negado)";
+                case unchecked((int)0x800710E0): return "erro " + h + " (o Windows recusou iniciar a tarefa)";
+                case unchecked((int)0x8004130F): return "erro " + h + " (sem a senha/credencial da conta)";
+            }
+            return "erro " + h;
         }
         public static string Comando(string xml)
         {

@@ -87,6 +87,12 @@ namespace BunoTunner
             }
         }
 
+        // v1.64: versao da memoria compartilhada do RTSS (para o relatorio); null = RTSS fechado
+        public static string Versao()
+        {
+            if (!Open()) return null;
+            lock (lk) { if (view == IntPtr.Zero) return null; uint v = (uint)R(view, HVer); return (v >> 16) + "." + (v & 0xFFFF); }
+        }
         static IntPtr Entry(uint pid)
         {
             int sz = R(view, HAppSz), off = R(view, HAppOff), n = R(view, HAppN);
