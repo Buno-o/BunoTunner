@@ -791,6 +791,24 @@ Floresta	Forest
 Rosa	Pink
 Papel	Paper
 Faixa escura (sem borda)	Dark strip (no border)
+Pôr do sol	Sunset
+Aurora boreal	Northern lights
+Galáxia	Galaxy
+Fibra de carbono	Carbon fiber
+Synthwave (grade)	Synthwave (grid)
+Lava	Lava
+Gelo (claro)	Ice (light)
+Ouro e preto	Gold and black
+Camuflagem	Camouflage
+Matrix	Matrix
+Ondas do mar	Sea waves
+Café	Coffee
+Lavanda (claro)	Lavender (light)
+Menta (claro)	Mint (light)
+Céu de dia (claro)	Daytime sky (light)
+Vinho	Wine
+Verde-limão (neon)	Lime green (neon)
+RGB gamer	RGB gamer
 Mostrar:	Show:
 Somente em jogos (tela cheia ou janela sem borda)	Only in games (fullscreen or borderless)
 Em qualquer programa que desenhe com DirectX	In any program that renders with DirectX

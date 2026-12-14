@@ -71,14 +71,47 @@ namespace BunoTunner
                 st = new Th.Thread(delegate ()
                 {
                     sp = new SplashForm();
-                    sp.Shown += delegate { ready.Set(); };
+                    Th.SynchronizationContext ctx = null;
+                    sp.Shown += delegate { ctx = Th.SynchronizationContext.Current; ready.Set(); };
                     try { Application.Run(sp); } catch (Exception) { ready.Set(); }
+                    SoltarAvisos(ctx);   // v1.65
                 });
                 st.SetApartmentState(Th.ApartmentState.STA);
                 st.IsBackground = true; st.Start();
                 ready.WaitOne(3000);
             }
             catch (Exception) { }
+        }
+        // v1.65: o thread da tela de abertura acaba quando ela fecha; avisos do Windows (SystemEvents: tema, tela, energia...)
+        // que ficaram inscritos nele dariam "InvalidAsynchronousStateException: o thread de destino nao existe mais" a cada aviso.
+        // Solta os que apontam para esse thread (se a estrutura interna do .NET for outra, nao faz nada).
+        static void SoltarAvisos(Th.SynchronizationContext ctx)
+        {
+            if (ctx == null) return;
+            int n = 0;
+            try
+            {
+                Type se = typeof(Microsoft.Win32.SystemEvents);
+                FieldInfo hf = se.GetField("_handlers", BindingFlags.NonPublic | BindingFlags.Static);
+                FieldInfo lf = se.GetField("eventLockObject", BindingFlags.NonPublic | BindingFlags.Static);
+                System.Collections.IDictionary hs = hf == null ? null : hf.GetValue(null) as System.Collections.IDictionary;
+                if (hs == null) return;
+                object lk = lf != null ? lf.GetValue(null) : null;
+                lock (lk ?? hs)
+                    foreach (object lst in hs.Values)
+                    {
+                        System.Collections.IList l = lst as System.Collections.IList;
+                        if (l == null) continue;
+                        for (int i = l.Count - 1; i >= 0; i--)
+                        {
+                            object info = l[i]; if (info == null) continue;
+                            FieldInfo cf = info.GetType().GetField("_syncContext", BindingFlags.NonPublic | BindingFlags.Instance);
+                            if (cf != null && ReferenceEquals(cf.GetValue(info), ctx)) { l.RemoveAt(i); n++; }
+                        }
+                    }
+            }
+            catch (Exception) { }
+            if (n > 0) Diag.Note("Abertura: " + n + " aviso(s) do Windows presos à tela de abertura foram soltos");
         }
         public static void CloseSplash()
         {

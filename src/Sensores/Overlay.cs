@@ -707,7 +707,22 @@ namespace BunoTunner
         public static string KeyName()
         {
             if (KeyVk == 0) return "(nenhum)";
-            return ((KeyMods & 1) != 0 ? "Ctrl+" : "") + ((KeyMods & 2) != 0 ? "Shift+" : "") + ((KeyMods & 4) != 0 ? "Alt+" : "") + ((Keys)KeyVk).ToString();
+            return ((KeyMods & 1) != 0 ? "Ctrl+" : "") + ((KeyMods & 2) != 0 ? "Shift+" : "") + ((KeyMods & 4) != 0 ? "Alt+" : "") + TeclaNome(KeyVk);
+        }
+        // v1.65: o nome que aparece na tecla (pelo teclado configurado no Windows) em vez do nome interno ("OemOpenBrackets" -> "[")
+        [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
+        static string TeclaNome(int vk)
+        {
+            string n = ((Keys)vk).ToString();
+            if (vk >= 0x30 && vk <= 0x39) return ((char)vk).ToString();   // D0..D9 -> 0..9
+            if (n.StartsWith("Oem"))
+                try
+                {
+                    uint ch = MapVirtualKey((uint)vk, 2) & 0x7FFFFFFF;   // MAPVK_VK_TO_CHAR (o bit alto marca tecla de acento)
+                    if (ch > 32 && ch < 0xFFFF) return ((char)ch).ToString().ToUpperInvariant();
+                }
+                catch (Exception) { }
+            return n;
         }
         // Atalho global registrado no Windows (RegisterHotKey): a combinacao fica reservada para o BunoTunner e NAO chega aos outros programas.
         [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
@@ -1336,6 +1351,10 @@ namespace BunoTunner
             public bool HdrGlow, HdrXp; /* HdrXp: mesmo degrade de 5 cores da barra de titulo do tema Luna */ public float BW = 1f;
             public Color Top, Bot, Bd, Bar, Bar2, Lab, Val, Glow, HdrA, HdrB, HdrTx, Line, Zebra, Inner, Corner, Pill, PillBd, Dot;
             public bool Bevel, Soft, Gloss, Scan, Steam;
+            // v1.65: mais fundos: angulo do degrade (90 = de cima para baixo), cor do meio (degrade de 3 cores),
+            // desenho por cima do fundo (Pat: 1 grade, 2 pontos, 3 listras diagonais, 4 fibra de carbono, 5 brilho no canto, 6 estrelas, 7 ondas)
+            // e Rgb (borda e barra com as cores do arco-iris)
+            public float Ang = 90f; public Color Mid, PatC; public int Pat; public bool Rgb;
         }
         public static string HdrOf(LD d) { string t; return d.Hdr != null && Overlay.Hdrs.TryGetValue(d.Name, out t) && t.Length > 0 ? t : d.Hdr; }
         static LD CurLay(bool ed) { return Layouts[ed ? 0 : Math.Max(0, Math.Min(Layouts.Length - 1, Overlay.Layout))]; }
@@ -1358,6 +1377,70 @@ namespace BunoTunner
             using (Pen p = new Pen(Color.FromArgb(120, 40, 20, 4), 1f)) g.DrawPolygon(p, pts);
             float h = r * 0.34f;
             using (SolidBrush hb = new SolidBrush(Color.FromArgb(40, 20, 8))) g.FillEllipse(hb, cx - h, cy - h, h * 2, h * 2);
+        }
+        // v1.65: degrade arco-iris (temas RGB)
+        static LinearGradientBrush Rainbow(Rectangle r, float ang)
+        {
+            if (r.Width < 1) r.Width = 1; if (r.Height < 1) r.Height = 1;
+            LinearGradientBrush b = new LinearGradientBrush(r, Color.Red, Color.Blue, ang);
+            ColorBlend cb = new ColorBlend(7); cb.Positions = new float[] { 0f, 1 / 6f, 2 / 6f, 3 / 6f, 4 / 6f, 5 / 6f, 1f };
+            cb.Colors = new Color[] { K(255, 40, 40), K(255, 160, 0), K(240, 240, 0), K(40, 220, 80), K(0, 200, 255), K(80, 80, 255), K(220, 60, 255) };
+            b.InterpolationColors = cb; return b;
+        }
+        // v1.65: desenho por cima do fundo (ja recortado no formato da caixa)
+        void Pattern(Graphics g, LD d, float s)
+        {
+            Color c = Sc(d.PatC, bgAlpha); if (c.A == 0) return;
+            int W = Width, H = Height; float st = Math.Max(6f, 12f * s);
+            using (Pen p = new Pen(c, 1f)) using (SolidBrush b = new SolidBrush(c))
+                switch (d.Pat)
+                {
+                    case 1:   // grade
+                        for (float x = st; x < W; x += st) g.DrawLine(p, x, 0, x, H);
+                        for (float y = st; y < H; y += st) g.DrawLine(p, 0, y, W, y);
+                        break;
+                    case 2:   // pontos
+                        { float rr = Math.Max(0.8f, 1.1f * s); for (float y = st / 2; y < H; y += st) for (float x = st / 2; x < W; x += st) g.FillEllipse(b, x - rr, y - rr, rr * 2, rr * 2); }
+                        break;
+                    case 3:   // listras diagonais
+                        p.Width = Math.Max(2f, 3f * s);
+                        for (float x = -H; x < W; x += st * 1.4f) g.DrawLine(p, x, H, x + H, 0);
+                        break;
+                    case 4:   // fibra de carbono (trama)
+                        {
+                            float q = Math.Max(3f, 4f * s);
+                            for (float y = 0; y < H; y += q) for (float x = 0; x < W; x += q)
+                                    if ((((int)(x / q) + (int)(y / q)) & 1) == 0) g.FillRectangle(b, x, y, q, q / 2f); else g.FillRectangle(b, x, y + q / 2f, q, q / 2f);
+                        }
+                        break;
+                    case 5:   // brilho no canto de cima
+                        using (GraphicsPath ep = new GraphicsPath())
+                        {
+                            ep.AddEllipse(-W * 0.6f, -H * 0.9f, W * 1.6f, H * 1.6f);
+                            using (PathGradientBrush pg = new PathGradientBrush(ep)) { pg.CenterPoint = new PointF(W * 0.2f, 0); pg.CenterColor = c; pg.SurroundColors = new Color[] { Color.FromArgb(0, c) }; g.FillPath(pg, ep); }
+                        }
+                        break;
+                    case 6:   // estrelas (sempre nas mesmas posicoes, para nao piscar)
+                        {
+                            Random rnd = new Random(1234); int n = Math.Min(400, W * H / 700);
+                            using (SolidBrush fb = new SolidBrush(Color.FromArgb(c.A / 2, c)))
+                                for (int i = 0; i < n; i++)
+                                {
+                                    float x = (float)rnd.NextDouble() * W, y = (float)rnd.NextDouble() * H, rr = (float)(rnd.NextDouble() * 0.9 + 0.4) * Math.Max(1f, s);
+                                    g.FillEllipse(rnd.Next(6) == 0 ? b : fb, x - rr, y - rr, rr * 2, rr * 2);
+                                }
+                        }
+                        break;
+                    case 7:   // ondas
+                        p.Width = Math.Max(1f, 1.4f * s);
+                        for (float y0 = st; y0 < H + st; y0 += st * 1.4f)
+                        {
+                            int np = Math.Max(2, W / 4 + 2); PointF[] pts = new PointF[np];
+                            for (int i = 0; i < np; i++) { float x = i * 4; pts[i] = new PointF(x, y0 + (float)Math.Sin(x / (st * 1.1)) * st * 0.3f); }
+                            g.DrawLines(p, pts);
+                        }
+                        break;
+                }
         }
         static void BevelBox(Graphics g, Rectangle r)
         {
@@ -1403,6 +1486,25 @@ namespace BunoTunner
             d = N(l, "Papel"); d.Top = d.Bot = K(250, 244, 225); d.Bd = K(150, 125, 85); d.Rad = 4; d.Line = K(190, 205, 230); d.Bar = K(225, 95, 95); d.BarPos = 1; d.Lab = K(120, 100, 70); d.Val = K(50, 34, 16);
             d = N(l, "Faixa escura (sem borda)"); d.Top = d.Bot = K(0, 0, 0); d.Rad = 0; d.Bar = K(0, 229, 255); d.Bar2 = K(255, 0, 200); d.BarPos = 2; d.Line = KA(40, 255, 255, 255); d.Dot = Color.White;
             p = Pal.Make(7); d = N(l, "Tema: Realistic (Win 10)"); d.Top = d.Bot = p.Face; d.Bd = p.CapFrame; d.BW = 1.5f; d.Rad = 0; d.Hdr = "BunoTunner"; d.HdrA = Color.White; d.HdrB = K(243, 243, 243); d.HdrTx = K(20, 20, 20); d.HdrGlow = true; d.Line = KA(40, 0, 0, 0); d.Lab = K(70, 70, 70); d.Val = Color.Black;
+            // v1.65: mais cores e fundos (sempre no FIM da lista: o .ini e os .bto guardam a posicao do layout)
+            d = N(l, "Pôr do sol"); d.Top = K(255, 150, 60); d.Mid = K(220, 60, 110); d.Bot = K(60, 20, 90); d.Rad = 12; d.Bd = K(255, 190, 120); d.Hdr = "x"; d.HdrA = K(255, 200, 90); d.HdrB = K(240, 110, 70); d.HdrTx = K(60, 16, 40); d.HdrGlow = true; d.Pat = 5; d.PatC = KA(90, 255, 230, 150); d.Gloss = true; d.Dot = K(255, 220, 120); d.Pill = KA(70, 0, 0, 0); d.Lab = K(255, 225, 210); d.Val = Color.White;
+            d = N(l, "Aurora boreal"); d.Top = K(4, 20, 40); d.Mid = K(10, 90, 80); d.Bot = K(60, 20, 90); d.Ang = 60f; d.Rad = 14; d.Bd = K(80, 240, 190); d.Glow = K(80, 240, 190); d.Pat = 6; d.PatC = KA(200, 255, 255, 255); d.Line = KA(30, 255, 255, 255); d.Dot = K(120, 255, 200); d.Lab = K(170, 230, 220); d.Val = Color.White;
+            d = N(l, "Galáxia"); d.Top = K(8, 6, 30); d.Mid = K(44, 16, 84); d.Bot = K(6, 4, 20); d.Ang = 135f; d.Rad = 10; d.Bd = K(160, 120, 255); d.Glow = K(140, 90, 255); d.Hdr = "x"; d.HdrA = K(90, 50, 170); d.HdrB = K(30, 14, 70); d.HdrTx = K(235, 225, 255); d.Pat = 6; d.PatC = KA(230, 255, 255, 255); d.Dot = K(190, 160, 255); d.Pill = KA(60, 0, 0, 0); d.Lab = K(200, 185, 240); d.Val = Color.White;
+            d = N(l, "Fibra de carbono"); d.Top = K(36, 36, 40); d.Bot = K(14, 14, 16); d.Rad = 6; d.Bd = K(70, 70, 76); d.Pat = 4; d.PatC = KA(22, 255, 255, 255); d.Bar = K(230, 30, 40); d.Bar2 = K(150, 10, 20); d.BarPos = 2; d.Dot = K(230, 30, 40); d.Line = KA(26, 255, 255, 255); d.Lab = K(170, 170, 178); d.Val = Color.White;
+            d = N(l, "Synthwave (grade)"); d.Top = K(20, 4, 40); d.Bot = K(70, 10, 90); d.Rad = 4; d.Bd = K(255, 60, 200); d.Glow = K(255, 60, 200); d.Hdr = "x"; d.HdrA = K(255, 120, 60); d.HdrB = K(200, 30, 140); d.HdrTx = Color.White; d.Pat = 1; d.PatC = KA(70, 255, 60, 200); d.Dot = K(0, 229, 255); d.Lab = K(220, 170, 240); d.Val = K(255, 240, 255);
+            d = N(l, "Lava"); d.Top = K(70, 10, 0); d.Bot = K(10, 0, 0); d.Rad = 10; d.Bd = K(255, 110, 20); d.Glow = K(255, 80, 0); d.Pat = 5; d.PatC = KA(150, 255, 90, 0); d.Bar = K(255, 200, 40); d.Bar2 = K(220, 40, 0); d.BarPos = 3; d.Dot = K(255, 140, 0); d.Pill = KA(70, 0, 0, 0); d.Lab = K(255, 190, 150); d.Val = K(255, 240, 220);
+            d = N(l, "Gelo (claro)"); d.Top = K(235, 248, 255); d.Bot = K(180, 220, 245); d.Rad = 14; d.Bd = K(120, 180, 220); d.Gloss = true; d.Hdr = "x"; d.HdrA = Color.White; d.HdrB = K(200, 230, 250); d.HdrTx = K(20, 60, 100); d.HdrGlow = true; d.Pat = 2; d.PatC = KA(110, 255, 255, 255); d.Pill = KA(120, 255, 255, 255); d.Dot = K(60, 150, 220); d.Lab = K(50, 90, 130); d.Val = K(10, 40, 80);
+            d = N(l, "Ouro e preto"); d.Top = K(22, 20, 14); d.Bot = K(0, 0, 0); d.Rad = 2; d.Bd = K(212, 175, 55); d.BW = 2f; d.Inner = KA(120, 212, 175, 55); d.Hdr = "x"; d.HdrA = K(240, 210, 110); d.HdrB = K(150, 110, 30); d.HdrTx = K(30, 20, 0); d.HdrGlow = true; d.Pat = 3; d.PatC = KA(14, 212, 175, 55); d.Corner = K(240, 210, 110); d.CornerStyle = 1; d.Dot = K(212, 175, 55); d.Lab = K(210, 190, 140); d.Val = K(255, 225, 120);
+            d = N(l, "Camuflagem"); d.Top = K(74, 84, 48); d.Bot = K(40, 46, 26); d.Rad = 4; d.Bd = K(150, 160, 110); d.Hdr = "x"; d.HdrA = K(96, 108, 60); d.HdrB = K(54, 62, 34); d.HdrTx = K(235, 240, 210); d.Pat = 3; d.PatC = KA(40, 20, 24, 10); d.Line = KA(40, 0, 0, 0); d.Dot = K(200, 210, 120); d.Lab = K(210, 215, 180); d.Val = K(245, 248, 225);
+            d = N(l, "Matrix"); d.Top = d.Bot = K(0, 8, 2); d.Rad = 0; d.Bd = K(0, 180, 60); d.Hdr = "x"; d.HdrA = K(0, 60, 20); d.HdrB = K(0, 25, 8); d.HdrTx = K(120, 255, 150); d.Scan = true; d.Pat = 2; d.PatC = KA(60, 0, 255, 90); d.Dot = K(0, 255, 100); d.Lab = K(60, 200, 100); d.Val = K(170, 255, 190);
+            d = N(l, "Ondas do mar"); d.Top = K(0, 120, 170); d.Bot = K(0, 40, 90); d.Rad = 18; d.Bd = K(120, 220, 255); d.Gloss = true; d.Pat = 7; d.PatC = KA(50, 255, 255, 255); d.Dot = K(160, 240, 255); d.Pill = KA(50, 0, 0, 0); d.Lab = K(190, 230, 245); d.Val = Color.White;
+            d = N(l, "Café"); d.Top = K(92, 60, 40); d.Bot = K(52, 32, 20); d.Rad = 10; d.Bd = K(196, 150, 100); d.Hdr = "x"; d.HdrA = K(140, 96, 62); d.HdrB = K(92, 60, 40); d.HdrTx = K(255, 240, 220); d.Pat = 5; d.PatC = KA(40, 255, 220, 180); d.Zebra = KA(20, 255, 230, 200); d.Dot = K(210, 160, 110); d.Pill = KA(60, 0, 0, 0); d.Lab = K(225, 200, 170); d.Val = K(255, 245, 230);
+            d = N(l, "Lavanda (claro)"); d.Top = K(245, 238, 255); d.Bot = K(222, 208, 248); d.Rad = 12; d.Bd = K(170, 140, 220); d.Hdr = "x"; d.HdrA = K(200, 175, 245); d.HdrB = K(160, 125, 225); d.HdrTx = Color.White; d.Zebra = KA(18, 90, 40, 160); d.Dot = K(150, 110, 220); d.Pill = KA(30, 90, 40, 160); d.Lab = K(100, 80, 140); d.Val = K(50, 30, 90);
+            d = N(l, "Menta (claro)"); d.Top = K(236, 255, 247); d.Bot = K(198, 240, 222); d.Rad = 12; d.Bd = K(90, 190, 150); d.Hdr = "x"; d.HdrA = K(120, 220, 180); d.HdrB = K(60, 170, 130); d.HdrTx = Color.White; d.Pat = 2; d.PatC = KA(40, 40, 160, 110); d.Dot = K(40, 170, 120); d.Pill = KA(30, 0, 120, 80); d.Lab = K(40, 110, 80); d.Val = K(10, 60, 40);
+            d = N(l, "Céu de dia (claro)"); d.Top = K(120, 190, 250); d.Mid = K(170, 215, 252); d.Bot = K(230, 245, 255); d.Rad = 16; d.Bd = K(90, 150, 210); d.Gloss = true; d.Hdr = "x"; d.HdrA = Color.White; d.HdrB = K(200, 228, 252); d.HdrTx = K(20, 60, 110); d.HdrGlow = true; d.Dot = K(255, 190, 40); d.Pill = KA(110, 255, 255, 255); d.Lab = K(20, 60, 110); d.Val = K(5, 30, 70);
+            d = N(l, "Vinho"); d.Top = K(90, 10, 30); d.Bot = K(40, 0, 12); d.Rad = 8; d.Bd = K(200, 70, 100); d.Hdr = "x"; d.HdrA = K(160, 30, 60); d.HdrB = K(90, 10, 30); d.HdrTx = K(255, 225, 230); d.Pat = 3; d.PatC = KA(16, 255, 255, 255); d.Dot = K(255, 110, 140); d.Pill = KA(60, 0, 0, 0); d.Lab = K(240, 180, 195); d.Val = Color.White;
+            d = N(l, "Verde-limão (neon)"); d.Top = d.Bot = K(6, 10, 4); d.Rad = 6; d.Bd = K(170, 255, 0); d.Glow = K(170, 255, 0); d.Pat = 1; d.PatC = KA(22, 170, 255, 0); d.Corner = K(170, 255, 0); d.CornerStyle = 1; d.Dot = K(170, 255, 0); d.Lab = K(170, 210, 130); d.Val = K(230, 255, 200);
+            d = N(l, "RGB gamer"); d.Top = d.Bot = K(8, 8, 10); d.Rad = 8; d.Rgb = true; d.Bd = Color.White; d.BW = 2f; d.Bar = Color.White; d.BarPos = 2; d.Pat = 4; d.PatC = KA(14, 255, 255, 255); d.Dot = K(0, 229, 255); d.Lab = K(190, 190, 200); d.Val = Color.White;
             foreach (LD x in l) if (x.Hdr != null) x.Hdr = "GitHub.com/Buno-o";   // titulo padrao do topo (o usuario pode trocar)
             return l.ToArray();
         }
@@ -1420,8 +1522,18 @@ namespace BunoTunner
             {
                 if (!d.Top.IsEmpty)
                 {
-                    using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), Sc(d.Top, bgAlpha), Sc(d.Bot, bgAlpha), 90f)) g.FillPath(lb, gp);
+                    using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), Sc(d.Top, bgAlpha), Sc(d.Bot, bgAlpha), d.Ang))
+                    {
+                        if (!d.Mid.IsEmpty)   // v1.65: degrade de 3 cores
+                        {
+                            ColorBlend mb = new ColorBlend(3); mb.Positions = new float[] { 0f, 0.5f, 1f };
+                            mb.Colors = new Color[] { Sc(d.Top, bgAlpha), Sc(d.Mid, bgAlpha), Sc(d.Bot, bgAlpha) };
+                            lb.InterpolationColors = mb;
+                        }
+                        g.FillPath(lb, gp);
+                    }
                 }
+                if (!edit && d.Pat > 0 && !d.PatC.IsEmpty) { g.SetClip(gp); try { Pattern(g, d, s); } catch (Exception) { } g.ResetClip(); }   // v1.65
                 if (!edit)
                 {
                     if (!d.Glow.IsEmpty) using (Pen gl = new Pen(Color.FromArgb(70, d.Glow), 5f)) g.DrawPath(gl, gp);
@@ -1473,7 +1585,8 @@ namespace BunoTunner
                     {
                         int t = Math.Max(3, (int)(4 * s));
                         Rectangle br = d.BarPos == 1 ? new Rectangle(0, 0, t, Height) : d.BarPos == 2 ? new Rectangle(0, 0, Width, t) : new Rectangle(0, Height - t - 1, Width, t + 1);
-                        if (d.Bar2.IsEmpty) using (SolidBrush ab = new SolidBrush(d.Bar)) g.FillRectangle(ab, br);
+                        if (d.Rgb) using (LinearGradientBrush ab = Rainbow(br, d.BarPos == 1 ? 90f : 0f)) g.FillRectangle(ab, br);   // v1.65
+                        else if (d.Bar2.IsEmpty) using (SolidBrush ab = new SolidBrush(d.Bar)) g.FillRectangle(ab, br);
                         else using (LinearGradientBrush ab = new LinearGradientBrush(br, d.Bar, d.Bar2, d.BarPos == 1 ? 90f : 0f)) g.FillRectangle(ab, br);
                     }
                     g.ResetClip();
@@ -1504,6 +1617,7 @@ namespace BunoTunner
                     }
                 }
                 if (edit) using (Pen ep = new Pen(cAccent, 2f)) { ep.DashStyle = DashStyle.Dash; g.DrawPath(ep, gp); }
+                else if (d.Rgb) using (LinearGradientBrush rb2 = Rainbow(new Rectangle(0, 0, Width, Height), 0f)) using (Pen bp = new Pen(rb2, d.BW)) g.DrawPath(bp, gp);   // v1.65: borda arco-iris
                 else if (!d.Bd.IsEmpty && !d.Bevel) using (Pen bp = new Pen(Color.FromArgb(d.Soft ? bgAlpha : 255, d.Bd), d.BW)) g.DrawPath(bp, gp);
             }
             int grip = edit ? (int)(14 * s) : 0;
@@ -1654,7 +1768,7 @@ namespace BunoTunner
             foreach (int v in Ops) cbOp.Items.Add(v + "%");
             UI.Lbl(body, "Layout:", 608, 9); cbLay = Combo(body, 650, 5, 126); cbLay.DropDownWidth = 230;
             foreach (OverlayForm.LD x in OverlayForm.Layouts) cbLay.Items.Add(x.Name);
-            cbLay.MaxDropDownItems = 25;
+            cbLay.MaxDropDownItems = 30;
                         cbMode.Items.Add("Somente em jogos (tela cheia ou janela sem borda)");
             cbMode.Items.Add("Em qualquer programa que desenhe com DirectX");
             cbMode.Items.Add("Sempre (para testar)");
