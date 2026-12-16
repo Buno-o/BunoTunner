@@ -1155,6 +1155,53 @@ namespace BunoTunner
             }
         }
         protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); UpdateRegion(); }
+
+        // v1.67: janela que o usuario pode redimensionar. A XpForm nao tem borda do Windows (FormBorderStyle.None): so quem liga Resizable
+        // ganha as bordas que respondem como borda de redimensionar (WM_NCHITTEST) e a alca desenhada no canto de baixo a direita.
+        // As outras janelas continuam como estavam (tamanho fixo)
+        bool resizable;
+        public bool Resizable { get { return resizable; } set { resizable = value; ResizeRedraw = value; Invalidate(); } }
+        public int HitEdge(Point p)
+        {
+            if (!resizable || WindowState != FormWindowState.Normal) return 0;
+            int w = ClientSize.Width, h = ClientSize.Height;
+            bool l = p.X < 6, r = p.X >= w - 6, t = p.Y < 4, b = p.Y >= h - 6;
+            if ((p.X >= w - 16 && p.Y >= h - 16) || (r && b)) return 17;   // HTBOTTOMRIGHT (alca)
+            if (l && b) return 16;   // HTBOTTOMLEFT
+            if (r && t) return 14;   // HTTOPRIGHT
+            if (l && t) return 13;   // HTTOPLEFT
+            if (b) return 15;        // HTBOTTOM
+            if (r) return 11;        // HTRIGHT
+            if (l) return 10;        // HTLEFT
+            if (t) return 12;        // HTTOP
+            return 0;
+        }
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (m.Msg == 0x84 && resizable && m.Result == (IntPtr)1)   // WM_NCHITTEST que caiu na area da janela (HTCLIENT)
+            {
+                long lp = m.LParam.ToInt64();
+                int ht = HitEdge(PointToClient(new Point((short)(lp & 0xFFFF), (short)((lp >> 16) & 0xFFFF))));
+                if (ht != 0) m.Result = (IntPtr)ht;
+            }
+        }
+        void PaintGrip(Graphics g)
+        {
+            if (!resizable || WindowState != FormWindowState.Normal) return;
+            int w = ClientSize.Width, h = ClientSize.Height, m = Xp.Aero ? 10 : 6;
+            SmoothingMode sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.None;
+            using (SolidBrush lt = new SolidBrush(Color.FromArgb(200, 255, 255, 255)))
+            using (SolidBrush dk = new SolidBrush(Color.FromArgb(150, 110, 110, 100)))
+                for (int a = 0; a < 3; a++)
+                    for (int b = 0; b < 3 - a; b++)
+                    {
+                        int x = w - m - 2 - a * 4, y = h - m - 2 - b * 4;
+                        g.FillRectangle(lt, x + 1, y + 1, 2, 2);
+                        g.FillRectangle(dk, x, y, 2, 2);
+                    }
+            g.SmoothingMode = sm;
+        }
         // Realistic: o fundo acrilico acompanha a posicao da janela na tela
         protected override void OnMove(EventArgs e) { base.OnMove(e); if (Xp.Theme == 7 && IsHandleCreated) Invalidate(true); }
         protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); Invalidate(); }
@@ -1239,6 +1286,7 @@ namespace BunoTunner
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             if (Xp.Aero) PaintAero(g); else PaintLuna(g);
+            PaintGrip(g);
         }
 
         void PaintLuna(Graphics g)

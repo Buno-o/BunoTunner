@@ -2457,3 +2457,14 @@ Falha ao consultar	Failed to check
 Chaves gravadas. Reinicie o PC para valer.	Keys written. Restart the PC to apply.
 Chaves removidas. Reinicie o PC para valer.	Keys removed. Restart the PC to apply.
 sem resposta	no response
+# v1.67: janela "Icones na bandeja" refeita (lista de sensores com tipo, grupos e busca; sensor que nao existe mais)
+Sensores (marque para mostrar na bandeja)	Sensors (tick to show in the tray)
+Só os que já uso	Only the ones I use
+Adicionar selecionados →	Add selected →
+duplo clique, caixa ao lado do nome ou Ctrl/Shift para vários	double-click, the box next to the name, or Ctrl/Shift for several
+Agora	Now
+ordem da bandeja	tray order
+Como fica em cada faixa:	How it looks in each range:
+Valor ao vivo na lista: ícone e número atualizam a cada 1,5 s.	Live value in the list: icon and number refresh every 1.5 s.
+(não encontrado)	(not found)
+Memória / dados	Memory / data

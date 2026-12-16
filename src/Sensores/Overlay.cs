@@ -594,7 +594,7 @@ namespace BunoTunner
         public static void Load()
         {
             On = Settings.Get("ov.on", "0") == "1";
-            Scale = Math.Max(50, Math.Min(200, (int)Math.Round(I("ov.size", 100) / 5.0) * 5)); Mode = Math.Max(0, Math.Min(2, I("ov.mode", 0))); Opac = Math.Max(50, Math.Min(100, (int)Math.Round(I("ov.op", 85) / 5.0) * 5)); Layout = Math.Max(0, Math.Min(24, I("ov.lay", 0)));
+            Scale = Math.Max(50, Math.Min(200, (int)Math.Round(I("ov.size", 100) / 5.0) * 5)); Mode = Math.Max(0, Math.Min(2, I("ov.mode", 0))); Opac = Math.Max(50, Math.Min(100, (int)Math.Round(I("ov.op", 85) / 5.0) * 5)); Layout = Math.Max(0, Math.Min(OverlayForm.Layouts.Length - 1, I("ov.lay", 0)));   // v1.67: o limite era 24 (da epoca de 25 layouts): todo layout acima disso voltava como o 24 ao reabrir e ao importar .bto
             Fx = Math.Max(0, Math.Min(1, Dd("ov.fx", 0))); Fy = Math.Max(0, Math.Min(1, Dd("ov.fy", 0)));
             Items = new List<string>(Settings.Get("ov.items", "@FPS").Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries));
             Items.RemoveAll(delegate(string it) { return it.StartsWith("@") && !it.StartsWith("@TXT") && Array.FindIndex(Specials, delegate(string[] sp) { return sp[0] == it; }) < 0; });

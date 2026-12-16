@@ -693,6 +693,29 @@ namespace BunoTunner
                     }
                     else d.Add("Leituras travadas: nenhuma (temperaturas e clocks dos núcleos mudando)");
                 }
+                // v1.67: icones de sensor na bandeja (so le o .ini: nao cria nem muda icone)
+                try
+                {
+                    List<TrayIconDef> ti = TrayIcons.Saved();
+                    if (ti.Count == 0) d.Add("Ícones na bandeja: nenhum");
+                    else
+                    {
+                        HashSet<string> ks = new HashSet<string>(); foreach (Sn sn in all) ks.Add(sn.Key);
+                        List<string> falta = new List<string>(), fontes = new List<string>();
+                        foreach (TrayIconDef td in ti)
+                        {
+                            if (!ks.Contains(td.Key)) falta.Add(TrayIcons.KeyName(td.Key));
+                            string fo = td.FontName + (td.Bold ? " negrito" : "") + (TrayIcons.FontOk(td.FontName) ? "" : " (não instalada" + (TrayIcons.FontOk("Tahoma") ? ": sai em Tahoma)" : ")"));
+                            if (!fontes.Contains(fo)) fontes.Add(fo);
+                        }
+                        bool ligado = Settings.Get("trayico.on", "1") == "1";
+                        d.Add("Ícones na bandeja: " + ti.Count + " (" + (ligado ? "ligados" : "desligados") + "; " + (ti.Count - falta.Count) + " sensor(es) achado(s), " + falta.Count + " não achado(s)"
+                            + (falta.Count > 0 && !tarde ? " - programa aberto há menos de 30 s, a fase 2 pode não ter chegado" : "") + "; fonte: " + string.Join(", ", fontes.ToArray()) + ")"
+                            + (ligado && Settings.Get("trayico.hide", "0") == "1" ? " · ícone normal do BunoTunner escondido" : ""));
+                        foreach (string nf in falta) d.Add("  não achado: " + nf);
+                    }
+                }
+                catch (Exception ex) { d.Add("Ícones na bandeja: não deu para ler (" + ex.GetType().Name + ")"); }
                 if (!string.IsNullOrEmpty(SensorHub.Error)) d.Add("Erro informado: " + SensorHub.Error);
                 return none * 3 > all.Count ? "AVISO|" + all.Count + " sensores, " + none + " sem valor" : "OK|" + all.Count + " sensores em " + go.Count + " grupos";   // (v1.64: "none" nao conta a reserva desligada nem o que a placa nao informa)
             });

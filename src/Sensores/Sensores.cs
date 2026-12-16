@@ -854,9 +854,22 @@ namespace BunoTunner
         public static void SetAlert(Sn s, float? v)
         {
             s.AlertAbove = v;
+            // v1.67: a lista era regravada so com os sensores desta sessao: o alerta de um sensor que ainda nao apareceu (fase 2 chega
+            // ~3-4 s depois de abrir) ou de um aparelho desconectado era apagado ao mudar qualquer outro alerta. As entradas salvas dos
+            // sensores que nao estao na lista agora ficam como estavam
+            List<Sn> cur = all;
+            HashSet<string> here = new HashSet<string>();
+            foreach (Sn x in cur) here.Add(x.Key);
+            here.Add(s.Key);
             List<string> l = new List<string>();
-            foreach (Sn x in all)
+            foreach (string e in Settings.Get("alerts", "").Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int i = e.IndexOf("~=~");
+                if (i > 0 && !here.Contains(e.Substring(0, i))) l.Add(e);
+            }
+            foreach (Sn x in cur)
                 if (x.AlertAbove.HasValue) l.Add(x.Key + "~=~" + x.AlertAbove.Value.ToString("0.####", CultureInfo.InvariantCulture));
+            if (!cur.Contains(s) && s.AlertAbove.HasValue) l.Add(s.Key + "~=~" + s.AlertAbove.Value.ToString("0.####", CultureInfo.InvariantCulture));
             Settings.Set("alerts", string.Join("~|~", l.ToArray()));
         }
 
