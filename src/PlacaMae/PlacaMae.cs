@@ -167,11 +167,14 @@ namespace BunoTunner
         {
             if (string.IsNullOrEmpty(s)) return null;
             int i = 0;
-            try { return Val(s, ref i); } catch (Exception) { return null; }
+            try { return Val(s, ref i, 0); } catch (Exception) { return null; }
         }
         static void Ws(string s, ref int i) { while (i < s.Length && char.IsWhiteSpace(s[i])) i++; }
-        static object Val(string s, ref int i)
+        // v1.66: limite de profundidade: um JSON aninhado demais vindo de um site estourava a pilha (no .NET isso fecha o programa sem aviso)
+        const int MaxDepth = 64;
+        static object Val(string s, ref int i, int depth)
         {
+            if (depth > MaxDepth) throw new FormatException();
             Ws(s, ref i);
             if (i >= s.Length) return null;
             char c = s[i];
@@ -186,7 +189,7 @@ namespace BunoTunner
                     string k = Str(s, ref i);
                     Ws(s, ref i);
                     if (i < s.Length && s[i] == ':') i++;
-                    d[k] = Val(s, ref i);
+                    d[k] = Val(s, ref i, depth + 1);
                     Ws(s, ref i);
                     if (i < s.Length && s[i] == ',') { i++; continue; }
                     if (i < s.Length && s[i] == '}') { i++; break; }
@@ -201,7 +204,7 @@ namespace BunoTunner
                 if (i < s.Length && s[i] == ']') { i++; return l; }
                 while (i < s.Length)
                 {
-                    l.Add(Val(s, ref i));
+                    l.Add(Val(s, ref i, depth + 1));
                     Ws(s, ref i);
                     if (i < s.Length && s[i] == ',') { i++; continue; }
                     if (i < s.Length && s[i] == ']') { i++; break; }

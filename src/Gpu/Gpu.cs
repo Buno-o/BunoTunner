@@ -75,6 +75,7 @@ namespace BunoTunner
         public class Ad
         {
             public string Name = "", Luid = ""; public uint Lo; public int Hi; public uint H; public long DedMB;
+            public int Bus = -1;   // v1.66: barramento PCI (D3DKMT), para casar com a placa certa quando ha duas de mesmo nome
             public volatile object Util, U3D, UCopy, UDec, UEnc, UComp, VramMB, SharedMB, TempC, FanRpm, PowerPct, CoreMHz, MemMHz;   // float em caixa (null = sem leitura)
         }
         public static readonly List<Ad> All = new List<Ad>();
@@ -110,6 +111,13 @@ namespace BunoTunner
                             x.Lo = (uint)Marshal.ReadInt32(d, 296); x.Hi = Marshal.ReadInt32(d, 300); x.Luid = Key(x.Hi, x.Lo);
                             OpenLuid o = new OpenLuid(); o.Lo = x.Lo; o.Hi = x.Hi;
                             try { if (D3DKMTOpenAdapterFromLuid(ref o) >= 0) x.H = o.hAdapter; } catch (Exception) { }
+                            if (x.H != 0)
+                            {
+                                // v1.66: KMTQAITYPE_ADAPTERADDRESS = 6 -> { BusNumber, DeviceNumber, FunctionNumber }
+                                IntPtr ab = Marshal.AllocHGlobal(16);
+                                try { Marshal.Copy(new byte[16], 0, ab, 16); if (Kmt(x.H, 6, ab, 12)) x.Bus = Marshal.ReadInt32(ab, 0); }
+                                finally { Marshal.FreeHGlobal(ab); }
+                            }
                             bool dup = false; foreach (Ad y in All) if (y.Luid == x.Luid) dup = true;
                             if (!dup) All.Add(x);
                         }
@@ -120,10 +128,14 @@ namespace BunoTunner
             }
             catch (Exception) { }
         }
-        public static Ad Find(string name)
+        // v1.66: duas placas de mesmo nome liam as duas o primeiro adaptador. Agora casa pelo barramento PCI quando a placa informa
+        // (NVIDIA pelo NVML, AMD pelo ADL) e, pelo nome, so entre os adaptadores ainda nao usados por outra placa
+        public static Ad Find(Gpu g, HashSet<Ad> used)
         {
-            foreach (Ad a in All) if (string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)) return a;
-            foreach (Ad a in All) if (Bench.GpuNameMatch(a.Name, name)) return a;
+            int bus = g.PciBus();
+            if (bus >= 0) foreach (Ad a in All) if (!used.Contains(a) && a.Bus == bus) return a;
+            foreach (Ad a in All) if (!used.Contains(a) && string.Equals(a.Name, g.Name, StringComparison.OrdinalIgnoreCase)) return a;
+            foreach (Ad a in All) if (!used.Contains(a) && Bench.GpuNameMatch(a.Name, g.Name)) return a;
             return null;
         }
 
@@ -269,6 +281,32 @@ namespace BunoTunner
         public IntPtr H;
         public bool Nv;
         public int NvIndex;
+        // v1.66: indice da placa no NvAPI, casado pelo barramento PCI (o NvIndex vem da ordem do NVML, que pode ser outra com 2+ placas NVIDIA)
+        int nvApiIdx = -2;
+        public int NvApiIndex
+        {
+            get
+            {
+                if (nvApiIdx == -2)
+                {
+                    int i = -1;
+                    try { uint? bus = Nv ? Nvml.PciBus(H) : null; if (bus.HasValue) i = NvApi.IndexOfBus(bus.Value); } catch (Exception) { }
+                    nvApiIdx = i >= 0 ? i : NvIndex;
+                }
+                return nvApiIdx;
+            }
+        }
+        // v1.66: barramento PCI da placa (NVIDIA pelo NVML, AMD pelo ADL); -1 = desconhecido
+        public int PciBus()
+        {
+            try
+            {
+                if (Nv) { uint? b = Nvml.PciBus(H); return b.HasValue ? (int)b.Value : -1; }
+                AmdOc ao = Oc as AmdOc; if (ao != null) return ao.Bus;
+            }
+            catch (Exception) { }
+            return -1;
+        }
         public GpuOc Oc;          // backend de OC/ventoinha (NVIDIA, AMD ou Intel)
         public string OcWhy = ""; // por que nao ha backend
 
@@ -459,7 +497,7 @@ namespace BunoTunner
             r = Nvml.SetOffsetNew(H, core ? 0 : 2, drv);
             if (r == 0) return "OK (NVML novo)";
             errs.Add("NVML2: " + Nvml.Err(r));
-            string e = NvApi.SetOffset(NvIndex, core ? 0 : 4, drv * 1000);
+            string e = NvApi.SetOffset(NvApiIndex, core ? 0 : 4, drv * 1000);
             if (e == null) return "OK (NvAPI)";
             errs.Add(e);
             return "FALHOU - " + string.Join(" | ", errs.ToArray());

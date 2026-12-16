@@ -71,8 +71,9 @@ namespace BunoTunner
             tried = true;
             try
             {
-                IntPtr lib = LoadLibrary("atiadlxx.dll");
-                if (lib == IntPtr.Zero) lib = LoadLibrary("atiadlxy.dll");
+                // v1.66: pelo caminho completo do System32 (so o nome deixava o Windows procurar primeiro na pasta do .exe)
+                IntPtr lib = LoadLibrary(SysDll.Caminho("atiadlxx.dll"));
+                if (lib == IntPtr.Zero) lib = LoadLibrary(SysDll.Caminho("atiadlxy.dll"));
                 if (lib == IntPtr.Zero) { Error = "atiadlxx.dll não encontrada (instale o driver Radeon/Adrenalin)"; return false; }
                 DCreate create = Fn<DCreate>(lib, "ADL2_Main_Control_Create");
                 fNum = Fn<DNum>(lib, "ADL2_Adapter_NumberOfAdapters_Get");
@@ -375,6 +376,7 @@ namespace BunoTunner
         Adl.Ad ad; Adl.Od8 od = new Adl.Od8(); bool od8, odn;
         Adl.Odn caps; int[] defSys, defMem; int defTdp, defTmp;
         public AmdOc(Adl.Ad a) { ad = a; Backend = "AMD (ADL Overdrive" + (a.Od > 0 ? " " + a.Od : "") + ")"; }
+        public int Bus { get { return ad.Bus; } }   // v1.66: barramento PCI (para casar com o adaptador do Windows)
 
         static OcCap Range(Adl.Od8 o, int id, bool offset, string unit)
         {

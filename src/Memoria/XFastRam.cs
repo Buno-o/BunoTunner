@@ -458,7 +458,8 @@ namespace BunoTunner
             while (DateTime.Now < end)
             {
                 System.Threading.Thread.Sleep(400);
-                try { using (FileStream fs = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (StreamReader sr = new StreamReader(fs, Encoding.Default)) txt = sr.ReadToEnd(); } catch (Exception) { continue; }
+                // v1.66: o log sai na pagina de codigo OEM do console (850 no Brasil), como o .cmd; antes era lido como ANSI (1252) e os acentos saiam trocados
+                try { using (FileStream fs = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (StreamReader sr = new StreamReader(fs, Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage))) txt = sr.ReadToEnd(); } catch (Exception) { continue; }
                 if (txt.Contains("EXITCODE=")) break;
             }
             Run2("schtasks.exe", "/delete /tn BunoTunnerXF /f", 20000, out c);

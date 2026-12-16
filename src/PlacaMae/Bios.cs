@@ -50,7 +50,7 @@ namespace BunoTunner
     static class MoboWeb
     {
         public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";   // v1.55: versao atual do Chrome
-        public const string WikiUA = "BunoTunner/1.65 (https://github.com/Buno-o/BunoTunner)";
+        public const string WikiUA = "BunoTunner/1.66 (https://github.com/Buno-o/BunoTunner)";
         static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
@@ -415,8 +415,11 @@ namespace BunoTunner
         }
         static string NoTags(string s) { return Regex.Replace(Regex.Replace(s ?? "", "<[^>]+>", " "), @"\s+", " ").Trim(); }
 
-        static void Walk(object o, List<BiosFile> outl, string ctx)
+        static void Walk(object o, List<BiosFile> outl, string ctx) { Walk(o, outl, ctx, 0); }
+        // v1.66: limite de profundidade (o MiniJson ja corta em 64; aqui tambem, por seguranca)
+        static void Walk(object o, List<BiosFile> outl, string ctx, int depth)
         {
+            if (depth > 64) return;
             Dictionary<string, object> d = o as Dictionary<string, object>;
             if (d != null)
             {
@@ -439,11 +442,11 @@ namespace BunoTunner
                     foreach (BiosFile x in outl) if (string.Equals(x.Url, f.Url, StringComparison.OrdinalIgnoreCase)) { dup = true; if (x.Version.Length == 0) { x.Version = f.Version; x.Title = f.Title; x.Date = f.Date; x.DateText = f.DateText; x.Beta |= f.Beta; } }
                     if (!dup) outl.Add(f);
                 }
-                foreach (object v in d.Values) Walk(v, outl, ctx);
+                foreach (object v in d.Values) Walk(v, outl, ctx, depth + 1);
                 return;
             }
             List<object> l = o as List<object>;
-            if (l != null) foreach (object v in l) Walk(v, outl, ctx);
+            if (l != null) foreach (object v in l) Walk(v, outl, ctx, depth + 1);
         }
         static void FromJson(string j, List<BiosFile> l) { object o = MiniJson.Parse(j); if (o != null) Walk(o, l, ""); }
 

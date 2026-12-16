@@ -1233,17 +1233,28 @@ namespace BunoTunner
             int c;
             Proc.Run("takeown.exe", "/f \"" + path + "\"" + (dir ? " /r" : ""), 60000, out c);
             Proc.Run("icacls.exe", "\"" + path + "\" /grant *S-1-5-32-544:F" + (dir ? " /t" : "") + " /c /q", 60000, out c);
+            bool longo = false;
             try
             {
                 if (dir)
                 {
                     foreach (string f in Directory.GetFiles(path, "*", SearchOption.AllDirectories)) { try { File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); } catch (Exception) { } }
-                    try { Directory.Delete(path, true); } catch (Exception) { }
+                    try { Directory.Delete(path, true); } catch (PathTooLongException) { longo = true; } catch (Exception) { }
                 }
                 else { File.SetAttributes(path, FileAttributes.Normal); File.Delete(path); }
             }
+            catch (PathTooLongException) { longo = true; }
             catch (Exception) { }
+            // v1.66: caminho com mais de 260 caracteres (o .NET 4 nao apaga): o "rd" do Windows apaga com o prefixo \\?\
+            if (dir && longo && Directory.Exists(path) && Regex.IsMatch(path, @"^[A-Za-z]:\\"))
+                Proc.Run("cmd.exe", "/c rd /s /q \"\\\\?\\" + path.TrimEnd('\\') + "\"", 120000, out c);
             if (dir ? !Directory.Exists(path) : !File.Exists(path)) return null;
+            if (dir && longo)
+            {
+                // v1.66: antes o erro de caminho longo era engolido; agora diz quanto sobrou
+                bool sl = false; int n = Sobra(path, ref sl, 0);
+                return n + " " + Lang.T("arquivo(s)/pasta(s) não apagado(s)") + (sl ? " " + Lang.T("(caminho com mais de 260 caracteres)") : "");
+            }
             // ainda em uso: agenda para o reinicio (arquivos primeiro, pastas da mais funda para a mais rasa)
             try
             {
@@ -1256,6 +1267,16 @@ namespace BunoTunner
                 return ok ? null : "em uso e não foi possível agendar a exclusão";
             }
             catch (Exception ex) { return ex.Message; }
+        }
+
+        // v1.66: conta arquivos e pastas que sobraram (sem parar no caminho longo demais: conta como sobra e marca 'longo')
+        static int Sobra(string dir, ref bool longo, int nivel)
+        {
+            int n = 0;
+            if (nivel > 64) return 0;
+            try { n += Directory.GetFiles(dir).Length; } catch (PathTooLongException) { longo = true; n++; } catch (Exception) { }
+            try { foreach (string d in Directory.GetDirectories(dir)) n += 1 + Sobra(d, ref longo, nivel + 1); } catch (PathTooLongException) { longo = true; n++; } catch (Exception) { }
+            return n;
         }
 
         static string ReadVal(RegistryKey root, string sub, string name)

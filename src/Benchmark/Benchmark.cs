@@ -960,6 +960,7 @@ namespace BunoTunner
         public static int GpuApi;            // 0 OpenGL, 1 Vulkan, 2 DirectX 12
         public static string GpuName = "";   // placa escolhida (o render em Vulkan/DX12 abre nela)
         static readonly string[] VendorWords = { "nvidia", "amd", "intel", "corporation", "graphics", "series", "generation", "laptop", "gpu", "pcie", "sse2", "microsoft" };
+        static readonly string[] ModelSuffix = { "ti", "super", "xt", "xtx", "gre" };
         static List<string> NameTokens(string s)
         {
             List<string> l = new List<string>();
@@ -974,6 +975,8 @@ namespace BunoTunner
         {
             List<string> ta = NameTokens(a), tb = NameTokens(b);
             if (ta.Count == 0 || tb.Count == 0) return false;
+            // v1.66: o sufixo do modelo tem de bater dos dois lados ("RTX 4070" nao e a "RTX 4070 Ti", "RX 6600" nao e a "RX 6600 XT")
+            foreach (string sf in ModelSuffix) if (ta.Contains(sf) != tb.Contains(sf)) return false;
             List<string> small = ta.Count <= tb.Count ? ta : tb, big = ta.Count <= tb.Count ? tb : ta;
             int hit = 0;
             foreach (string w in small) if (big.Contains(w)) hit++;
@@ -1110,6 +1113,26 @@ namespace BunoTunner
             t.Start(arg);
         }
 
+        // v1.66: tamanho do teste de RAM (o maximo possivel, deixando uma reserva para o Windows), em blocos de 64 MB por thread; 0 = pouca memoria livre
+        public static long RamPlan(out int th, out int nPer)
+        {
+            long avail = AvailPhys();
+            long total = avail - Math.Max(640L * 1048576L, avail / 10);
+            th = Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2));
+            long per = total / th;
+            nPer = (int)Math.Max(1, per / (RamChunk * 8L));
+            if (total < 128L * 1048576L) return 0;
+            return (long)th * nPer * RamChunk * 8L;
+        }
+        // v1.66: passadas do teste de RAM (passada = a bateria inteira de 9 testes); 0 = sem fim
+        public static volatile int RamPassTarget;
+        public static long RamTotal;                                    // bytes testados (todas as threads)
+        public static volatile int[] RamThreadPasses = new int[0];       // passadas completas de cada thread
+        public static int RamPassesDone
+        {
+            get { int[] a = RamThreadPasses; if (a == null || a.Length == 0) return 0; int m = int.MaxValue; foreach (int v in a) m = Math.Min(m, v); return m; }
+        }
+
         // kind: 0 GPU, 1 CPU, 2 FPU, 3 RAM, 4 SSD
         public static void Start(int kind, int threads, int ramPct, string drive, int ssdMb, string gpuName)
         {
@@ -1127,15 +1150,13 @@ namespace BunoTunner
                     break;
                 case 3:
                     {
-                        long avail = AvailPhys();
-                        long total = avail - Math.Max(640L * 1048576L, avail / 10);   // usa o maximo possivel, deixando uma reserva para o Windows
-                        if (total < 128L * 1048576L) { Fail = "Memória livre insuficiente para o teste."; break; }
-                        int th = Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2));
+                        int th, nPer;
+                        long total = RamPlan(out th, out nPer);
+                        if (total <= 0) { Fail = "Memória livre insuficiente para o teste."; break; }
                         long per = total / th;
-                        int nPer = (int)Math.Max(1, per / (RamChunk * 8L));
                         RamState = new byte[th * nPer]; RamProg = new int[th * nPer]; RamBad = new bool[th * nPer]; RamRound = 0; RamView = null; RamViewPos = 0;
                         RamTest = 0; RamCycle = 0; RamWait = false; RamChecked = 0; RamBitMask = 0; RamTestErr = new long[9]; lock (ramLk) { ramLog.Clear(); }
-                        total = (long)th * nPer * RamChunk * 8L;
+                        RamThreadPasses = new int[th]; RamTotal = total;
                         for (int i = 0; i < th; i++) { int bi = i * nPer; Spawn(delegate(object o) { RamWorker(per, bi, nPer); }, i, "bench-ram"); }
                         Extra = "Usando " + (total >> 20) + " MB em " + th + " thread(s)";
                         break;
@@ -1242,9 +1263,9 @@ namespace BunoTunner
             RamState[idx] = 1;
             for (int s0 = 0; s0 < N && !Stop; s0 += SL) { int e0 = Math.Min(N, s0 + SL); RamFill(b, s0, e0, mode, p, ref rs, sh); RamStep(idx, e0, N, s0, lead); }
             Th.Interlocked.Add(ref Counter, (long)N * 8);
-            RamState[idx] = 2; RamProg[idx] = 0; rs = seed;
-            for (int s0 = 0; s0 < N && !Stop; s0 += SL) { int e0 = Math.Min(N, s0 + SL); bad += RamCheck(b, s0, e0, mode, p, ref rs, sh, test, idx); RamStep(idx, e0, N, s0, lead); }
-            Th.Interlocked.Add(ref Counter, (long)N * 8); Th.Interlocked.Add(ref RamChecked, (long)N * 8);
+            RamState[idx] = 2; RamProg[idx] = 0; rs = seed; long chk = 0;
+            for (int s0 = 0; s0 < N && !Stop; s0 += SL) { int e0 = Math.Min(N, s0 + SL); bad += RamCheck(b, s0, e0, mode, p, ref rs, sh, test, idx); chk += e0 - s0; RamStep(idx, e0, N, s0, lead); }
+            Th.Interlocked.Add(ref Counter, (long)N * 8); Th.Interlocked.Add(ref RamChecked, chk * 8);   // v1.66: "Verificado" so soma o que foi conferido (parado no meio = menos)
             return bad;
         }
 
@@ -1254,11 +1275,12 @@ namespace BunoTunner
             const int SL = 1 << 16; int N = b.Length; long bad = 0, q = ~p, v; ulong rs = 0;
             RamState[idx] = 1;
             for (int s0 = 0; s0 < N && !Stop; s0 += SL) { int e0 = Math.Min(N, s0 + SL); RamFill(b, s0, e0, 4, p, ref rs, 0); RamStep(idx, e0, N, s0, lead); }
-            RamState[idx] = 2; RamProg[idx] = 0;
+            RamState[idx] = 2; RamProg[idx] = 0; long chk = 0;
             for (int s0 = 0; s0 < N && !Stop; s0 += SL)
             {
                 int e0 = Math.Min(N, s0 + SL);
                 for (int i = s0; i < e0; i++) { v = b[i]; if (v != p) { if (++bad <= 3) RamLogErr(test, idx, (long)i * 8, p, v); } b[i] = q; }
+                chk += e0 - s0;
                 RamStep(idx, e0, N, s0, lead);
             }
             RamProg[idx] = 0;
@@ -1266,11 +1288,12 @@ namespace BunoTunner
             {
                 int s0 = Math.Max(0, e0 - SL);
                 for (int i = e0 - 1; i >= s0; i--) { v = b[i]; if (v != q) { if (++bad <= 3) RamLogErr(test, idx, (long)i * 8, q, v); } b[i] = p; }
+                chk += e0 - s0;
                 RamStep(idx, e0, N, s0, lead);
             }
             RamProg[idx] = 0; ulong r2 = 0;
-            for (int s0 = 0; s0 < N && !Stop; s0 += SL) { int e0 = Math.Min(N, s0 + SL); bad += RamCheck(b, s0, e0, 4, p, ref r2, 0, test, idx); RamStep(idx, e0, N, s0, lead); }
-            Th.Interlocked.Add(ref Counter, (long)N * 8 * 6); Th.Interlocked.Add(ref RamChecked, (long)N * 8 * 3);
+            for (int s0 = 0; s0 < N && !Stop; s0 += SL) { int e0 = Math.Min(N, s0 + SL); bad += RamCheck(b, s0, e0, 4, p, ref r2, 0, test, idx); chk += e0 - s0; RamStep(idx, e0, N, s0, lead); }
+            Th.Interlocked.Add(ref Counter, (long)N * 8 * 6); Th.Interlocked.Add(ref RamChecked, chk * 8);   // v1.66: so o que foi conferido
             return bad;
         }
 
@@ -1288,9 +1311,9 @@ namespace BunoTunner
                     for (int i = s0; i < e0; i++) { int j = N - 1 - i; long t = b[i]; b[i] = b[j]; b[j] = t; }
                     RamProg[idx] = (int)(((long)k * H + e0) * 1000L / ((long)4 * H)); if (lead) RamViewPos = s0;
                 }
-            RamProg[idx] = 0;
-            for (int s0 = 0; s0 < N && !Stop; s0 += SL) { int e0 = Math.Min(N, s0 + SL); bad += RamCheck(b, s0, e0, 0, p, ref rs, 0, test, idx); RamStep(idx, e0, N, s0, lead); }
-            Th.Interlocked.Add(ref Counter, (long)N * 8 * 10); Th.Interlocked.Add(ref RamChecked, (long)N * 8);
+            RamProg[idx] = 0; long chk = 0;
+            for (int s0 = 0; s0 < N && !Stop; s0 += SL) { int e0 = Math.Min(N, s0 + SL); bad += RamCheck(b, s0, e0, 0, p, ref rs, 0, test, idx); chk += e0 - s0; RamStep(idx, e0, N, s0, lead); }
+            Th.Interlocked.Add(ref Counter, (long)N * 8 * 10); Th.Interlocked.Add(ref RamChecked, chk * 8);   // v1.66: so o que foi conferido
             return bad;
         }
 
@@ -1301,15 +1324,16 @@ namespace BunoTunner
             RamState[idx] = 1;
             for (int s0 = 0; s0 < H && !Stop; s0 += SL) { int e0 = Math.Min(H, s0 + SL); RamFill(b, s0, e0, 0, p, ref rs, 0); RamStep(idx, e0, H, s0, lead); }
             for (int s0 = 0; s0 < H && !Stop; s0 += SL) { int e0 = Math.Min(H, s0 + SL); Array.Copy(b, s0, b, H + s0, e0 - s0); }
-            RamState[idx] = 2; RamProg[idx] = 0;
+            RamState[idx] = 2; RamProg[idx] = 0; long chk = 0;
             for (int s0 = 0; s0 < H && !Stop; s0 += SL)
             {
                 int e0 = Math.Min(H, s0 + SL);
                 bad += RamCheck(b, s0, e0, 0, p, ref rs, 0, test, idx);
                 for (int i = s0; i < e0; i++) { long e = p ^ i; v = b[H + i]; if (v != e) { if (++bad <= 3) RamLogErr(test, idx, (long)(H + i) * 8, e, v); } }
+                chk += 2L * (e0 - s0);
                 RamStep(idx, e0, H, s0, lead);
             }
-            Th.Interlocked.Add(ref Counter, (long)N * 8 * 2); Th.Interlocked.Add(ref RamChecked, (long)N * 8);
+            Th.Interlocked.Add(ref Counter, (long)N * 8 * 2); Th.Interlocked.Add(ref RamChecked, chk * 8);   // v1.66: so o que foi conferido
             return bad;
         }
 
@@ -1340,11 +1364,17 @@ namespace BunoTunner
                     if (lead) RamWait = false;
                     for (int bi = 0; bi < bufs.Count && !Stop; bi++)
                     {
-                        long[] b = bufs[bi]; int idx = baseIdx + bi; if (lead) RamView = b; RamState[idx] = 2; RamProg[idx] = 0; rs = seed ^ (ulong)bi; long bad = 0;
-                        for (int s0 = 0; s0 < b.Length && !Stop; s0 += 1 << 16) { int e0 = Math.Min(b.Length, s0 + (1 << 16)); bad += RamCheck(b, s0, e0, 3, p, ref rs, 0, test, idx); RamStep(idx, e0, b.Length, s0, lead); }
-                        Th.Interlocked.Add(ref Counter, (long)b.Length * 8); Th.Interlocked.Add(ref RamChecked, (long)b.Length * 8);
+                        long[] b = bufs[bi]; int idx = baseIdx + bi; if (lead) RamView = b; RamState[idx] = 2; RamProg[idx] = 0; rs = seed ^ (ulong)bi; long bad = 0, chk = 0;
+                        for (int s0 = 0; s0 < b.Length && !Stop; s0 += 1 << 16) { int e0 = Math.Min(b.Length, s0 + (1 << 16)); bad += RamCheck(b, s0, e0, 3, p, ref rs, 0, test, idx); chk += e0 - s0; RamStep(idx, e0, b.Length, s0, lead); }
+                        Th.Interlocked.Add(ref Counter, (long)b.Length * 8); Th.Interlocked.Add(ref RamChecked, chk * 8);   // v1.66: so o que foi conferido
                         if (bad > 0) { Th.Interlocked.Add(ref Errors, bad); Th.Interlocked.Add(ref RamTestErr[test], bad); }
                         RamMark(idx, bad); RamProg[idx] = 0;
+                    }
+                    // v1.66: fim de uma passada (a bateria inteira); com o numero de passadas escolhido, esta thread para ao completar
+                    if (!Stop)
+                    {
+                        int ti = n > 0 ? baseIdx / n : 0; int[] tp = RamThreadPasses;
+                        if (tp != null && ti >= 0 && ti < tp.Length) { tp[ti]++; if (RamPassTarget > 0 && tp[ti] >= RamPassTarget) break; }
                     }
                     continue;
                 }

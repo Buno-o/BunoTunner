@@ -64,7 +64,7 @@ namespace BunoTunner
         public static bool LibFound;
         static IntPtr FindLib()
         {
-            IntPtr h = LoadLibrary("ControlLib.dll");
+            IntPtr h = LoadLibrary(SysDll.Caminho("ControlLib.dll"));   // v1.66: caminho completo do System32 (antes so o nome)
             if (h != IntPtr.Zero) return h;
             try
             {

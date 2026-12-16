@@ -171,7 +171,8 @@ namespace BunoTunner
                 string[] a = (v ?? "").Split('|'); if (a.Length < 5) return null;
                 FanCurve c = new FanCurve(); c.Src = a[0].Length > 0 ? a[0] : "auto";
                 c.Hyst = Math.Max(0, Math.Min(15, int.Parse(a[1]))); c.Up = Math.Max(0, Math.Min(30, int.Parse(a[2]))); c.Down = Math.Max(0, Math.Min(60, int.Parse(a[3])));
-                foreach (string q in a[4].Split(',')) { string[] xy = q.Split(':'); if (xy.Length == 2) c.Pts.Add(new PointF(int.Parse(xy[0]), int.Parse(xy[1]))); }
+                // v1.66: limita os pontos na leitura como o editor limita (20 a 100 C, 0 a 100%): um .ini mexido mostrava "-> 109%"
+                foreach (string q in a[4].Split(',')) { string[] xy = q.Split(':'); if (xy.Length == 2) c.Pts.Add(new PointF(Math.Max(20, Math.Min(100, int.Parse(xy[0]))), Math.Max(0, Math.Min(100, int.Parse(xy[1]))))); }
                 c.Pts.Sort(delegate(PointF x, PointF y) { return x.X.CompareTo(y.X); });
                 return c.Pts.Count >= 2 ? c : null;
             }

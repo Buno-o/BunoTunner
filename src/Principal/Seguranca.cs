@@ -531,6 +531,26 @@ namespace BunoTunner
         }
     }
 
+    // v1.66: DLLs do Windows/driver que o programa usa pelo nome. O Windows procura primeiro na pasta do .exe: rodando de Downloads, uma DLL
+    // com esse nome largada la seria carregada como administrador. Agora vem sempre do System32 (caminho completo)
+    static class SysDll
+    {
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibraryW(string f);
+        public static string Caminho(string name) { return Path.Combine(Environment.SystemDirectory, name); }
+        // carrega do System32 (IntPtr.Zero se nao existe la)
+        public static IntPtr Load(string name)
+        {
+            try { string p = Caminho(name); return File.Exists(p) ? LoadLibraryW(p) : IntPtr.Zero; }
+            catch (Exception) { return IntPtr.Zero; }
+        }
+        // carrega antes do 1o uso as que entram por [DllImport("nome.dll")] / LoadLibrary("nome.dll"): ja carregada, o Windows usa essa
+        // e nao procura mais na pasta do .exe
+        public static void Preload()
+        {
+            foreach (string n in new string[] { "nvapi64.dll", "dxgi.dll", "OpenCL.dll", "d3d12.dll", "d3dcompiler_47.dll", "vulkan-1.dll" }) Load(n);
+        }
+    }
+
     static class Assinatura
     {
         // status da assinatura digital (Valid, NotSigned, HashMismatch...) e quem assinou; o Windows tambem confere o hash do arquivo

@@ -32,6 +32,7 @@ namespace BunoTunner
     {
         class Ex { public string Text, First, Ult = ""; public int N; public bool Rede; }
         static readonly Dictionary<string, Ex> errs = new Dictionary<string, Ex>();
+        static readonly HashSet<string> descartados = new HashSet<string>();   // v1.66: tipos que chegaram depois do limite de 300
         static readonly List<string> order = new List<string>();
         static readonly Dictionary<string, long> times = new Dictionary<string, long>();
         static readonly List<string> torder = new List<string>();
@@ -61,7 +62,7 @@ namespace BunoTunner
                 {
                     Ex v;
                     if (errs.TryGetValue(key, out v)) { v.N++; if (rede && x is System.Net.WebException) v.Ult = msg; return; }
-                    if (errs.Count >= 300) return;
+                    if (errs.Count >= 300) { if (descartados.Count < 100000) descartados.Add(key); return; }   // v1.66: conta os que ficaram de fora
                 }
                 // primeira vez: onde foi lancada e qual metodo do BunoTunner chamou (a pilha ainda esta inteira)
                 string site = "";
@@ -112,7 +113,8 @@ namespace BunoTunner
         public static void Time(string what, long ms) { lock (lk) { if (!times.ContainsKey(what)) torder.Add(what); times[what] = ms; } }
         // v1.59: avisos internos que nao sao excecoes (ex.: a copia protegida nao pode ser atualizada)
         static readonly List<string> notes = new List<string>();
-        public static void Note(string s) { lock (lk) { if (notes.Count < 40 && !notes.Contains(s)) notes.Add(DateTime.Now.ToString("HH:mm:ss") + "  " + s); } }
+        static readonly HashSet<string> noteSet = new HashSet<string>();   // v1.66: a lista guarda "HH:mm:ss  msg"; o repetido e conferido pela mensagem pura
+        public static void Note(string s) { lock (lk) { if (notes.Count < 40 && noteSet.Add(s ?? "")) notes.Add(DateTime.Now.ToString("HH:mm:ss") + "  " + s); } }
         public static List<string> Notes() { lock (lk) return new List<string>(notes); }
         // v1.55: sites consultados (so o nome do site e o resultado)
         static readonly Dictionary<string, int> net = new Dictionary<string, int>();
@@ -136,8 +138,8 @@ namespace BunoTunner
         }
         public static List<string> Errors(int max)
         {
-            List<Ex> l = new List<Ex>();
-            lock (lk) foreach (string k in order) l.Add(errs[k]);
+            List<Ex> l = new List<Ex>(); int desc;
+            lock (lk) { foreach (string k in order) l.Add(errs[k]); desc = descartados.Count; }
             int total = l.Count;
             List<Ex> top = new List<Ex>(l);
             top.Sort(delegate(Ex a, Ex b) { return b.N.CompareTo(a.N); });
@@ -145,6 +147,7 @@ namespace BunoTunner
             List<string> r = new List<string>();
             foreach (Ex v in l) if (top.Contains(v)) r.Add(v.First + "  " + (v.N + "x").PadLeft(6) + "  " + v.Text + (v.Rede && v.Ult.Length > 0 ? " — última: " + v.Ult : ""));
             if (total > max) r.Add("(+" + (total - max) + " tipos de exceção menos frequentes)");
+            if (desc > 0) r.Add("(+" + desc + " descartados: tipos de exceção que chegaram depois do limite de 300)");
             return r;
         }
         public static List<string> Times()
@@ -1008,9 +1011,28 @@ namespace BunoTunner
         }
 
         void Ui(Action a) { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (Exception) { } }
+        // v1.66: o programa nao declara DPI, entao o Graphics.DpiX sempre da 96 (o relatorio dizia 100% em qualquer escala).
+        // A escala real fica no registro do usuario (AppliedDPI; LogPixels quando a escala foi digitada)
+        static float EscalaReal(float def)
+        {
+            foreach (string[] kv in new string[][] { new string[] { @"Control Panel\Desktop\WindowMetrics", "AppliedDPI" }, new string[] { @"Control Panel\Desktop", "LogPixels" } })
+            {
+                try
+                {
+                    using (RegistryKey k = Registry.CurrentUser.OpenSubKey(kv[0]))
+                    {
+                        object v = k == null ? null : k.GetValue(kv[1]);
+                        if (v is int && (int)v >= 72 && (int)v <= 480) return (int)v;
+                    }
+                }
+                catch (Exception) { }
+            }
+            return def;
+        }
         void Begin()
         {
             float dpi = 96f; try { using (Graphics g = CreateGraphics()) dpi = g.DpiX; } catch (Exception) { }
+            dpi = EscalaReal(dpi);
             Th.Thread t = new Th.Thread(delegate()
             {
                 Lang.ForcePt = true;   // v1.55: o relatorio sai inteiro em portugues, mesmo com o programa em ingles

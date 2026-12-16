@@ -349,8 +349,9 @@ namespace BunoTunner
             add("--- Recursos e segurança (ligado / desligado) ---", " ");
             if (thrSum > 0 && coresSum > 0)
                 add("Hyper-Threading / SMT", thrSum > coresSum ? "Ligado (" + coresSum + " núcleos, " + thrSum + " threads)" : "Desligado (1 thread por núcleo)");
-            l.AddRange(Platform.Fast());
-            l.AddRange(Platform.Slow());
+            // v1.66: valor estranho do WMI nao derruba mais a lista (o resto continua aparecendo)
+            try { l.AddRange(Platform.Fast()); } catch (Exception ex) { add("Aviso", "Falha ao ler os recursos da plataforma: " + ex.Message); }
+            try { l.AddRange(Platform.Slow()); } catch (Exception ex) { add("Aviso", "Falha ao ler os recursos da plataforma (WMI): " + ex.Message); }
             return l;
         }
     }
@@ -645,7 +646,13 @@ namespace BunoTunner
             Startup.Mark("GPUs listadas");
             foreach (Gpu g in Gpus) g.AttachOc();
             Startup.Mark("OC das GPUs (NVML/ADL/IGCL)");
-            try { WinGpu.Init(); foreach (Gpu g in Gpus) g.Win = WinGpu.Find(g.Name); } catch (Exception) { }
+            try
+            {
+                WinGpu.Init();
+                HashSet<WinGpu.Ad> usedAd = new HashSet<WinGpu.Ad>();   // v1.66: um adaptador do Windows para cada placa (casado pelo barramento)
+                foreach (Gpu g in Gpus) { g.Win = WinGpu.Find(g, usedAd); if (g.Win != null) usedAd.Add(g.Win); }
+            }
+            catch (Exception) { }
             Startup.Mark("GPUs no Windows (leitura genérica de reserva)");
             foreach (Gpu g in Gpus) GpuSensors.AddRange(g.Virtual());
 
@@ -864,8 +871,10 @@ namespace BunoTunner
         public static void Close()
         {
             running = false;
-            try { if (worker != null) worker.Join(2500); } catch (Exception) { }
-            Nvml.Shutdown();
+            bool parou = true;
+            try { if (worker != null) parou = worker.Join(2500); } catch (Exception) { }
+            // v1.66: se a leitura ainda esta no meio de uma chamada do NVML, nao desliga o NVML junto (o processo esta fechando de qualquer jeito)
+            if (parou) Nvml.Shutdown();
             if (pc != null) { try { pc.Close(); } catch (Exception) { } }
         }
     }

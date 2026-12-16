@@ -633,7 +633,7 @@ namespace BunoTunner
         {
             List<KeyValuePair<string, string>> d = new List<KeyValuePair<string, string>>();
             List<string> cl = new List<string>(); foreach (KeyValuePair<string, Color> kv in Colors) cl.Add(kv.Key + "~=~" + (kv.Value.R << 16 | kv.Value.G << 8 | kv.Value.B).ToString("X6"));
-            List<string> nl = new List<string>(); foreach (KeyValuePair<string, string> kv in Names) nl.Add(kv.Key + "~=~" + kv.Value);
+            List<string> nl = new List<string>(); foreach (KeyValuePair<string, string> kv in Names) nl.Add(kv.Key + "~=~" + Util.SemSep(kv.Value));   // v1.66: sem "~" (separador)
             d.Add(new KeyValuePair<string, string>("ov.size", Scale.ToString())); d.Add(new KeyValuePair<string, string>("ov.mode", Mode.ToString()));
             d.Add(new KeyValuePair<string, string>("ov.op", Opac.ToString())); d.Add(new KeyValuePair<string, string>("ov.lay", Layout.ToString()));
             d.Add(new KeyValuePair<string, string>("ov.fx", Fx.ToString("0.####", CultureInfo.InvariantCulture))); d.Add(new KeyValuePair<string, string>("ov.fy", Fy.ToString("0.####", CultureInfo.InvariantCulture)));
@@ -2193,9 +2193,10 @@ namespace BunoTunner
         void AddText()
         {
             string t = PromptForm.Ask(this, Lang.T("Linha de texto"), Lang.T("Texto que aparece no overlay:"), "");
-            if (t == null || t.Trim().Length == 0) return;
+            t = Util.SemSep(t).Trim();   // v1.66: mesma limpeza do nome do sensor ("~|~" no texto cortava a linha ao reabrir)
+            if (t.Length == 0) return;
             int n = 1; string key; do { key = "@TXT" + n++; } while (Overlay.Items.Contains(key));
-            Overlay.Names[key] = t.Trim(); Overlay.Items.Add(key); Overlay.Commit();
+            Overlay.Names[key] = t; Overlay.Items.Add(key); Overlay.Commit();
         }
         void AddSel()
         {

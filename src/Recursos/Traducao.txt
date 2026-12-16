@@ -2265,3 +2265,195 @@ Iniciar com o Windows e os atalhos de OC rodam como administrador sem perguntar.
 Instalar agora? O programa fecha e abre de lá (com as suas configurações); depois é só ativar de novo.	Install now? The program closes and opens from there (with your settings); then just turn it on again.
 Iniciar com o Windows e os atalhos de OC só funcionam com o BunoTunner instalado em C:\\Program Files\\BunoTunner.	Start with Windows and the OC shortcuts only work with BunoTunner installed in C:\\Program Files\\BunoTunner.
 versão	version
+# v1.66: ponto final e "Resultado do teste" no Benchmark, erros WHEA, icones na bandeja, frases montadas por partes (D11)
+Falha ao ler a CPU:	Failed to read the CPU:
+Falha ao ler os recursos da plataforma:	Failed to read the platform features:
+Falha ao ler os recursos da plataforma (WMI):	Failed to read the platform features (WMI):
+arquivo(s)/pasta(s) não apagado(s)	file(s)/folder(s) not deleted
+(caminho com mais de 260 caracteres)	(path longer than 260 characters)
+Ícones na bandeja...	Tray icons...
+Mostra o valor de sensores escolhidos como ícones na bandeja do Windows (perto do relógio), com cores por faixa de valor.	Shows the value of chosen sensors as icons in the Windows tray (next to the clock), with colors by value range.
+Sensor não encontrado	Sensor not found
+mín	min
+máx	max
+Ícones na bandeja	Tray icons
+Cada sensor escolhido vira um ícone com o número na bandeja do Windows (perto do relógio). Atualiza a cada 1,5 s; passe o mouse no ícone para ver o nome, o valor e o mínimo/máximo.	Each chosen sensor becomes an icon with its number in the Windows tray (next to the clock). Updates every 1.5 s; hover over the icon to see the name, the value and the minimum/maximum.
+Sensores	Sensors
+Adicionar →	Add →
+Ícone selecionado	Selected icon
+Cor do número:	Number color:
+Fundo:	Background:
+Transparente	Transparent
+Limite 1: acima de	Limit 1: above
+Limite 2: acima de	Limit 2: above
+Negrito	Bold
+tamanho real	actual size
+Escolha um sensor à esquerda e clique em Adicionar.	Pick a sensor on the left and click Add.
+Mostrar ícones de sensores na bandeja	Show sensor icons in the tray
+Esconder o ícone normal do BunoTunner enquanto houver ícones de sensor	Hide the normal BunoTunner icon while there are sensor icons
+No Windows 11, ícone novo da bandeja fica escondido na setinha "^" perto do relógio. Para ver sempre, arraste cada ícone da setinha para a barra de tarefas (ou ligue em Configurações > Personalização > Barra de tarefas > Outros ícones da bandeja do sistema).	On Windows 11, a new tray icon is hidden behind the "^" arrow next to the clock. To always see it, drag each icon from the arrow to the taskbar (or turn it on in Settings > Personalization > Taskbar > Other system tray icons).
+1 hora	1 hour
+Sem fim	Endless
+Quanto tempo o teste da GPU roda. Ao chegar no fim abre o "Resultado do teste". "Sem fim": roda até você clicar no ícone.	How long the GPU test runs. At the end the "Test result" opens. "Endless": runs until you click the icon.
+Quanto tempo o teste de FPU roda. Ao chegar no fim abre o "Resultado do teste". "Sem fim": roda até você clicar no ícone.	How long the FPU test runs. At the end the "Test result" opens. "Endless": runs until you click the icon.
+Quantas vezes a bateria inteira de 9 testes roda (1 passada = os 9 testes em toda a memória testada). Ao terminar abre o "Resultado do teste".	How many times the whole battery of 9 tests runs (1 pass = the 9 tests over all the tested memory). At the end the "Test result" opens.
+Usa o máximo de memória livre e roda uma bateria de 9 testes (endereço XOR padrão, bits caminhando, pseudoaleatório, inversão móvel, espelho AB-BA, movimento de bloco, módulo 20, retenção); qualquer diferença conta como erro.	Uses as much free memory as possible and runs a battery of 9 tests (address XOR pattern, walking bits, pseudo-random, moving inversions, AB-BA mirror, block move, modulo 20, retention); any difference counts as an error.
+min cada	min each
+no cálculo	in the calculation
+do Windows (WHEA)	from Windows (WHEA)
+restam	remaining
+passada	pass
+passada(s)	pass(es)
+Ao terminar	After
+Ao chegar em	When it reaches
+abre o "Resultado do teste"; clique no ícone para parar antes.	the "Test result" opens; click the icon to stop earlier.
+Ao terminar o render abre o "Resultado do teste".	When the render finishes the "Test result" opens.
+Ao terminar os testes abre o "Resultado do teste"; clique no ícone para parar antes.	When the tests finish the "Test result" opens; click the icon to stop earlier.
+Sem fim: clique no ícone para parar e ver o "Resultado do teste".	Endless: click the icon to stop and see the "Test result".
+rodando...	running...
+Passou: 0 erros de hardware do Windows.	Passed: 0 hardware errors from Windows.
+metade das threads	half of the threads
+todas as threads	all threads
+filamentos	filaments
+FPS médio / pico:	Average / peak FPS:
+Desempenho médio / pico:	Average / peak performance:
+Pontuação:	Score:
+Passadas completas:	Completed passes:
+Velocidade média / pico:	Average / peak speed:
+Memória verificada:	Memory verified:
+Temperatura máxima da GPU:	Maximum GPU temperature:
+Temperatura máxima do disco:	Maximum drive temperature:
+Temperatura máxima da CPU:	Maximum CPU temperature:
+Resultado do teste	Test result
+Instável: erros encontrados	Unstable: errors found
+Teste incompleto	Incomplete test
+Parado por temperatura	Stopped by temperature
+Estável: nenhum erro encontrado	Stable: no errors found
+Resumo	Summary
+Variação (estabilidade):	Variation (stability):
+Erros de verificação:	Verification errors:
+Erros de cálculo:	Calculation errors:
+Erros de hardware (WHEA):	Hardware errors (WHEA):
+O que isso significa	What this means
+Tabela do SSD...	SSD table...
+A memória devolveu valores diferentes dos que foram gravados. Isso indica instabilidade da RAM: frequência ou timings apertados demais (XMP/EXPO), voltagem da memória ou do controlador insuficiente, temperatura alta ou um pente com defeito.	The memory returned values different from what was written. This means the RAM is unstable: frequency or timings too tight (XMP/EXPO), not enough memory or controller voltage, high temperature or a faulty stick.
+O que fazer: volte o último ajuste da memória (frequência, timings ou voltagem) e rode o teste de novo. Se continuar com erro com tudo no padrão, teste um pente por vez.	What to do: undo your last memory change (frequency, timings or voltage) and run the test again. If it still fails with everything at default, test one stick at a time.
+Dados lidos do disco vieram diferentes dos que foram gravados. Pode ser o cabo ou a porta SATA, a controladora, o disco com defeito ou instabilidade do sistema (overclock do processador ou da memória).	Data read from the drive came back different from what was written. It may be the SATA cable or port, the controller, a faulty drive or system instability (processor or memory overclock).
+O que fazer: faça backup dos seus arquivos, confira o cabo e a porta e rode o teste de novo. Se o erro continuar sem overclock, o disco pode estar com defeito.	What to do: back up your files, check the cable and the port and run the test again. If the error continues without overclock, the drive may be faulty.
+A placa de vídeo errou contas que deveriam sempre dar o mesmo resultado. Isso indica instabilidade: overclock do núcleo ou da memória de vídeo alto demais, undervolt agressivo ou temperatura alta.	The graphics card got calculations wrong that should always give the same result. This means instability: core or video memory overclock too high, aggressive undervolt or high temperature.
+O que fazer: volte o último ajuste da placa de vídeo (clock do núcleo/memória ou tensão) e rode o teste de novo. Só considere estável quando passar o tempo todo sem nenhum erro.	What to do: undo your last graphics card change (core/memory clock or voltage) and run the test again. Only consider it stable when it runs the whole time without any error.
+O processador errou contas que deveriam sempre dar o mesmo resultado, e o Windows registrou erros de hardware no mesmo período. Isso indica instabilidade: overclock alto demais, undervolt agressivo, voltagem insuficiente ou temperatura alta.	The processor got calculations wrong that should always give the same result, and Windows logged hardware errors in the same period. This means instability: overclock too high, aggressive undervolt, not enough voltage or high temperature.
+O processador errou contas que deveriam sempre dar o mesmo resultado. Isso indica instabilidade: overclock alto demais, undervolt agressivo, voltagem insuficiente ou temperatura alta.	The processor got calculations wrong that should always give the same result. This means instability: overclock too high, aggressive undervolt, not enough voltage or high temperature.
+O que fazer: volte o último ajuste que você fez (frequência ou voltagem) e rode o teste de novo. Só considere o sistema estável quando passar o tempo todo sem nenhum erro.	What to do: undo the last change you made (frequency or voltage) and run the test again. Only consider the system stable when it runs the whole time without any error.
+O teste foi parado antes do fim, então não dá para dizer se o sistema está estável. Rode de novo até o fim.	The test was stopped before the end, so it is not possible to say whether the system is stable. Run it again until the end.
+Teste concluído sem erros: a memória ficou estável nesta configuração. Para ter mais confiança, repita com mais passadas (4 ou Sem fim).	Test finished with no errors: the memory was stable with these settings. For more confidence, repeat with more passes (4 or Endless).
+Render concluído sem erros. Para testar a estabilidade por mais tempo, use o teste de FPU com 30 min ou 1 hora.	Render finished with no errors. To test stability for longer, use the FPU test with 30 min or 1 hour.
+Teste concluído sem erros: tudo o que foi gravado no disco foi lido de volta igual.	Test finished with no errors: everything written to the drive was read back the same.
+Teste concluído sem erros: o sistema ficou estável nesta configuração. Para ter mais confiança, repita com duração maior (30 min ou 1 hora).	Test finished with no errors: the system was stable with these settings. For more confidence, repeat with a longer duration (30 min or 1 hour).
+ MB em vez de	 MB instead of
+modelo	model
+Este drive não aceitou E/S sem cache: o resultado pode estar inflado pelo cache do Windows.	This drive did not accept uncached I/O: the result may be inflated by the Windows cache.
+este driver OpenGL não tem VBO (modo Extremo indisponível)	this OpenGL driver has no VBO (Extreme mode unavailable)
+não consegui abrir o processo de render:	could not open the render process:
+o processo de render terminou (código	the render process ended (code
+não consegui criar o buffer de profundidade	could not create the depth buffer
+não consegui criar o buffer de envio	could not create the upload buffer
+vulkan-1.dll não encontrado (driver da placa sem Vulkan)	vulkan-1.dll not found (graphics driver without Vulkan)
+o driver não liberou o OverdriveN	the driver did not unlock OverdriveN
+Potência (% do limite)	Power (% of limit)
+o driver não tem o controle de Voltage Boost	the driver has no Voltage Boost control
+PawnIOLib.dll não encontrada (instale o PawnIO)	PawnIOLib.dll not found (install PawnIO)
+CPU não suportada ou MCHBAR desativado	CPU not supported or MCHBAR disabled
+ainda não tem mapa de registradores no programa (suportadas: Skylake, Kaby, Coffee e Comet Lake)	has no register map in the program yet (supported: Skylake, Kaby, Coffee and Comet Lake)
+fechando programas e processos...	closing programs and processes...
+Clique em Diagnóstico e envie o texto.	Click Diagnostics and send the text.
+Tensão real lida do sensor	Actual voltage read from the sensor
+Falha ao registrar o driver ImDisk (código	Failed to register the ImDisk driver (code
+Falha ao registrar o driver AWEAlloc (código	Failed to register the AWEAlloc driver (code
+O ImDisk não conseguiu criar o disco (código	ImDisk could not create the disk (code
+Redirecionamentos desfeitos, mas o ImDisk não removeu o disco	Redirections undone, but ImDisk did not remove the disk
+O Windows e os programas podem ficar lentos. Continuar?	Windows and programs may become slow. Continue?
+winget não encontrado. Baixando o App Installer da Microsoft...	winget not found. Downloading Microsoft's App Installer...
+não encontrado no winget	not found in winget
+Conferindo se os aplicativos existem na fonte...	Checking whether the apps exist at the source...
+lista de drivers instalados falhou:	list of installed drivers failed:
+lista de dispositivos falhou:	device list failed:
+pulado (o pacote não cita o ID	skipped (the package does not mention the ID
+BLOQUEADO: hash SHA-1 não confere	BLOCKED: SHA-1 hash does not match
+O Windows Update não tem drivers para oferecer.	Windows Update has no drivers to offer.
+Falha no download do Windows Update (código	Windows Update download failed (code
+Esses drivers não foram instalados.	These drivers were not installed.
+6/7  Instalando os drivers do Windows Update...	6/7  Installing the Windows Update drivers...
+NVIDIA: não encontrei	NVIDIA: could not find
+na lista de produtos do site da NVIDIA.	in the product list of the NVIDIA site.
+NVIDIA: o site não devolveu nenhum driver para esta placa.	NVIDIA: the site returned no driver for this card.
+AMD: não reconheci o modelo	AMD: did not recognize the model
+(GPU integrada?). Use o site da AMD.	(integrated GPU?). Use the AMD site.
+(não identificada)	(not identified)
+não identificada	not identified
+Versão instalada:	Installed version:
+Versão mais recente no site da fabricante:	Latest version on the manufacturer's site:
+Desativar VBS e o hypervisor do Windows (Device Guard / LSA)	Disable VBS and the Windows hypervisor (Device Guard / LSA)
+Concluído com avisos: registro gravado, mas o bcdedit falhou	Done with warnings: registry written, but bcdedit failed
+Concluído com avisos: registro restaurado, mas o bcdedit falhou	Done with warnings: registry restored, but bcdedit failed
+Concluído com avisos (execute como administrador):	Done with warnings (run as administrator):
+Desativar o Recall (IA que salva prints)	Disable Recall (AI that saves screenshots)
+Desativar apps em segundo plano	Disable background apps
+Bloqueia o arquivo store.db da Microsoft Store (icacls /deny) para o Iniciar parar de sugerir apps da loja ao pesquisar. Se o arquivo ainda não existir, abra a Store uma vez.	Blocks the Microsoft Store's store.db file (icacls /deny) so Start stops suggesting store apps when searching. If the file does not exist yet, open the Store once.
+store.db não encontrado (abra a Microsoft Store uma vez e tente de novo)	store.db not found (open the Microsoft Store once and try again)
+Falhou: o plano foi criado mas não foi encontrado na lista.	Failed: the plan was created but was not found in the list.
+pawnio_load do módulo falhou	pawnio_load of the module failed
+bola de filamentos	filament ball
+passada(s), melhor valor	pass(es), best value
+FPU pesada: AVX-512 FMA (512 bits)	Heavy FPU: AVX-512 FMA (512 bits)
+FPU pesada: AVX2 FMA (256 bits)	Heavy FPU: AVX2 FMA (256 bits)
+thread(s) extremas	extreme thread(s)
+BunoTunner - Render do teste em	BunoTunner - Test render in
+ MB de VRAM,	 MB of VRAM,
+o DirectX 12 precisa do BunoTunner rodando em 64 bits	DirectX 12 needs BunoTunner running in 64 bits
+nenhuma placa com suporte a DirectX 12	no card with DirectX 12 support
+o Vulkan precisa do BunoTunner rodando em 64 bits	Vulkan needs BunoTunner running in 64 bits
+nenhuma placa com Vulkan	no card with Vulkan
+some ao reiniciar	gone after a restart
+sem S.M.A.R.T.	no S.M.A.R.T.
+ADL sem OverdriveN	ADL without OverdriveN
+OverdriveN sem niveis	OverdriveN without levels
+OK (ADL Overdrive8): curva da ventoinha em	OK (ADL Overdrive8): fan curve at
+% nos 5 pontos	% on all 5 points
+Uso da GPU	GPU usage
+Uso de compute	Compute usage
+VRAM em uso	VRAM in use
+reserva ativa para:	fallback active for:
+aplicando os offsets	applying the offsets
+zerando os offsets	resetting the offsets
+download bom para streaming em HD	good download for HD streaming
+upload baixo (chamadas de video e envios podem engasgar)	low upload (video calls and uploads may stutter)
+(em uso!)	(in use!)
+Remova-o antes de criar outro.	Remove it before creating another one.
+(feche o programa que usa essa pasta)	(close the program that uses this folder)
+criado com	created with
+pasta(s) de cache redirecionada(s).	cache folder(s) redirected.
+arquivo de teste de	test file of
+Falha ao baixar o App Installer:	Failed to download the App Installer:
+falha ao baixar:	download failed:
+tentando continuar de onde parou...	trying to resume where it stopped...
+link fora dos servidores da Microsoft	link outside Microsoft's servers
+1/7  Analisando os dispositivos do sistema...	1/7  Analyzing the system devices...
+2/7  Procurando drivers mais novos no Windows Update (pode levar alguns minutos)...	2/7  Looking for newer drivers on Windows Update (may take a few minutes)...
+chip(s) para consultar	chip(s) to check
+Pulando esta etapa.	Skipping this step.
+sem driver	no driver
+driver(s) mais novo(s) em	newer driver(s) on
+5/7  Baixando os drivers do Windows Update...	5/7  Downloading the Windows Update drivers...
+Verificando assinatura digital e hash SHA-256 dos arquivos baixados...	Checking the digital signature and SHA-256 hash of the downloaded files...
+Driver de video NVIDIA	NVIDIA graphics driver
+Driver de video AMD Radeon	AMD Radeon graphics driver
+Driver de chipset AMD	AMD chipset driver
+Driver de video Intel	Intel graphics driver
+Driver de chipset Intel (Chipset Device Software)	Intel chipset driver (Chipset Device Software)
+Falha ao consultar o chipset AMD:	Failed to check the AMD chipset:
+Falha ao consultar o chipset Intel:	Failed to check the Intel chipset:
+Falha ao consultar	Failed to check
+Chaves gravadas. Reinicie o PC para valer.	Keys written. Restart the PC to apply.
+Chaves removidas. Reinicie o PC para valer.	Keys removed. Restart the PC to apply.
+sem resposta	no response

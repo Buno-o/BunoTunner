@@ -154,6 +154,7 @@ namespace BunoTunner
         [STAThread]
         static void Main()
         {
+            try { SysDll.Preload(); } catch (Exception) { }   // v1.66: DLLs do driver/Windows sempre do System32
             // processo filho do Benchmark de GPU (Vulkan / DirectX 12): so abre a janela do render, sem o resto do programa
             try
             {
@@ -219,28 +220,36 @@ namespace BunoTunner
         public static void ListenOc(Control c, Action apply)
         {
             if (OcEv == null) return;
-            System.Threading.Thread t = new System.Threading.Thread(delegate()
-            {
-                while (true)
-                {
-                    try { OcEv.WaitOne(); } catch (Exception) { return; }
-                    try { if (c.IsDisposed) return; c.BeginInvoke(apply); } catch (Exception) { return; }
-                }
-            });
-            t.IsBackground = true; t.Name = "oc-shortcut"; t.Start();
+            Listen(OcEv, c, apply, "oc-shortcut");
         }
         public static void ListenShow(Control c, Action show)
         {
             if (ShowEv == null) return;
+            Listen(ShowEv, c, show, "single-instance");
+        }
+        // v1.66: o pedido pode chegar antes de a janela existir (atalho clicado nos 1-2 s da abertura): antes o BeginInvoke falhava e a
+        // escuta parava pelo resto da sessao. Agora espera o handle da janela e tenta de novo; so para se a janela foi descartada
+        static void Listen(System.Threading.EventWaitHandle ev, Control c, Action a, string name)
+        {
             System.Threading.Thread t = new System.Threading.Thread(delegate()
             {
                 while (true)
                 {
-                    try { ShowEv.WaitOne(); } catch (Exception) { return; }
-                    try { if (c.IsDisposed) return; c.BeginInvoke(show); } catch (Exception) { return; }
+                    try { ev.WaitOne(); } catch (Exception) { return; }
+                    while (true)
+                    {
+                        try
+                        {
+                            if (c.IsDisposed) return;
+                            if (c.IsHandleCreated) { c.BeginInvoke(a); break; }
+                        }
+                        catch (ObjectDisposedException) { return; }
+                        catch (Exception) { }
+                        System.Threading.Thread.Sleep(100);
+                    }
                 }
             });
-            t.IsBackground = true; t.Name = "single-instance"; t.Start();
+            t.IsBackground = true; t.Name = name; t.Start();
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -329,6 +338,32 @@ namespace BunoTunner
             if (exe == null) { err = Instalacao.PrecisaInstalar; return false; }
             return Instalacao.Registrar(TaskName, Xml(exe), out err);   // v1.59: o XML fica na pasta segura (antes no %TEMP%)
         }
+        // v1.66: conta da sessao aberta no Windows (quem esta na frente do PC), que pode ser diferente da conta que aprovou o UAC
+        [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool WTSQuerySessionInformationW(IntPtr server, int session, int infoClass, out IntPtr buf, out int bytes);
+        [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr p);
+        static string Sessao(int infoClass)
+        {
+            IntPtr b; int n;
+            if (!WTSQuerySessionInformationW(IntPtr.Zero, -1, infoClass, out b, out n) || b == IntPtr.Zero) return null;
+            try { return Marshal.PtrToStringUni(b); } finally { WTSFreeMemory(b); }
+        }
+        // v1.66: se o programa roda como administrador com OUTRA conta (senha de outro administrador no UAC), a tarefa fica para essa conta
+        // e nao abre na conta do dia a dia. Devolve { conta elevada, conta da sessao } quando sao diferentes; null se sao a mesma ou nao deu para ler
+        public static string[] ContaDiferente()
+        {
+            try
+            {
+                string elev = WindowsIdentity.GetCurrent().Name ?? "";
+                string u = Sessao(5), dom = Sessao(7);   // WTSUserName, WTSDomainName
+                if (string.IsNullOrEmpty(u)) return null;
+                string ses = string.IsNullOrEmpty(dom) ? u : dom + "\\" + u;
+                string eu = elev.IndexOf('\\') >= 0 ? elev.Substring(elev.IndexOf('\\') + 1) : elev;
+                if (string.Equals(elev, ses, StringComparison.OrdinalIgnoreCase) || (string.IsNullOrEmpty(dom) && string.Equals(eu, u, StringComparison.OrdinalIgnoreCase))) return null;
+                return new string[] { elev, ses };
+            }
+            catch (Exception) { return null; }
+        }
         // XML da tarefa "iniciar com o Windows" (v1.61: separado para a manutencao das tarefas tambem usar)
         public static string Xml(string exe)
         {
@@ -359,17 +394,46 @@ namespace BunoTunner
             {
                 string old = Path.Combine(Instalacao.Dados, "BunosTunner.ini");
                 if (!File.Exists(path) && File.Exists(old)) File.Copy(old, path);   // migra as configuracoes do nome antigo
-                string src = path;
-                // arquivo sumiu ou ficou vazio (queda de energia no meio da gravacao): usa a copia de seguranca
-                try { if ((!File.Exists(path) || new FileInfo(path).Length == 0) && File.Exists(path + ".bak")) src = path + ".bak"; } catch (Exception) { }
-                if (File.Exists(src))
-                    foreach (string line in File.ReadAllLines(src, Encoding.UTF8))
-                    {
-                        int i = line.IndexOf('=');
-                        if (i > 0) d[line.Substring(0, i)] = line.Substring(i + 1);
-                    }
+                // arquivo sumiu, ficou vazio ou cortado (queda de energia no meio da gravacao): usa a copia de seguranca
+                // v1.66: tambem quando o .ini nao tem nenhuma linha "chave=valor" (antes so com 0 bytes; um arquivo com so o BOM zerava tudo)
+                if (Ler(path) == 0 && File.Exists(path + ".bak")) { d.Clear(); Ler(path + ".bak"); }
             }
             catch (Exception) { }
+        }
+        static int Ler(string src)
+        {
+            int n = 0;
+            try
+            {
+                if (!File.Exists(src)) return 0;
+                foreach (string line in File.ReadAllLines(src, Encoding.UTF8))
+                {
+                    int i = line.IndexOf('=');
+                    if (i > 0) { d[line.Substring(0, i)] = Desesc(line.Substring(i + 1)); n++; }
+                }
+            }
+            catch (Exception) { }
+            return n;
+        }
+        // v1.66: valor com quebra de linha era cortado ao reler. So os valores com quebra de linha sao gravados escapados (\n, \r e \\),
+        // com a marca abaixo no comeco: os outros continuam iguais no arquivo (um caminho como C:\Users\nome nao vira quebra de linha)
+        const string EscMark = "~esc~";
+        static string Esc(string v)
+        {
+            if (v.IndexOf('\n') < 0 && v.IndexOf('\r') < 0 && !v.StartsWith(EscMark, StringComparison.Ordinal)) return v;
+            return EscMark + v.Replace("\\", "\\\\").Replace("\r", "\\r").Replace("\n", "\\n");
+        }
+        static string Desesc(string v)
+        {
+            if (!v.StartsWith(EscMark, StringComparison.Ordinal)) return v;
+            StringBuilder sb = new StringBuilder(v.Length);
+            for (int i = EscMark.Length; i < v.Length; i++)
+            {
+                char c = v[i];
+                if (c == '\\' && i + 1 < v.Length) { char n = v[++i]; sb.Append(n == 'n' ? '\n' : n == 'r' ? '\r' : n); continue; }
+                sb.Append(c);
+            }
+            return sb.ToString();
         }
         public static string Get(string k, string def)
         {
@@ -398,6 +462,7 @@ namespace BunoTunner
         static bool dirty, hooked;
         public static void Set(string k, string v)
         {
+            if (v == null) v = "";   // v1.66: null era guardado na memoria e voltava "" depois de reabrir
             lock (wlk)
             {
                 if (d == null) Load();
@@ -423,7 +488,7 @@ namespace BunoTunner
                 try
                 {
                     List<string> l = new List<string>();
-                    foreach (KeyValuePair<string, string> p in d) l.Add(p.Key + "=" + p.Value);
+                    foreach (KeyValuePair<string, string> p in d) l.Add(p.Key + "=" + Esc(p.Value));
                     // grava num arquivo temporario e so depois troca pelo verdadeiro (com .bak): uma queda de energia nao apaga as configuracoes
                     string tmp = path + ".tmp";
                     File.WriteAllLines(tmp, l.ToArray(), Encoding.UTF8);
@@ -432,7 +497,7 @@ namespace BunoTunner
                 }
                 catch (Exception)
                 {
-                    try { List<string> l2 = new List<string>(); foreach (KeyValuePair<string, string> p in d) l2.Add(p.Key + "=" + p.Value); File.WriteAllLines(path, l2.ToArray(), Encoding.UTF8); } catch (Exception) { }
+                    try { List<string> l2 = new List<string>(); foreach (KeyValuePair<string, string> p in d) l2.Add(p.Key + "=" + Esc(p.Value)); File.WriteAllLines(path, l2.ToArray(), Encoding.UTF8); } catch (Exception) { }
                 }
             }
         }

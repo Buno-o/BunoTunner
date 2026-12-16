@@ -84,6 +84,7 @@ namespace BunoTunner
         protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
+            if (Width < 1 || Height < 1) return;   // v1.66: o pincel de degrade da erro com tamanho 0
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             Xp.ClearBack(this, g);
@@ -399,6 +400,7 @@ namespace BunoTunner
         public TaskPane() { DoubleBuffered = true; BackColor = Xp.PaneMid; }
         protected override void OnPaint(PaintEventArgs e)
         {
+            if (Width < 1 || Height < 1) return;   // v1.66: o pincel de degrade da erro com tamanho 0
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (LinearGradientBrush br = new LinearGradientBrush(ClientRectangle, Xp.PaneTop, Xp.PaneBot, 90f))

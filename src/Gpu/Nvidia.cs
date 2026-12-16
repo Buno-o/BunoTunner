@@ -52,6 +52,8 @@ namespace BunoTunner
         [DllImport(DLL, CallingConvention = CC)] static extern int nvmlDeviceGetHandleByIndex_v2(uint i, out IntPtr h);
         [DllImport(DLL, CallingConvention = CC)] static extern int nvmlDeviceGetName(IntPtr h, StringBuilder s, uint len);
         [DllImport(DLL, CallingConvention = CC)] static extern int nvmlDeviceGetUUID(IntPtr h, StringBuilder s, uint len);
+        [DllImport(DLL, CallingConvention = CC)] static extern int nvmlDeviceGetPciInfo_v3(IntPtr h, IntPtr pci);
+        [DllImport(DLL, CallingConvention = CC)] static extern int nvmlDeviceGetPciInfo_v2(IntPtr h, IntPtr pci);
         [DllImport(DLL, CallingConvention = CC)] static extern int nvmlDeviceGetVbiosVersion(IntPtr h, StringBuilder s, uint len);
         [DllImport(DLL, CallingConvention = CC)] static extern int nvmlDeviceGetTemperature(IntPtr h, int sensor, out uint t);
         [DllImport(DLL, CallingConvention = CC)] static extern int nvmlDeviceGetTemperatureThreshold(IntPtr h, int type, out uint t);
@@ -151,6 +153,21 @@ namespace BunoTunner
             return l;
         }
         public static string Name(IntPtr h) { return S(nvmlDeviceGetName, h); }
+        // v1.66: barramento PCI da placa (nvmlPciInfo_t: busIdLegacy[16], domain, bus, device, pciDeviceId, pciSubSystemId, busId[32])
+        public static uint? PciBus(IntPtr h)
+        {
+            IntPtr b = Marshal.AllocHGlobal(128);
+            try
+            {
+                for (int i = 0; i < 128; i += 4) Marshal.WriteInt32(b, i, 0);
+                int r;
+                try { r = nvmlDeviceGetPciInfo_v3(h, b); } catch (EntryPointNotFoundException) { r = -1; }
+                if (r != 0) { try { r = nvmlDeviceGetPciInfo_v2(h, b); } catch (EntryPointNotFoundException) { r = -1; } }
+                return r == 0 ? (uint?)(uint)Marshal.ReadInt32(b, 20) : null;
+            }
+            catch (Exception) { return null; }
+            finally { Marshal.FreeHGlobal(b); }
+        }
         public static string Uuid(IntPtr h) { return S(nvmlDeviceGetUUID, h); }
         public static string Vbios(IntPtr h) { return S(nvmlDeviceGetVbiosVersion, h); }
 
@@ -403,6 +420,35 @@ namespace BunoTunner
             }
             return true;
         }
+        // v1.66: o NVML e o NvAPI podem listar as placas em ordem diferente: acha no NvAPI a placa com o mesmo barramento PCI (-1 = nao achou)
+        delegate int DBus(IntPtr gpu, out uint bus);
+        static DBus busOf; static bool busTried;
+        public static int IndexOfBus(uint bus)
+        {
+            string err;
+            if (!Init(out err)) return -1;
+            if (!busTried)
+            {
+                busTried = true;
+                try { IntPtr p = QueryInterface(0x1BE0B8E5); if (p != IntPtr.Zero) busOf = (DBus)Marshal.GetDelegateForFunctionPointer(p, typeof(DBus)); } catch (Exception) { }   // NvAPI_GPU_GetBusId
+            }
+            if (busOf == null) return -1;
+            IntPtr handles = Marshal.AllocHGlobal(64 * IntPtr.Size);
+            try
+            {
+                for (int i = 0; i < 64 * IntPtr.Size; i++) Marshal.WriteByte(handles, i, 0);
+                uint cnt = 0;
+                if (enumGpu(handles, ref cnt) != 0) return -1;
+                for (int i = 0; i < (int)cnt && i < 64; i++)
+                {
+                    uint b; IntPtr g = Marshal.ReadIntPtr(handles, i * IntPtr.Size);
+                    if (g != IntPtr.Zero && busOf(g, out b) == 0 && b == bus) return i;
+                }
+                return -1;
+            }
+            catch (Exception) { return -1; }
+            finally { Marshal.FreeHGlobal(handles); }
+        }
         static IntPtr Phys(int gpuIndex, out string err)
         {
             err = null;
@@ -595,7 +641,7 @@ namespace BunoTunner
             List<VoltCtl> l = new List<VoltCtl>();
             VoltCtl c = new VoltCtl(); c.Key = "boost"; c.Name = "Voltage Boost"; c.Unit = "%"; c.Min = 0; c.Max = 100; c.Def = 0;
             c.Tip = "Deixa a placa usar os degraus mais altos da curva de tensão (o mesmo \"Core Voltage %\" do Afterburner). Não fixa uma tensão.";
-            string e; int? b = NvApi.GetBoost(g.NvIndex, out e);
+            string e; int? b = NvApi.GetBoost(g.NvApiIndex, out e);
             if (b.HasValue) { c.Ok = true; c.Cur = Math.Max(0, Math.Min(100, b.Value)); } else c.Why = e ?? "não suportado";
             l.Add(c);
             return l;
@@ -603,10 +649,10 @@ namespace BunoTunner
         public override string SetVolts(List<KeyValuePair<string, int>> v)
         {
             foreach (KeyValuePair<string, int> k in v)
-                if (k.Key == "boost") { string e = NvApi.SetBoost(g.NvIndex, k.Value); return e == null ? "OK (NvAPI)" : "Falhou: " + e; }
+                if (k.Key == "boost") { string e = NvApi.SetBoost(g.NvApiIndex, k.Value); return e == null ? "OK (NvAPI)" : "Falhou: " + e; }
             return "não suportado";
         }
-        public override string ResetVolts() { string e = NvApi.SetBoost(g.NvIndex, 0); return e == null ? "OK" : "Falhou: " + e; }
-        public override double? CoreVolt() { return NvApi.CoreVolt(g.NvIndex); }
+        public override string ResetVolts() { string e = NvApi.SetBoost(g.NvApiIndex, 0); return e == null ? "OK" : "Falhou: " + e; }
+        public override double? CoreVolt() { return NvApi.CoreVolt(g.NvApiIndex); }
     }
 }

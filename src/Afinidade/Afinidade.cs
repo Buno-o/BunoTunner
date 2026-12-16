@@ -614,12 +614,12 @@ namespace BunoTunner
         {
             {
                 List<string> l = new List<string>();
-                foreach (AffPreset a in Presets) if (!a.Auto) l.Add(a.Name + "~=~" + a.Sel + "~=~" + a.Prio + "~=~" + a.Mem + "~=~" + a.Io + "~=~" + a.GPrio + "~=~" + a.GPref + "~=~" + a.Eco + "~=~" + a.Boost);
+                foreach (AffPreset a in Presets) if (!a.Auto) l.Add(Util.SemSep(a.Name) + "~=~" + a.Sel + "~=~" + a.Prio + "~=~" + a.Mem + "~=~" + a.Io + "~=~" + a.GPrio + "~=~" + a.GPref + "~=~" + a.Eco + "~=~" + a.Boost);
                 Settings.Set("aff.presets", string.Join("~|~", l.ToArray()));
                 List<string> r = new List<string>();
                 foreach (AffRule x in Rules)
                 {
-                    string e = x.Proc + "~=~" + (x.Preset ?? "") + "~=~" + (x.On ? "1" : "0");
+                    string e = x.Proc + "~=~" + Util.SemSep(x.Preset) + "~=~" + (x.On ? "1" : "0");   // v1.66: mesmo nome limpo do preset
                     AffPreset c = x.Cfg; if (c != null) e += "~=~cfg~=~" + c.Sel + "~=~" + c.Prio + "~=~" + c.Mem + "~=~" + c.Io + "~=~" + c.GPrio + "~=~" + c.GPref + "~=~" + c.Eco + "~=~" + c.Boost;
                     r.Add(e);
                 }
@@ -1445,7 +1445,7 @@ namespace BunoTunner
         {
             string n = PromptForm.Ask(this, "Preset", "Nome do preset (ex.: Jogo competitivo):", targets.Count > 0 ? targets[0].Name : "");
             if (string.IsNullOrEmpty(n)) return;
-            AffPreset a = FromUi(); a.Name = n.Trim();
+            AffPreset a = FromUi(); a.Name = Util.SemSep(n).Trim(); if (a.Name.Length == 0) return;   // v1.66: "~|~"/"~=~" no nome estragavam a lista salva
             lock (AffStore.Lk)
             {
                 int i = -1; for (int k = 0; k < AffStore.Presets.Count; k++) if (AffStore.Presets[k].Name == a.Name) i = k;
@@ -1456,7 +1456,7 @@ namespace BunoTunner
         }
         void SavePreset()
         {
-            string n = txName.Text.Trim();
+            string n = Util.SemSep(txName.Text).Trim();   // v1.66: "~|~"/"~=~" no nome estragavam a lista salva
             if (n.Length == 0) { Dlg.Show(this, "Dê um nome ao preset.", "BunoTunner"); return; }
             if (CpuTopo.Bits(CpuSel()) == 0) { Dlg.Show(this, "Marque pelo menos um CPU na aba Núcleos.", "BunoTunner"); return; }
             AffPreset a = FromUi(); a.Name = n;
@@ -1587,7 +1587,7 @@ namespace BunoTunner
             AffPreset a = AffStore.CfgOf(r); if (a == null) return;
             string n = PromptForm.Ask(this, "Preset", "Nome do preset (ex.: Jogo competitivo):", r.Proc.Replace(".exe", ""));
             if (string.IsNullOrEmpty(n)) return;
-            AffPreset c = a.Clone(); c.Name = n.Trim(); c.Auto = false;
+            AffPreset c = a.Clone(); c.Name = Util.SemSep(n).Trim(); c.Auto = false; if (c.Name.Length == 0) return;   // v1.66
             lock (AffStore.Lk)
             {
                 int i = -1; for (int k = 0; k < AffStore.Presets.Count; k++) if (AffStore.Presets[k].Name == c.Name && !AffStore.Presets[k].Auto) i = k;

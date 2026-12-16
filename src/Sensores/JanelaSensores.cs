@@ -56,6 +56,7 @@ namespace BunoTunner
         int colorIdx, lastSeen = -1, sortCol = -1;
         DateTime infoUntil = DateTime.MinValue;
         XpText txInt; int lastPeriod;
+        HashSet<string> pendPlot = new HashSet<string>();
 
         static TileDef[] AllTiles()
         {
@@ -130,8 +131,12 @@ namespace BunoTunner
             if (saved == null) Essentials();
             else
                 foreach (string k in saved.Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    bool achou = false;
                     foreach (Sn s in list)
-                        if (s.Key == k) { Plot(s, true); break; }
+                        if (s.Key == k) { Plot(s, true); achou = true; break; }
+                    if (!achou) pendPlot.Add(k);   // v1.66: sensor que ainda nao existe (fase 2: discos, RAM, rede...) entra no grafico quando aparecer
+                }
 
             EventHandler rb = delegate { if (!catUpdating) Rebuild(); };
             txSearch.Box.TextChanged += rb; lbCat.SelectedIndexChanged += rb; cbType.SelectedIndexChanged += rb;
@@ -200,6 +205,9 @@ namespace BunoTunner
             chkOnly = UI.Opt(f, "Só no gráfico", 646, 8, 100, false);
             UI.Btn(f, "Essenciais", 756, 5, 84, delegate { Essentials(); });
             UI.Btn(f, "Desmarcar tudo", 846, 5, 110, delegate { ClearPlot(); });
+            // v1.66: icones de sensores na bandeja do Windows (numero desenhado pelo proprio BunoTunner)
+            XpButton bTray = UI.Btn(f, "Ícones na bandeja...", 962, 5, 134, delegate { TrayIconsForm.Open(this); });
+            tip.SetToolTip(bTray, "Mostra o valor de sensores escolhidos como ícones na bandeja do Windows (perto do relógio), com cores por faixa de valor.");
             tip.SetToolTip(txSearch, "Digite parte do nome. Várias palavras = todas precisam aparecer (ex.: core temp). Ctrl+A seleciona tudo.");
             tip.SetToolTip(txSearch.Box, "Digite parte do nome. Várias palavras = todas precisam aparecer (ex.: core temp). Ctrl+A seleciona tudo.");
             tip.SetToolTip(cbType, "Filtrar por tipo de medida (temperatura, uso, clock...)");
@@ -446,8 +454,27 @@ namespace BunoTunner
         }
 
 
+        // v1.66: a janela copiava a lista na hora de abrir; sensores que entram depois (fase 2 ~3 s depois: discos/RAM/rede; RPM que aparece
+        // depois) so apareciam fechando e abrindo de novo. Agora a lista e relida do SensorHub quando ele ganha sensores novos
+        int hubSeen = -1;
+        void FollowHub()
+        {
+            List<Sn> g = SensorHub.GpuSensors, p = SensorHub.PcSensors;
+            int n = g.Count + p.Count;
+            if (n == hubSeen) return;
+            hubSeen = n;
+            if (n == list.Count) return;   // a lista da janela ja e a do SensorHub
+            HashSet<Sn> had = new HashSet<Sn>(list);
+            List<Sn> all = new List<Sn>(); all.AddRange(g); all.AddRange(p);
+            list = all;
+            foreach (Sn s in all)
+                if (!had.Contains(s) && pendPlot.Contains(s.Key)) { pendPlot.Remove(s.Key); Plot(s, true); }
+            Rebuild();
+        }
+
         void Tick2()
         {
+            FollowHub();
             if (lastPeriod != SensorHub.IntervalMs)
             {
                 lastPeriod = SensorHub.IntervalMs;
@@ -623,6 +650,7 @@ namespace BunoTunner
         {
             List<string> ks = new List<string>();
             foreach (Sn s in ser.Keys) ks.Add(s.Key);
+            foreach (string k in pendPlot) if (!ks.Contains(k)) ks.Add(k);   // v1.66: os que ainda nao apareceram continuam salvos
             Settings.Set(key + ".plot", string.Join("~|~", ks.ToArray()));
             Settings.Set(key + ".win", cbWin.SelectedIndex.ToString());
             Settings.Set(key + ".norm", chkNorm.Checked ? "1" : "0");

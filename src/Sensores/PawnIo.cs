@@ -55,20 +55,46 @@ namespace BunoTunner
         {
             if (Installed()) { Dlg.Show(owner, "O PawnIO já está instalado.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             if (Dlg.Show(owner, "Baixar e instalar o PawnIO agora?\n\nO instalador oficial (github.com/namazso/PawnIO.Setup) será baixado e pedirá permissão de administrador.", "BunoTunner - PawnIO", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            string exe = Path.Combine(Path.GetTempPath(), "PawnIO_setup.exe");
             owner.Enabled = false;
             Th.ThreadPool.QueueUserWorkItem(delegate
             {
-                string err = null; bool done = false;
+                string err = null; bool done = false, conf = false, baixou = false; string exe = null;
                 try
                 {
                     System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072 | (System.Net.SecurityProtocolType)768;
+                    // v1.66: SHA-256 que o GitHub publica para o instalador (quando a API responde)
+                    string sha = null;
+                    try
+                    {
+                        using (System.Net.WebClient wa = new System.Net.WebClient())
+                        {
+                            wa.Headers[System.Net.HttpRequestHeader.UserAgent] = "BunoTunner";
+                            string js = wa.DownloadString("https://api.github.com/repos/namazso/PawnIO.Setup/releases/latest");
+                            Match m = Regex.Match(js, "\"name\"\\s*:\\s*\"PawnIO_setup\\.exe\".*?\"digest\"\\s*:\\s*\"sha256:([0-9a-fA-F]{64})\"", RegexOptions.Singleline);
+                            if (m.Success) sha = m.Groups[1].Value.ToLowerInvariant();
+                        }
+                    }
+                    catch (Exception) { }
+                    // v1.66: baixa para a pasta segura (antes %TEMP%, onde outro programa podia trocar o arquivo antes de rodar como administrador)
+                    exe = PastaSegura.Arquivo("PawnIO_setup.exe");
                     using (System.Net.WebClient wc = new System.Net.WebClient())
                         wc.DownloadFile("https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe", exe);
+                    baixou = true;
+                    // v1.66: so executa se a assinatura digital for valida ou o SHA-256 bater com o publicado no GitHub
+                    string who, st = Assinatura.Status(exe, out who);
+                    conf = st == "Valid";
+                    if (!conf && sha != null) try { conf = Instalacao.Sha256(exe) == sha; } catch (Exception) { }
+                    if (!conf)
+                    {
+                        try { File.Delete(exe); } catch (Exception) { }
+                        throw new Exception(Lang.Pick("o instalador baixado não tem assinatura digital válida (" + (st.Length > 0 ? st : "?") + ") nem SHA-256 publicado que confira; por segurança ele não foi executado",
+                            "the downloaded installer has no valid digital signature (" + (st.Length > 0 ? st : "?") + ") and no published SHA-256 that matches; for safety it was not run"));
+                    }
                     ProcessStartInfo psi = new ProcessStartInfo(exe); psi.UseShellExecute = true; psi.Verb = "runas";
                     using (Process p = Process.Start(psi)) { if (p != null) { p.WaitForExit(); done = true; } }
+                    try { File.Delete(exe); } catch (Exception) { }
                 }
-                catch (Exception ex) { err = ex.Message; }
+                catch (Exception ex) { err = ex.Message; if (exe != null && baixou && !conf) try { File.Delete(exe); } catch (Exception) { } }
                 try
                 {
                     owner.BeginInvoke(new Action(delegate

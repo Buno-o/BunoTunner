@@ -508,14 +508,36 @@ namespace BunoTunner
         static void EnsureWuService(Action<string> log)
         {
             int c;
-            string q = Proc.Run("sc.exe", "qc wuauserv", 15000, out c);
-            if (q.IndexOf("DISABLED", StringComparison.OrdinalIgnoreCase) >= 0 || q.IndexOf("DESATIVADO", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (WuStartType() == 4)   // v1.66: pelo numero (4 = desativado), que nao depende do idioma do Windows
             {
                 log("  O serviço Windows Update está desativado; ativando para esta operação...");
                 Proc.Run("sc.exe", "config wuauserv start= demand", 15000, out c);
             }
             Proc.Run("sc.exe", "start wuauserv", 15000, out c);
             Proc.Run("sc.exe", "start bits", 15000, out c);
+        }
+
+        // v1.66: tipo de inicio do servico do Windows Update (2 automatico, 3 manual, 4 desativado; -1 = nao deu para ler).
+        // Antes o desativado era reconhecido so pelo texto "DISABLED"/"DESATIVADO" do sc qc (Windows em outro idioma escrevia outra palavra)
+        static int WuStartType()
+        {
+            try
+            {
+                using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\wuauserv"))
+                {
+                    object v = k == null ? null : k.GetValue("Start");
+                    if (v is int) return (int)v;
+                }
+            }
+            catch (Exception) { }
+            int c;
+            string q = Proc.Run("sc.exe", "qc wuauserv", 15000, out c);
+            Match m = Regex.Match(q, @"START_TYPE\s*:\s*(\d+)");
+            if (m.Success) return int.Parse(m.Groups[1].Value);
+            // o nome do campo tambem pode vir traduzido: o tipo de inicio e o 2o campo numerico da lista ("TYPE", "START_TYPE", ...)
+            MatchCollection ms = Regex.Matches(q, @":\s*(\d+)\s+[A-Z_]+", RegexOptions.Multiline);
+            if (ms.Count >= 2) return int.Parse(ms[1].Groups[1].Value);
+            return q.IndexOf("DISABLED", StringComparison.OrdinalIgnoreCase) >= 0 || q.IndexOf("DESATIVADO", StringComparison.OrdinalIgnoreCase) >= 0 ? 4 : -1;
         }
 
         static string LogPath { get { return Path.Combine(Instalacao.Dados, "BunoTunner_drivers.log"); } }

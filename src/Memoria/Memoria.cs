@@ -96,6 +96,8 @@ namespace BunoTunner
         public static void Open(string file, string args) { Process p = Process.Start(file, args); if (p != null) p.Dispose(); }
         public static void Open(ProcessStartInfo psi) { Process p = Process.Start(psi); if (p != null) p.Dispose(); }
         // roda um programa e devolve a saida (stdout + stderr) e o codigo de saida
+        // v1.66: a saida e lida em segundo plano (igual ao XFastRam.Run2). Antes o ReadToEnd vinha ANTES do WaitForExit: comando travado
+        // (PowerShell/WMI/schtasks...) deixava a acao em "Aguarde" para sempre e o stderr cheio (>4 KB) travava o programa chamado
         public static string Run(string exe, string args, int timeoutMs, out int code)
         {
             code = -1;
@@ -104,15 +106,41 @@ namespace BunoTunner
                 ProcessStartInfo psi = new ProcessStartInfo(exe, args);
                 psi.UseShellExecute = false; psi.CreateNoWindow = true;
                 psi.RedirectStandardOutput = true; psi.RedirectStandardError = true;
-                using (Process p = Process.Start(psi))
+                StringBuilder so = new StringBuilder(), se = new StringBuilder();
+                System.Threading.ManualResetEvent fo = new System.Threading.ManualResetEvent(false), fe = new System.Threading.ManualResetEvent(false);
+                try
                 {
-                    string o = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
-                    if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch (Exception) { } return o + "\n(tempo esgotado)"; }
-                    code = p.ExitCode;
-                    return o.Trim();
+                    using (Process p = new Process())
+                    {
+                        p.StartInfo = psi;
+                        p.OutputDataReceived += delegate(object o, DataReceivedEventArgs e) { if (e.Data == null) { try { fo.Set(); } catch (Exception) { } } else lock (so) so.AppendLine(e.Data); };
+                        p.ErrorDataReceived += delegate(object o, DataReceivedEventArgs e) { if (e.Data == null) { try { fe.Set(); } catch (Exception) { } } else lock (se) se.AppendLine(e.Data); };
+                        p.Start();
+                        p.BeginOutputReadLine(); p.BeginErrorReadLine();
+                        Stopwatch sw = Stopwatch.StartNew();
+                        if (!p.WaitForExit(timeoutMs))
+                        {
+                            try { p.Kill(); } catch (Exception) { }
+                            fo.WaitOne(1000); fe.WaitOne(1000);
+                            return Junta(so, se) + "\n(tempo esgotado)";
+                        }
+                        // o resto da saida que ainda estava no caminho (um processo filho que herdou a saida nao prende mais que isto)
+                        int left = (int)Math.Max(1000, Math.Min(5000, timeoutMs - sw.ElapsedMilliseconds));
+                        fo.WaitOne(left); fe.WaitOne(left);
+                        code = p.ExitCode;
+                        return Junta(so, se).Trim();
+                    }
                 }
+                finally { fo.Close(); fe.Close(); }
             }
             catch (Exception ex) { return "Erro ao executar " + exe + ": " + ex.Message; }
+        }
+        static string Junta(StringBuilder so, StringBuilder se)
+        {
+            string a, b;
+            lock (so) a = so.ToString();
+            lock (se) b = se.ToString();
+            return a + b;
         }
     }
 
