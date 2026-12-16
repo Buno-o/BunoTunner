@@ -23,7 +23,9 @@ namespace BunoTunner
         public string Key = "";                                   // Sn.Key do sensor
         public Color Fg = Color.White, Bg = Color.FromArgb(24, 24, 24);
         public bool Transp;                                       // fundo transparente
-        public float? Lim1 = null, Lim2 = null;                   // "acima de" (na unidade escolhida para o sensor)
+        // v1.68: a troca de cor por limite saiu (pedido do usuario: a cor e sempre a escolhida). Os campos continuam sendo lidos e
+        // gravados de volta como estavam no .ini (versao antiga le sem erro), mas nao mudam mais o desenho
+        public float? Lim1 = null, Lim2 = null;
         public Color C1 = Color.FromArgb(255, 215, 0), C2 = Color.FromArgb(255, 64, 48);
         public string FontName = "Tahoma"; public bool Bold = true;
 
@@ -200,12 +202,6 @@ namespace BunoTunner
             if (a < 9.95 && Math.Abs(v - Math.Round(v)) >= 0.05) return v.ToString("0.0");
             return Math.Round(v).ToString("0");
         }
-        public static Color ColorFor(TrayIconDef d, float? v)
-        {
-            if (v.HasValue && d.Lim2.HasValue && v.Value > d.Lim2.Value) return d.C2;
-            if (v.HasValue && d.Lim1.HasValue && v.Value > d.Lim1.Value) return d.C1;
-            return d.Fg;
-        }
         // desenha o numero ocupando o icone inteiro (a fonte e espremida na horizontal quando nao cabe: 3 digitos ficam mais estreitos)
         public static Bitmap Render(TrayIconDef d, string txt, Color fg, int sz)
         {
@@ -254,7 +250,7 @@ namespace BunoTunner
                 float? raw = sn != null ? sn.Last : null;
                 float? v = raw.HasValue ? (float?)sn.Conv(raw.Value) : null;
                 string txt = v.HasValue ? Num(v.Value) : "-";
-                Color c = ColorFor(s.D, v);
+                Color c = s.D.Fg;   // v1.68: sempre a cor escolhida (sem troca por limite)
                 if (txt != s.Shown || c.ToArgb() != s.Col || s.H == IntPtr.Zero)
                 {
                     using (Bitmap b = Render(s.D, txt, c, sz))
@@ -299,12 +295,15 @@ namespace BunoTunner
         readonly Dictionary<Sn, ListViewItem> itemOf = new Dictionary<Sn, ListViewItem>();
         List<int> catMap = new List<int>();
         int hubSeen = -1, lastSeen = -1, nShown, nTotal; bool loading, catBusy, dblBlock;
+        // v1.68 (F2): a caixinha so vale quando a janela ja esta pronta e o clique/tecla veio do usuario; icone tirado nesta janela fica
+        // guardado (cores, fonte) e volta igual se o mesmo sensor for marcado de novo
+        bool ready, userAny; int userTick;
+        readonly Dictionary<string, TrayIconDef> removed = new Dictionary<string, TrayIconDef>();
         // direita: icones escolhidos e aparencia
         XpList li; ImageList pil;
         readonly List<Bitmap> chips = new List<Bitmap>(); readonly List<string> chipSig = new List<string>();
         XpOption chkOn, chkHide, chkTransp, chkBold;
-        Label swFg, swBg, swC1, swC2; XpText txL1, txL2; ComboBox cbFont; PictureBox pvBig, pvReal; Label lblSel, lblDev;
-        readonly PictureBox[] pvBand = new PictureBox[3]; readonly Label[] lbBand = new Label[3];
+        Label swFg, swBg; ComboBox cbFont; PictureBox pvBig, pvReal; Label lblSel, lblDev;
         bool filling;
 
         // categorias: as mesmas areas da janela Sensores ("Coolers" e "Outros" so aparecem quando tem sensor)
@@ -361,21 +360,36 @@ namespace BunoTunner
             chkUsed.CheckedChanged += delegate { Rebuild(); };
             // caixinha marcada = icone na bandeja; desmarcar tira o icone
             lv.ItemCheck += delegate(object o, ItemCheckEventArgs e) { if (dblBlock && !loading) e.NewValue = e.CurrentValue; };
-            lv.ItemChecked += delegate(object o, ItemCheckedEventArgs e) { if (!loading) Toggle(e.Item); };
+            lv.ItemChecked += delegate(object o, ItemCheckedEventArgs e)
+            {
+                if (loading) return;
+                // v1.68 (F2): ao criar a lista na tela o Windows tambem avisa (as vezes "desmarcado" e logo "marcado"); antes isso tirava o
+                // icone e criava outro com o padrao no fim da lista, e o OK gravava o padrao por cima. Agora so o clique/tecla do usuario conta
+                if (!ready || !UserAct()) { if (ready && IsHandleCreated) BeginInvoke(new Action(SyncChecks)); return; }
+                Toggle(e.Item);
+            };
             // duplo clique: o ListView trocaria a caixinha (e tiraria o icone de quem ja esta na bandeja); aqui o duplo clique so adiciona
             lv.MouseDown += delegate(object o, MouseEventArgs e)
             {
-                if (e.Button != MouseButtons.Left || e.Clicks < 2) return;
+                if (e.Button != MouseButtons.Left) return;
                 ListViewHitTestInfo h = lv.HitTest(e.Location);
-                if (h.Item == null || h.Location == ListViewHitTestLocations.StateImage) return;
+                if (h.Item == null) return;
+                if (h.Location == ListViewHitTestLocations.StateImage) { userAny = true; userTick = Environment.TickCount; return; }   // clique na caixinha
+                if (e.Clicks < 2) return;
                 dblBlock = true; ListViewItem hit = h.Item;
                 BeginInvoke(new Action(delegate { dblBlock = false; Sn s = hit.Tag as Sn; if (s != null) AddSn(s); }));
             };
-            lv.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { AddSelected(); e.Handled = true; e.SuppressKeyPress = true; } };
+            lv.KeyDown += delegate(object o, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Space) { userAny = true; userTick = Environment.TickCount; }   // Espaco marca/desmarca a caixinha
+                if (e.KeyCode == Keys.Enter) { AddSelected(); e.Handled = true; e.SuppressKeyPress = true; }
+            };
+            Shown += delegate { BeginInvoke(new Action(delegate { ready = true; SyncChecks(); })); };
 
             // ---------------- direita: icones escolhidos + aparencia ----------------
-            XpGroup gI = new XpGroup(); gI.Title = "Ícones na bandeja"; gI.SetBounds(624, 70, 364, 168); gI.Anchor = AnchorStyles.Top | AnchorStyles.Right; Controls.Add(gI);
-            li = new XpList(); li.SetBounds(12, 26, 258, 130); li.View = View.Details; li.FullRowSelect = true; li.HideSelection = false; li.MultiSelect = false;
+            // v1.68 (F1): sem os limites e a faixa de cores, o grupo "Icone selecionado" ficou menor e a lista de icones ganhou o espaco
+            XpGroup gI = new XpGroup(); gI.Title = "Ícones na bandeja"; gI.SetBounds(624, 70, 364, 296); gI.Anchor = AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom; Controls.Add(gI);
+            li = new XpList(); li.SetBounds(12, 26, 258, 258); li.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom; li.View = View.Details; li.FullRowSelect = true; li.HideSelection = false; li.MultiSelect = false;
             li.BackColor = Xp.EditBg; li.Font = Xp.Ui; li.HeaderStyle = ColumnHeaderStyle.Nonclickable; li.ShowItemToolTips = true;
             li.Columns.Add("Sensor", 172); li.Columns.Add("Agora", 62);
             pil = new ImageList(); pil.ColorDepth = ColorDepth.Depth32Bit; pil.ImageSize = new Size(20, 20);
@@ -386,42 +400,28 @@ namespace BunoTunner
             UI.Btn(gI, "Descer", 278, 90, 76, delegate { MoveSel(1); });
             Label lh = UI.Lbl(gI, "ordem da bandeja", 276, 122, small, Xp.Dim); lh.AutoSize = false; lh.SetBounds(276, 122, 84, 30);
 
-            XpGroup gA = new XpGroup(); gA.Title = "Ícone selecionado"; gA.SetBounds(624, 244, 364, 360); gA.Anchor = AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom; Controls.Add(gA);
+            XpGroup gA = new XpGroup(); gA.Title = "Ícone selecionado"; gA.SetBounds(624, 372, 364, 232); gA.Anchor = AnchorStyles.Right | AnchorStyles.Bottom; Controls.Add(gA);
             lblSel = UI.Lbl(gA, "", 12, 24, Xp.UiBold, Xp.GroupText); lblSel.AutoSize = false; lblSel.SetBounds(12, 24, 340, 16); lblSel.Tag = "nolang"; lblSel.AutoEllipsis = true;
             lblDev = UI.Lbl(gA, "", 12, 41, Xp.Ui, Xp.Dim); lblDev.AutoSize = false; lblDev.SetBounds(12, 41, 340, 16); lblDev.Tag = "nolang"; lblDev.AutoEllipsis = true;
             int y0 = 70;
             UI.Lbl(gA, "Cor do número:", 12, y0 + 4); swFg = Swatch(gA, 138, y0, delegate(TrayIconDef d, Color c) { d.Fg = c; }, delegate(TrayIconDef d) { return d.Fg; });
             UI.Lbl(gA, "Fundo:", 12, y0 + 30); swBg = Swatch(gA, 138, y0 + 26, delegate(TrayIconDef d, Color c) { d.Bg = c; }, delegate(TrayIconDef d) { return d.Bg; });
             chkTransp = UI.Opt(gA, "Transparente", 190, y0 + 28, 98, false);
-            UI.Lbl(gA, "Limite 1: acima de", 12, y0 + 58); txL1 = UI.Txt(gA, 138, y0 + 54, 48, ""); swC1 = Swatch(gA, 192, y0 + 54, delegate(TrayIconDef d, Color c) { d.C1 = c; }, delegate(TrayIconDef d) { return d.C1; });
-            UI.Lbl(gA, "Limite 2: acima de", 12, y0 + 84); txL2 = UI.Txt(gA, 138, y0 + 80, 48, ""); swC2 = Swatch(gA, 192, y0 + 80, delegate(TrayIconDef d, Color c) { d.C2 = c; }, delegate(TrayIconDef d) { return d.C2; });
-            UI.Lbl(gA, "Fonte:", 12, y0 + 114);
-            cbFont = new ComboBox(); cbFont.DropDownStyle = ComboBoxStyle.DropDownList; cbFont.Font = Xp.Ui; cbFont.SetBounds(62, y0 + 110, 128, 22); cbFont.Tag = "nolang"; cbFont.MaxDropDownItems = 20;
+            UI.Lbl(gA, "Fonte:", 12, y0 + 60);
+            cbFont = new ComboBox(); cbFont.DropDownStyle = ComboBoxStyle.DropDownList; cbFont.Font = Xp.Ui; cbFont.SetBounds(62, y0 + 56, 128, 22); cbFont.Tag = "nolang"; cbFont.MaxDropDownItems = 20;
             string[] fl = TrayIcons.InstalledFonts();   // v1.67: so as fontes instaladas
             if (fl.Length == 0) fl = new string[] { "Tahoma", "Segoe UI", "Arial", "Verdana", "Consolas" };   // nao deu para ler a lista: as que vem com o Windows
             foreach (string f in fl) cbFont.Items.Add(f);
             gA.Controls.Add(cbFont);
-            chkBold = UI.Opt(gA, "Negrito", 200, y0 + 112, 80, false);
+            chkBold = UI.Opt(gA, "Negrito", 200, y0 + 58, 80, false);
             pvBig = new PictureBox(); pvBig.SetBounds(292, 70, 62, 62); pvBig.BorderStyle = BorderStyle.FixedSingle; pvBig.Paint += PaintBig; gA.Controls.Add(pvBig);
             pvReal = new PictureBox(); pvReal.SetBounds(314, 140, 18, 18); pvReal.Paint += PaintReal; gA.Controls.Add(pvReal);
             Label lr = UI.Lbl(gA, "tamanho real", 276, 162, small, Xp.Dim); lr.AutoSize = false; lr.SetBounds(270, 162, 86, 14); lr.TextAlign = ContentAlignment.MiddleCenter;
-            // como fica em cada faixa de valor (normal, acima do limite 1, acima do limite 2)
-            UI.Lbl(gA, "Como fica em cada faixa:", 12, 208, Xp.UiBold);
-            for (int i = 0; i < 3; i++)
-            {
-                int ci = i, x = 12 + i * 116;
-                PictureBox p = new PictureBox(); p.SetBounds(x, 232, 20, 20);
-                p.Paint += delegate(object o, PaintEventArgs e) { PaintBand(ci, e.Graphics); };
-                gA.Controls.Add(p); pvBand[i] = p;
-                Label bl = UI.Lbl(gA, "", x + 24, 236, small, Xp.Dim); bl.Tag = "nolang"; lbBand[i] = bl;
-            }
-            Label ap = UI.Lbl(gA, "Valor ao vivo na lista: ícone e número atualizam a cada 1,5 s.", 12, 276, small2, Xp.Dim);
-            ap.AutoSize = false; ap.SetBounds(12, 276, 340, 30);
+            Label ap = UI.Lbl(gA, "Valor ao vivo na lista: ícone e número atualizam a cada 1,5 s.", 12, 190, small2, Xp.Dim);
+            ap.AutoSize = false; ap.SetBounds(12, 190, 340, 30);
             chkTransp.CheckedChanged += delegate { if (filling) return; TrayIconDef d = Sel(); if (d != null) { d.Transp = chkTransp.Checked; Changed(); } };
             chkBold.CheckedChanged += delegate { if (filling) return; TrayIconDef d = Sel(); if (d != null) { d.Bold = chkBold.Checked; Changed(); } };
             cbFont.SelectedIndexChanged += delegate { if (filling) return; TrayIconDef d = Sel(); if (d != null && cbFont.SelectedItem != null) { d.FontName = (string)cbFont.SelectedItem; Changed(); } };
-            txL1.Box.TextChanged += delegate { if (filling) return; TrayIconDef d = Sel(); if (d != null) { d.Lim1 = Lim(txL1.Text); Changed(); } };
-            txL2.Box.TextChanged += delegate { if (filling) return; TrayIconDef d = Sel(); if (d != null) { d.Lim2 = Lim(txL2.Text); Changed(); } };
 
             chkOn = UI.Opt(this, "Mostrar ícones de sensores na bandeja", 12, 616, 420, false); chkOn.Checked = TrayIcons.On;
             chkHide = UI.Opt(this, "Esconder o ícone normal do BunoTunner enquanto houver ícones de sensor", 12, 640, 520, false); chkHide.Checked = TrayIcons.HideMain;
@@ -442,8 +442,23 @@ namespace BunoTunner
             }
             catch (Exception) { }
         }
-        static float? Lim(string t) { float f; t = (t ?? "").Trim().Replace(',', '.'); return float.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out f) ? (float?)f : null; }
-        static string LimTxt(float? f) { return f.HasValue ? f.Value.ToString("0.##") : ""; }
+        // v1.68 (F2): clique na caixinha ou Espaco ha menos de 1 s
+        bool UserAct() { return userAny && unchecked(Environment.TickCount - userTick) < 1000; }
+        // deixa cada caixinha igual a lista de icones (depois de criar a lista na tela e de qualquer aviso que nao veio do usuario)
+        void SyncChecks()
+        {
+            HashSet<string> used = UsedKeys();
+            bool was = loading; loading = true;
+            try
+            {
+                foreach (KeyValuePair<Sn, ListViewItem> kv in itemOf)
+                {
+                    bool u = used.Contains(kv.Key.Key);
+                    if (kv.Value.Checked != u) kv.Value.Checked = u;
+                }
+            }
+            finally { loading = was; }
+        }
 
         Label Swatch(Control p, int x, int y, Action<TrayIconDef, Color> set, Func<TrayIconDef, Color> get)
         {
@@ -520,7 +535,7 @@ namespace BunoTunner
             if (seen != lastSeen) { if (chkNoRead.Checked) Rebuild(); else { lastSeen = seen; RefreshCats(); Status(); } }
             foreach (KeyValuePair<Sn, ListViewItem> kv in itemOf) Util.SetSub(kv.Value, 1, kv.Key.Fmt(kv.Key.Last));
             UpdIco();
-            pvBig.Invalidate(); pvReal.Invalidate(); foreach (PictureBox p in pvBand) p.Invalidate();
+            pvBig.Invalidate(); pvReal.Invalidate();
         }
 
         void Rebuild()
@@ -650,9 +665,9 @@ namespace BunoTunner
             int i = IndexOfKey(s.Key);
             if (i < 0)
             {
-                TrayIconDef d = new TrayIconDef(); d.Key = s.Key;
-                // padrao conforme o tipo: temperatura com limites 75/85; o resto so o numero
-                if (s.Type == "Temperature") { d.Lim1 = s.Conv(75f); d.Lim2 = s.Conv(85f); }
+                TrayIconDef d;
+                if (removed.TryGetValue(s.Key, out d)) removed.Remove(s.Key);   // v1.68 (F2): tirado nesta janela e marcado de novo: volta como estava
+                else { d = new TrayIconDef(); d.Key = s.Key; }                  // novo: so a cor do numero e o fundo (sem limites desde a v1.68)
                 work.Add(d); i = work.Count - 1;
             }
             Mark(s, true);
@@ -669,6 +684,7 @@ namespace BunoTunner
         void RemoveKey(string key)
         {
             int sel = IcoSel();
+            foreach (TrayIconDef d in work) if (d.Key == key && !removed.ContainsKey(key)) removed[key] = d;   // v1.68 (F2): guarda cores e fonte
             work.RemoveAll(delegate(TrayIconDef d) { return d.Key == key; });
             foreach (Sn s in list) if (s.Key == key) Mark(s, false);
             FillIco();
@@ -700,6 +716,7 @@ namespace BunoTunner
         {
             int i = IcoSel(); if (i < 0 || i >= work.Count) return;
             string key = work[i].Key;
+            if (!removed.ContainsKey(key)) removed[key] = work[i];   // v1.68 (F2): guarda cores e fonte
             work.RemoveAt(i);
             if (IndexOfKey(key) < 0) foreach (Sn s in list) if (s.Key == key) Mark(s, false);
             FillIco();
@@ -719,7 +736,7 @@ namespace BunoTunner
         static void Preview(TrayIconDef d, Sn s, bool demo, out string txt, out Color c, out float? v)
         {
             v = s != null && s.Last.HasValue ? (float?)s.Conv(s.Last.Value) : null;
-            txt = v.HasValue ? TrayIcons.Num(v.Value) : demo ? "88" : "-"; c = TrayIcons.ColorFor(d, v);
+            txt = v.HasValue ? TrayIcons.Num(v.Value) : demo ? "88" : "-"; c = d.Fg;   // v1.68 (F1): sempre a cor escolhida
         }
         static string Sig(TrayIconDef d, string txt, Color c) { return txt + "|" + c.ToArgb() + "|" + d.Cfg(); }
         static Bitmap Chip(TrayIconDef d, string txt, Color c)
@@ -732,16 +749,8 @@ namespace BunoTunner
             }
             return o;
         }
-        // cor do texto da linha: a cor da faixa (mais escura para ler no fundo claro); normal = cor da lista; sensor nao encontrado = cinza
-        static Color RowColor(TrayIconDef d, Sn s, float? v)
-        {
-            if (s == null) return Xp.Dim;
-            Color c;
-            if (v.HasValue && d.Lim2.HasValue && v.Value > d.Lim2.Value) c = d.C2;
-            else if (v.HasValue && d.Lim1.HasValue && v.Value > d.Lim1.Value) c = d.C1;
-            else return Color.Empty;
-            return Xp.EditBg.GetBrightness() < 0.45f ? c : Color.FromArgb(c.R * 3 / 5, c.G * 3 / 5, c.B * 3 / 5);
-        }
+        // cor do texto da linha: a da lista; sensor nao encontrado = cinza (v1.68: sem a cor da faixa)
+        static Color RowColor(Sn s) { return s == null ? Xp.Dim : Color.Empty; }
         void FreeChips()
         {
             foreach (Bitmap b in chips) { try { b.Dispose(); } catch (Exception) { } }
@@ -759,7 +768,7 @@ namespace BunoTunner
                     string txt; Color c; float? v; Preview(d, s, false, out txt, out c, out v);
                     Bitmap b = Chip(d, txt, c); pil.Images.Add(b); chips.Add(b); chipSig.Add(Sig(d, txt, c));
                     ListViewItem it = new ListViewItem(new string[] { IcoName(d, s), s != null ? Lang.T(s.Fmt(s.Last)) : "-" }, i);
-                    it.ToolTipText = IcoTip(d, s); it.ForeColor = RowColor(d, s, v);
+                    it.ToolTipText = IcoTip(d, s); it.ForeColor = RowColor(s);
                     li.Items.Add(it);
                 }
             }
@@ -778,9 +787,9 @@ namespace BunoTunner
                 {
                     Bitmap nb = Chip(d, txt, c), old = chips[i];
                     pil.Images[i] = nb; chips[i] = nb; chipSig[i] = sig; old.Dispose();
-                    it.ForeColor = RowColor(d, s, v); ch = true;
+                    it.ForeColor = RowColor(s); ch = true;
                 }
-                string nm = IcoName(d, s); if (it.Text != nm) { it.Text = nm; it.ForeColor = RowColor(d, s, v); }
+                string nm = IcoName(d, s); if (it.Text != nm) { it.Text = nm; it.ForeColor = RowColor(s); }
                 Util.SetSub(it, 1, s != null ? s.Fmt(s.Last) : "-");
                 string tt = IcoTip(d, s); if (it.ToolTipText != tt) it.ToolTipText = tt;
             }
@@ -807,13 +816,12 @@ namespace BunoTunner
             try
             {
                 bool on = d != null;
-                foreach (Control c in new Control[] { swFg, swBg, swC1, swC2, txL1, txL2, cbFont, chkTransp, chkBold }) c.Enabled = on;
+                foreach (Control c in new Control[] { swFg, swBg, cbFont, chkTransp, chkBold }) c.Enabled = on;
                 SelTitle();
                 if (on)
                 {
-                    swFg.BackColor = d.Fg; swBg.BackColor = d.Bg; swC1.BackColor = d.C1; swC2.BackColor = d.C2;
+                    swFg.BackColor = d.Fg; swBg.BackColor = d.Bg;
                     chkTransp.Checked = d.Transp; chkBold.Checked = d.Bold;
-                    txL1.Text = LimTxt(d.Lim1); txL2.Text = LimTxt(d.Lim2);
                     // E3: fonte salva que nao esta instalada (o icone ja saia em Tahoma): a escolha passa a ser a Tahoma
                     if (!TrayIcons.FontOk(d.FontName) && TrayIcons.FontOk("Tahoma")) d.FontName = "Tahoma";
                     int fi = -1;
@@ -822,49 +830,9 @@ namespace BunoTunner
                 }
             }
             finally { filling = false; }
-            pvBig.Invalidate(); pvReal.Invalidate(); Bands();
+            pvBig.Invalidate(); pvReal.Invalidate();
         }
-        void Changed() { pvBig.Invalidate(); pvReal.Invalidate(); Bands(); UpdIco(); }
-
-        // faixas: "normal" sempre; "acima de" so quando o limite esta preenchido
-        void Bands()
-        {
-            TrayIconDef d = Sel();
-            for (int i = 0; i < 3; i++)
-            {
-                float? lim = null;
-                if (d != null && i == 1) lim = d.Lim1;
-                if (d != null && i == 2) lim = d.Lim2;
-                bool vis = d != null && (i == 0 || lim.HasValue);
-                string t = !vis ? "" : i == 0 ? Lang.T("normal") : Lang.Pick("acima de ", "above ") + LimTxt(lim);
-                if (lbBand[i].Text != t) lbBand[i].Text = t;
-                pvBand[i].Visible = vis; lbBand[i].Visible = vis;
-                pvBand[i].Invalidate();
-            }
-        }
-        // numero de exemplo de cada faixa: abaixo do menor limite, entre os limites e acima do limite 2
-        static float Sample(TrayIconDef d, int band, float? cur)
-        {
-            if (band == 1 && d.Lim1.HasValue)
-            {
-                float a = d.Lim1.Value;
-                return d.Lim2.HasValue && d.Lim2.Value > a ? (a + d.Lim2.Value) / 2f : a + Math.Max(1f, Math.Abs(a) * 0.06f);
-            }
-            if (band == 2 && d.Lim2.HasValue) { float b = d.Lim2.Value; return b + Math.Max(1f, Math.Abs(b) * 0.07f); }
-            float? lo = d.Lim1;
-            if (d.Lim2.HasValue && (!lo.HasValue || d.Lim2.Value < lo.Value)) lo = d.Lim2;
-            if (lo.HasValue) return lo.Value - Math.Max(1f, Math.Abs(lo.Value) * 0.1f);
-            return cur ?? 88f;
-        }
-        void PaintBand(int i, Graphics g)
-        {
-            using (SolidBrush tb = new SolidBrush(Color.FromArgb(32, 32, 36))) g.FillRectangle(tb, 0, 0, 20, 20);
-            TrayIconDef d = Sel(); if (d == null) return;
-            Sn s = TrayIcons.Find(d.Key);
-            float? cur = s != null && s.Last.HasValue ? (float?)s.Conv(s.Last.Value) : null;
-            float v = Sample(d, i, cur);
-            using (Bitmap b = TrayIcons.Render(d, TrayIcons.Num(v), TrayIcons.ColorFor(d, v), 16)) g.DrawImageUnscaled(b, 2, 2);
-        }
+        void Changed() { pvBig.Invalidate(); pvReal.Invalidate(); UpdIco(); }
 
         static void Checker(Graphics g, Rectangle r)
         {

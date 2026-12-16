@@ -280,11 +280,11 @@ namespace BunoTunner
             VisibleChanged += delegate { if (Visible && !readOnce) { readOnce = true; ReadAsync(); } };
         }
 
-        Label Val(Control g, string cap, int x, int y, int w)
+        Label Val(Control g, string cap, int x, int y, int w, int off = 128)
         {
             UI.Lbl(g, cap, x, y);
-            Label v = UI.Lbl(g, "-", x + 128, y, Xp.UiBold, Xp.GroupText);
-            v.AutoSize = false; v.AutoEllipsis = true; v.SetBounds(x + 128, y, w, 18);
+            Label v = UI.Lbl(g, "-", x + off, y, Xp.UiBold, Xp.GroupText);
+            v.AutoSize = false; v.AutoEllipsis = true; v.SetBounds(x + off, y, w, 18);
             return v;
         }
 
@@ -448,7 +448,9 @@ namespace BunoTunner
         {
             XpGroup g = new XpGroup(); g.Title = "Resumo da memória"; g.SetBounds(0, 40, 656, 146); grpSum = g;
             lblType = Val(g, "Tipo:", 14, 24, 190); lblCap = Val(g, "Capacidade total:", 14, 46, 190); lblSpeed = Val(g, "Velocidade:", 14, 68, 190);
-            lblChan = Val(g, "Canais:", 336, 24, 182); lblVolt = Val(g, "Voltagem:", 336, 46, 182); lblRank = Val(g, "Ranks / ECC:", 336, 68, 182);
+            // v1.68: coluna da direita com o valor mais a esquerda (182 -> 214 px) para caber a tensao com o perfil do pente
+            lblChan = Val(g, "Canais:", 336, 24, 214, 96); lblVolt = Val(g, "Voltagem:", 336, 46, 214, 96); lblRank = Val(g, "Ranks / ECC:", 336, 68, 214, 96);
+            lblVolt.Tag = "nolang";   // o texto da tensao ja e montado no idioma atual (UpdateVolt)
             lblBw = UI.Lbl(g, "", 14, 94, Xp.Ui, Xp.Dim);
             lblBw.AutoSize = false; lblBw.AutoEllipsis = true; lblBw.SetBounds(14, 94, 630, 20);
             RuleLine rl = new RuleLine(); rl.SetBounds(14, 116, 628, 2); g.Controls.Add(rl);
@@ -561,49 +563,198 @@ namespace BunoTunner
         }
 
         // tensao REAL da memoria: sensor da placa-mãe (DRAM/DIMM/VDDQ) ou o PMIC dos pentes DDR5. O valor do Windows/SPD (ex.: 1,200 V) e so o nominal JEDEC.
-        int spdVolt;
-        static Sn DramVoltSensor()
+        int spdVolt; string memType = ""; List<RamMod> lastMods = new List<RamMod>();
+        // v1.68 (F7): faixa possivel da tensao REAL por geracao (antes 0,9 a 2,1 V para todas: o "2,0 V" do Vcore x2 passava como DDR4).
+        // So filtra erro de leitura, nao e "tensao recomendada"; fora da faixa nunca aparece como real
+        static void Faixa(string tipo, out double lo, out double hi)
+        {
+            switch (tipo ?? "")
+            {
+                case "DDR2": lo = 1.6; hi = 2.6; break;
+                case "DDR3": lo = 1.2; hi = 2.1; break;
+                case "DDR4": lo = 1.0; hi = 1.8; break;
+                case "DDR5": lo = 0.95; hi = 1.70; break;
+                default: lo = 0.9; hi = 2.1; break;
+            }
+        }
+        // v1.68 (F4): canal corrigido do Nuvoton NCT6687D em placas MSI (BoardFix ou "Voltage #1" x2): trava extra de 1,10 a 1,65 V
+        const double MsiLo = 1.10, MsiHi = 1.65;
+        static bool NctDimmErrado(Sn s, bool msiAmd)
+        {
+            // placa MSI com CPU AMD que o LHM pos no mapa padrao: o "DIMM" do NCT6687D e o Vcore x2 (nunca a tensao da memoria)
+            return msiAmd && s.FixFrom == null && s.Group != null && s.Group.IndexOf("NCT6687D", StringComparison.OrdinalIgnoreCase) >= 0
+                   && s.Group.IndexOf("NCT6687D-R", StringComparison.OrdinalIgnoreCase) < 0 && s.Name.ToUpperInvariant().Contains("DIMM");
+        }
+        static bool Mem(Sn s)
+        {
+            string n = s.Name.ToUpperInvariant();
+            if (n.Contains("VTT") || n.Contains("VPP") || n.Contains("VREF")) return false;
+            return n.Contains("DRAM") || n.Contains("DIMM") || n.Contains("VDDQ") || n.Contains("MEMORY") || n.Contains("MEM VDD") || n.Contains("VDDIO_MEM")
+                   || (s.Group.StartsWith("Memória RAM") && (n == "VDD" || n.StartsWith("VDD ")));
+        }
+        static Sn DramVoltSensor(double lo, double hi, bool msiAmd)
         {
             Sn best = null;
             foreach (Sn s in SensorHub.PcSensors)
             {
-                if (s.Type != "Voltage" || !s.Last.HasValue) continue;
-                float v = s.Last.Value; if (v < 0.9f || v > 2.1f) continue;
+                if (s.Type != "Voltage" || !s.Last.HasValue || !Mem(s) || NctDimmErrado(s, msiAmd)) continue;
+                float v = s.Last.Value; if (v < lo || v > hi) continue;
+                if (s.FixFrom != null && (v < MsiLo || v > MsiHi)) continue;
                 string n = s.Name.ToUpperInvariant();
-                if (n.Contains("VTT") || n.Contains("VPP") || n.Contains("VREF")) continue;
-                bool mem = n.Contains("DRAM") || n.Contains("DIMM") || n.Contains("VDDQ") || n.Contains("MEMORY") || n.Contains("MEM VDD") || n.Contains("VDDIO_MEM")
-                           || (s.Group.StartsWith("Memória RAM") && (n == "VDD" || n.StartsWith("VDD ")));
-                if (!mem) continue;
                 if (best == null || n.Contains("DRAM") || n.Contains("DIMM")) best = s;
                 if (n.Contains("DRAM") || n.Contains("DIMM")) break;
             }
             return best;
         }
-        // sensor de memoria que existe mas da valor impossivel (ex.: "DIMM" do Nuvoton NCT6687D em placas MSI lendo ~2,2 V em DDR4)
-        static Sn DramVoltRejected()
+        // sensor de memoria que existe mas da valor impossivel para a geracao (ex.: "DIMM" lendo ~2,2 V em DDR4)
+        static Sn DramVoltRejected(bool msiAmd)
         {
             foreach (Sn s in SensorHub.PcSensors)
             {
-                if (s.Type != "Voltage" || !s.Last.HasValue) continue;
+                if (s.Type != "Voltage" || !s.Last.HasValue || NctDimmErrado(s, msiAmd)) continue;
                 string n = s.Name.ToUpperInvariant();
                 if (n.Contains("VTT") || n.Contains("VPP") || n.Contains("VREF")) continue;
                 if (n.Contains("DRAM") || n.Contains("DIMM")) return s;
             }
             return null;
         }
+        // "Voltage #1" do NCT6687D no mapa padrao do LHM (em placa MSI com CPU AMD e o DIMM sem o x2)
+        static Sn NctVoltage1()
+        {
+            foreach (Sn s in SensorHub.PcSensors)
+                if (s.Type == "Voltage" && s.Name == "Voltage #1" && s.FixFrom == null && s.Group != null && s.Group.IndexOf("NCT6687D", StringComparison.OrdinalIgnoreCase) >= 0
+                    && s.Group.IndexOf("NCT6687D-R", StringComparison.OrdinalIgnoreCase) < 0) return s;
+            return null;
+        }
+
+        // ---------- v1.68 (F6): perfil XMP/EXPO gravado nos pentes (lido do SPD uma vez, em segundo plano) ----------
+        List<PerfilDoPente> perfis; bool spdIniciado; int spdTent; Font voltSmall;
+        void LerPerfis()
+        {
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                List<PerfilDoPente> r = null;
+                try { r = SpdLeitor.Obter(); } catch (Exception) { }
+                try
+                {
+                    BeginInvoke(new Action(delegate
+                    {
+                        if (r != null && r.Count > 0) { perfis = r; UpdateVolt(); return; }
+                        // o LHM ainda pode estar achando os pentes: tenta de novo daqui a 10 s (no maximo 3 vezes); falhou = so nao mostra
+                        if (SpdLeitor.Pronto || ++spdTent >= 3) return;
+                        Timer t = new Timer(); t.Interval = 10000;
+                        t.Tick += delegate { t.Stop(); t.Dispose(); LerPerfis(); };
+                        t.Start();
+                    }));
+                }
+                catch (Exception) { }
+            });
+        }
+        sealed class PerfResumo { public PerfilMemoria Main; public bool Multi; public double Min = double.MaxValue, Max; public List<string> Linhas = new List<string>(); }
+        static double Nominal(int tipoSpd, int spd) { if (spd > 0) return spd / 1000.0; return tipoSpd == 0x0B ? 1.5 : tipoSpd == 0x12 ? 1.1 : 1.2; }
+        PerfResumo Resumo()
+        {
+            if (perfis == null || perfis.Count == 0) return null;
+            bool amd = SpdLeitor.CpuAmd();
+            PerfResumo r = new PerfResumo(); HashSet<string> grupos = new HashSet<string>(); bool algum = false; HashSet<RamMod> usados = new HashSet<RamMod>();
+            CultureInfo c = CultureInfo.CurrentCulture;
+            foreach (PerfilDoPente p in perfis)
+            {
+                PerfilMemoria m = SpdPerfil.Principal(p.Perfis, amd);
+                double v = m != null ? m.Vdd : Nominal(p.TipoSpd, spdVolt);
+                grupos.Add(m == null ? "JEDEC" : m.Tipo + "|" + m.Numero + "|" + Math.Round(m.Vdd * 200));
+                if (m != null) { algum = true; if (r.Main == null) r.Main = m; }
+                r.Min = Math.Min(r.Min, v); r.Max = Math.Max(r.Max, v);
+                // casa com a lista do Windows pelo part number (a ordem dos slots do Windows nao e a do SPD)
+                string slot = "SPD 0x" + (0x50 + p.Slot).ToString("X2");
+                foreach (RamMod w in lastMods) if (p.Peca.Length > 0 && !usados.Contains(w) && string.Equals(w.Part.Trim(), p.Peca, StringComparison.OrdinalIgnoreCase)) { slot = w.Slot; usados.Add(w); break; }
+                r.Linhas.Add(slot + (p.Peca.Length > 0 ? "  " + p.Peca : "") + ": " + (m != null ? m.Tipo + " " + m.Numero + ": " + m.Vdd.ToString("0.000", c) + " V (" + m.MTs + " MT/s " + m.CL + "-" + m.Trcd + "-" + m.Trp + "-" + m.Tras + ")"
+                                                                                 : Lang.T("sem perfil (JEDEC {0} V)").Replace("{0}", v.ToString("0.000", c))));
+            }
+            if (!algum) return null;   // so JEDEC: como antes
+            r.Multi = grupos.Count > 1;
+            return r;
+        }
+        string PerfDica(PerfResumo pr)
+        {
+            if (pr == null) return "";
+            CultureInfo c = CultureInfo.CurrentCulture;
+            if (pr.Multi) return Lang.T("Os pentes têm perfis diferentes:") + "\n" + string.Join("\n", pr.Linhas.ToArray()) + "\n" + Lang.T("É a tensão do perfil gravado em cada pente, não a medida.");
+            PerfilMemoria m = pr.Main;
+            string d = Lang.T("Perfil {0} gravado no pente: {1} V ({2} MT/s, {3}).").Replace("{0}", m.Tipo + " " + m.Numero).Replace("{1}", m.Vdd.ToString("0.000", c)).Replace("{2}", m.MTs.ToString())
+                                                                                      .Replace("{3}", m.CL + "-" + m.Trcd + "-" + m.Trp + "-" + m.Tras);
+            if (!double.IsNaN(m.Vddq) && !double.IsNaN(m.Vpp)) d += " VDDQ " + m.Vddq.ToString("0.00", c) + " V, VPP " + m.Vpp.ToString("0.00", c) + " V.";
+            d += " " + Lang.T("Não é a tensão medida: é a que o fabricante programou no perfil, e continua igual mesmo que você mude a tensão na BIOS. Em placas AMD o XMP aparece na BIOS como DOCP, EOCP ou A-XMP.");
+            if (speed > 0 && m.MTs > 0 && speed < m.MTs * 0.97) d += " " + Lang.T("A memória está rodando a {0} MT/s, abaixo do perfil ({1} MT/s): o XMP/EXPO deve estar desligado na BIOS, e então a tensão real é a nominal.").Replace("{0}", speed.ToString()).Replace("{1}", m.MTs.ToString());
+            return d;
+        }
+
         void UpdateVolt()
         {
             if (lblVolt == null) return;
-            string spd = spdVolt > 0 ? (spdVolt / 1000.0).ToString("0.000") + " V" : "";
-            Sn vs = null; try { vs = DramVoltSensor(); } catch (Exception) { }
-            string t;
-            if (vs != null) t = vs.Last.Value.ToString("0.000") + " V" + (spd.Length > 0 ? "  (SPD " + spd + ")" : "");
-            else t = spd.Length > 0 ? spd + "  (SPD, nominal)" : "não informado pela BIOS";
+            CultureInfo c = CultureInfo.CurrentCulture;
+            double lo, hi; Faixa(memType, out lo, out hi);
+            string spd = spdVolt > 0 ? (spdVolt / 1000.0).ToString("0.000", c) + " V" : "";
+            bool msiAmd = BoardFix.MsiDefaultMap && SpdLeitor.CpuAmd();
+            Sn src = null, bad = null; double real = 0; bool corr = false, naoConf = false; string corrNome = "";
+            try
+            {
+                Sn d = DramVoltSensor(lo, hi, msiAmd);
+                if (d != null) { src = d; real = d.Last.Value; corr = d.FixFrom != null; corrNome = "\"" + d.Name + "\""; }
+                else
+                {
+                    // BoardFix (placa da lista): o "DIMM" corrigido existe mas ficou fora da faixa = nao confirmado
+                    foreach (Sn s in SensorHub.PcSensors) if (s.FixFrom != null && s.Type == "Voltage" && Mem(s) && s.Last.HasValue) { naoConf = true; bad = s; break; }
+                    if (!naoConf && msiAmd)
+                    {
+                        // MSI + NCT6687D fora da lista, CPU AMD: DIMM real = "Voltage #1" x2, so entre 1,10 e 1,65 V
+                        Sn v1 = NctVoltage1();
+                        double x = v1 != null && v1.Last.HasValue ? v1.Last.Value * 2.0 : 0;
+                        if (x >= MsiLo && x <= MsiHi && x >= lo && x <= hi) { src = v1; real = x; corr = true; corrNome = "\"Voltage #1\" x2"; }
+                        else { naoConf = true; bad = v1; }
+                    }
+                    if (src == null && !naoConf) bad = DramVoltRejected(msiAmd);
+                }
+            }
+            catch (Exception) { }
+            PerfResumo pr = null; try { pr = Resumo(); } catch (Exception) { }
+            string t, dica;
+            if (src != null)
+            {
+                string rv = real.ToString("0.000", c);
+                if (pr != null && pr.Multi) t = Lang.T("{0} V (perfis diferentes)").Replace("{0}", rv);
+                else if (pr != null) t = rv + " V (" + pr.Main.Tipo + " " + pr.Main.Numero + ": " + pr.Main.Vdd.ToString("0.000", c) + " V)";
+                else if (corr) t = Lang.T("{0} V (sensor da placa, canal corrigido)").Replace("{0}", rv);
+                else t = rv + " V" + (spd.Length > 0 ? "  (SPD " + spd + ")" : "");
+                dica = corr ? Lang.T("Tensão real lida do sensor {0} ({1}) com o canal e o fator corrigidos: o LibreHardwareMonitor 0.9.6 não reconhece esta placa MSI e troca os canais do chip Nuvoton NCT6687D (o que ele chama de \"DIMM\" nela é o Vcore x2). Só é aceita entre 1,10 e 1,65 V e pode diferir 0,01 a 0,03 V do valor da BIOS.").Replace("{0}", corrNome).Replace("{1}", src.Group)
+                            : Lang.T("Tensão real lida do sensor") + " \"" + src.Name + "\" (" + src.Group + "). " + Lang.T("O valor SPD é só o nominal gravado no pente.");
+                if (pr != null) dica += "\n\n" + PerfDica(pr);
+            }
+            else
+            {
+                if (pr != null && pr.Multi) t = Lang.T("{0} a {1} V (perfis diferentes)").Replace("{0}", pr.Min.ToString("0.000", c)).Replace("{1}", pr.Max.ToString("0.000", c));
+                else if (pr != null) t = Lang.T("{0} V (perfil {1})").Replace("{0}", pr.Main.Vdd.ToString("0.000", c)).Replace("{1}", pr.Main.Tipo + " " + pr.Main.Numero);
+                else if (naoConf) t = Lang.T("não confirmado (SPD {0}, nominal)").Replace("{0}", spd.Length > 0 ? spd : "-");
+                else t = Lang.T(spd.Length > 0 ? spd + "  (SPD, nominal)" : "não informado pela BIOS");
+                if (naoConf) dica = Lang.T("O sensor da placa (canal do DIMM do Nuvoton NCT6687D, corrigido para esta placa MSI) não deu um valor possível (1,10 a 1,65 V), então não foi usado.") + (bad != null ? " (" + bad.Name + " = " + bad.Last.Value.ToString("0.000", c) + " V)" : "");
+                else if (bad != null) dica = Lang.T("O sensor da placa {0} lê {1} V, valor fora da faixa possível para {2} ({3} a {4} V), então foi ignorado.").Replace("{0}", "\"" + bad.Name + "\" (" + bad.Group + ")")
+                                                 .Replace("{1}", bad.Last.Value.ToString("0.000", c)).Replace("{2}", memType.Length > 0 ? memType : Lang.Pick("a memória", "the memory")).Replace("{3}", lo.ToString("0.00", c)).Replace("{4}", hi.ToString("0.00", c));
+                else if (pr == null) dica = Lang.T("A placa-mãe não expôs um sensor de tensão da memória; este é o valor nominal (SPD/JEDEC) informado pelo Windows, não a tensão real aplicada pela BIOS.");
+                else dica = Lang.T("A placa-mãe não expôs um sensor de tensão da memória.");
+                if (pr != null) dica += "\n\n" + PerfDica(pr);
+                else if (naoConf || bad != null) dica += " " + Lang.T("Este é o valor nominal (SPD/JEDEC) informado pelo Windows, não a tensão real aplicada pela BIOS.");
+            }
+            // texto comprido (ex.: canal corrigido, faixa de perfis): letra normal (ou menor) em vez de negrito para caber
+            Font f = Xp.UiBold;
+            if (TextRenderer.MeasureText(t, f).Width > lblVolt.Width) f = Xp.Ui;
+            if (TextRenderer.MeasureText(t, f).Width > lblVolt.Width)
+            {
+                if (voltSmall == null || voltSmall.FontFamily.Name != Xp.Ui.FontFamily.Name) voltSmall = new Font(Xp.Ui.FontFamily, 7.5f);
+                f = voltSmall;
+            }
+            if (lblVolt.Font != f) lblVolt.Font = f;
             if (lblVolt.Text != t) lblVolt.Text = t;
-            Sn bad = null; if (vs == null) try { bad = DramVoltRejected(); } catch (Exception) { }
-            rtip.SetToolTip(lblVolt, vs != null ? Lang.T("Tensão real lida do sensor") + " \"" + vs.Name + "\" (" + vs.Group + "). " + Lang.T("O valor SPD é só o nominal gravado no pente.")
-                                   : bad != null ? Lang.T("O sensor da placa {0} lê {1} V, valor fora da faixa possível para a memória (0,9 a 2,1 V), então foi ignorado. Este é o valor nominal (SPD) do pente; confira a tensão real na BIOS.").Replace("{0}", "\"" + bad.Name + "\" (" + bad.Group + ")").Replace("{1}", bad.Last.Value.ToString("0.000"))
-                                               : Lang.T("A placa-mãe não expôs um sensor de tensão da memória; este é o valor nominal (SPD/JEDEC) informado pelo Windows, não a tensão real aplicada pela BIOS."));
+            rtip.SetToolTip(lblVolt, dica);
         }
 
         void ShowMods(List<RamMod> mods)
@@ -627,7 +778,8 @@ namespace BunoTunner
             lblCap.Text = (total >> 30) + " GB";
             lblSpeed.Text = speed + " MT/s" + (maxSpd > 0 && maxSpd != speed ? "  (nominal " + maxSpd + ")" : "") + "  =  " + (speed / 2) + " MHz reais";
             lblChan.Text = RamInfo.ChannelText(channels) + (est ? "  (estimado)" : "");
-            spdVolt = volt; UpdateVolt();
+            spdVolt = volt; memType = type ?? ""; lastMods = mods; UpdateVolt();
+            if (!spdIniciado) { spdIniciado = true; LerPerfis(); }   // v1.68 (F6): perfil XMP/EXPO dos pentes, uma vez, em segundo plano
             lblRank.Text = (ranks > 0 ? ranks + " rank(s) no total" : "ranks ?") + "  /  ECC: " + (ecc ? "sim" : "não");
             lblBw.Text = "Banda teórica: " + (speed * 8.0 * channels / 1000.0).ToString("0.0") + " GB/s  (MT/s x 8 bytes x " + channels + " canal(ais)).  " +
                          (type == "DDR5" ? "DDR5: cada módulo tem 2 subcanais de 32 bits." : "");

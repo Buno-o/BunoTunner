@@ -274,6 +274,41 @@ namespace BunoTunner
         }
         static string Ms(long ms) { return (ms / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " s"; }
 
+        // v1.68 (F6): perfil XMP/EXPO gravado nos pentes (SPD pelo SMBus, so leitura, lido uma vez e guardado), uma linha por modelo
+        static List<string> SpdLinhas()
+        {
+            List<string> d = new List<string>();
+            try
+            {
+                List<PerfilDoPente> pf = SpdLeitor.Obter();
+                if (pf.Count == 0) d.Add("Perfil do pente: não lido (" + (SpdLeitor.Nota.Length > 0 ? SpdLeitor.Nota : "sem resposta") + ")");
+                else
+                {
+                    bool amd = SpdLeitor.CpuAmd(); CultureInfo br = new CultureInfo("pt-BR");
+                    Dictionary<string, int> cnt = new Dictionary<string, int>(); List<string> ord = new List<string>();
+                    foreach (PerfilDoPente pp in pf)
+                    {
+                        string ls;
+                        if (pp.Perfis.Count == 0) ls = "sem perfil XMP/EXPO (só JEDEC)";
+                        else
+                        {
+                            PerfilMemoria pm = SpdPerfil.Principal(pp.Perfis, amd); List<string> ps = new List<string>();
+                            foreach (PerfilMemoria x in pp.Perfis)
+                                ps.Add(x.Tipo + " " + x.Numero + " " + x.MTs + " MT/s " + x.CL + "-" + x.Trcd + "-" + x.Trp + "-" + x.Tras + " " + x.Vdd.ToString("0.00", br) + " V" +
+                                       (double.IsNaN(x.Vddq) ? "" : " (VDDQ " + x.Vddq.ToString("0.00", br) + " V, VPP " + x.Vpp.ToString("0.00", br) + " V)") + (x == pm && pp.Perfis.Count > 1 ? " (principal)" : ""));
+                            ls = string.Join("; ", ps.ToArray());
+                        }
+                        string ck = (pp.Peca.Length > 0 ? pp.Peca : "?") + "\x01" + ls;
+                        if (!cnt.ContainsKey(ck)) { cnt[ck] = 0; ord.Add(ck); }
+                        cnt[ck]++;
+                    }
+                    foreach (string ck in ord) { int ci = ck.IndexOf('\x01'); d.Add("Perfil do pente " + ck.Substring(0, ci) + (cnt[ck] > 1 ? " (" + cnt[ck] + " pentes)" : "") + ": " + ck.Substring(ci + 1)); }
+                }
+            }
+            catch (Exception ex) { d.Add("Perfil do pente: não lido (" + ex.GetType().Name + ")"); }
+            return d;
+        }
+
         // ---------------- etapas (cada uma devolve "STATUS|texto" e preenche os detalhes) ----------------
         public List<KeyValuePair<string, Func<List<string>, string>>> Steps()
         {
@@ -485,7 +520,8 @@ namespace BunoTunner
             add("Memória RAM — módulos", delegate(List<string> d)
             {
                 List<RamMod> mods = RamInfo.Collect();
-                if (mods.Count == 0) return "FALHOU|nenhum módulo lido (WMI Win32_PhysicalMemory)";
+                List<string> spdL = SpdLinhas();
+                if (mods.Count == 0) { d.AddRange(spdL); return "FALHOU|nenhum módulo lido (WMI Win32_PhysicalMemory)"; }
                 long tot = 0; List<string> parts = new List<string>();
                 foreach (RamMod r in mods)
                 {
@@ -495,6 +531,7 @@ namespace BunoTunner
                         (pn.Length > 0 ? " — " + pn : "") + (r.Volt > 0 ? " — " + (r.Volt / 1000.0).ToString("0.00", CultureInfo.InvariantCulture) + " V" : "") + (r.Rank > 0 ? " — " + r.Rank + " rank" : "") + (r.Ecc ? " — ECC" : ""));
                     if (pn.Length > 0 && !parts.Contains(pn)) parts.Add(pn);
                 }
+                d.AddRange(spdL);
                 RamMod f = mods[0];
                 Pc("RAM", Gb(tot) + " " + f.Type + " " + (f.Conf > 0 ? f.Conf : f.Speed) + " MT/s — " + mods.Count + " módulo" + (mods.Count > 1 ? "s" : "") + (parts.Count > 0 ? " (" + string.Join(" / ", parts.ToArray()) + ")" : ""));
                 return "OK|" + mods.Count + " módulo(s), " + Gb(tot);

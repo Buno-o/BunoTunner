@@ -39,6 +39,7 @@ namespace BunoTunner
         float prevV = float.NaN;
         public DateTime Mudou = DateTime.MinValue;   // v1.64: ultima vez que o valor mudou (UTC)
         public string Reserva;   // v1.64: sensor generico de reserva do Windows: o tipo nativo que o desliga (o leitor padrao ja le esse tipo)
+        public string FixFrom; public float FixMul = 1f;   // v1.68 (F5): nome que o LHM deu (mapa errado da placa) e o fator aplicado (BoardFix)
         public string Area
         {
             get
@@ -551,6 +552,7 @@ namespace BunoTunner
                 Sn n = new Sn();
                 n.Group = group; n.Name = s.Name; n.Type = s.SensorType.ToString(); n.Ls = s;
                 n.Get = delegate { return sc.Value; };
+                BoardFix.Apply(n, s);   // v1.68 (F5): nome/fator certos do NCT6687D em placas MSI que o LHM 0.9.6 nao reconhece
                 into.Add(n);
             }
             foreach (LHM.IHardware sub in h.SubHardware) Collect(sub, group + " > " + sub.Name, into);
@@ -642,6 +644,16 @@ namespace BunoTunner
                 }
                 catch (Exception) { }
             }
+            // v1.68 (F5): configuracoes salvas com os nomes antigos dos sensores corrigidos passam para os nomes novos (uma vez so)
+            try
+            {
+                if (BoardFix.Renamed > 0)
+                {
+                    int mig = BoardFix.MigrateSettings();
+                    Diag.Note("Sensores: " + BoardFix.Board + " (Nuvoton NCT6687D) com os nomes e fatores do mapa B550A_PRO (o LibreHardwareMonitor 0.9.6 não reconhece a placa): " + BoardFix.Renamed + " sensor(es) corrigido(s)" + (mig > 0 ? ", " + mig + " configuração(ões) migrada(s) para os nomes novos" : ""));
+                }
+            }
+            catch (Exception) { }
             foreach (Gpu g in Gpus) if (string.IsNullOrEmpty(g.Name) || g.Name.Trim().Length == 0) g.Name = FallbackGpuName(g);
             Startup.Mark("GPUs listadas");
             foreach (Gpu g in Gpus) g.AttachOc();
@@ -720,6 +732,7 @@ namespace BunoTunner
                 known.Add(s); LHM.ISensor sc = s;
                 Sn n = new Sn(); n.Group = group; n.Name = s.Name; n.Type = s.SensorType.ToString(); n.Ls = s;
                 n.Get = delegate { return sc.Value; };
+                BoardFix.Apply(n, s);   // v1.68 (F5)
                 into.Add(n);
             }
             foreach (LHM.IHardware sub in h.SubHardware) Missing(sub, group + " > " + sub.Name, known, into);

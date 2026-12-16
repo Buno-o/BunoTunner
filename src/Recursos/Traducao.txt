@@ -676,7 +676,6 @@ Faça um teste para ver se a sua conexão serve para jogos, streaming e chamadas
 Medindo...	Measuring...
 Feche outros programas para um resultado melhor.	Close other programs for a better result.
 Copiar linha selecionada	Copy selected row
-Controle, segurança e resultado ao vivo	Controls, safety and live results
 Taxa atual	Current rate
 Copiar relatório	Copy report
 Salvar relatório...	Save report...
@@ -909,7 +908,7 @@ Botão - (minimizar) envia para a bandeja	The - (minimize) button sends it to th
 Continua rodando na bandeja. Clique duas vezes no ícone para abrir.	Still running in the tray. Double-click the icon to open.
 Sair	Exit
 Placa:	Card:
-Controle e segurança	Control and safety
+Controle e segurança	Controls and safety
 A placa e a escolhida la em cima. Se o OpenGL abrir em outra, o teste muda para OpenCL na escolhida.	The card is the one chosen at the top. If OpenGL opens on another one, the test switches to OpenCL on the chosen card.
 O OpenGL abriu na placa '	OpenGL opened on card '
 ', diferente da selecionada ('	', different from the selected one ('
@@ -2284,8 +2283,6 @@ Adicionar →	Add →
 Cor do número:	Number color:
 Fundo:	Background:
 Transparente	Transparent
-Limite 1: acima de	Limit 1: above
-Limite 2: acima de	Limit 2: above
 Negrito	Bold
 tamanho real	actual size
 Escolha um sensor à esquerda e clique em Adicionar.	Pick a sensor on the left and click Add.
@@ -2464,7 +2461,23 @@ Adicionar selecionados →	Add selected →
 duplo clique, caixa ao lado do nome ou Ctrl/Shift para vários	double-click, the box next to the name, or Ctrl/Shift for several
 Agora	Now
 ordem da bandeja	tray order
-Como fica em cada faixa:	How it looks in each range:
 Valor ao vivo na lista: ícone e número atualizam a cada 1,5 s.	Live value in the list: icon and number refresh every 1.5 s.
 (não encontrado)	(not found)
 Memória / dados	Memory / data
+# v1.68: cartao do Benchmark, tensao da RAM (canal corrigido na MSI, perfil XMP/EXPO do pente, faixa por geracao)
+{0} V (perfis diferentes)	{0} V (different profiles)
+{0} a {1} V (perfis diferentes)	{0} to {1} V (different profiles)
+{0} V (perfil {1})	{0} V ({1} profile)
+{0} V (sensor da placa, canal corrigido)	{0} V (board sensor, corrected channel)
+não confirmado (SPD {0}, nominal)	not confirmed (SPD {0}, nominal)
+sem perfil (JEDEC {0} V)	no profile (JEDEC {0} V)
+Os pentes têm perfis diferentes:	The modules have different profiles:
+É a tensão do perfil gravado em cada pente, não a medida.	This is the voltage of the profile stored in each module, not the measured one.
+Perfil {0} gravado no pente: {1} V ({2} MT/s, {3}).	{0} profile stored in the module: {1} V ({2} MT/s, {3}).
+Não é a tensão medida: é a que o fabricante programou no perfil, e continua igual mesmo que você mude a tensão na BIOS. Em placas AMD o XMP aparece na BIOS como DOCP, EOCP ou A-XMP.	It is not the measured voltage: it is what the manufacturer programmed in the profile, and it stays the same even if you change the voltage in the BIOS. On AMD boards XMP shows up in the BIOS as DOCP, EOCP or A-XMP.
+A memória está rodando a {0} MT/s, abaixo do perfil ({1} MT/s): o XMP/EXPO deve estar desligado na BIOS, e então a tensão real é a nominal.	The memory is running at {0} MT/s, below the profile ({1} MT/s): XMP/EXPO is probably off in the BIOS, and then the real voltage is the nominal one.
+Tensão real lida do sensor {0} ({1}) com o canal e o fator corrigidos: o LibreHardwareMonitor 0.9.6 não reconhece esta placa MSI e troca os canais do chip Nuvoton NCT6687D (o que ele chama de "DIMM" nela é o Vcore x2). Só é aceita entre 1,10 e 1,65 V e pode diferir 0,01 a 0,03 V do valor da BIOS.	Real voltage read from sensor {0} ({1}) with the channel and factor corrected: LibreHardwareMonitor 0.9.6 does not recognize this MSI board and swaps the channels of the Nuvoton NCT6687D chip (what it calls "DIMM" on it is Vcore x2). It is only accepted between 1.10 and 1.65 V and may differ 0.01 to 0.03 V from the BIOS value.
+O sensor da placa (canal do DIMM do Nuvoton NCT6687D, corrigido para esta placa MSI) não deu um valor possível (1,10 a 1,65 V), então não foi usado.	The board sensor (DIMM channel of the Nuvoton NCT6687D, corrected for this MSI board) did not give a possible value (1.10 to 1.65 V), so it was not used.
+O sensor da placa {0} lê {1} V, valor fora da faixa possível para {2} ({3} a {4} V), então foi ignorado.	The board sensor {0} reads {1} V, outside the possible range for {2} ({3} to {4} V), so it was ignored.
+A placa-mãe não expôs um sensor de tensão da memória.	The motherboard did not expose a memory voltage sensor.
+Este é o valor nominal (SPD/JEDEC) informado pelo Windows, não a tensão real aplicada pela BIOS.	This is the nominal value (SPD/JEDEC) reported by Windows, not the real voltage applied by the BIOS.

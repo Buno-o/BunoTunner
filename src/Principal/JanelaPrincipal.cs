@@ -694,13 +694,14 @@ namespace BunoTunner
             lblRamEst = UI.Lbl(gR, "", 566, 57, new Font(Xp.Ui.FontFamily, 7.25f), Xp.Dim);
             UpdRamEst();
 
-            // cartao de controle: seguranca, progresso, sequencia e mensagens
-            XpGroup gK = new XpGroup(); gK.Title = "Controle, segurança e resultado ao vivo"; gK.SetBounds(0, 376, 676, 208);
+            // cartao de controle: so a seguranca. v1.68 (F3, pedido do usuario): a barra, a taxa, media/pico/temperatura/erros/tempo e a
+            // linha de status sairam da tela (o "Resultado do teste" mostra tudo no fim e a janela do render mostra os numeros); por tras
+            // tudo continua sendo calculado (controles fora da tela, no grupo g3)
+            XpGroup gK = new XpGroup(); gK.Title = "Controle e segurança"; gK.SetBounds(0, 376, 676, 56);
             chkBSafe = UI.Opt(gK, "Parar se passar de", 12, 28, 150, false); chkBSafe.Checked = true;
             txBTemp = UI.Txt(gK, 168, 25, 40, "95");
             UI.Lbl(gK, "\u00B0C", 212, 29);
             pbBench = new XpProgress(); pbBench.SetBounds(300, 29, 364, 18);
-            gK.Controls.Add(pbBench);
             btnBSeq = UI.Btn(gK, "Rodar sequência (CPU, FPU, RAM, GPU)", 12, 170, 316, delegate { ToggleSeq(); });
             btnBSeq.Height = 28; btnBSeq.Visible = false;   // botao removido da tela (a logica da sequencia continua no codigo)
             tip.SetToolTip(btnBSeq, "Roda CPU, FPU, RAM e GPU um após o outro, cada um com a duração do seu bloco (o SSD fica de fora para não gerar desgaste).");
@@ -708,6 +709,7 @@ namespace BunoTunner
             BenchRestore();
 
             XpGroup g3 = new XpGroup(); g3.Title = "Resultado ao vivo"; g3.SetBounds(0, 380, 676, 204);
+            g3.Controls.Add(pbBench);
             UI.Lbl(g3, "Taxa atual", 14, 22, Xp.UiBold);
             lblBRate = UI.Lbl(g3, "-", 14, 36, Xp.Big, Xp.GroupText);
             string[] caps = { "Media:", "Pico:", "Temperatura:", "Erros:", "Tempo:" };
@@ -731,20 +733,25 @@ namespace BunoTunner
             XpButton bCsv = UI.Btn(g3, "Salvar CSV", 330, 178, 84, delegate { BenchCsv(); });
             XpButton bClr = UI.Btn(g3, "Limpar", 420, 178, 64, delegate { lvBench.Items.Clear(); });
             bCopy.Height = bCsv.Height = bClr.Height = 22;
-            // "Resultado ao vivo" fica fora da tela (os controles continuam existindo); so a linha de status aparece, no cartao de controle
-            lblBMsg.Parent = gK; lblBMsg.SetBounds(12, 170, 652, 34);
-            // taxa e estatisticas do teste em andamento ficam visiveis no cartao de controle
-            UI.Lbl(gK, "Taxa atual", 26, 66, Xp.UiBold);
-            lblBRate.Parent = gK; lblBRate.AutoSize = false; lblBRate.SetBounds(26, 84, 136, 30);
-            for (int i = 0; i < 5; i++)
-            {
-                capL[i].Parent = gK; capL[i].SetBounds(168, 62 + i * 21, 100, 18);
-                vals[i].Parent = gK; vals[i].AutoSize = false; vals[i].SetBounds(272, 62 + i * 21, 392, 18);   // v1.66: 230 -> 392 (linha de erros e tempo maiores)
-            }
+            // "Resultado ao vivo" fica fora da tela (os controles continuam existindo e sendo atualizados). v1.68 (F3): a taxa, as
+            // estatisticas e a linha de status tambem sairam do cartao de controle; o que o usuario precisa saber vira janela (Dlg)
+            lblBRate.AutoSize = false; lblBRate.SetBounds(14, 36, 232, 30);
 
             tmBench.Interval = 1000;
             tmBench.Tick += delegate { try { BenchTick(); } catch (Exception) { } };
             return p;
+        }
+
+        // v1.68 (F3): o que ia so na linha de status do cartao (que saiu da tela) e o usuario precisa saber vira janela
+        void BenchAviso(string m, bool aviso)
+        {
+            lblBMsg.Text = m;
+            Dlg.Show(this, m, "BunoTunner - Benchmark", MessageBoxButtons.OK, aviso ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+        }
+        // durante o teste (timer do Benchmark): a janela abre depois de sair do Tick, com a troca para OpenCL ja feita
+        void BenchAvisoDepois(string m)
+        {
+            try { BeginInvoke(new Action(delegate { Dlg.Show(rf != null && !rf.IsDisposed ? (IWin32Window)rf : this, m, "BunoTunner - Benchmark", MessageBoxButtons.OK, MessageBoxIcon.Information); })); } catch (Exception) { }
         }
 
         void ToggleSeq()
@@ -808,7 +815,7 @@ namespace BunoTunner
                 sd.Filter = "CSV|*.csv"; sd.FileName = "benchmark_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv";
                 if (sd.ShowDialog(this) != DialogResult.OK) return;
                 try { File.WriteAllText(sd.FileName, BenchText(";"), new UTF8Encoding(true)); lblBMsg.Text = "Salvo em " + sd.FileName; }
-                catch (Exception ex) { lblBMsg.Text = "Falha ao salvar: " + ex.Message; }
+                catch (Exception ex) { lblBMsg.Text = "Falha ao salvar: " + ex.Message; BenchAviso(lblBMsg.Text, true); }
             }
         }
 
@@ -827,7 +834,7 @@ namespace BunoTunner
                 pick = bQueue.Dequeue();
             }
             else bSeqRun = false;
-            if (Bench.Alive) { lblBMsg.Text = "Finalizando o teste anterior... tente de novo em um instante."; return; }
+            if (Bench.Alive) { BenchAviso("Finalizando o teste anterior... tente de novo em um instante.", false); return; }
             int kind = pick;
             bCpuTime = 0;
             // v1.66: GPU e FPU rodam o tempo escolhido (ou sem fim); RAM, o numero de passadas; CPU e SSD terminam sozinhos
@@ -846,7 +853,7 @@ namespace BunoTunner
             string drive = cbBDrive.SelectedItem as string;
             if (kind == 4)
             {
-                if (drive == null) { lblBMsg.Text = "Nenhum drive disponível para o teste de SSD."; return; }
+                if (drive == null) { BenchAviso("Nenhum drive disponível para o teste de SSD.", true); return; }
             }
             BenchSave(kind); bGlChecked = false;
             string gname = cur != null ? cur.Name : null; Bench.GpuName = gname ?? "";
@@ -921,6 +928,7 @@ namespace BunoTunner
                     if (rf.Cv != null) rf.Cv.Unit = bU;
                     lblBMsg.Text = "O OpenGL abriu na placa '" + got + "', diferente da selecionada ('" + want + "'): usando o teste OpenCL na placa selecionada."; bNote = lblBMsg.Text;
                     bFallback();
+                    BenchAvisoDepois(bNote);
                     return;
                 }
             }
@@ -930,6 +938,7 @@ namespace BunoTunner
                 if (rf.Cv != null) rf.Cv.Unit = bU;
                 lblBMsg.Text = rf.Gl.ApiName + " " + Lang.T("indisponível") + " (" + rf.Gl.Error + "): " + Lang.T("usando o teste OpenCL."); bNote = lblBMsg.Text;
                 bFallback();
+                BenchAvisoDepois(bNote);
                 return;
             }
             DateTime now = DateTime.UtcNow;

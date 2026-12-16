@@ -691,9 +691,11 @@ namespace BunoTunner
             undo.Push(lastSnap ?? Snap()); lastSnap = redo.Pop();
             ApplyText(lastSnap); Save(); Notify(); Tick();
         }
-        public static string Export() { StringBuilder sb = new StringBuilder("# BunoTunner - configuração do overlay\n"); sb.Append(Snap()); return sb.ToString(); }
+        // v1.68 (F5): a 2a linha marca que os nomes dos sensores ja sao os da v1.68 (um .bto antigo e migrado ao importar)
+        public static string Export() { StringBuilder sb = new StringBuilder("# BunoTunner - configuração do overlay\n" + BoardFix.BtoMarca + "\n"); sb.Append(Snap()); return sb.ToString(); }
         public static int Import(string text)
         {
+            text = BoardFix.MigrateBto(text);          // v1.68 (F5): .bto salvo antes da correcao dos nomes do NCT6687D (placas MSI)
             Record();                                  // garante que o estado atual possa ser desfeito
             int n = 0; foreach (string line in text.Replace("\r", "").Split('\n')) { int i = line.IndexOf('='); if (i > 0 && Array.IndexOf(CfgKeys, line.Substring(0, i).Trim()) >= 0) n++; }
             if (n == 0) return 0;
