@@ -1004,7 +1004,7 @@ namespace BunoTunner
                     g.DrawString(fpsNow.ToString("0") + " FPS", fBig, bW, rr, far);
                     float yy = 44;
                     float vw0 = g.MeasureString(ts + "°C", fMid).Width - 6;
-                    g.DrawString("Temp. GPU: ", fMid, bW, new RectangleF(0, yy, LW - 8 - vw0, 22), far);
+                    g.DrawString("GPU Temp: ", fMid, bW, new RectangleF(0, yy, LW - 8 - vw0, 22), far);
                     g.DrawString(ts + "°C", fMid, bR, new RectangleF(0, yy, LW - 8, 22), far);
                     // grafico de historico
                     Rectangle gr = new Rectangle(LW - 8 - 170, 70, 170, 56);
@@ -1020,12 +1020,12 @@ namespace BunoTunner
                             pts[i] = new Point(gr.X + 2 + (int)((gr.Width - 4) * (double)i / 59.0), gr.Bottom - 3 - (int)((gr.Height - 6) * (tHist[i] - lo) / span));
                         g.DrawLines(pr, pts);
                     }
-                    string mm = tHist.Count > 0 ? "Mín: " + mn.ToString("0") + "°C   Máx: " + mx.ToString("0") + "°C" : "Temp. GPU: " + ts + "°C";
+                    string mm = tHist.Count > 0 ? "Min: " + mn.ToString("0") + "°C   Max: " + mx.ToString("0") + "°C" : "GPU Temp: " + ts + "°C";
                     g.DrawString(mm, fS, bR, new RectangleF(0, 130, LW - 8, 16), far);
                     // embaixo, esquerda
                     g.DrawString("THE GOLDEN FURBALL", fGold, bGold, 8, LH - 70);
-                    g.DrawString("Tempo: " + tm2 + "    Erros: " + errs, fS, bW, 10, LH - 36);
-                    g.DrawString("FPS médio do teste: " + avgR.ToString("0") + "    Carga: " + LoadTxt, fS, bW, 10, LH - 21);
+                    g.DrawString("Time: " + tm2 + "    Errors: " + errs, fS, bW, 10, LH - 36);
+                    g.DrawString("Average FPS of the test: " + avgR.ToString("0") + "    Load: " + LoadTxt, fS, bW, 10, LH - 21);
                 }
             }
             BitmapData bd = hudBmp.LockBits(new Rectangle(0, 0, 2048, 1024), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
@@ -1056,9 +1056,9 @@ namespace BunoTunner
                 PFD pfd = new PFD();
                 pfd.nSize = (ushort)Marshal.SizeOf(typeof(PFD)); pfd.nVersion = 1; pfd.dwFlags = 4 | 0x20 | 1; pfd.iPixelType = 0; pfd.cColorBits = 32; pfd.cDepthBits = 24;
                 int fmt = ChoosePixelFormat(hdc, ref pfd);
-                if (fmt == 0 || !SetPixelFormat(hdc, fmt, ref pfd)) throw new Exception("formato de pixel OpenGL indisponível");
+                if (fmt == 0 || !SetPixelFormat(hdc, fmt, ref pfd)) throw new Exception("OpenGL pixel format unavailable");
                 rc = wglCreateContext(hdc);
-                if (rc == IntPtr.Zero || !wglMakeCurrent(hdc, rc)) throw new Exception("não foi possível criar o contexto OpenGL");
+                if (rc == IntPtr.Zero || !wglMakeCurrent(hdc, rc)) throw new Exception("could not create the OpenGL context");
                 string rend = "";
                 try { rend = Marshal.PtrToStringAnsi(glGetString(0x1F01)); } catch (Exception) { }
                 DSwapInterval swap = null;
@@ -1092,7 +1092,7 @@ namespace BunoTunner
                 catch (Exception) { prog = 0; }
                 bool xt = Bench.FurCount < 0;   // modo EXTREMO: VBOs enormes na VRAM + shader pesado
                 int NSTR = xt ? 10000 : Math.Max(10000, Math.Min(1000000, Bench.FurCount)); float SHIT = xt ? 3500f : 1200f;
-                LoadTxt = NSTR.ToString("N0", CultureInfo.GetCultureInfo("pt-BR")) + " filamentos" + (prog != 0 ? " + shader " + ((int)SHIT) + " it" : "");
+                LoadTxt = NSTR.ToString("N0", CultureInfo.CurrentCulture) + " filaments" + (prog != 0 ? " + shader " + ((int)SHIT) + " it" : "");
 
                 // pelos: bola de filamentos dourada (esfera)
                 int N = NSTR;
@@ -1131,14 +1131,14 @@ namespace BunoTunner
                     }
                 hv = GCHandle.Alloc(pos, GCHandleType.Pinned); hc = GCHandle.Alloc(col, GCHandleType.Pinned);
                 Renderer = rend ?? "";
-                Bench.Extra = rend + "  |  bola de filamentos OpenGL (" + LoadTxt + ")";
+                Bench.Extra = rend + "  |  OpenGL filament ball (" + LoadTxt + ")";
                 // ---- EXTREMO: enche a VRAM com blocos de ~64 MB (2 milhoes de filamentos cada) e desenha varios por quadro ----
                 List<uint> vbos = new List<uint>(); int xtDraw = 2, xtRot = 0; const int XSTR = 2000000; const long XCH = (long)XSTR * 2 * 16;
                 DBindBuffer bindBuf = null;
                 if (xt)
                 {
                     DGenBuffers genBuf = Fn<DGenBuffers>("glGenBuffers"); bindBuf = Fn<DBindBuffer>("glBindBuffer"); DBufferData bufData = Fn<DBufferData>("glBufferData");
-                    if (genBuf == null || bindBuf == null || bufData == null) throw new Exception("este driver OpenGL não tem VBO (modo Extremo indisponível)");
+                    if (genBuf == null || bindBuf == null || bufData == null) throw new Exception("this OpenGL driver has no VBO (Extreme mode unavailable)");
                     long target = 2L << 30;
                     try
                     {
@@ -1149,7 +1149,7 @@ namespace BunoTunner
                     }
                     catch (Exception) { }
                     target = Math.Max(512L << 20, Math.Min(14L << 30, target));
-                    LoadTxt = "Extremo: alocando a VRAM..."; Bench.Extra = LoadTxt;
+                    LoadTxt = "EXTREME: allocating the VRAM..."; Bench.Extra = LoadTxt;
                     Vtx[] tm = new Vtx[(long)XSTR * 2];
                     Random xr = new Random(7);
                     for (int i = 0; i < XSTR; i++)
@@ -1172,14 +1172,14 @@ namespace BunoTunner
                             bufData(0x8892, (IntPtr)XCH, th0.AddrOfPinnedObject(), 0x88E4);
                             if (glGetError() != 0) break;   // sem memoria: para aqui
                             vbos.Add(id);
-                            Bench.Extra = "Extremo: alocando a VRAM... " + (vbos.Count * XCH >> 20) + " MB";
+                            Bench.Extra = "EXTREME: allocating the VRAM... " + (vbos.Count * XCH >> 20) + " MB";
                         }
                         bindBuf(0x8892, 0);
                     }
                     finally { th0.Free(); }
                     tm = null;
-                    if (vbos.Count == 0) throw new Exception("não consegui alocar memória de vídeo para o modo Extremo");
-                    LoadTxt = "EXTREMO: " + (vbos.Count * XCH >> 20) + " MB de VRAM, " + ((long)vbos.Count * XSTR).ToString("N0", CultureInfo.GetCultureInfo("pt-BR")) + " filamentos + shader " + (int)SHIT + " it";
+                    if (vbos.Count == 0) throw new Exception("could not allocate video memory for Extreme mode");
+                    LoadTxt = "EXTREME: " + (vbos.Count * XCH >> 20) + " MB of VRAM, " + ((long)vbos.Count * XSTR).ToString("N0", CultureInfo.CurrentCulture) + " filaments + shader " + (int)SHIT + " it";
                     Bench.Extra = rend + "  |  " + LoadTxt;
                 }
                 State = 1;
@@ -1288,7 +1288,7 @@ namespace BunoTunner
                         glFinish();   // mede o tempo real do quadro e ajusta quantos blocos desenhar (mira ~0,4 a 0,9 s por quadro: pesadissimo, mas sem travar o driver)
                         double ms = (DateTime.UtcNow - frStart).TotalMilliseconds;
                         if (ms > 900) xtDraw = Math.Max(1, xtDraw * 2 / 3); else if (ms < 400) xtDraw = Math.Min(vbos.Count, xtDraw + 1 + xtDraw / 8);
-                        Bench.Extra = rend + "  |  " + LoadTxt + "  |  " + Math.Min(vbos.Count, xtDraw) + " blocos/quadro";
+                        Bench.Extra = rend + "  |  " + LoadTxt + "  |  " + Math.Min(vbos.Count, xtDraw) + " blocks/frame";
                     }
                     frCnt++;
                     if ((DateTime.UtcNow - frT).TotalSeconds >= 0.5) { fpsNow = frCnt / (DateTime.UtcNow - frT).TotalSeconds; frCnt = 0; frT = DateTime.UtcNow; }
@@ -1361,7 +1361,7 @@ namespace BunoTunner
         {
             e.Graphics.Clear(Color.Black);
             if (child != IntPtr.Zero && State != 2) return;
-            string t = State == 2 ? ApiName + ": " + Error : Lang.T("Iniciando o render em") + " " + ApiName + "...";
+            string t = State == 2 ? ApiName + ": " + Error : "Starting the render in " + ApiName + "...";
             TextRenderer.DrawText(e.Graphics, t, Xp.UiBold, ClientRectangle, State == 2 ? Color.FromArgb(255, 110, 90) : Color.FromArgb(255, 196, 40), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
         }
         protected override void OnHandleCreated(EventArgs e)
@@ -1378,7 +1378,7 @@ namespace BunoTunner
                 proc = Process.Start(psi);
                 Th.Thread rd = new Th.Thread(ReadLoop); rd.IsBackground = true; rd.Name = "render-host"; rd.Start();
             }
-            catch (Exception ex) { Error = "não consegui abrir o processo de render: " + ex.Message; State = 2; Invalidate(); }
+            catch (Exception ex) { Error = "could not open the render process: " + ex.Message; State = 2; Invalidate(); }
         }
         void Ui(Action a) { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (Exception) { } }
         void ReadLoop()
@@ -1413,7 +1413,7 @@ namespace BunoTunner
             catch (Exception) { }
             if (!stopping)
             {
-                if (Error.Length == 0) { int c = 0; try { proc.WaitForExit(2000); c = proc.ExitCode; } catch (Exception) { } Error = "o processo de render terminou (código " + c + ")"; }
+                if (Error.Length == 0) { int c = 0; try { proc.WaitForExit(2000); c = proc.ExitCode; } catch (Exception) { } Error = "the render process ended (code " + c + ")"; }
                 State = 2; child = IntPtr.Zero; Ui(delegate { Invalidate(); });
             }
         }
@@ -1466,9 +1466,9 @@ namespace BunoTunner
                 string l1 = "FURBALL BENCHMARK " + Xp.Version + "   " + h.ApiVer + "   " + Size2();
                 TextRenderer.DrawText(g, l1, fT, new Point(8, 5), Color.FromArgb(255, 140, 20));
                 TextRenderer.DrawText(g, "GPU: " + (h.Renderer.Length > 0 ? h.Renderer : "-"), fS, new Point(8, 23), grey);
-                TextRenderer.DrawText(g, Lang.T("Tempo") + ": " + tm2 + "    " + Lang.T("Erros") + ": " + (cv != null ? cv.Errors : 0) + "    " + Lang.T("Carga") + ": " + h.LoadTxt, fS, new Rectangle(8, 38, Width - 230, 16), Color.White, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(g, "Time: " + tm2 + "    Errors: " + (cv != null ? cv.Errors : 0) + "    Load: " + h.LoadTxt, fS, new Rectangle(8, 38, Width - 230, 16), Color.White, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 float fpsv = h.FpsNow; TextRenderer.DrawText(g, fpsv.ToString("0") + " FPS", fBig, new Rectangle(Width - 220, 2, 212, 32), Color.White, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
-                TextRenderer.DrawText(g, Lang.T("Temp. GPU") + ": " + (double.IsNaN(tmp) ? "--" : tmp.ToString("0")) + "°C", fS, new Rectangle(Width - 220, 36, 212, 18), Color.FromArgb(235, 60, 50), TextFormatFlags.Right);
+                TextRenderer.DrawText(g, "GPU temp.: " + (double.IsNaN(tmp) ? "--" : tmp.ToString("0")) + "°C", fS, new Rectangle(Width - 220, 36, 212, 18), Color.FromArgb(235, 60, 50), TextFormatFlags.Right);
             }
         }
         string Size2() { return h.Width + "x" + h.Height; }
@@ -1718,7 +1718,7 @@ namespace BunoTunner
 
         static T F<T>(IntPtr o, int i) where T : class { return Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(o), i * IntPtr.Size), typeof(T)) as T; }
         static void Rel(IntPtr o) { if (o != IntPtr.Zero) F<DRel>(o, 2)(o); }
-        static void Ck(int hr, string what) { if (hr < 0) throw new Exception(what + " falhou (0x" + hr.ToString("X8") + ")"); }
+        static void Ck(int hr, string what) { if (hr < 0) throw new Exception(what + " failed (0x" + hr.ToString("X8") + ")"); }
 
         static Guid IID_Factory2 = new Guid("50c83a1c-e072-4c48-87b0-3630fa36a6d0"), IID_Adapter3 = new Guid("645967a4-1392-4310-a798-8053ce3e93fd");
         static Guid IID_Device = new Guid("189819f1-1db6-4b57-be54-1821339b85f7"), IID_Queue = new Guid("0ec870a6-5d7e-4c22-8cfc-5baae07616ed");
@@ -1759,7 +1759,7 @@ PO PB(VO i) {
         int lev = (int)clamp(floor((lt + 0.1) * 5.2), 0.0, 6.0);
         if (N.z < 0.37) lev = max(0, lev - 2);
         c = PAL[lev];
-        dep = 0.0;   // como no OpenGL: a esfera fica sempre na frente dos pelos
+        dep = 0.0;   // same as in OpenGL: the sphere always stays in front of the strands
     }
     o.c = float4(c, 1.0); o.d = dep;
     return o;
@@ -1821,7 +1821,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             }
             IntPtr cv = m.A(20); NMem.I(cv, 0, 40); NMem.F(cv, 4, 1f);
             depth = Committed(1, w, h, 40, 3, 0, 2, 0x10, cv);
-            if (depth == IntPtr.Zero) throw new Exception("não consegui criar o buffer de profundidade");
+            if (depth == IntPtr.Zero) throw new Exception("could not create the depth buffer");
             F<DCreateView>(dev, 21)(dev, depth, IntPtr.Zero, dsvStart);
             curW = w; curH = h; manualIdx = 0;
         }
@@ -1861,7 +1861,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
         public static void Run(IntPtr hwnd)
         {
-            if (IntPtr.Size != 8) throw new Exception("o DirectX 12 precisa do BunoTunner rodando em 64 bits");
+            if (IntPtr.Size != 8) throw new Exception("DirectX 12 needs BunoTunner running in 64 bits");
             IntPtr fac; Ck(CreateDXGIFactory1(ref IID_Factory2, out fac), "CreateDXGIFactory1");
             // placa: a selecionada no BunoTunner (pelo nome); senao a de mais memoria dedicada
             IntPtr adapter = IntPtr.Zero; string aName = ""; long aMem = 0;
@@ -1882,7 +1882,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 }
                 else Rel(a);
             }
-            if (adapter == IntPtr.Zero) throw new Exception("nenhuma placa com suporte a DirectX 12");
+            if (adapter == IntPtr.Zero) throw new Exception("no card with DirectX 12 support");
             Ck(D3D12CreateDevice(adapter, 0xb000, ref IID_Device, out dev), "D3D12CreateDevice");
 
             IntPtr qd = m.A(16);
@@ -1907,7 +1907,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             IntPtr prm = m.A(32); NMem.I(prm, 0, 1); NMem.I(prm, 8, 0); NMem.I(prm, 12, 0); NMem.I(prm, 16, 20); NMem.I(prm, 24, 0);
             IntPtr rsd = m.A(40); NMem.I(rsd, 0, 1); NMem.P(rsd, 8, prm); NMem.I(rsd, 32, 1);
             IntPtr blob, berr;
-            if (D3D12SerializeRootSignature(rsd, 1, out blob, out berr) < 0) throw new Exception("D3D12SerializeRootSignature falhou");
+            if (D3D12SerializeRootSignature(rsd, 1, out blob, out berr) < 0) throw new Exception("D3D12SerializeRootSignature failed");
             Ck(F<DCreateRS>(dev, 16)(dev, 0, F<DBlobPtr>(blob, 3)(blob), F<DBlobSize>(blob, 4)(blob), ref IID_RS, out rs), "CreateRootSignature");
             Rel(blob);
 
@@ -1942,11 +1942,11 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     Rel(a3);
                 }
                 target = Math.Max(512L << 20, Math.Min(14L << 30, target));
-                RChild.Extra = "EXTREMO: alocando a VRAM...";
+                RChild.Extra = "EXTREME: allocating the VRAM...";
             }
             FurScene.V[] tmpl = FurScene.Build(N, xt);
             IntPtr up = Committed(2, chunk, 1, 0, 1, 1, 0, 0xAC3, IntPtr.Zero);
-            if (up == IntPtr.Zero) throw new Exception("não consegui criar o buffer de envio (" + (chunk >> 20) + " MB)");
+            if (up == IntPtr.Zero) throw new Exception("could not create the upload buffer (" + (chunk >> 20) + " MB)");
             IntPtr dst; IntPtr rng = m.A(16);
             Ck(F<DMap>(up, 8)(up, 0, rng, out dst), "Map");
             GCHandle gh = GCHandle.Alloc(tmpl, GCHandleType.Pinned);
@@ -1964,16 +1964,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 IntPtr lp = m.Ptrs(list); F<DExec>(queue, 10)(queue, 1, lp);
                 Wait();
                 vbs.Add(b); vas.Add(F<DGpuVA>(b, 11)(b));
-                if (xt) RChild.Extra = "EXTREMO: alocando a VRAM... " + ((vbs.Count * chunk) >> 20) + " MB";
+                if (xt) RChild.Extra = "EXTREME: allocating the VRAM... " + ((vbs.Count * chunk) >> 20) + " MB";
             }
             Rel(up);
-            if (vbs.Count == 0) throw new Exception("não consegui alocar memória de vídeo para os filamentos");
-            CultureInfo br = CultureInfo.GetCultureInfo("pt-BR");
+            if (vbs.Count == 0) throw new Exception("could not allocate video memory for the strands");
+            CultureInfo cc = CultureInfo.CurrentCulture;
             float SHIT = xt ? 3500f : 1200f;
-            string load = xt ? "EXTREMO: " + ((vbs.Count * chunk) >> 20) + " MB de VRAM, " + ((long)vbs.Count * N).ToString("N0", br) + " filamentos + shader " + (int)SHIT + " it"
-                             : N.ToString("N0", br) + " filamentos + shader " + (int)SHIT + " it";
+            string load = xt ? "EXTREME: " + ((vbs.Count * chunk) >> 20) + " MB of VRAM, " + ((long)vbs.Count * N).ToString("N0", cc) + " filaments + shader " + (int)SHIT + " it"
+                             : N.ToString("N0", cc) + " filaments + shader " + (int)SHIT + " it";
             RChild.Out("INFO " + aName.Replace("|", "/") + "|DirectX 12|" + load);
-            RChild.Extra = aName + "  |  bola de filamentos DirectX 12 (" + load + ")";
+            RChild.Extra = aName + "  |  DirectX 12 filament ball (" + load + ")";
             RChild.Out("STATE 1");
 
             // ---- laco de render ----
@@ -2046,7 +2046,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 if (phr < 0)
                 {
                     int why = F<DRemovedReason>(dev, 37)(dev);
-                    throw new Exception("Present falhou (0x" + phr.ToString("X8") + (why < 0 ? ", dispositivo removido 0x" + why.ToString("X8") : "") + ")");
+                    throw new Exception("Present failed (0x" + phr.ToString("X8") + (why < 0 ? ", device removed 0x" + why.ToString("X8") : "") + ")");
                 }
                 manualIdx = (manualIdx + 1) % 3;
                 Wait();
@@ -2055,7 +2055,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 {
                     xtRot = (xtRot + nb) % vbs.Count;
                     xtDraw = RChild.Adapt(xtDraw, vbs.Count, (DateTime.UtcNow - fs).TotalMilliseconds);
-                    RChild.Extra = aName + "  |  " + load + "  |  " + Math.Min(vbs.Count, xtDraw) + " blocos/quadro";
+                    RChild.Extra = aName + "  |  " + load + "  |  " + Math.Min(vbs.Count, xtDraw) + " blocks/frame";
                 }
             }
             try { Wait(); } catch (Exception) { }
@@ -2118,10 +2118,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
         static T G<T>(string n) where T : class
         {
             IntPtr p = gipa(inst, n);
-            if (p == IntPtr.Zero) throw new Exception("função Vulkan ausente: " + n);
+            if (p == IntPtr.Zero) throw new Exception("missing Vulkan function: " + n);
             return Marshal.GetDelegateForFunctionPointer(p, typeof(T)) as T;
         }
-        static void Ck(int r, string what) { if (r < 0) throw new Exception(what + " falhou (VkResult " + r + ")"); }
+        static void Ck(int r, string what) { if (r < 0) throw new Exception(what + " failed (VkResult " + r + ")"); }
 
         // shaders SPIR-V em src/Recursos/Vulkan/*.spv (embutidos no .exe)
 
@@ -2144,7 +2144,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             if (image) G<DMemReq>("vkGetImageMemoryRequirements")(dev, h, req); else G<DMemReq>("vkGetBufferMemoryRequirements")(dev, h, req);
             long size = Marshal.ReadInt64(req, 0); uint bits = (uint)Marshal.ReadInt32(req, 16);
             int mt = MemType(bits, want); if (mt < 0 && want != 0) mt = MemType(bits, want & 1);
-            if (mt < 0) throw new Exception("nenhum tipo de memória compatível");
+            if (mt < 0) throw new Exception("no compatible memory type");
             IntPtr ai = m.A(32); NMem.I(ai, 0, 5); NMem.L(ai, 16, size); NMem.I(ai, 24, mt);
             int r = G<DCreate>("vkAllocateMemory")(dev, ai, IntPtr.Zero, out mem);
             if (r < 0) { mem = 0; return 0; }
@@ -2170,7 +2170,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             NMem.I(ii, 40, 1); NMem.I(ii, 44, 1); NMem.I(ii, 48, 1); NMem.I(ii, 52, 0); NMem.I(ii, 56, usage);
             ulong img; Ck(G<DCreate>("vkCreateImage")(dev, ii, IntPtr.Zero, out img), "vkCreateImage");
             Alloc(img, true, want, out mem);
-            if (mem == 0) throw new Exception("sem memória para a imagem " + w + "x" + h);
+            if (mem == 0) throw new Exception("out of memory for the image " + w + "x" + h);
             return img;
         }
         static void OneShot(Action<IntPtr> rec)
@@ -2251,7 +2251,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
         static ulong Shader(string name)
         {
             byte[] code = Res.Bytes("Vulkan." + name + ".spv");
-            if (code == null) throw new Exception("shader " + name + ".spv ausente");
+            if (code == null) throw new Exception("shader " + name + ".spv missing");
             IntPtr ci = m.A(40); NMem.I(ci, 0, 16); NMem.L(ci, 24, code.Length); NMem.P(ci, 32, m.Bytes(code));
             ulong s; Ck(G<DCreate>("vkCreateShaderModule")(dev, ci, IntPtr.Zero, out s), "vkCreateShaderModule"); return s;
         }
@@ -2290,12 +2290,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
         // hwnd = Zero: teste sem janela (renderiza alguns quadros e grava a imagem em BUNO_VK_OUT)
         public static void Run(IntPtr hwnd)
         {
-            if (IntPtr.Size != 8) throw new Exception("o Vulkan precisa do BunoTunner rodando em 64 bits");
+            if (IntPtr.Size != 8) throw new Exception("Vulkan needs BunoTunner running in 64 bits");
             headless = hwnd == IntPtr.Zero;
             IntPtr lib = Unix ? dlopen("libvulkan.so.1", 2) : LoadLibraryA("vulkan-1.dll");
-            if (lib == IntPtr.Zero) throw new Exception("vulkan-1.dll não encontrado (driver da placa sem Vulkan)");
+            if (lib == IntPtr.Zero) throw new Exception("vulkan-1.dll not found (graphics driver without Vulkan)");
             IntPtr gp0 = Unix ? dlsym(lib, "vkGetInstanceProcAddr") : GetProcAddress(lib, "vkGetInstanceProcAddr");
-            if (gp0 == IntPtr.Zero) throw new Exception("vkGetInstanceProcAddr ausente");
+            if (gp0 == IntPtr.Zero) throw new Exception("vkGetInstanceProcAddr missing");
             gipa = Marshal.GetDelegateForFunctionPointer(gp0, typeof(DGIPA)) as DGIPA;
 
             // instancia
@@ -2315,7 +2315,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             // placa: a selecionada no BunoTunner (pelo nome); senao a primeira dedicada
             uint n = 0; DEnumPD epd = G<DEnumPD>("vkEnumeratePhysicalDevices");
             Ck(epd(inst, ref n, IntPtr.Zero), "vkEnumeratePhysicalDevices");
-            if (n == 0) throw new Exception("nenhuma placa com Vulkan");
+            if (n == 0) throw new Exception("no card with Vulkan");
             IntPtr pds = m.A((int)n * 8); epd(inst, ref n, pds);
             IntPtr props = m.A(1024); DPDProps gpp = G<DPDProps>("vkGetPhysicalDeviceProperties");
             DQFProps gqf = G<DQFProps>("vkGetPhysicalDeviceQueueFamilyProperties"); DSurfSupport ssup = headless ? null : G<DSurfSupport>("vkGetPhysicalDeviceSurfaceSupportKHR");
@@ -2337,7 +2337,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 int score = (RChild.Gpu.Length > 0 && Bench.GpuNameMatch(nm, RChild.Gpu) ? 100 : 0) + (type == 2 ? 10 : (type == 1 ? 5 : 1));
                 if (score > bestScore) { bestScore = score; pd = cand; qfi = (uint)fam; pName = nm.Trim(); apiVer = (uint)Marshal.ReadInt32(props, 0); }
             }
-            if (bestScore < 0) throw new Exception("nenhuma placa Vulkan consegue desenhar nesta janela");
+            if (bestScore < 0) throw new Exception("no Vulkan graphics card can draw in this window");
             memProps = m.A(520); G<DPDProps>("vkGetPhysicalDeviceMemoryProperties")(pd, memProps);
 
             // dispositivo
@@ -2399,12 +2399,12 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 for (int i = 0; i < hn; i++) if ((Marshal.ReadInt32(memProps, 264 + i * 16 + 8) & 1) != 0) heap = Math.Max(heap, Marshal.ReadInt64(memProps, 264 + i * 16));
                 target = Math.Max(512L << 20, Math.Min(14L << 30, Math.Min(heap * 3 / 4, heap - (1536L << 20))));
                 string lim = Environment.GetEnvironmentVariable("BUNO_VK_MAXMB"); long lm; if (lim != null && long.TryParse(lim, out lm)) target = lm << 20;
-                RChild.Extra = "EXTREMO: alocando a VRAM...";
+                RChild.Extra = "EXTREME: allocating the VRAM...";
             }
             ulong stg = Buffer(chunk, 0x1), stgMem;
-            if (stg == 0) throw new Exception("não consegui criar o buffer de envio");
+            if (stg == 0) throw new Exception("could not create the upload buffer");
             Alloc(stg, false, 2 | 4, out stgMem);
-            if (stgMem == 0) throw new Exception("sem memória para o buffer de envio (" + (chunk >> 20) + " MB)");
+            if (stgMem == 0) throw new Exception("out of memory for the upload buffer (" + (chunk >> 20) + " MB)");
             IntPtr map; Ck(G<DMapMem>("vkMapMemory")(dev, stgMem, 0, (ulong)chunk, 0, out map), "vkMapMemory");
             FurScene.V[] tmpl = FurScene.Build(N, xt);
             GCHandle gh = GCHandle.Alloc(tmpl, GCHandleType.Pinned);
@@ -2422,17 +2422,17 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 ulong bb2 = b;
                 OneShot(delegate(IntPtr c) { ccopy(c, stg, bb2, 1, region); });
                 vbs.Add(b); vmems.Add(bm);
-                if (xt) RChild.Extra = "EXTREMO: alocando a VRAM... " + ((vbs.Count * chunk) >> 20) + " MB";
+                if (xt) RChild.Extra = "EXTREME: allocating the VRAM... " + ((vbs.Count * chunk) >> 20) + " MB";
             }
             G<DDestroy>("vkDestroyBuffer")(dev, stg, IntPtr.Zero); G<DDestroy>("vkFreeMemory")(dev, stgMem, IntPtr.Zero);
-            if (vbs.Count == 0) throw new Exception("não consegui alocar memória de vídeo para os filamentos");
-            CultureInfo br = CultureInfo.GetCultureInfo("pt-BR");
+            if (vbs.Count == 0) throw new Exception("could not allocate video memory for the strands");
+            CultureInfo cc = CultureInfo.CurrentCulture;
             float SHIT = xt ? 3500f : 1200f;
             string ver = "Vulkan " + (apiVer >> 22) + "." + ((apiVer >> 12) & 0x3FF) + "." + (apiVer & 0xFFF);
-            string load = xt ? "EXTREMO: " + ((vbs.Count * chunk) >> 20) + " MB de VRAM, " + ((long)vbs.Count * N).ToString("N0", br) + " filamentos + shader " + (int)SHIT + " it"
-                             : N.ToString("N0", br) + " filamentos + shader " + (int)SHIT + " it";
+            string load = xt ? "EXTREME: " + ((vbs.Count * chunk) >> 20) + " MB of VRAM, " + ((long)vbs.Count * N).ToString("N0", cc) + " filaments + shader " + (int)SHIT + " it"
+                             : N.ToString("N0", cc) + " filaments + shader " + (int)SHIT + " it";
             RChild.Out("INFO " + pName.Replace("|", "/") + "|" + ver + "|" + load);
-            RChild.Extra = pName + "  |  bola de filamentos " + ver + " (" + load + ")";
+            RChild.Extra = pName + "  |  filament ball " + ver + " (" + load + ")";
             RChild.Out("STATE 1");
 
             // ---- laco de render ----
@@ -2530,7 +2530,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     fen = fenceF; wfen(dev, 1, ref fen, 1, ulong.MaxValue);
                     xtRot = (xtRot + nb) % vbs.Count;
                     xtDraw = RChild.Adapt(xtDraw, vbs.Count, (DateTime.UtcNow - fs).TotalMilliseconds);
-                    RChild.Extra = pName + "  |  " + load + "  |  " + Math.Min(vbs.Count, xtDraw) + " blocos/quadro";
+                    RChild.Extra = pName + "  |  " + load + "  |  " + Math.Min(vbs.Count, xtDraw) + " blocks/frame";
                 }
                 if (headless && ++hlFrames >= 3) { HeadlessSave(w, h); break; }
             }

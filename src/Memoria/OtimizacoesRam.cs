@@ -99,8 +99,8 @@ namespace BunoTunner
             int p0, s0, p1, s1; Contar(out p0, out s0);
             for (int pass = 1; pass <= 3; pass++)
             {
-                string pre = "Bloat Cleaner, passada " + pass + " de 3: ";
-                st(pre + "parando serviços...");
+                string pre = "Bloat Cleaner, pass " + pass + " of 3: ";
+                st(pre + "stopping services...");
                 foreach (Svc s in Servicos())
                 {
                     if (s.State == "Stopped" || Ess(s.Name) || !s.CanStop) continue;
@@ -113,7 +113,7 @@ namespace BunoTunner
                     bool pend = false; foreach (Svc s in Servicos()) if (s.State == "Stop Pending") { pend = true; break; }
                     if (!pend) break;
                 } while (DateTime.UtcNow < fim);
-                st(pre + "forçando serviços que não pararam...");
+                st(pre + "forcing services that did not stop...");
                 Dictionary<int, List<string>> host = new Dictionary<int, List<string>>();
                 foreach (Svc s in Servicos())
                 {
@@ -130,7 +130,7 @@ namespace BunoTunner
                     if (Cri(pn) || Prog(pn)) continue;
                     Matar(kv.Key);
                 }
-                st(pre + "fechando programas e processos...");
+                st(pre + "closing programs and processes...");
                 host.Clear();
                 foreach (Svc s in Servicos())
                 {
@@ -155,12 +155,12 @@ namespace BunoTunner
                 foreach (int[] a in alvo) Matar(a[0]);
                 if (pass < 3) Th.Thread.Sleep(4000);   // pega servicos que religam sozinhos
             }
-            st("Bloat Cleaner: baixando a prioridade do que sobrou e limpando a memória...");
+            st("Bloat Cleaner: lowering the priority of what is left and cleaning the memory...");
             foreach (string n in PrioBaixa)
                 foreach (Process p in Process.GetProcessesByName(n)) { try { p.PriorityClass = ProcessPriorityClass.Idle; } catch (Exception) { } p.Dispose(); }
             try { MemClean.Clean(true, false, true, true); } catch (Exception) { }
             Contar(out p1, out s1);
-            return "Bloat Cleaner concluído.\n\nProcessos: " + p0 + " -> " + p1 + "\nServiços rodando: " + s0 + " -> " + s1 + "\n\nReinicie o PC para voltar tudo ao normal.";
+            return "Bloat Cleaner finished.\n\nProcesses: " + p0 + " -> " + p1 + "\nRunning services: " + s0 + " -> " + s1 + "\n\nRestart the PC to bring everything back to normal.";
         }
     }
 
@@ -248,8 +248,8 @@ namespace BunoTunner
                 System.Threading.Thread.Sleep(300);
                 Memory(out t1, out f1, out l1);
                 long gain = f1 - f0;
-                string res = (gain > 0 ? "Liberado: " + gain + " MB" : "Memória limpa") + "  (livre " + f0 + " MB → " + f1 + " MB)";
-                if (denied) res += "  - alguns itens precisam do BunoTunner como administrador";
+                string res = (gain > 0 ? "Freed: " + gain + " MB" : "Memory cleaned") + "  (free: " + f0 + " MB → " + f1 + " MB)";
+                if (denied) res += "  - some items need BunoTunner running as administrator";
                 return res;
             }
         }
@@ -343,7 +343,7 @@ namespace BunoTunner
         [DllImport("ntdll.dll")] static extern int NtSetTimerResolution(uint desired, bool set, out uint actual);
         [DllImport("ntdll.dll")] static extern int NtQueryTimerResolution(out uint min, out uint max, out uint cur);
         public static readonly uint[] Steps = { 5000, 6000, 8000, 10000, 20000, 50000, 100000, 156250 };
-        public static readonly string[] Names = { "0,5 ms", "0,6 ms", "0,8 ms", "1 ms", "2 ms", "5 ms", "10 ms", "15,625 ms (padrão do Windows)" };
+        public static readonly string[] Names = { "0,5 ms", "0,6 ms", "0,8 ms", "1 ms", "2 ms", "5 ms", "10 ms", "15.625 ms (Windows default)" };
         public static bool Active; public static uint Req;
         public static int Selected { get { int i; if (!int.TryParse(Settings.Get("tr_idx", "0"), out i) || i < 0 || i >= Steps.Length) i = 0; return i; } }
         public static bool Query(out double minMs, out double maxMs, out double curMs)
@@ -357,11 +357,11 @@ namespace BunoTunner
             try
             {
                 uint a, b, c;
-                if (NtQueryTimerResolution(out a, out b, out c) != 0) return "Não foi possível ler a resolução do timer.";
+                if (NtQueryTimerResolution(out a, out b, out c) != 0) return "Could not read the timer resolution.";
                 uint want = Steps[Math.Max(0, Math.Min(Steps.Length - 1, idx))];
                 if (want < b) want = b; if (want > a) want = a;   // dentro do que o hardware aceita (b = mais fina, a = mais grossa)
                 uint act;
-                if (NtSetTimerResolution(want, true, out act) != 0) return "O Windows recusou essa resolução.";
+                if (NtSetTimerResolution(want, true, out act) != 0) return "Windows refused this resolution.";
                 Active = true; Req = want; return null;
             }
             catch (Exception ex) { return ex.Message; }
@@ -380,11 +380,11 @@ namespace BunoTunner
         public RamOptForm(RamPage p, Panel h)
         {
             page = p; host = h;
-            Text = "Otimizações de memória"; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
+            Text = "Memory optimizations"; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
             Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
             host.Location = new Point(8, 8); body.Controls.Add(host);
-            UI.Lbl(body, "As mesmas funções que ficavam no topo da página Memória RAM.", 8, host.Bottom + 12, Xp.Ui, Xp.Dim);
-            UI.Btn(body, "Fechar", host.Right - 86, host.Bottom + 8, 86, delegate { Close(); });
+            UI.Lbl(body, "The same tools that used to be at the top of the RAM page.", 8, host.Bottom + 12, Xp.Ui, Xp.Dim);
+            UI.Btn(body, "Close", host.Right - 86, host.Bottom + 8, 86, delegate { Close(); });
             ClientSize = new Size(host.Width + 16 + 8, host.Bottom + 44 + TB);
             // o painel volta para a pagina antes da janela ser descartada (nao pode ser destruido junto)
             FormClosing += delegate { body.Controls.Remove(host); };

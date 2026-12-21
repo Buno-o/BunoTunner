@@ -53,31 +53,31 @@ namespace BunoTunner
         public class Part { public string Letter = "", Label = "", Fs = "", Type = "", Raid = ""; public long Size, Free = -1; }
         public List<Part> Parts = new List<Part>();
         static readonly Dictionary<int, string> AttrNames = new Dictionary<int, string> {
-            {1,"Taxa de erros de leitura"},{2,"Desempenho (throughput)"},{3,"Tempo de spin-up"},{4,"Partidas/paradas"},{5,"Setores realocados"},{7,"Taxa de erros de busca"},{9,"Horas ligado"},
-            {10,"Tentativas de spin-up"},{11,"Tentativas de recalibração"},{12,"Ciclos liga/desliga"},{183,"Blocos ruins em execução"},{184,"Erros fim-a-fim"},{187,"Erros incorrigíveis reportados"},
-            {188,"Timeouts de comando"},{189,"Gravações com cabeça alta"},{190,"Temperatura do fluxo de ar"},{191,"Choques (G-sense)"},{192,"Retrações por desligamento"},{193,"Ciclos de carga/descarga"},
-            {194,"Temperatura"},{195,"Erros de ECC corrigidos"},{196,"Eventos de realocação"},{197,"Setores pendentes"},{198,"Setores incorrigíveis offline"},{199,"Erros de CRC (cabo)"},{200,"Erros multi-zona"},
-            {240,"Horas de cabeça"},{241,"Total gravado (LBAs)"},{242,"Total lido (LBAs)"} };
-        public static string AttrName(int id) { string s; return AttrNames.TryGetValue(id, out s) ? s : "Atributo"; }
+            {1,"Read error rate"},{2,"Throughput performance"},{3,"Spin-up time"},{4,"Start/stop count"},{5,"Reallocated sectors"},{7,"Seek error rate"},{9,"Power-on hours"},
+            {10,"Spin retry count"},{11,"Recalibration retries"},{12,"Power cycles"},{183,"Runtime bad blocks"},{184,"End-to-end errors"},{187,"Reported uncorrectable errors"},
+            {188,"Command timeouts"},{189,"High fly writes"},{190,"Airflow temperature"},{191,"G-sense errors"},{192,"Power-off retracts"},{193,"Load/unload cycles"},
+            {194,"Temperature"},{195,"Hardware ECC recovered"},{196,"Reallocation events"},{197,"Pending sectors"},{198,"Offline uncorrectable sectors"},{199,"CRC errors (cable)"},{200,"Multi-zone errors"},
+            {240,"Head flying hours"},{241,"Total written (LBAs)"},{242,"Total read (LBAs)"} };
+        public static string AttrName(int id) { string s; return AttrNames.TryGetValue(id, out s) ? s : "Attribute"; }
         // v1.52: saude geral como o CrystalDiskInfo: atributo abaixo do limite = Ruim; setores realocados (05), pendentes (C5) e
         // incorrigiveis (C6) acima de 0 = Atencao; NVMe: aviso critico / reserva abaixo do limite = Ruim, erros de midia = Atencao.
         // Os demais atributos (CRC, timeouts, ECC...) aparecem marcados so na propria linha, sem mudar a saude geral.
         public void Judge(out bool bad, out bool warn)
         {
             bad = Predict; warn = false; List<string> why = new List<string>();
-            if (Predict) why.Add("o disco previu falha (S.M.A.R.T.)");
+            if (Predict) why.Add("the disk predicted a failure (S.M.A.R.T.)");
             foreach (Attr a in Smart)
             {
-                if (a.Thr > 0 && a.Val > 0 && a.Val <= a.Thr && a.Id != 190 && a.Id != 194) { bad = true; why.Add(AttrName(a.Id) + " abaixo do limite"); }
+                if (a.Thr > 0 && a.Val > 0 && a.Val <= a.Thr && a.Id != 190 && a.Id != 194) { bad = true; why.Add(AttrName(a.Id) + " below the threshold"); }
                 long r = RawFor(a);
                 if ((a.Id == 5 || a.Id == 197 || a.Id == 198) && r > 0) { warn = true; why.Add(r.ToString("N0") + " " + AttrName(a.Id).ToLower()); }
             }
-            if (NvCrit > 0) { bad = true; why.Add("aviso crítico do controlador NVMe (0x" + NvCrit.ToString("X2") + ")"); }
-            if (NvSpare >= 0 && NvSpareThr > 0 && NvSpare < NvSpareThr) { bad = true; why.Add("reserva disponível abaixo do limite"); }
-            if (NvMediaErr > 0) { warn = true; why.Add(NvMediaErr + " erro(s) de mídia"); }
-            if (ReadErrU > 0) { warn = true; why.Add(ReadErrU.ToString("N0") + " erro(s) de leitura não corrigido(s)"); }
-            if (WriteErrU > 0) { warn = true; why.Add(WriteErrU.ToString("N0") + " erro(s) de escrita não corrigido(s)"); }
-            if (!double.IsNaN(Life) && Life < 10) { warn = true; why.Add("pouca vida útil restante"); }
+            if (NvCrit > 0) { bad = true; why.Add("critical warning from the NVMe controller (0x" + NvCrit.ToString("X2") + ")"); }
+            if (NvSpare >= 0 && NvSpareThr > 0 && NvSpare < NvSpareThr) { bad = true; why.Add("available spare below threshold"); }
+            if (NvMediaErr > 0) { warn = true; why.Add(NvMediaErr + " media error(s)"); }
+            if (ReadErrU > 0) { warn = true; why.Add(ReadErrU.ToString("N0") + " uncorrected read error(s)"); }
+            if (WriteErrU > 0) { warn = true; why.Add(WriteErrU.ToString("N0") + " uncorrected write error(s)"); }
+            if (!double.IsNaN(Life) && Life < 10) { warn = true; why.Add("little remaining life"); }
             Reason = string.Join("; ", why.ToArray());
         }
         // valor bruto usado nas regras: 188 (timeouts) junta 3 contadores de 16 bits -> so os 16 bits de baixo; temperatura -> 1o byte; resto -> 32 bits de baixo
@@ -201,7 +201,7 @@ namespace BunoTunner
             Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
             Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
             using (GraphicsPath gp = Xp.Round(r, Height / 2)) using (SolidBrush b = new SolidBrush(Fill)) g.FillPath(b, gp);
-            TextRenderer.DrawText(g, Lang.T(Text), Font, r, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, Text, Font, r, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
     }
 
@@ -221,7 +221,7 @@ namespace BunoTunner
                 g.SetClip(gp); using (SolidBrush a = new SolidBrush(Accent)) g.FillRectangle(a, 0, 0, 5, Height); g.ResetClip();
                 using (Pen p = new Pen(Xp.TextBorder)) g.DrawPath(p, gp);
             }
-            TextRenderer.DrawText(g, Lang.T(Caption), Xp.UiBold, new Rectangle(11, 4, Width - 14, 15), Xp.GroupText, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, Caption, Xp.UiBold, new Rectangle(11, 4, Width - 14, 15), Xp.GroupText, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             using (Font f = new Font(Xp.UiBold.FontFamily, 13f, FontStyle.Bold))
                 TextRenderer.DrawText(g, Value, f, new Rectangle(10, 19, Width - 12, 22), Xp.Text, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             if (Bar >= 0)
@@ -232,7 +232,7 @@ namespace BunoTunner
                 if (fw > 0) using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(br.X, br.Y, Math.Max(1, fw), br.Height), ControlPaint.Light(Accent), Accent, 90f)) g.FillRectangle(lb, br.X, br.Y, fw, br.Height);
                 using (Pen p = new Pen(Xp.Dim)) g.DrawRectangle(p, br);
             }
-            else if (Sub.Length > 0) TextRenderer.DrawText(g, Lang.T(Sub), Xp.Ui, new Rectangle(11, Height - 17, Width - 14, 15), Xp.Dim, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            else if (Sub.Length > 0) TextRenderer.DrawText(g, Sub, Xp.Ui, new Rectangle(11, Height - 17, Width - 14, 15), Xp.Dim, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
     }
 
@@ -307,11 +307,11 @@ namespace BunoTunner
                 TextRenderer.DrawText(g, kt, f, ib, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             int x = 46, w = Width - x - 6;
             TextRenderer.DrawText(g, Disk.Name, Xp.UiBold, new Rectangle(x, 6, w, 15), Xp.Text, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-            string sub = Disk.Media == "RAM" ? Lang.T("Virtual") : (Disk.Bus.Length > 0 ? Disk.Bus + " " : "") + (Disk.Bus == "NVMe" ? "SSD" : Disk.Media == "SSD" || Disk.Media == "HDD" ? Disk.Media : "").Trim();
+            string sub = Disk.Media == "RAM" ? "Virtual" : (Disk.Bus.Length > 0 ? Disk.Bus + " " : "") + (Disk.Bus == "NVMe" ? "SSD" : Disk.Media == "SSD" || Disk.Media == "HDD" ? Disk.Media : "").Trim();
             sub = sub.Trim() + " · " + DiskInfo.Cap(Disk.Size) + (Disk.Letters.Length > 0 ? " · " + Disk.Letters : "");
             TextRenderer.DrawText(g, sub, Xp.Ui, new Rectangle(x, 21, w, 15), Xp.Dim, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             // linha 3: saude, vida e temperatura
-            string ht = Lang.T(Health);
+            string ht = Health;
             Size hs = TextRenderer.MeasureText(ht, Xp.UiBold);
             Rectangle pr = new Rectangle(x, 39, hs.Width + 8, 15);
             using (GraphicsPath gp = Xp.Round(pr, 7)) using (SolidBrush b = new SolidBrush(HCol)) g.FillPath(b, gp);
@@ -341,7 +341,7 @@ namespace BunoTunner
                 else if (avail >= pw) TextRenderer.DrawText(g, lt, Xp.Ui, new Point(cx, 40), lc, nf);
             }
             else if (Note.Length > 0)
-                TextRenderer.DrawText(g, Lang.T(Note), Xp.Ui, new Rectangle(cx, 40, Math.Max(10, tx - cx - 4), 15), Xp.Dim, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(g, Note, Xp.Ui, new Rectangle(cx, 40, Math.Max(10, tx - cx - 4), 15), Xp.Dim, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
     }
 
@@ -362,11 +362,11 @@ namespace BunoTunner
         {
             Size = new Size(676, 586); Dock = DockStyle.Fill;   // tamanho inicial = o da area da pagina, para os ancoramentos funcionarem
             // ---- esquerda: cartoes dos discos ----
-            lblDisks = UI.Lbl(this, "Seus discos", 0, 0, Xp.UiBold, Xp.GroupText);
+            lblDisks = UI.Lbl(this, "Your disks", 0, 0, Xp.UiBold, Xp.GroupText);
             diskBox.SetBounds(0, 20, 216, 500); diskBox.AutoScroll = true; diskBox.BackColor = Xp.Face; diskBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom;
             Controls.Add(diskBox);
             lblUpd = UI.Lbl(this, "", 0, 526, Xp.Ui, Xp.Dim); lblUpd.AutoSize = false; lblUpd.SetBounds(0, 526, 216, 16); lblUpd.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
-            lblMsg = UI.Lbl(this, "Botão direito num disco = relatório e ferramentas.", 0, 544, Xp.Ui, Xp.Dim); lblMsg.AutoSize = false; lblMsg.SetBounds(0, 544, 216, 40); lblMsg.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
+            lblMsg = UI.Lbl(this, "Right-click a disk = report and tools.", 0, 544, Xp.Ui, Xp.Dim); lblMsg.AutoSize = false; lblMsg.SetBounds(0, 544, 216, 40); lblMsg.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
             BuildDiskMenu();
 
             // ---- direita: resumo do disco escolhido ----
@@ -375,17 +375,17 @@ namespace BunoTunner
             lblModel = UI.Lbl(this, "-", X + 92, 1, new Font(Xp.UiBold.FontFamily, Xp.UiBold.Size + 2f, FontStyle.Bold));
             lblSub = UI.Lbl(this, "", X + 92, 19, Xp.Ui, Xp.Dim); lblSub.AutoSize = false; lblSub.AutoEllipsis = true; lblSub.SetBounds(X + 92, 19, W - 92, 15);
             int sw = (W - 18) / 4;
-            stLife = Stat("Vida útil", X, sw); stTemp = Stat("Temperatura", X + (sw + 6), sw); stHours = Stat("Tempo ligado", X + (sw + 6) * 2, sw); stWritten = Stat("Gravado", X + (sw + 6) * 3, sw);
+            stLife = Stat("Life", X, sw); stTemp = Stat("Temperature", X + (sw + 6), sw); stHours = Stat("Power-on time", X + (sw + 6) * 2, sw); stWritten = Stat("Written", X + (sw + 6) * 3, sw);
             note = new DNote(); note.SetBounds(X, 102, W, 34); Controls.Add(note);
-            gPart = new XpGroup(); gPart.Title = "Partições deste disco"; gPart.SetBounds(X, 142, W, 60); Controls.Add(gPart);
+            gPart = new XpGroup(); gPart.Title = "Partitions on this disk"; gPart.SetBounds(X, 142, W, 60); Controls.Add(gPart);
             partBox.SetBounds(8, 20, W - 16, 36); partBox.BackColor = Xp.Face; gPart.Controls.Add(partBox);
-            lblAttr = UI.Lbl(this, "Atributos e sensores", X, 212, Xp.UiBold, Xp.GroupText);
+            lblAttr = UI.Lbl(this, "Attributes and sensors", X, 212, Xp.UiBold, Xp.GroupText);
             txFilter = UI.Txt(this, X + W - 160, 208, 160, "");
-            Util.Cue(txFilter.Box, Lang.T("Filtrar..."));
+            Util.Cue(txFilter.Box, "Filter...");
             txFilter.Box.TextChanged += delegate { FillAttrs(); };
             lvA.SetBounds(X, 232, W, 354); lvA.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom; lvA.View = View.Details; lvA.FullRowSelect = true; lvA.GridLines = true; lvA.HideSelection = false; lvA.MultiSelect = true;
             lvA.BackColor = Xp.EditBg; lvA.Font = Xp.Ui;
-            lvA.Columns.Add("Atributo / sensor", 196); lvA.Columns.Add("Valor", 160); lvA.Columns.Add("Situação", 72);
+            lvA.Columns.Add("Attribute / sensor", 196); lvA.Columns.Add("Value", 160); lvA.Columns.Add("Status", 72);
             UI.DoubleBuffer(lvA);
             Controls.Add(lvA);
             BuildAttrMenu();
@@ -396,10 +396,9 @@ namespace BunoTunner
         }
         DStat Stat(string cap, int x, int w) { DStat s = new DStat(); s.Caption = cap; s.SetBounds(x, 40, w, 56); Controls.Add(s); return s; }
         readonly ToolTip tipP = new ToolTip();
-        // rotulo que a traducao automatica nao mexe (o texto ja vem pronto no idioma atual)
         static Label RawLbl(Control p, string t, int x, int y, int w, Font f, Color c)
         {
-            Label l = new Label(); l.Tag = "nolang";
+            Label l = new Label();
             l.AutoSize = false; l.AutoEllipsis = true; l.BackColor = Color.Transparent; l.Text = t; l.Font = f; l.ForeColor = c; l.SetBounds(x, y, w, 16);
             p.Controls.Add(l);
             return l;
@@ -414,20 +413,20 @@ namespace BunoTunner
         void BuildDiskMenu()
         {
             mDisk = new ContextMenuStrip();
-            ToolStripMenuItem miUp = new ToolStripMenuItem("Atualizar", null, delegate { Load(); }); miUp.Font = new Font(mDisk.Font, FontStyle.Bold); miUp.ShortcutKeyDisplayString = "F5";
-            miProps = new ToolStripMenuItem("Propriedades da unidade");
-            miOpt = new ToolStripMenuItem("Otimizar unidade (TRIM / desfragmentar)...");
-            miChk = new ToolStripMenuItem("Verificar erros (chkdsk, só leitura)...");
-            ToolStripMenuItem miCopy = new ToolStripMenuItem("Copiar");
-            miCopy.DropDownItems.Add(new ToolStripMenuItem("Modelo", null, delegate { if (cur != null) Util.Clip(cur.Name); }));
-            miSerial = new ToolStripMenuItem("Número de série", null, delegate { if (cur != null) Util.Clip(cur.Serial); });
+            ToolStripMenuItem miUp = new ToolStripMenuItem("Refresh", null, delegate { Load(); }); miUp.Font = new Font(mDisk.Font, FontStyle.Bold); miUp.ShortcutKeyDisplayString = "F5";
+            miProps = new ToolStripMenuItem("Drive properties");
+            miOpt = new ToolStripMenuItem("Optimize drive (TRIM / defragment)...");
+            miChk = new ToolStripMenuItem("Check for errors (chkdsk, read-only)...");
+            ToolStripMenuItem miCopy = new ToolStripMenuItem("Copy");
+            miCopy.DropDownItems.Add(new ToolStripMenuItem("Model", null, delegate { if (cur != null) Util.Clip(cur.Name); }));
+            miSerial = new ToolStripMenuItem("Serial number", null, delegate { if (cur != null) Util.Clip(cur.Serial); });
             miCopy.DropDownItems.Add(miSerial);
             miCopy.DropDownItems.Add(new ToolStripMenuItem("Firmware", null, delegate { if (cur != null) Util.Clip(cur.Fw); }));
             mDisk.Items.Add(miUp);
-            mDisk.Items.Add(new ToolStripMenuItem("Copiar relatório", null, delegate { CopyReport(); }));
-            mDisk.Items.Add(new ToolStripMenuItem("Salvar relatório (.txt)...", null, delegate { SaveReport(); }));
+            mDisk.Items.Add(new ToolStripMenuItem("Copy report", null, delegate { CopyReport(); }));
+            mDisk.Items.Add(new ToolStripMenuItem("Save report (.txt)...", null, delegate { SaveReport(); }));
             mDisk.Items.Add(new ToolStripSeparator());
-            mDisk.Items.Add(new ToolStripMenuItem("Abrir no Gerenciamento de Disco", null, delegate { try { Proc.Open("diskmgmt.msc"); } catch (Exception) { } }));
+            mDisk.Items.Add(new ToolStripMenuItem("Open in Disk Management", null, delegate { try { Proc.Open("diskmgmt.msc"); } catch (Exception) { } }));
             mDisk.Items.Add(miProps); mDisk.Items.Add(miOpt); mDisk.Items.Add(miChk);
             mDisk.Items.Add(new ToolStripSeparator());
             mDisk.Items.Add(miCopy);
@@ -436,10 +435,9 @@ namespace BunoTunner
                 if (cur == null) { e.Cancel = true; return; }
                 List<string> lt = new List<string>(); foreach (DiskInfo.Part p in cur.Parts) if (p.Letter.Length > 0) lt.Add(p.Letter);
                 bool ram = cur.Media == "RAM";
-                Lang.Menu(mDisk);
-                Fill(miProps, Lang.T("Propriedades da unidade"), lt, delegate(string l) { try { SHObjectProperties(Handle, 2, l + ":\\", null); } catch (Exception) { } });
-                Fill(miOpt, Lang.T("Otimizar unidade (TRIM / desfragmentar)..."), ram ? new List<string>() : lt, delegate(string l) { RunTool(l, true); });
-                Fill(miChk, Lang.T("Verificar erros (chkdsk, só leitura)..."), ram ? new List<string>() : lt, delegate(string l) { RunTool(l, false); });
+                Fill(miProps, "Drive properties", lt, delegate(string l) { try { SHObjectProperties(Handle, 2, l + ":\\", null); } catch (Exception) { } });
+                Fill(miOpt, "Optimize drive (TRIM / defragment)...", ram ? new List<string>() : lt, delegate(string l) { RunTool(l, true); });
+                Fill(miChk, "Check for errors (chkdsk, read-only)...", ram ? new List<string>() : lt, delegate(string l) { RunTool(l, false); });
                 miSerial.Enabled = cur.Serial.Length > 0;
             };
         }
@@ -461,32 +459,31 @@ namespace BunoTunner
         void RunTool(string letter, bool optimize)
         {
             string q = optimize
-                ? Lang.T("Otimizar a unidade") + " " + letter + ":?\n\n" + Lang.T("O Windows escolhe sozinho: TRIM em SSD e desfragmentação em HD (o mesmo que \"Desfragmentar e Otimizar Unidades\"). Pode demorar e deixar o disco mais lento enquanto roda; a janela mostra o andamento.")
-                : Lang.T("Verificar erros na unidade") + " " + letter + ":?\n\n" + Lang.T("Roda o chkdsk em modo SÓ LEITURA (não corrige nada, não pede reinício). A janela mostra o resultado.");
-            if (Dlg.Show(FindForm(), q, "BunoTunner", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                ? "Optimize drive " + letter + ":?\n\n" + "Windows decides on its own: TRIM on SSDs and defragmentation on HDDs (the same as \"Defragment and Optimize Drives\"). It may take a while and slow the disk down while it runs; the window shows the progress."
+                : "Check drive for errors " + letter + ":?\n\n" + "Runs chkdsk in READ-ONLY mode (fixes nothing, asks for no restart). The window shows the result.";
+            if (MessageBox.Show(FindForm(), q, "BunoTunner", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             try { Proc.Open("cmd.exe", "/k " + (optimize ? "defrag " + letter + ": /O /U /V" : "chkdsk " + letter + ":")); } catch (Exception ex) { lblMsg.Text = ex.Message; }
         }
         void BuildAttrMenu()
         {
             ContextMenuStrip m = new ContextMenuStrip();
-            ToolStripMenuItem miWhat = new ToolStripMenuItem("O que significa?", null, delegate
+            ToolStripMenuItem miWhat = new ToolStripMenuItem("What does it mean?", null, delegate
             {
                 if (lvA.SelectedItems.Count == 0) return;
                 string n = lvA.SelectedItems[0].Text;
-                Dlg.Show(FindForm(), n + "\n\n" + Explain(lvA.SelectedItems[0].Tag as string), "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(FindForm(), n + "\n\n" + Explain(lvA.SelectedItems[0].Tag as string), "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
             });
             miWhat.Font = new Font(m.Font, FontStyle.Bold);
-            ToolStripMenuItem miLine = new ToolStripMenuItem("Copiar linha", null, delegate { ((XpList)lvA).CopySelected(); }); miLine.Tag = "xpcopy";
-            ToolStripMenuItem miVal = new ToolStripMenuItem("Copiar valor", null, delegate { List<string> v = new List<string>(); foreach (ListViewItem it in lvA.SelectedItems) v.Add(it.SubItems[1].Text); Util.Clip(string.Join("\r\n", v.ToArray())); });
-            ToolStripMenuItem miAll = new ToolStripMenuItem("Copiar tudo", null, delegate { Util.Clip(Report()); });
-            ToolStripMenuItem miAlerts = new ToolStripMenuItem("Mostrar só alertas", null, delegate { onlyAlerts = !onlyAlerts; FillAttrs(); });
+            ToolStripMenuItem miLine = new ToolStripMenuItem("Copy line", null, delegate { ((XpList)lvA).CopySelected(); }); miLine.Tag = "xpcopy";
+            ToolStripMenuItem miVal = new ToolStripMenuItem("Copy value", null, delegate { List<string> v = new List<string>(); foreach (ListViewItem it in lvA.SelectedItems) v.Add(it.SubItems[1].Text); Util.Clip(string.Join("\r\n", v.ToArray())); });
+            ToolStripMenuItem miAll = new ToolStripMenuItem("Copy all", null, delegate { Util.Clip(Report()); });
+            ToolStripMenuItem miAlerts = new ToolStripMenuItem("Show alerts only", null, delegate { onlyAlerts = !onlyAlerts; FillAttrs(); });
             m.Items.Add(miWhat); m.Items.Add(new ToolStripSeparator()); m.Items.Add(miLine); m.Items.Add(miVal); m.Items.Add(miAll); m.Items.Add(new ToolStripSeparator()); m.Items.Add(miAlerts);
             m.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e)
             {
                 if (cur == null) { e.Cancel = true; return; }
                 bool s = lvA.SelectedItems.Count > 0;
                 miWhat.Enabled = lvA.SelectedItems.Count == 1; miLine.Enabled = miVal.Enabled = s; miAlerts.Checked = onlyAlerts;
-                Lang.Menu(m);
             };
             lvA.ContextMenuStrip = m;
         }
@@ -495,42 +492,42 @@ namespace BunoTunner
         {
             switch (key ?? "")
             {
-                case "win": return Lang.T("O que o próprio Windows diz do disco (Healthy = sem problemas conhecidos). Ele quase nunca acusa um HD ruim, por isso o BunoTunner também lê os atributos S.M.A.R.T.");
-                case "wear": return Lang.T("Quanto da vida útil prevista o SSD já usou (gravações). 0% = novo; perto de 100% = fim da garantia de gravação. Em NVMe vem do próprio SSD (% usado); em SSD SATA, do atributo de vida do fabricante.");
-                case "hours": return Lang.T("Total de horas que o disco ficou ligado desde que saiu de fábrica.");
-                case "cycles": return Lang.T("Quantas vezes o disco foi ligado e desligado.");
-                case "tmax": return Lang.T("Temperatura máxima de operação que o fabricante especifica para o disco (não é a maior temperatura que ele já atingiu).");
-                case "rerr": case "werr": return Lang.T("Erros de leitura/gravação que o disco NÃO conseguiu corrigir (contados pelo Windows). Acima de 0 merece atenção: faça backup e acompanhe.");
-                case "rerrc": case "werrc": return Lang.T("Erros que o próprio disco corrigiu sozinho (ECC). É normal ter alguns, principalmente em HDs; não indicam defeito.");
-                case "rerrt": case "werrt": return Lang.T("Total de erros de leitura/gravação contados pelo Windows (corrigidos + não corrigidos). Os corrigidos são normais.");
-                case "startstop": return Lang.T("Quantas vezes o motor do HD girou e parou (inclui a economia de energia). Não é o mesmo que ligar e desligar o PC.");
-                case "nvwtt": return Lang.T("Minutos que o SSD NVMe passou acima da temperatura de alerta definida pelo fabricante.");
-                case "nvctt": return Lang.T("Minutos que o SSD NVMe passou acima da temperatura crítica. Acima de 0 = o SSD já esquentou demais; melhore a ventilação ou use dissipador.");
-                case "tmt": return Lang.T("Quantas vezes (e por quanto tempo) o SSD NVMe reduziu a velocidade para esfriar. Nível 1 = leve; nível 2 = forte.");
-                case "hcmd": return Lang.T("Total de comandos de leitura/gravação que o computador enviou ao SSD desde novo.");
-                case "busy": return Lang.T("Tempo total em que o controlador do SSD ficou ocupado atendendo comandos.");
-                case "spare": return Lang.T("Blocos de reserva que o SSD NVMe ainda tem para trocar células gastas. Abaixo do limite = o SSD está no fim da vida.");
-                case "media": return Lang.T("Erros de dados que o SSD NVMe não conseguiu corrigir. O normal é 0; acima disso, faça backup.");
-                case "unsafe": return Lang.T("Vezes em que o PC desligou sem avisar o SSD (queda de energia, desligar no botão). Não é defeito, mas muitas podem corromper dados.");
-                case "crit": return Lang.T("Aviso crítico do próprio controlador NVMe (temperatura, reserva, somente leitura...). 0 = nenhum aviso.");
-                case "written": return Lang.T("Total de dados gravados no SSD desde novo. A garantia costuma limitar isso (TBW).");
-                case "read": return Lang.T("Total de dados lidos do disco desde novo.");
-                case "errlog": return Lang.T("Quantos registros de erro o controlador NVMe guardou. Pode subir sem problema real; vale olhar junto com os erros de mídia.");
-                case "temp": return Lang.T("Temperatura de um sensor interno do disco.");
-                case "model": case "kind": case "cap": case "fw": return Lang.T("Informação de identificação do disco.");
-                case "5": return Lang.T("Setores ruins que o disco já trocou por reservas. Subindo = o disco está se degradando; faça backup.");
-                case "9": return Lang.T("Total de horas ligado.");
-                case "12": return Lang.T("Quantas vezes o disco foi ligado e desligado.");
-                case "187": return Lang.T("Erros que o disco não conseguiu corrigir. Acima de 0 merece atenção.");
-                case "188": return Lang.T("Comandos que demoraram demais (pode ser cabo, fonte ou o disco). Alguns discos guardam 3 contadores no valor bruto; a situação usa o primeiro.");
-                case "194": case "190": return Lang.T("Temperatura do disco.");
-                case "196": return Lang.T("Quantas vezes o disco remapeou setores ruins.");
-                case "197": return Lang.T("Setores instáveis esperando ser remapeados. Acima de 0 = risco de perder dados.");
-                case "198": return Lang.T("Setores que não puderam ser lidos nem corrigidos. Acima de 0 = faça backup.");
-                case "199": return Lang.T("Erros de comunicação no cabo SATA. Troque o cabo ou a porta se estiver subindo.");
-                case "241": case "242": return Lang.T("Total gravado/lido, em blocos (LBAs) do fabricante.");
+                case "win": return "What Windows itself says about the disk (Healthy = no known problems). It almost never flags a bad HDD, so BunoTunner also reads the S.M.A.R.T. attributes.";
+                case "wear": return "How much of the expected life the SSD has used (writes). 0% = new; near 100% = end of the write warranty. On NVMe it comes from the SSD itself (percentage used); on SATA SSDs, from the maker's life attribute.";
+                case "hours": return "Total hours the disk has been powered on since it left the factory.";
+                case "cycles": return "How many times the disk was powered on and off.";
+                case "tmax": return "Maximum operating temperature the maker specifies for the disk (not the highest temperature it has reached).";
+                case "rerr": case "werr": return "Read/write errors the disk could NOT correct (counted by Windows). Anything above 0 deserves attention: back up and monitor it.";
+                case "rerrc": case "werrc": return "Errors the disk corrected by itself (ECC). Having some is normal, especially on HDDs; they don't indicate a defect.";
+                case "rerrt": case "werrt": return "Total read/write errors counted by Windows (corrected + uncorrected). Corrected ones are normal.";
+                case "startstop": return "How many times the HDD spindle spun up and stopped (includes power saving). Not the same as turning the PC on and off.";
+                case "nvwtt": return "Minutes the NVMe SSD spent above the maker's warning temperature.";
+                case "nvctt": return "Minutes the NVMe SSD spent above the critical temperature. Above 0 = the SSD has already overheated; improve airflow or use a heatsink.";
+                case "tmt": return "How many times (and for how long) the NVMe SSD slowed down to cool off. Level 1 = light; level 2 = heavy.";
+                case "hcmd": return "Total read/write commands the computer has sent to the SSD since new.";
+                case "busy": return "Total time the SSD controller spent busy handling commands.";
+                case "spare": return "Spare blocks the NVMe SSD still has to replace worn cells. Below the threshold = the SSD is at the end of its life.";
+                case "media": return "Data errors the NVMe SSD could not correct. Normal is 0; above that, back up.";
+                case "unsafe": return "Times the PC shut down without warning the SSD (power loss, holding the power button). Not a defect, but many can corrupt data.";
+                case "crit": return "Critical warning from the NVMe controller itself (temperature, spare, read-only...). 0 = no warning.";
+                case "written": return "Total data written to the SSD since new. Warranties usually limit this (TBW).";
+                case "read": return "Total data read from the disk since new.";
+                case "errlog": return "How many error log entries the NVMe controller stored. It can grow without a real problem; check it together with media errors.";
+                case "temp": return "Temperature of an internal disk sensor.";
+                case "model": case "kind": case "cap": case "fw": return "Disk identification information.";
+                case "5": return "Bad sectors the disk already replaced with spares. Rising = the disk is degrading; back up.";
+                case "9": return "Total power-on hours.";
+                case "12": return "How many times the disk was powered on and off.";
+                case "187": return "Errors the disk could not correct. Above 0 deserves attention.";
+                case "188": return "Commands that took too long (may be the cable, PSU or the disk). Some disks store 3 counters in the raw value; the status uses the first one.";
+                case "194": case "190": return "Disk temperature.";
+                case "196": return "How many times the disk remapped bad sectors.";
+                case "197": return "Unstable sectors waiting to be remapped. Above 0 = risk of losing data.";
+                case "198": return "Sectors that could not be read or corrected. Above 0 = back up.";
+                case "199": return "Communication errors on the SATA cable. Replace the cable or port if it keeps rising.";
+                case "241": case "242": return "Total written/read, in the manufacturer's blocks (LBAs).";
             }
-            return Lang.T("Atributo S.M.A.R.T. do fabricante. 'Atual' e 'pior' são notas de 0 a 255 (maior = melhor); abaixo do 'limite' o disco é considerado com falha.");
+            return "Manufacturer S.M.A.R.T. attribute. 'Current' and 'worst' are scores from 0 to 255 (higher = better); below the 'threshold' the disk is considered failing.";
         }
 
         static double D(string s) { double v; return double.TryParse((s ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
@@ -539,19 +536,19 @@ namespace BunoTunner
         void Load()
         {
             if (loading) return;
-            loading = true; lblUpd.Text = Lang.T("Lendo os discos..."); lblMsg.Text = Lang.T("Windows Storage + S.M.A.R.T.");
+            loading = true; lblUpd.Text = "Reading the disks..."; lblMsg.Text = "Windows Storage + S.M.A.R.T.";
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 Stopwatch swl = Stopwatch.StartNew();
                 string err; List<DiskInfo> l = ReadAll(out err);
-                Diag.Time("Discos — leitura (página)", swl.ElapsedMilliseconds);
+                Diag.Time("Disks — reading (page)", swl.ElapsedMilliseconds);
                 try
                 {
                     BeginInvoke(new Action(delegate
                     {
                         loading = false; disks = l; loadedAt = DateTime.Now; FillList();
-                        lblUpd.Text = Lang.T("Atualizado às") + " " + loadedAt.ToString("HH:mm") + ".";
-                        lblMsg.Text = err != null ? Lang.T("Não foi possível ler:") + " " + err : Lang.T("Botão direito num disco = relatório e ferramentas. Discos USB/RAID podem não informar S.M.A.R.T.");
+                        lblUpd.Text = "Updated at " + loadedAt.ToString("HH:mm") + ".";
+                        lblMsg.Text = err != null ? "Could not read: " + err : "Right-click a disk = report and tools. USB/RAID disks may not report S.M.A.R.T.";
                     }));
                 }
                 catch (Exception) { }
@@ -580,7 +577,7 @@ namespace BunoTunner
                     {
                         Stopwatch sws = Stopwatch.StartNew();
                         try { int sc; smartOut = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"" + smartPs + "\"", 45000, out sc); } catch (Exception) { smartOut = ""; }
-                        Diag.Time("Discos — S.M.A.R.T. (PowerShell, em paralelo)", sws.ElapsedMilliseconds);
+                        Diag.Time("Disks — S.M.A.R.T. (PowerShell, in parallel)", sws.ElapsedMilliseconds);
                     });
                     smartTh.IsBackground = true; smartTh.Name = "BunoSmart"; smartTh.Start();
                 }
@@ -591,7 +588,7 @@ namespace BunoTunner
                            // v1.52: Espacos de Armazenamento: numero do disco virtual -> discos fisicos que o formam
                            + "Get-VirtualDisk -ErrorAction SilentlyContinue | ForEach-Object { $n=($_ | Get-Disk -ErrorAction SilentlyContinue).Number; $m=(($_ | Get-PhysicalDisk -ErrorAction SilentlyContinue) | ForEach-Object { $_.DeviceId }) -join ','; ('VDISK',$n,$_.FriendlyName,$_.ResiliencySettingName,$m) -join '|' }\"";
                 string o = Proc.Run("powershell.exe", cmd, 45000, out c);
-                Diag.Time("Discos — lista, contadores e partições (PowerShell)", swd.ElapsedMilliseconds);
+                Diag.Time("Disks — list, counters and partitions (PowerShell)", swd.ElapsedMilliseconds);
                 List<string[]> parts = new List<string[]>(), vdisks = new List<string[]>();
                 foreach (string line in o.Replace("\r", "").Split('\n'))
                 {
@@ -610,7 +607,7 @@ namespace BunoTunner
                     if (d.TempMax <= 0) d.TempMax = double.NaN;
                     l.Add(d);
                 }
-                if (l.Count == 0) err = o.Length > 0 && !o.StartsWith("DISK") ? o : "o Windows não informou discos";
+                if (l.Count == 0) err = o.Length > 0 && !o.StartsWith("DISK") ? o : "Windows did not report disks";
                 // particoes: letra, rotulo, sistema de arquivos e espaco livre
                 foreach (string[] q in parts)
                 {
@@ -625,7 +622,7 @@ namespace BunoTunner
                     if (pt.Letter.Length > 0) try { DriveInfo di = new DriveInfo(pt.Letter); if (di.IsReady) { pt.Label = di.VolumeLabel; pt.Fs = di.DriveFormat; pt.Free = di.AvailableFreeSpace; pt.Size = di.TotalSize; } } catch (Exception) { }
                     if (d != null) { d.Parts.Add(pt); continue; }
                     // particao de um Espaco de Armazenamento: aparece em cada disco fisico do conjunto
-                    pt.Raid = Lang.Pick("Espaço de Armazenamento", "Storage Space") + " \"" + vd[2].Trim() + "\"" + (vd[3].Trim().Length > 0 ? " (" + vd[3].Trim() + ")" : "") + " — " + Lang.Pick("discos", "disks") + " " + vd[4].Trim().Replace(",", ", ");
+                    pt.Raid = "Storage Space \"" + vd[2].Trim() + "\"" + (vd[3].Trim().Length > 0 ? " (" + vd[3].Trim() + ")" : "") + " — disks " + vd[4].Trim().Replace(",", ", ");
                     foreach (string id in vd[4].Split(',')) foreach (DiskInfo x in l) if (x.Id == id.Trim()) x.Parts.Add(Copy(pt));
                 }
                 // v1.52: RAID do Windows em discos dinamicos (espelhado, distribuido, RAID-5...): o Get-Partition nao mostra a letra.
@@ -652,7 +649,7 @@ namespace BunoTunner
                         if (ids.Count == 0) continue;
                         DiskInfo.Part pt = new DiskInfo.Part(); pt.Letter = L; pt.Type = "RAID";
                         try { if (di.IsReady) { pt.Label = di.VolumeLabel; pt.Fs = di.DriveFormat; pt.Free = di.AvailableFreeSpace; pt.Size = di.TotalSize; } } catch (Exception) { }
-                        pt.Raid = (vdName.Length > 0 ? Lang.Pick("Espaço de Armazenamento", "Storage Space") + " \"" + vdName + "\"" : Lang.Pick("RAID do Windows", "Windows RAID")) + " — " + Lang.Pick("discos", "disks") + " " + string.Join(", ", ids.ToArray());
+                        pt.Raid = (vdName.Length > 0 ? "Storage Space \"" + vdName + "\"" : "Windows RAID") + " — disks " + string.Join(", ", ids.ToArray());
                         foreach (string id in ids) foreach (DiskInfo x in l) if (x.Id == id) x.Parts.Add(Copy(pt));
                         got.Add(L);
                     }
@@ -662,7 +659,7 @@ namespace BunoTunner
                 // log de saude NVMe direto do disco (erros de midia, desligamentos inseguros, reserva, dados gravados)
                 Stopwatch swn = Stopwatch.StartNew();
                 foreach (DiskInfo d in l) if (d.Bus == "NVMe") try { d.ReadNvme(); } catch (Exception) { }
-                Diag.Time("Discos — log NVMe", swn.ElapsedMilliseconds);
+                Diag.Time("Disks — NVMe log", swn.ElapsedMilliseconds);
                 // atributos S.M.A.R.T. reais (WMI root\wmi): o 'Healthy' do Windows quase nunca acusa um HDD ruim
                 try
                 {
@@ -738,12 +735,14 @@ namespace BunoTunner
         {
             if (d.Media == "RAM") return "RAM";
             bool sb, sw; d.Judge(out sb, out sw);
-            if (sb || d.Health.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase)) return "Ruim";
-            if (sw || d.Health.Equals("Warning", StringComparison.OrdinalIgnoreCase)) return "Atenção";
-            if ((d.Health.Length == 0 || d.Health.Equals("Unknown", StringComparison.OrdinalIgnoreCase)) && d.Smart.Count == 0 && d.NvCrit < 0) return "Sem dados";
-            return "Boa";
+            if (sb || d.Health.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase)) return HRuim;
+            if (sw || d.Health.Equals("Warning", StringComparison.OrdinalIgnoreCase)) return HAtencao;
+            if ((d.Health.Length == 0 || d.Health.Equals("Unknown", StringComparison.OrdinalIgnoreCase)) && d.Smart.Count == 0 && d.NvCrit < 0) return HSemDados;
+            return HBoa;
         }
-        static Color HealthColor(string h) { return h == "Boa" ? Color.FromArgb(46, 154, 72) : h == "Atenção" ? Color.FromArgb(216, 140, 0) : h == "Ruim" ? Color.FromArgb(192, 57, 43) : h == "RAM" ? Color.FromArgb(47, 111, 214) : Color.FromArgb(138, 138, 138); }
+        // saude do disco: o texto da tela e o codigo comparado
+        public const string HBoa = "Good", HAtencao = "Attention", HRuim = "Poor", HSemDados = "No data";
+        static Color HealthColor(string h) { return h == HBoa ? Color.FromArgb(46, 154, 72) : h == HAtencao ? Color.FromArgb(216, 140, 0) : h == HRuim ? Color.FromArgb(192, 57, 43) : h == "RAM" ? Color.FromArgb(47, 111, 214) : Color.FromArgb(138, 138, 138); }
         static string Deg(double t) { return t.ToString("0") + " °C"; }
         // v1.52: alerta de temperatura conforme o tipo (NVMe 70/80 °C, SSD SATA 60/70 °C, HD 50/55 °C)
         static Color TempColor(DiskInfo d, double t, bool tile)
@@ -773,7 +772,7 @@ namespace BunoTunner
                 if (keep != null && d.Id == keep) cur = d;
             }
             diskBox.ResumeLayout();
-            lblDisks.Text = Lang.T("Seus discos") + " (" + disks.Count + ")";
+            lblDisks.Text = "Your disks (" + disks.Count + ")";
             if (cur == null && disks.Count > 0) cur = disks[0];
             SelectDisk(cur);
         }
@@ -783,7 +782,7 @@ namespace BunoTunner
             c.Health = h; c.HCol = HealthColor(h);
             double t = TempOf(d); c.Temp = double.IsNaN(t) ? "" : Deg(t); c.TempCol = TempColor(d, t, false);
             c.LifeV = double.IsNaN(d.Life) || d.Media == "RAM" ? -1 : (int)Math.Round(d.Life);
-            c.Note = d.Media == "RAM" ? "some ao reiniciar" : h == "Sem dados" ? "sem S.M.A.R.T." : h != "Boa" && d.Reason.Length > 0 ? d.Reason : "";
+            c.Note = d.Media == "RAM" ? "gone after a restart" : h == HSemDados ? "no S.M.A.R.T." : h != HBoa && d.Reason.Length > 0 ? d.Reason : "";
             c.Invalidate();
         }
         void SelectDisk(DiskInfo d)
@@ -802,7 +801,7 @@ namespace BunoTunner
             int k = 0; foreach (DiskInfo x in disks) { if (x == d) break; if (Util.Norm(x.Name) == n) k++; }
             List<string> groups = new List<string>();
             foreach (Sn s in SensorHub.PcSensors)
-                if (s.Group.StartsWith("Armazenamento") && (Util.Norm(s.Group).Contains(n) || n.Contains(Util.Norm(s.Group.Substring(Math.Min(s.Group.Length, 24))))) && !groups.Contains(s.Group)) groups.Add(s.Group);
+                if (s.Group.StartsWith("Storage") && (Util.Norm(s.Group).Contains(n) || n.Contains(Util.Norm(s.Group.Substring(Math.Min(s.Group.Length, 24))))) && !groups.Contains(s.Group)) groups.Add(s.Group);
             if (groups.Count == 0) return r;
             if (k >= groups.Count) return r;
             string g = groups[k];
@@ -836,102 +835,101 @@ namespace BunoTunner
             partBox.Controls.Clear();
             if (cur == null)
             {
-                pill.Text = "-"; pill.Fill = HealthColor("Sem dados"); lblModel.Text = Lang.T("Nenhum disco"); lblSub.Text = "";
+                pill.Text = "-"; pill.Fill = HealthColor(HSemDados); lblModel.Text = "No disk"; lblSub.Text = "";
                 stLife.Set("-", "", -1, Color.Gray); stTemp.Set("-", "", -1, Color.Gray); stHours.Set("-", "", -1, Color.Gray); stWritten.Set("-", "", -1, Color.Gray);
-                note.Kind = 3; note.Text = Lang.T("Selecione um disco na lista."); gPart.Height = 44; Relayout(); return;
+                note.Kind = 3; note.Text = "Select a disk in the list."; gPart.Height = 44; Relayout(); return;
             }
             DiskInfo d = cur; string h = HealthText(d);
-            pill.Text = h; pill.Fill = HealthColor(h); pill.Width = TextRenderer.MeasureText(Lang.T(h), pill.Font).Width + 22; pill.Invalidate();
+            pill.Text = h; pill.Fill = HealthColor(h); pill.Width = TextRenderer.MeasureText(h, pill.Font).Width + 22; pill.Invalidate();
             lblModel.Left = pill.Right + 8; lblSub.Left = lblModel.Left; lblSub.Width = 676 - lblSub.Left;
             lblModel.Text = d.Name;
-            lblSub.Text = d.Kind.Trim() + (d.Fw.Length > 0 && d.Fw != "-" ? " · " + Lang.Pick("firmware", "firmware") + " " + d.Fw : "") + " · " + DiskInfo.Cap(d.Size) + (d.Size >= 1000000000L ? " (" + (d.Size / 1073741824L) + " GiB)" : "");
+            lblSub.Text = d.Kind.Trim() + (d.Fw.Length > 0 && d.Fw != "-" ? " · firmware " + d.Fw : "") + " · " + DiskInfo.Cap(d.Size) + (d.Size >= 1000000000L ? " (" + (d.Size / 1073741824L) + " GiB)" : "");
             // quadros
-            if (d.Media == "RAM") stLife.Set(Lang.T("n/a"), Lang.T("disco na memória RAM"), -1, Color.FromArgb(47, 111, 214));
-            else if (double.IsNaN(d.Life)) stLife.Set("—", Lang.T(d.Media == "HDD" ? "não se aplica a HD" : "indisponível"), -1, Color.FromArgb(138, 138, 138));
+            if (d.Media == "RAM") stLife.Set("n/a", "disk in RAM", -1, Color.FromArgb(47, 111, 214));
+            else if (double.IsNaN(d.Life)) stLife.Set("—", (d.Media == "HDD" ? "not applicable to HDD" : "unavailable"), -1, Color.FromArgb(138, 138, 138));
             else { int lv = (int)Math.Round(d.Life); stLife.Set(lv + "%", "", lv, lv < 10 ? Color.FromArgb(192, 57, 43) : lv < 30 ? Color.FromArgb(216, 140, 0) : Color.FromArgb(46, 154, 72)); }
             LiveTemp();
-            if (double.IsNaN(d.Hours)) stHours.Set("—", double.IsNaN(d.Cycles) ? "" : d.Cycles.ToString("N0") + " " + Lang.Pick("ciclos", "cycles"), -1, Color.FromArgb(138, 138, 138));
-            else stHours.Set(d.Hours.ToString("N0") + " h", "~" + (d.Hours / 24).ToString("N0") + " " + Lang.Pick("dias", "days"), -1, Color.FromArgb(138, 138, 138));
+            if (double.IsNaN(d.Hours)) stHours.Set("—", double.IsNaN(d.Cycles) ? "" : d.Cycles.ToString("N0") + " cycles", -1, Color.FromArgb(138, 138, 138));
+            else stHours.Set(d.Hours.ToString("N0") + " h", "~" + (d.Hours / 24).ToString("N0") + " days", -1, Color.FromArgb(138, 138, 138));
             long rd, wr = WrittenOf(d, out rd);
-            if (wr >= 0) stWritten.Set(DiskInfo.Bin(wr), rd >= 0 ? Lang.Pick("lidos:", "read:") + " " + DiskInfo.Bin(rd) : "", -1, Color.FromArgb(176, 122, 0));
-            else stWritten.Set("—", Lang.T("não informado"), -1, Color.FromArgb(176, 122, 0));
+            if (wr >= 0) stWritten.Set(DiskInfo.Bin(wr), rd >= 0 ? "read: " + DiskInfo.Bin(rd) : "", -1, Color.FromArgb(176, 122, 0));
+            else stWritten.Set("—", "not reported", -1, Color.FromArgb(176, 122, 0));
             // aviso
             string adv; int nk;
-            if (h == "Ruim") { adv = "ATENÇÃO: o disco indica falha iminente ou pouca vida útil" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Faça backup AGORA e planeje a troca."; nk = 2; }
-            else if (h == "Atenção") { adv = "Há sinais de desgaste ou erros" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Mantenha backup em dia e acompanhe."; nk = 1; }
-            else if (h == "Boa") { adv = d.IsSsd ? "✓ Tudo certo. SSDs perdem vida conforme a quantidade gravada; abaixo de 10% pede atenção." : "✓ Tudo certo. Em HDs, observe erros e temperatura (ideal abaixo de 50 °C)."; nk = 0; }
-            else if (h == "RAM") { adv = "Disco virtual na memória RAM: muito rápido, mas o conteúdo some ao reiniciar."; nk = 3; }
-            else { adv = "O Windows não informou S.M.A.R.T. deste disco (comum em discos USB e controladoras RAID)."; nk = 3; }
-            note.Kind = nk; note.Text = Lang.T(adv);
+            if (h == HRuim) { adv = "WARNING: the disk indicates imminent failure or little remaining life" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Back up NOW and plan the replacement."; nk = 2; }
+            else if (h == HAtencao) { adv = "There are signs of wear or errors" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Keep your backup up to date and keep an eye on it."; nk = 1; }
+            else if (h == HBoa) { adv = d.IsSsd ? "✓ All good. SSDs lose life as data is written; below 10% needs attention." : "✓ All good. On HDDs, watch errors and temperature (ideally below 50 °C)."; nk = 0; }
+            else if (h == "RAM") { adv = "Virtual disk in RAM: very fast, but the content disappears on restart."; nk = 3; }
+            else { adv = "Windows did not report S.M.A.R.T. for this disk (common on USB disks and RAID controllers)."; nk = 3; }
+            note.Kind = nk; note.Text = adv;
             // particoes
             int py = 0;
             foreach (DiskInfo.Part p in d.Parts)
             {
-                // v1.52: o texto ja vai traduzido e o rotulo e marcado "nolang" (antes "Disco Local" virava "Local Disk" e depois "Location Disk")
-                string nm = p.Letter.Length > 0 ? p.Letter + ": " + (p.Label.Length > 0 ? p.Label : Lang.T("Disco Local")) + (p.Raid.Length > 0 ? " (RAID)" : (p.Fs.Length > 0 ? "  " + p.Fs : ""))
-                                                  : Lang.T(p.Type.Equals("Recovery", StringComparison.OrdinalIgnoreCase) ? "Recuperação" : "Sistema (EFI)");
+                string nm = p.Letter.Length > 0 ? p.Letter + ": " + (p.Label.Length > 0 ? p.Label : "Local Disk") + (p.Raid.Length > 0 ? " (RAID)" : (p.Fs.Length > 0 ? "  " + p.Fs : ""))
+                                                  : (p.Type.Equals("Recovery", StringComparison.OrdinalIgnoreCase) ? "Recovery" : "System (EFI)");
                 Label ln = RawLbl(partBox, nm, 0, py + 1, 140, p.Letter.Length > 0 ? Xp.UiBold : Xp.Ui, p.Letter.Length > 0 ? Xp.Text : Xp.Dim);
                 DBar b = new DBar(); b.SetBounds(146, py + 3, 130, 12); partBox.Controls.Add(b);
                 if (p.Free >= 0 && p.Size > 0) { b.Value = (int)Math.Round(100.0 * (p.Size - p.Free) / p.Size); b.Fill = b.Value >= 90 ? Color.FromArgb(200, 60, 40) : Color.FromArgb(49, 106, 197); }
                 else { b.Value = 100; b.Fill = Color.FromArgb(150, 170, 200); }
-                string ft = p.Free >= 0 && p.Size > 0 ? DiskInfo.Bin(p.Free) + " " + Lang.T("livres de") + " " + DiskInfo.Bin(p.Size) : DiskInfo.Bin(p.Size) + (p.Letter.Length == 0 ? " " + Lang.T("(sem letra)") : "");
+                string ft = p.Free >= 0 && p.Size > 0 ? DiskInfo.Bin(p.Free) + " free of " + DiskInfo.Bin(p.Size) : DiskInfo.Bin(p.Size) + (p.Letter.Length == 0 ? " (no letter)" : "");
                 if (p.Raid.Length > 0) ft += " · " + p.Raid;
                 Label lf = RawLbl(partBox, ft, 284, py + 1, partBox.Width - 286, Xp.Ui, p.Letter.Length > 0 ? Xp.Text : Xp.Dim);
                 if (p.Raid.Length > 0) { tipP.SetToolTip(ln, p.Raid); tipP.SetToolTip(lf, p.Raid); }
                 py += 20;
             }
-            if (d.Parts.Count == 0) RawLbl(partBox, d.Media == "RAM" ? "-" : Lang.T("Nenhuma partição com letra."), 0, 1, 300, Xp.Ui, Xp.Dim);
+            if (d.Parts.Count == 0) RawLbl(partBox, d.Media == "RAM" ? "-" : "No partition with a letter.", 0, 1, 300, Xp.Ui, Xp.Dim);
             int rows = Math.Max(1, Math.Min(4, d.Parts.Count));
             partBox.Height = rows * 20; partBox.AutoScroll = d.Parts.Count > 4;
             gPart.Height = 26 + rows * 20 + 4;
             Relayout();
             // atributos
             List<string[]> rows2 = new List<string[]>();
-            rows2.Add(new string[] { "Modelo", d.Name, "model" }); rows2.Add(new string[] { "Tipo / interface", d.Kind, "kind" });
-            rows2.Add(new string[] { "Capacidade", DiskInfo.Cap(d.Size) + " (" + (d.Size / 1073741824L) + " GiB)", "cap" });
-            rows2.Add(new string[] { "Firmware", d.Fw, "fw" }); rows2.Add(new string[] { "Estado informado pelo Windows", d.Health, "win" });
-            if (d.Smart.Count == 0 && d.NvCrit < 0) rows2.Add(new string[] { "S.M.A.R.T. detalhado", d.Media == "RAM" ? "não se aplica (disco virtual na memória RAM; some ao reiniciar)" : "não disponível (disco USB/RAID ou NVMe sem acesso ao log)", "" });
-            if (!double.IsNaN(d.Wear)) rows2.Add(new string[] { "Desgaste (uso da vida útil)", d.Wear.ToString("0") + "%" + (d.LifeAttr > 0 ? " (" + Lang.Pick("atributo", "attribute") + " " + d.LifeAttr + " / " + d.LifeAttr.ToString("X2") + "h" + (d.LifeRaw ? Lang.Pick(", valor bruto", ", raw value") : "") + ")" : d.NvUsed >= 0 ? " (" + Lang.Pick("% usado do NVMe", "NVMe percentage used") + ")" : ""), "wear" });
+            rows2.Add(new string[] { "Model", d.Name, "model" }); rows2.Add(new string[] { "Type / interface", d.Kind, "kind" });
+            rows2.Add(new string[] { "Capacity", DiskInfo.Cap(d.Size) + " (" + (d.Size / 1073741824L) + " GiB)", "cap" });
+            rows2.Add(new string[] { "Firmware", d.Fw, "fw" }); rows2.Add(new string[] { "State reported by Windows", d.Health, "win" });
+            if (d.Smart.Count == 0 && d.NvCrit < 0) rows2.Add(new string[] { "Detailed S.M.A.R.T.", d.Media == "RAM" ? "not applicable (virtual disk in RAM; disappears on restart)" : "not available (USB/RAID disk or NVMe without log access)", "" });
+            if (!double.IsNaN(d.Wear)) rows2.Add(new string[] { "Wear (life used)", d.Wear.ToString("0") + "%" + (d.LifeAttr > 0 ? " (" + "attribute " + d.LifeAttr + " / " + d.LifeAttr.ToString("X2") + "h" + (d.LifeRaw ? ", raw value" : "") + ")" : d.NvUsed >= 0 ? " (" + "NVMe percentage used)" : ""), "wear" });
             if (d.NvCrit >= 0)
             {
-                rows2.Add(new string[] { "Aviso crítico do controlador", d.NvCrit == 0 ? Lang.T("nenhum") : "0x" + d.NvCrit.ToString("X2"), "crit" });
-                if (d.NvSpare >= 0) rows2.Add(new string[] { "Reserva disponível (spare)", d.NvSpare + "% (" + Lang.Pick("limite", "threshold") + " " + d.NvSpareThr + "%)", "spare" });
-                if (d.NvMediaErr >= 0) rows2.Add(new string[] { "Erros de mídia", d.NvMediaErr.ToString("N0"), "media" });
-                if (d.NvErrLog >= 0) rows2.Add(new string[] { "Registros de erro do controlador", d.NvErrLog.ToString("N0"), "errlog" });
-                if (d.NvUnsafe >= 0) rows2.Add(new string[] { "Desligamentos inseguros", d.NvUnsafe.ToString("N0"), "unsafe" });
-                if (d.NvWritten >= 0) rows2.Add(new string[] { "Dados gravados", DiskInfo.Bin(d.NvWritten * 512000L), "written" });
-                if (d.NvRead >= 0) rows2.Add(new string[] { "Dados lidos", DiskInfo.Bin(d.NvRead * 512000L), "read" });
-                for (int i = 0; i < d.NvTemps.Length; i++) rows2.Add(new string[] { Lang.T("Temperatura do sensor") + " " + (i + 1), Deg(d.NvTemps[i]), "temp" });
+                rows2.Add(new string[] { "Controller critical warning", d.NvCrit == 0 ? "none" : "0x" + d.NvCrit.ToString("X2"), "crit" });
+                if (d.NvSpare >= 0) rows2.Add(new string[] { "Available spare", d.NvSpare + "% (" + "threshold " + d.NvSpareThr + "%)", "spare" });
+                if (d.NvMediaErr >= 0) rows2.Add(new string[] { "Media errors", d.NvMediaErr.ToString("N0"), "media" });
+                if (d.NvErrLog >= 0) rows2.Add(new string[] { "Controller error log entries", d.NvErrLog.ToString("N0"), "errlog" });
+                if (d.NvUnsafe >= 0) rows2.Add(new string[] { "Unsafe shutdowns", d.NvUnsafe.ToString("N0"), "unsafe" });
+                if (d.NvWritten >= 0) rows2.Add(new string[] { "Data written", DiskInfo.Bin(d.NvWritten * 512000L), "written" });
+                if (d.NvRead >= 0) rows2.Add(new string[] { "Data read", DiskInfo.Bin(d.NvRead * 512000L), "read" });
+                for (int i = 0; i < d.NvTemps.Length; i++) rows2.Add(new string[] { "Sensor temperature " + (i + 1), Deg(d.NvTemps[i]), "temp" });
                 // v1.52: tempo em temperatura alta, throttling termico, comandos e tempo ocupado
-                if (d.NvWarnMin >= 0) rows2.Add(new string[] { "Tempo em temperatura de alerta", d.NvWarnMin.ToString("N0") + " min", "nvwtt" });
-                if (d.NvCritMin >= 0) rows2.Add(new string[] { "Tempo em temperatura crítica", d.NvCritMin.ToString("N0") + " min", "nvctt" });
-                if (d.NvTmt1 >= 0) rows2.Add(new string[] { "Throttling térmico nível 1 (TMT1)", d.NvTmt1.ToString("N0") + " " + Lang.Pick("vezes", "times") + ", " + d.NvTmt1s.ToString("N0") + " s", "tmt" });
-                if (d.NvTmt2 >= 0) rows2.Add(new string[] { "Throttling térmico nível 2 (TMT2)", d.NvTmt2.ToString("N0") + " " + Lang.Pick("vezes", "times") + ", " + d.NvTmt2s.ToString("N0") + " s", "tmt" });
-                if (d.NvHostRd >= 0) rows2.Add(new string[] { "Comandos de leitura do host", d.NvHostRd.ToString("N0"), "hcmd" });
-                if (d.NvHostWr >= 0) rows2.Add(new string[] { "Comandos de escrita do host", d.NvHostWr.ToString("N0"), "hcmd" });
-                if (d.NvBusy >= 0) rows2.Add(new string[] { "Tempo ocupado do controlador", d.NvBusy.ToString("N0") + " min (~" + (d.NvBusy / 60.0).ToString("N0") + " h)", "busy" });
+                if (d.NvWarnMin >= 0) rows2.Add(new string[] { "Time at warning temperature", d.NvWarnMin.ToString("N0") + " min", "nvwtt" });
+                if (d.NvCritMin >= 0) rows2.Add(new string[] { "Time at critical temperature", d.NvCritMin.ToString("N0") + " min", "nvctt" });
+                if (d.NvTmt1 >= 0) rows2.Add(new string[] { "Thermal throttling level 1 (TMT1)", d.NvTmt1.ToString("N0") + " times" + ", " + d.NvTmt1s.ToString("N0") + " s", "tmt" });
+                if (d.NvTmt2 >= 0) rows2.Add(new string[] { "Thermal throttling level 2 (TMT2)", d.NvTmt2.ToString("N0") + " times" + ", " + d.NvTmt2s.ToString("N0") + " s", "tmt" });
+                if (d.NvHostRd >= 0) rows2.Add(new string[] { "Host read commands", d.NvHostRd.ToString("N0"), "hcmd" });
+                if (d.NvHostWr >= 0) rows2.Add(new string[] { "Host write commands", d.NvHostWr.ToString("N0"), "hcmd" });
+                if (d.NvBusy >= 0) rows2.Add(new string[] { "Controller busy time", d.NvBusy.ToString("N0") + " min (~" + (d.NvBusy / 60.0).ToString("N0") + " h)", "busy" });
             }
-            if (!double.IsNaN(d.Hours)) rows2.Add(new string[] { "Horas ligado", d.Hours.ToString("N0") + " h (~" + (d.Hours / 24).ToString("N0") + " " + Lang.Pick("dias", "days") + ")", "hours" });
-            if (!double.IsNaN(d.Cycles)) rows2.Add(new string[] { "Ciclos liga/desliga", d.Cycles.ToString("N0"), "cycles" });
-            if (!double.IsNaN(d.StartStop) && d.Media == "HDD" && d.Bus != "NVMe") rows2.Add(new string[] { "Partidas/paradas do motor (start/stop)", d.StartStop.ToString("N0"), "startstop" });
-            if (!double.IsNaN(d.TempMax) && d.TempMax > 0) rows2.Add(new string[] { "Temperatura máxima suportada (especificação)", Deg(d.TempMax), "tmax" });
+            if (!double.IsNaN(d.Hours)) rows2.Add(new string[] { "Power-on hours", d.Hours.ToString("N0") + " h (~" + (d.Hours / 24).ToString("N0") + " days)", "hours" });
+            if (!double.IsNaN(d.Cycles)) rows2.Add(new string[] { "Power cycles", d.Cycles.ToString("N0"), "cycles" });
+            if (!double.IsNaN(d.StartStop) && d.Media == "HDD" && d.Bus != "NVMe") rows2.Add(new string[] { "Spindle start/stop count", d.StartStop.ToString("N0"), "startstop" });
+            if (!double.IsNaN(d.TempMax) && d.TempMax > 0) rows2.Add(new string[] { "Maximum rated temperature (specification)", Deg(d.TempMax), "tmax" });
             Func<double, string> nz = delegate(double v) { return double.IsNaN(v) ? "-" : v.ToString("N0"); };
             if (!double.IsNaN(d.ReadErrU) || !double.IsNaN(d.WriteErrU))
             {
-                rows2.Add(new string[] { "Erros de leitura não corrigidos", nz(d.ReadErrU), "rerr" }); rows2.Add(new string[] { "Erros de escrita não corrigidos", nz(d.WriteErrU), "werr" });
-                if (!double.IsNaN(d.ReadErrC)) rows2.Add(new string[] { "Erros de leitura corrigidos (ECC)", nz(d.ReadErrC), "rerrc" });
-                if (!double.IsNaN(d.WriteErrC)) rows2.Add(new string[] { "Erros de escrita corrigidos (ECC)", nz(d.WriteErrC), "werrc" });
+                rows2.Add(new string[] { "Uncorrected read errors", nz(d.ReadErrU), "rerr" }); rows2.Add(new string[] { "Uncorrected write errors", nz(d.WriteErrU), "werr" });
+                if (!double.IsNaN(d.ReadErrC)) rows2.Add(new string[] { "Corrected read errors (ECC)", nz(d.ReadErrC), "rerrc" });
+                if (!double.IsNaN(d.WriteErrC)) rows2.Add(new string[] { "Corrected write errors (ECC)", nz(d.WriteErrC), "werrc" });
             }
             else if (!double.IsNaN(d.ReadErr) || !double.IsNaN(d.WriteErr))
             {
-                rows2.Add(new string[] { "Erros de leitura (total)", nz(d.ReadErr), "rerrt" }); rows2.Add(new string[] { "Erros de escrita (total)", nz(d.WriteErr), "werrt" });
+                rows2.Add(new string[] { "Read errors (total)", nz(d.ReadErr), "rerrt" }); rows2.Add(new string[] { "Write errors (total)", nz(d.WriteErr), "werrt" });
             }
             foreach (DiskInfo.Attr a in d.Smart)
             {
                 if (a.Id == 194 || a.Id == 190 || a.Id == 9) continue;
                 // v1.52: valor bruto completo (48 bits) em decimal e hexadecimal, como o CrystalDiskInfo
                 long raw48 = a.Raw & 0xFFFFFFFFFFFFL;
-                rows2.Add(new string[] { "S.M.A.R.T. " + a.Id + " (" + a.Id.ToString("X2") + ") - " + DiskInfo.AttrName(a.Id), Lang.Pick("bruto", "raw") + " " + raw48.ToString("N0") + " [" + raw48.ToString("X12") + "]  (" + Lang.Pick("atual", "current") + " " + a.Val + " / " + Lang.Pick("pior", "worst") + " " + a.Worst + (a.Thr > 0 ? " / " + Lang.Pick("limite", "threshold") + " " + a.Thr : "") + ")", a.Id.ToString() });
+                rows2.Add(new string[] { "S.M.A.R.T. " + a.Id + " (" + a.Id.ToString("X2") + ") - " + DiskInfo.AttrName(a.Id), "raw " + raw48.ToString("N0") + " [" + raw48.ToString("X12") + "]  (" + "current " + a.Val + " / worst " + a.Worst + (a.Thr > 0 ? " / threshold " + a.Thr : "") + ")", a.Id.ToString() });
             }
             foreach (Sn s in Sensors(d))
             {
@@ -948,18 +946,18 @@ namespace BunoTunner
                     st = "OK";
                     if (at != null)
                     {
-                        if (at.Thr > 0 && at.Val > 0 && at.Val <= at.Thr) st = "Ruim";
-                        else if ((id == 5 || id == 10 || id == 183 || id == 184 || id == 187 || id == 188 || id == 196 || id == 197 || id == 198 || id == 199) && DiskInfo.RawFor(at) > 0) st = "Atenção";
+                        if (at.Thr > 0 && at.Val > 0 && at.Val <= at.Thr) st = HRuim;
+                        else if ((id == 5 || id == 10 || id == 183 || id == 184 || id == 187 || id == 188 || id == 196 || id == 197 || id == 198 || id == 199) && DiskInfo.RawFor(at) > 0) st = HAtencao;
                     }
                 }
-                else if (r[2] == "rerr" || r[2] == "werr") st = r[1] == "-" ? "" : r[1] != "0" ? "Atenção" : "OK";
-                else if (r[2] == "nvctt") st = d.NvCritMin > 0 ? "Atenção" : "OK";
-                else if (r[2] == "crit") st = d.NvCrit > 0 ? "Ruim" : "OK";
-                else if (r[2] == "spare") st = d.NvSpareThr > 0 && d.NvSpare < d.NvSpareThr ? "Ruim" : "OK";
-                else if (r[2] == "media") st = d.NvMediaErr > 0 ? "Atenção" : "OK";
-                else if (r[2] == "win") st = d.Health.Equals("Healthy", StringComparison.OrdinalIgnoreCase) ? "OK" : d.Health.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase) ? "Ruim" : d.Health.Equals("Warning", StringComparison.OrdinalIgnoreCase) ? "Atenção" : "";
-                else if (r[2] == "wear") st = d.Wear >= 90 ? "Atenção" : "OK";
-                else if (r[2] == "temp") { double tv = D(r[1].Replace("°C", "")), tw, tb; d.TempLimits(out tw, out tb); st = double.IsNaN(tv) ? "" : tv >= tb ? "Ruim" : tv >= tw ? "Atenção" : "OK"; }
+                else if (r[2] == "rerr" || r[2] == "werr") st = r[1] == "-" ? "" : r[1] != "0" ? HAtencao : "OK";
+                else if (r[2] == "nvctt") st = d.NvCritMin > 0 ? HAtencao : "OK";
+                else if (r[2] == "crit") st = d.NvCrit > 0 ? HRuim : "OK";
+                else if (r[2] == "spare") st = d.NvSpareThr > 0 && d.NvSpare < d.NvSpareThr ? HRuim : "OK";
+                else if (r[2] == "media") st = d.NvMediaErr > 0 ? HAtencao : "OK";
+                else if (r[2] == "win") st = d.Health.Equals("Healthy", StringComparison.OrdinalIgnoreCase) ? "OK" : d.Health.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase) ? HRuim : d.Health.Equals("Warning", StringComparison.OrdinalIgnoreCase) ? HAtencao : "";
+                else if (r[2] == "wear") st = d.Wear >= 90 ? HAtencao : "OK";
+                else if (r[2] == "temp") { double tv = D(r[1].Replace("°C", "")), tw, tb; d.TempLimits(out tw, out tb); st = double.IsNaN(tv) ? "" : tv >= tb ? HRuim : tv >= tw ? HAtencao : "OK"; }
                 allRows.Add(new string[] { r[0], r[1], st, r[2] });
             }
             FillAttrs();
@@ -979,47 +977,47 @@ namespace BunoTunner
             int n = 0;
             foreach (string[] r in allRows)
             {
-                if (onlyAlerts && r[2] != "Ruim" && r[2] != "Atenção") continue;
-                if (f.Length > 0 && Lang.T(r[0]).IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && r[1].IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                ListViewItem it = new ListViewItem(new string[] { Lang.T(r[0]), Lang.T(r[1]), r[2].Length > 0 ? "● " + Lang.T(r[2]) : "" });
+                if (onlyAlerts && r[2] != HRuim && r[2] != HAtencao) continue;
+                if (f.Length > 0 && r[0].IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && r[1].IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                ListViewItem it = new ListViewItem(new string[] { r[0], r[1], r[2].Length > 0 ? "● " + r[2] : "" });
                 it.UseItemStyleForSubItems = false; it.Tag = r[3];
-                if (r[2] == "Ruim") { it.ForeColor = Xp.Bad; it.SubItems[2].ForeColor = Xp.Bad; }
-                else if (r[2] == "Atenção") { it.ForeColor = Color.FromArgb(214, 140, 0); it.SubItems[2].ForeColor = Color.FromArgb(214, 140, 0); }
+                if (r[2] == HRuim) { it.ForeColor = Xp.Bad; it.SubItems[2].ForeColor = Xp.Bad; }
+                else if (r[2] == HAtencao) { it.ForeColor = Color.FromArgb(214, 140, 0); it.SubItems[2].ForeColor = Color.FromArgb(214, 140, 0); }
                 else if (r[2] == "OK") it.SubItems[2].ForeColor = Color.FromArgb(46, 154, 72);
                 lvA.Items.Add(it); n++;
             }
             lvA.EndUpdate();
             // v1.52: com filtro ou "so alertas", mostra quantas linhas aparecem de quantas existem ("1 de 22")
             bool filtered = onlyAlerts || f.Length > 0;
-            lblAttr.Text = Lang.T(onlyAlerts ? "Alertas" : "Atributos e sensores") + " (" + (filtered ? n + " " + Lang.Pick("de", "of") + " " + allRows.Count : n.ToString()) + ")";
+            lblAttr.Text = (onlyAlerts ? "Alerts" : "Attributes and sensors") + " (" + (filtered ? n + " of " + allRows.Count : n.ToString()) + ")";
         }
 
         string Report()
         {
             if (cur == null) return "";
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("BunoTunner - relatório de saúde do disco  (" + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + ")");
-            sb.AppendLine("Disco: " + cur.Name + "   Saúde geral: " + Lang.T(HealthText(cur)));
+            sb.AppendLine("BunoTunner - disk health report  (" + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + ")");
+            sb.AppendLine("Disk: " + cur.Name + "   Overall health: " + HealthText(cur));
             double t = TempOf(cur);
-            sb.AppendLine("Vida útil: " + (double.IsNaN(cur.Life) ? "-" : cur.Life.ToString("0") + "%") + "   Temperatura: " + (double.IsNaN(t) ? "-" : Deg(t)));
-            if (cur.Parts.Count > 0) { List<string> pl = new List<string>(); foreach (DiskInfo.Part p in cur.Parts) if (p.Letter.Length > 0) pl.Add(p.Letter + ": " + (p.Free >= 0 ? DiskInfo.Bin(p.Free) + " livres de " + DiskInfo.Bin(p.Size) : DiskInfo.Bin(p.Size))); if (pl.Count > 0) sb.AppendLine("Partições: " + string.Join(" · ", pl.ToArray())); }
+            sb.AppendLine("Remaining life: " + (double.IsNaN(cur.Life) ? "-" : cur.Life.ToString("0") + "%") + "   Temperature: " + (double.IsNaN(t) ? "-" : Deg(t)));
+            if (cur.Parts.Count > 0) { List<string> pl = new List<string>(); foreach (DiskInfo.Part p in cur.Parts) if (p.Letter.Length > 0) pl.Add(p.Letter + ": " + (p.Free >= 0 ? DiskInfo.Bin(p.Free) + " free of " + DiskInfo.Bin(p.Size) : DiskInfo.Bin(p.Size))); if (pl.Count > 0) sb.AppendLine("Partitions: " + string.Join(" · ", pl.ToArray())); }
             sb.AppendLine(note.Text); sb.AppendLine();
-            foreach (string[] r in allRows) sb.AppendLine(Lang.T(r[0]) + ": " + Lang.T(r[1]) + (r[2].Length > 0 && r[2] != "OK" ? "   [" + Lang.T(r[2]) + "]" : ""));
+            foreach (string[] r in allRows) sb.AppendLine(r[0] + ": " + r[1] + (r[2].Length > 0 && r[2] != "OK" ? "   [" + r[2] + "]" : ""));
             return sb.ToString();
         }
         void CopyReport()
         {
-            if (cur == null) { lblMsg.Text = Lang.T("Selecione um disco primeiro."); return; }
-            try { Clipboard.SetText(Report()); lblMsg.Text = Lang.T("Relatório copiado para a área de transferência."); } catch (Exception ex) { lblMsg.Text = Lang.T("Não foi possível copiar:") + " " + ex.Message; }
+            if (cur == null) { lblMsg.Text = "Select a disk first."; return; }
+            try { Clipboard.SetText(Report()); lblMsg.Text = "Report copied to the clipboard."; } catch (Exception ex) { lblMsg.Text = "Could not copy: " + ex.Message; }
         }
         void SaveReport()
         {
-            if (cur == null) { lblMsg.Text = Lang.T("Selecione um disco primeiro."); return; }
+            if (cur == null) { lblMsg.Text = "Select a disk first."; return; }
             using (SaveFileDialog sd = new SaveFileDialog())
             {
-                sd.Filter = Lang.T("Texto (*.txt)|*.txt"); sd.FileName = "saude-disco-" + Regex.Replace(cur.Name, "[^A-Za-z0-9]+", "_") + ".txt";
+                sd.Filter = "Text (*.txt)|*.txt"; sd.FileName = "disk-health-" + Regex.Replace(cur.Name, "[^A-Za-z0-9]+", "_") + ".txt";
                 if (sd.ShowDialog(FindForm()) != DialogResult.OK) return;
-                try { File.WriteAllText(sd.FileName, Report(), Encoding.UTF8); lblMsg.Text = Lang.T("Relatório salvo."); } catch (Exception ex) { lblMsg.Text = Lang.T("Não foi possível salvar:") + " " + ex.Message; }
+                try { File.WriteAllText(sd.FileName, Report(), Encoding.UTF8); lblMsg.Text = "Report saved."; } catch (Exception ex) { lblMsg.Text = "Could not save: " + ex.Message; }
             }
         }
 
@@ -1028,10 +1026,10 @@ namespace BunoTunner
             foreach (DiskCard c in cards) { double ct = TempOf(c.Disk); string s = double.IsNaN(ct) ? "" : Deg(ct); Color cc = TempColor(c.Disk, ct, false); if (s != c.Temp || cc != c.TempCol) { c.Temp = s; c.TempCol = cc; c.Invalidate(); } }
             if (cur == null) return;
             double t = TempOf(cur);
-            if (double.IsNaN(t)) { stTemp.Set("—", cur.Media == "RAM" ? "" : Lang.T("indisponível"), -1, Color.FromArgb(138, 138, 138)); return; }
+            if (double.IsNaN(t)) { stTemp.Set("—", cur.Media == "RAM" ? "" : "unavailable", -1, Color.FromArgb(138, 138, 138)); return; }
             // TemperatureMax do Windows e a temperatura maxima de OPERACAO (especificacao), nao a maior ja registrada
             double tw, tb; cur.TempLimits(out tw, out tb);
-            string sub = !double.IsNaN(cur.TempMax) && cur.TempMax > 0 ? Lang.Pick("suporta até", "rated up to") + " " + Deg(cur.TempMax) : Lang.Pick("ideal abaixo de", "ideal below") + " " + Deg(tw);
+            string sub = !double.IsNaN(cur.TempMax) && cur.TempMax > 0 ? "rated up to " + Deg(cur.TempMax) : "ideal below " + Deg(tw);
             stTemp.Set(Deg(t), sub, -1, TempColor(cur, t, true));
         }
     }

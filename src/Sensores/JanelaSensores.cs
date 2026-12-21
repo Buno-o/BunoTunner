@@ -35,7 +35,7 @@ namespace BunoTunner
             if (keyData == Keys.F1) { ShowHelp(); return true; }   // v1.59: a ajuda existia mas nada a abria
             return base.ProcessCmdKey(ref msg, keyData);
         }
-        static readonly string[] Cats = { "Temperatura", "Uso (%)", "Clock", "Potência", "Voltagem", "Corrente", "Ventoinha", "Controle (%)", "Memória/Dados", "Taxa de dados", "Outros" };
+        static readonly string[] Cats = { "Temperature", "Usage (%)", "Clock", "Power", "Voltage", "Current", "Fan", "Control (%)", "Memory/Data", "Data rate", "Others" };
         static readonly int[] Wins = { 60, 120, 300, 600, 1800 };
         static readonly Color[] Pal = {
             Color.FromArgb(0,200,0), Color.FromArgb(230,50,50), Color.FromArgb(50,130,255), Color.FromArgb(255,140,0),
@@ -45,11 +45,11 @@ namespace BunoTunner
         string key; List<Sn> list; TileDef[] tiles; Sn[] tileSn; Label[] tileVal;
         XpText txSearch; ComboBox cbType, cbWin; XpOption chkHide, chkOnly, chkNorm;
         ListBox lbCat; Label lblHint; bool hintDriver, catUpdating;
-        string[] catNames = { "Todos", "GPU", "CPU", "Placa-mãe", "Memória RAM", "Discos", "Ventoinhas", "Coolers", "Rede", "Outros" };
+        string[] catNames = { "All", "GPU", "CPU", "Motherboard", "RAM", "Disks", "Fans", "Coolers", "Network", "Others" };
         DateTime openedAt = DateTime.UtcNow;
-        const string DefaultHint = "Dica: marque a caixinha (ou de duplo clique) para ver o sensor no gráfico. Botão direito = alerta, copiar... Clique no cabeçalho para ordenar.";
+        const string DefaultHint = "Tip: tick the checkbox (or double-click) to see the sensor on the graph. Right-click = alert, copy... Click the header to sort.";
         ListView lv = new XpList(); XpGraph graph = new XpGraph(); Timer timer = new Timer();
-        Label lblInfo; XpButton btnPause; ContextMenuStrip menu, exportMenu; LTip tip = new LTip();
+        Label lblInfo; XpButton btnPause; ContextMenuStrip menu, exportMenu; ToolTip tip = new ToolTip();
         Dictionary<Sn, Series> ser = new Dictionary<Sn, Series>();
         Dictionary<Sn, ListViewItem> itemOf = new Dictionary<Sn, ListViewItem>();
         bool loading = true, sortAsc = true;
@@ -61,14 +61,14 @@ namespace BunoTunner
         static TileDef[] AllTiles()
         {
             return new TileDef[] {
-                new TileDef("GPU - temperatura", "@GPU", "Temperature", "GPU Core", "Temperatura do núcleo", "Core", "Hot Spot", ""),
-                new TileDef("GPU - uso", "@GPU", "Load", "GPU Core", "Uso do núcleo", "Core", ""),
-                new TileDef("GPU - consumo", "@GPU", "Power", "GPU Package", "Consumo (watts)", "Package", ""),
-                new TileDef("CPU - temperatura", "Processador", "Temperature", "CPU Package", "Package", "Tdie", "CCD", "Core Max", "Core Average", "Tctl", "Core", ""),
-                new TileDef("CPU - uso", "Processador", "Load", "CPU Total", ""),
-                new TileDef("CPU - consumo", "Processador", "Power", "CPU Package", "Package", ""),
-                new TileDef("RAM em uso", "Memória RAM", "Load", "Memory", ""),
-                new TileDef("Ventoinha da CPU", "@PC", "Fan", "CPU Fan", "CPU", "Fan #1", "") };
+                new TileDef("GPU - temperature", "@GPU", "Temperature", "GPU Core", "Core temperature", "Core", "Hot Spot", ""),
+                new TileDef("GPU - usage", "@GPU", "Load", "GPU Core", "Core usage", "Core", ""),
+                new TileDef("GPU - power", "@GPU", "Power", "GPU Package", "Power (watts)", "Package", ""),
+                new TileDef("CPU - temperature", "Processor", "Temperature", "CPU Package", "Package", "Tdie", "CCD", "Core Max", "Core Average", "Tctl", "Core", ""),
+                new TileDef("CPU - usage", "Processor", "Load", "CPU Total", ""),
+                new TileDef("CPU - power", "Processor", "Power", "CPU Package", "Package", ""),
+                new TileDef("RAM in use", "RAM", "Load", "Memory", ""),
+                new TileDef("CPU fan", "@PC", "Fan", "CPU Fan", "CPU", "Fan #1", "") };
         }
         static bool Match(Sn s, TileDef d)
         {
@@ -164,9 +164,7 @@ namespace BunoTunner
             timer.Tick += delegate { try { Tick2(); } catch (Exception) { } };
             timer.Start();
             FormClosing += delegate { SaveSettings(); };
-            Action langCh = delegate { RefreshCats(); };
-            Lang.Changed += langCh;
-            FormClosed += delegate { timer.Stop(); Lang.Changed -= langCh; };
+            FormClosed += delegate { timer.Stop(); };
             Tick2();
         }
 
@@ -192,76 +190,76 @@ namespace BunoTunner
 
         void BuildFilters(Panel f)
         {
-            UI.Lbl(f, "Buscar (Ctrl+F):", 4, 10, Xp.UiBold);
+            UI.Lbl(f, "Search (Ctrl+F):", 4, 10, Xp.UiBold);
             txSearch = UI.Txt(f, 104, 6, 190, "");
             UI.Btn(f, "X", 298, 5, 24, delegate { txSearch.Text = ""; txSearch.Box.Focus(); });
-            UI.Lbl(f, "Tipo:", 334, 10, Xp.UiBold);
+            UI.Lbl(f, "Type:", 334, 10, Xp.UiBold);
             cbType = new ComboBox(); cbType.DropDownStyle = ComboBoxStyle.DropDownList; cbType.Font = Xp.Ui;
             cbType.SetBounds(368, 6, 120, 22); f.Controls.Add(cbType);
-            cbType.Items.Add("Todos os tipos");
+            cbType.Items.Add("All types");
             foreach (string c in Cats) cbType.Items.Add(c);
             cbType.SelectedIndex = 0;
-            chkHide = UI.Opt(f, "Ocultar sem leitura", 500, 8, 140, false);
-            chkOnly = UI.Opt(f, "Só no gráfico", 646, 8, 100, false);
-            UI.Btn(f, "Essenciais", 756, 5, 84, delegate { Essentials(); });
-            UI.Btn(f, "Desmarcar tudo", 846, 5, 110, delegate { ClearPlot(); });
+            chkHide = UI.Opt(f, "Hide without reading", 500, 8, 140, false);
+            chkOnly = UI.Opt(f, "Only on graph", 646, 8, 100, false);
+            UI.Btn(f, "Essentials", 756, 5, 84, delegate { Essentials(); });
+            UI.Btn(f, "Uncheck all", 846, 5, 110, delegate { ClearPlot(); });
             // v1.66: icones de sensores na bandeja do Windows (numero desenhado pelo proprio BunoTunner)
-            XpButton bTray = UI.Btn(f, "Ícones na bandeja...", 962, 5, 134, delegate { TrayIconsForm.Open(this); });
-            tip.SetToolTip(bTray, "Mostra o valor de sensores escolhidos como ícones na bandeja do Windows (perto do relógio), com cores por faixa de valor.");
-            tip.SetToolTip(txSearch, "Digite parte do nome. Várias palavras = todas precisam aparecer (ex.: core temp). Ctrl+A seleciona tudo.");
-            tip.SetToolTip(txSearch.Box, "Digite parte do nome. Várias palavras = todas precisam aparecer (ex.: core temp). Ctrl+A seleciona tudo.");
-            tip.SetToolTip(cbType, "Filtrar por tipo de medida (temperatura, uso, clock...)");
+            XpButton bTray = UI.Btn(f, "Tray icons...", 962, 5, 134, delegate { TrayIconsForm.Open(this); });
+            tip.SetToolTip(bTray, "Shows the value of chosen sensors as icons in the Windows tray (next to the clock), with colors by value range.");
+            tip.SetToolTip(txSearch, "Type part of the name. Several words = all must appear (e.g. core temp). Ctrl+A selects all.");
+            tip.SetToolTip(txSearch.Box, "Type part of the name. Several words = all must appear (e.g. core temp). Ctrl+A selects all.");
+            tip.SetToolTip(cbType, "Filter by measurement type (temperature, usage, clock...)");
         }
 
         void BuildList(Panel left)
         {
             lv.Dock = DockStyle.Fill; lv.View = View.Details; lv.CheckBoxes = true; lv.FullRowSelect = true; lv.GridLines = true;
             lv.BackColor = Xp.EditBg; lv.Font = Xp.Ui; lv.HideSelection = false; lv.MultiSelect = true;
-            lv.Columns.Add("Sensor", 200); lv.Columns.Add("Valor", 85); lv.Columns.Add("Min", 70); lv.Columns.Add("Max", 70); lv.Columns.Add("Tipo", 70);
+            lv.Columns.Add("Sensor", 200); lv.Columns.Add("Value", 85); lv.Columns.Add("Min", 70); lv.Columns.Add("Max", 70); lv.Columns.Add("Type", 70);
             UI.DoubleBuffer(lv);
             lbCat = new ListBox(); lbCat.Dock = DockStyle.Left; lbCat.Width = 140; lbCat.Font = Xp.Ui; lbCat.IntegralHeight = false;
             lbCat.BorderStyle = BorderStyle.FixedSingle;
-            foreach (string c in catNames) lbCat.Items.Add(Lang.T(c));
+            foreach (string c in catNames) lbCat.Items.Add(c);
             lbCat.SelectedIndex = 0;
             lblHint = new Label(); lblHint.Dock = DockStyle.Top; lblHint.Height = 34; lblHint.Font = Xp.Ui; lblHint.ForeColor = Xp.Dim;
             lblHint.Text = DefaultHint;
             lblHint.Click += delegate { if (hintDriver) DriverHelp(); };
             left.Controls.Add(lv); left.Controls.Add(lbCat); left.Controls.Add(lblHint);
-            tip.SetToolTip(lbCat, "Escolha o que você quer ver: GPU, CPU, placa-mãe, memória, discos, ventoinhas...");
+            tip.SetToolTip(lbCat, "Choose what you want to see: GPU, CPU, motherboard, memory, disks, fans...");
         }
         void BuildGraphSide(Panel right)
         {
             Panel gt = new Panel(); gt.Dock = DockStyle.Top; gt.Height = 30;
-            UI.Lbl(gt, "Janela:", 4, 9, Xp.UiBold);
+            UI.Lbl(gt, "Window:", 4, 9, Xp.UiBold);
             cbWin = new ComboBox(); cbWin.DropDownStyle = ComboBoxStyle.DropDownList; cbWin.Font = Xp.Ui; cbWin.SetBounds(52, 5, 70, 22);
             gt.Controls.Add(cbWin);
             cbWin.Items.AddRange(new object[] { "1 min", "2 min", "5 min", "10 min", "30 min" });
             cbWin.SelectedIndex = 1;
-            chkNorm = UI.Opt(gt, "Normalizar escala", 128, 6, 124, false); chkNorm.Checked = true;
-            btnPause = UI.Btn(gt, "Pausar", 256, 3, 66, null);
-            btnPause.Click += delegate { graph.Paused = !graph.Paused; btnPause.Text = graph.Paused ? "Continuar" : "Pausar"; graph.Invalidate(); };
-            UI.Btn(gt, "Limpar histórico", 326, 3, 112, delegate { foreach (Series s in graph.Items) s.V.Clear(); graph.Invalidate(); });
-            tip.SetToolTip(chkNorm, "Ligado: cada linha usa a própria escala (0-100%). Desligado: mesma escala para todas.");
-            tip.SetToolTip(graph, "Passe o mouse sobre o gráfico para ver os valores de cada instante");
+            chkNorm = UI.Opt(gt, "Normalize scale", 128, 6, 124, false); chkNorm.Checked = true;
+            btnPause = UI.Btn(gt, "Pause", 256, 3, 66, null);
+            btnPause.Click += delegate { graph.Paused = !graph.Paused; btnPause.Text = graph.Paused ? "Continue" : "Pause"; graph.Invalidate(); };
+            UI.Btn(gt, "Clear history", 326, 3, 112, delegate { foreach (Series s in graph.Items) s.V.Clear(); graph.Invalidate(); });
+            tip.SetToolTip(chkNorm, "On: each line uses its own scale (0-100%). Off: same scale for all.");
+            tip.SetToolTip(graph, "Hover over the graph to see the values at each moment");
             graph.Dock = DockStyle.Fill;
             right.Controls.Add(graph); right.Controls.Add(gt);
         }
 
         void BuildBottom(Panel b)
         {
-            XpButton ex = UI.Btn(b, "Exportar...", 4, 6, 100, null);
+            XpButton ex = UI.Btn(b, "Export...", 4, 6, 100, null);
             ex.Click += delegate { exportMenu.Show(ex, new Point(0, ex.Height)); };
-            UI.Btn(b, "Zerar min/max", 112, 6, 110, delegate { foreach (Sn s in list) s.ResetMinMax(); });
-            UI.Lbl(b, "Atualizar a cada:", 232, 12, Xp.UiBold);
+            UI.Btn(b, "Reset min/max", 112, 6, 110, delegate { foreach (Sn s in list) s.ResetMinMax(); });
+            UI.Lbl(b, "Update every:", 232, 12, Xp.UiBold);
             txInt = UI.Txt(b, 332, 8, 52, SensorHub.IntervalMs.ToString());
             UI.Lbl(b, "ms", 388, 12);
             UI.Btn(b, "OK", 412, 6, 40, delegate { CommitInterval(); });
             txInt.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; CommitInterval(); } };
-            tip.SetToolTip(txInt, "Tempo entre as leituras dos sensores (100 a 10000 ms). Menos = mais fluido, mas usa mais CPU.");
-            tip.SetToolTip(ex, "Salva os valores, o histórico ou o gráfico. F1: como usar a janela de sensores.");
-            UI.Btn(b, "Overlay em jogos...", 466, 6, 150, delegate { OverlayConfigForm.Open(this); });
+            tip.SetToolTip(txInt, "Time between sensor readings (100 to 10000 ms). Lower = smoother, but uses more CPU.");
+            tip.SetToolTip(ex, "Saves the values, the history or the graph. F1: how to use the sensors window.");
+            UI.Btn(b, "In-game overlay...", 466, 6, 150, delegate { OverlayConfigForm.Open(this); });
             lblInfo = UI.Lbl(b, "", 626, 12, Xp.Ui, Xp.Dim);
-            XpButton close = UI.Btn(b, "Fechar", 0, 6, 90, delegate { Close(); });
+            XpButton close = UI.Btn(b, "Close", 0, 6, 90, delegate { Close(); });
             close.Left = b.Width - 96;
             b.Resize += delegate { close.Left = b.Width - 96; };
         }
@@ -269,11 +267,11 @@ namespace BunoTunner
         void BuildMenus()
         {
             menu = new ContextMenuStrip(); menu.RenderMode = ToolStripRenderMode.System;
-            menu.Items.Add("Mostrar / ocultar no gráfico", null, delegate { TogglePlot(); });
-            menu.Items.Add("Definir alerta (acima de...)", null, delegate { SetAlertDlg(); });
-            menu.Items.Add("Remover alerta", null, delegate { RemoveAlert(); });
+            menu.Items.Add("Show / hide on graph", null, delegate { TogglePlot(); });
+            menu.Items.Add("Set alert (above...)", null, delegate { SetAlertDlg(); });
+            menu.Items.Add("Remove alert", null, delegate { RemoveAlert(); });
             menu.Items.Add(new ToolStripSeparator());
-            ToolStripMenuItem miUnit = new ToolStripMenuItem("Unidade de medida"), miUnitAll = new ToolStripMenuItem("Unidade de medida (todos deste tipo)");
+            ToolStripMenuItem miUnit = new ToolStripMenuItem("Unit of measure"), miUnitAll = new ToolStripMenuItem("Unit of measure (all of this type)");
             menu.Items.Add(miUnit); menu.Items.Add(miUnitAll);
             menu.Opening += delegate
             {
@@ -282,18 +280,17 @@ namespace BunoTunner
                 Sn.FillUnitMenu(miUnit, us, false, null); Sn.FillUnitMenu(miUnitAll, us, true, null);
             };
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Copiar nome", null, delegate { CopySel(false); });
-            menu.Items.Add("Copiar valor", null, delegate { CopySel(true); });
-            menu.Items.Add("Zerar min/max deste sensor", null, delegate { foreach (ListViewItem it in lv.SelectedItems) ((Sn)it.Tag).ResetMinMax(); });
+            menu.Items.Add("Copy name", null, delegate { CopySel(false); });
+            menu.Items.Add("Copy value", null, delegate { CopySel(true); });
+            menu.Items.Add("Reset min/max of this sensor", null, delegate { foreach (ListViewItem it in lv.SelectedItems) ((Sn)it.Tag).ResetMinMax(); });
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Como usar (F1)", null, delegate { ShowHelp(); });   // v1.59
-            lv.ContextMenuStrip = menu; Lang.Menu(menu);
+            menu.Items.Add("How to use (F1)", null, delegate { ShowHelp(); });   // v1.59
+            lv.ContextMenuStrip = menu;
 
             exportMenu = new ContextMenuStrip(); exportMenu.RenderMode = ToolStripRenderMode.System;
-            exportMenu.Items.Add("Valores atuais (CSV)...", null, delegate { ExportValues(); });
-            exportMenu.Items.Add("Histórico do gráfico (CSV)...", null, delegate { ExportHistory(); });
-            exportMenu.Items.Add("Imagem do gráfico (PNG)...", null, delegate { ExportImage(); });
-            Lang.Menu(exportMenu);
+            exportMenu.Items.Add("Current values (CSV)...", null, delegate { ExportValues(); });
+            exportMenu.Items.Add("Graph history (CSV)...", null, delegate { ExportHistory(); });
+            exportMenu.Items.Add("Graph image (PNG)...", null, delegate { ExportImage(); });
         }
 
         // ---------- logica ----------
@@ -310,7 +307,7 @@ namespace BunoTunner
             int sel = lbCat.SelectedIndex;
             for (int i = 0; i < catNames.Length; i++)
             {
-                string t = Lang.T(catNames[i]) + "  (" + n[i] + ")";
+                string t = catNames[i] + "  (" + n[i] + ")";
                 if ((string)lbCat.Items[i] != t) lbCat.Items[i] = t;
             }
             if (lbCat.SelectedIndex != sel) lbCat.SelectedIndex = sel;
@@ -319,29 +316,29 @@ namespace BunoTunner
 
         void ShowHelp()
         {
-            Dlg.Show(
-                "COMO USAR OS SENSORES\n\n" +
-                "- Cartões no topo: os valores principais (GPU, CPU, RAM, ventoinha) sempre a vista.\n" +
-                "- Lista: escolha a categoria a esquerda (GPU, CPU, Placa-mãe, Memória...) e use a busca (Ctrl+F) e o filtro de tipo.\n" +
-                "- Marque a caixinha (ou de duplo clique) para ver o sensor no gráfico.\n" +
-                "- Botão direito: criar ALERTA (som), copiar nome/valor, zerar min/max.\n" +
-                "- \"Essenciais\" marca os sensores mais importantes de uma vez.\n" +
-                "- Gráfico: passe o mouse para ver os valores; \"Normalizar escala\" coloca unidades diferentes lado a lado.\n" +
-                "- \"Atualizar a cada\" muda a velocidade das leituras (em milissegundos).\n" +
-                "- Exportar salva os valores/histórico em CSV ou o gráfico em PNG.",
-                "BunoTunner - Sensores", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(
+                "HOW TO USE THE SENSORS\n\n" +
+                "- Cards on top: the main values (GPU, CPU, RAM, fan) always in view.\n" +
+                "- List: choose the category on the left (GPU, CPU, Motherboard, Memory...) and use search (Ctrl+F) and the type filter.\n" +
+                "- Tick the checkbox (or double-click) to see the sensor on the graph.\n" +
+                "- Right-click: create an ALERT (sound), copy name/value, reset min/max.\n" +
+                "- \"Essentials\" ticks the most important sensors at once.\n" +
+                "- Graph: hover to see the values; \"Normalize scale\" puts different units side by side.\n" +
+                "- \"Update every\" changes the reading speed (in milliseconds).\n" +
+                "- Export saves the values/history as CSV or the graph as PNG.",
+                "BunoTunner - Sensors", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         void DriverHelp()
         {
-            if (Dlg.Show(
-                "Os sensores da CPU (temperatura, tensão, consumo) precisam do driver do LibreHardwareMonitor, e ele não está conseguindo ler esta CPU.\n\n" +
-                "Causas comuns:\n" +
-                "1) \"Integridade de memória\" (Isolamento de núcleo) do Windows ou o Defender bloqueando o driver: desative em Segurança do Windows > Segurança do dispositivo > Isolamento de núcleo e reinicie o PC.\n" +
-                "2) Versão do LibreHardwareMonitor antiga para a sua CPU: use a mais recente (versões novas podem exigir o driver PawnIO).\n" +
-                "3) Antivírus de terceiros.\n\n" +
-                "Enquanto isso o programa usa as zonas térmicas do Windows (menos precisas).\n\nAbrir agora a tela de Isolamento de núcleo?",
-                "Sensores da CPU sem leitura", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            if (MessageBox.Show(
+                "CPU sensors (temperature, voltage, power) need the LibreHardwareMonitor driver, and it is unable to read this CPU.\n\n" +
+                "Common causes:\n" +
+                "1) Windows \"Memory integrity\" (Core isolation) or Defender blocking the driver: turn it off in Windows Security > Device security > Core isolation and restart the PC.\n" +
+                "2) LibreHardwareMonitor version too old for your CPU: use the latest one (newer versions may require the PawnIO driver).\n" +
+                "3) Third-party antivirus.\n\n" +
+                "Meanwhile the program uses Windows thermal zones (less accurate).\n\nOpen the Core isolation screen now?",
+                "CPU sensors without reading", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             try { Proc.Open("windowsdefender://coreisolation"); } catch (Exception) { }
         }
 
@@ -356,7 +353,7 @@ namespace BunoTunner
         {
             SensorHub.SetInterval(UI.Int(txInt, SensorHub.IntervalMs));
             txInt.Text = SensorHub.IntervalMs.ToString();
-            Say("Sensores atualizando a cada " + SensorHub.IntervalMs + " ms.");
+            Say("Sensors updating every " + SensorHub.IntervalMs + " ms.");
         }
 
         void Say(string msg) { lblInfo.Text = msg; infoUntil = DateTime.UtcNow.AddSeconds(6); }
@@ -450,7 +447,7 @@ namespace BunoTunner
         {
             int alerts = 0;
             foreach (Sn s in list) if (s.AlertAbove.HasValue) alerts++;
-            lblInfo.Text = shown + Lang.Pick(" de ", " of ") + list.Count + " sensores  |  " + ser.Count + " no gráfico  |  " + alerts + " alerta(s)";
+            lblInfo.Text = shown + " of " + list.Count + " sensors  |  " + ser.Count + " on the graph  |  " + alerts + " alert(s)";
         }
 
 
@@ -490,7 +487,7 @@ namespace BunoTunner
                 hintDriver = needHint;
                 lblHint.ForeColor = needHint ? Xp.Bad : Xp.Dim;
                 lblHint.Cursor = needHint ? Cursors.Hand : Cursors.Default;
-                lblHint.Text = needHint ? "(!) Os sensores da CPU não estão sendo lidos pelo driver (temperatura/tensão/consumo). Clique aqui para ver como resolver." : DefaultHint;
+                lblHint.Text = needHint ? "(!) CPU sensors are not being read by the driver (temperature/voltage/power). Click here to see how to fix it." : DefaultHint;
             }
 
             for (int i = 0; i < tiles.Length; i++)
@@ -546,18 +543,18 @@ namespace BunoTunner
             if (lv.SelectedItems.Count == 0) return;
             Sn s = (Sn)lv.SelectedItems[0].Tag;
             string cur = s.AlertAbove.HasValue ? s.AlertAbove.Value.ToString("0.##") : "";
-            string r = PromptForm.Ask(this, "Alerta", "Avisar (som + barra de status) quando \"" + s.Name + "\" passar de (" + Sn.Unit(s.Type) + "):", cur);
+            string r = PromptForm.Ask(this, "Alert", "Notify (sound + status bar) when \"" + s.Name + "\" goes above (" + Sn.Unit(s.Type) + "):", cur);
             if (r == null || r.Length == 0) return;
             float v;
-            if (!float.TryParse(r.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) { Say("Valor inválido."); return; }
+            if (!float.TryParse(r.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) { Say("Invalid value."); return; }
             SensorHub.SetAlert(s, v);
-            Say("Alerta definido: " + s.Name + " > " + v.ToString("0.##") + " " + Sn.Unit(s.Type));
+            Say("Alert set: " + s.Name + " > " + v.ToString("0.##") + " " + Sn.Unit(s.Type));
         }
 
         void RemoveAlert()
         {
             foreach (ListViewItem it in lv.SelectedItems) SensorHub.SetAlert((Sn)it.Tag, null);
-            Say("Alerta removido.");
+            Say("Alert removed.");
         }
 
         void CopySel(bool value)
@@ -569,7 +566,7 @@ namespace BunoTunner
                 sb.AppendLine(value ? s.Name + ": " + s.Fmt(s.Last) : s.Name);
             }
             if (sb.Length == 0) return;
-            try { Clipboard.SetText(sb.ToString()); Say("Copiado."); } catch (Exception) { }
+            try { Clipboard.SetText(sb.ToString()); Say("Copied."); } catch (Exception) { }
         }
 
         // ---------- exportar ----------
@@ -579,39 +576,39 @@ namespace BunoTunner
         {
             using (SaveFileDialog d = new SaveFileDialog())
             {
-                d.Filter = Lang.T(filter); d.FileName = name + "_" + key + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                d.Filter = filter; d.FileName = name + "_" + key + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
                 return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
             }
         }
 
         void ExportValues()
         {
-            string f = AskFile("CSV (*.csv)|*.csv", "sensores");
+            string f = AskFile("CSV (*.csv)|*.csv", "sensors");
             if (f == null) return;
             try
             {
                 StringBuilder sb = new StringBuilder();
-                sb.AppendLine(Lang.T("Grupo;Sensor;Tipo;Valor;Mínimo;Máximo;Unidade"));
+                sb.AppendLine("Group;Sensor;Type;Value;Minimum;Maximum;Unit");
                 foreach (Sn s in list)
                     if (s.Seen)
                         sb.AppendLine(Csv(s.Group) + ";" + Csv(s.Name) + ";" + s.Category + ";" + (s.Last.HasValue ? s.Last.Value.ToString("0.##") : "") + ";" +
                                       s.Min.ToString("0.##") + ";" + s.Max.ToString("0.##") + ";" + Sn.Unit(s.Type));
                 File.WriteAllText(f, sb.ToString(), new UTF8Encoding(true));
-                Say("Salvo: " + f);
+                Say("Saved: " + f);
             }
-            catch (Exception ex) { Dlg.Show(ex.Message, "Exportar"); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Export"); }
         }
 
         void ExportHistory()
         {
-            if (graph.Items.Count == 0) { Say("Marque sensores para o gráfico primeiro."); return; }
-            string f = AskFile("CSV (*.csv)|*.csv", "histórico");
+            if (graph.Items.Count == 0) { Say("Check sensors for the graph first."); return; }
+            string f = AskFile("CSV (*.csv)|*.csv", "history");
             if (f == null) return;
             try
             {
                 int max = 0;
                 foreach (Series s in graph.Items) max = Math.Max(max, s.V.Count);
-                StringBuilder sb = new StringBuilder("Segundos");
+                StringBuilder sb = new StringBuilder("Seconds");
                 foreach (Series s in graph.Items) sb.Append(";" + Csv(s.Sn.Name + " (" + Sn.Unit(s.Sn.Type) + ")"));
                 sb.AppendLine();
                 for (int i = 0; i < max; i++)
@@ -625,14 +622,14 @@ namespace BunoTunner
                     sb.AppendLine();
                 }
                 File.WriteAllText(f, sb.ToString(), new UTF8Encoding(true));
-                Say("Salvo: " + f);
+                Say("Saved: " + f);
             }
-            catch (Exception ex) { Dlg.Show(ex.Message, "Exportar"); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Export"); }
         }
 
         void ExportImage()
         {
-            string f = AskFile("PNG (*.png)|*.png", "gráfico");
+            string f = AskFile("PNG (*.png)|*.png", "graph");
             if (f == null) return;
             try
             {
@@ -641,9 +638,9 @@ namespace BunoTunner
                     graph.DrawToBitmap(bmp, new Rectangle(0, 0, graph.Width, graph.Height));
                     bmp.Save(f, ImageFormat.Png);
                 }
-                Say("Salvo: " + f);
+                Say("Saved: " + f);
             }
-            catch (Exception ex) { Dlg.Show(ex.Message, "Exportar"); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Export"); }
         }
 
         void SaveSettings()

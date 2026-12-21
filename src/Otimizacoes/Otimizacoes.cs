@@ -39,45 +39,45 @@ namespace BunoTunner
             box.Dock = DockStyle.Fill; box.AutoScroll = true; Controls.Add(box);
             AddDrivers();
             AddAll();
-            Section("Limpeza e manutenção", "Libera espaço no disco.", false);
-            Add("Limpar arquivos temporários", "Apaga C:\\Windows\\Temp, Prefetch e a pasta %temp% do usuário (itens em uso são ignorados) e, se você quiser, esvazia a lixeira. Nenhum documento pessoal é tocado.",
-                "Limpar", delegate
+            Section("Cleanup and maintenance", "Frees disk space.", false);
+            Add("Clean temporary files", "Deletes C:\\Windows\\Temp, Prefetch and the user %temp% folder (files in use are skipped) and, if you want, empties the Recycle Bin. No personal documents are touched.",
+                "Clean", delegate
                 {
                     bool bin = false;
-                    try { Invoke(new Action(delegate { bin = Dlg.Show(FindForm(), "Limpar a lixeira?", "Limpar arquivos temporários", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; })); } catch (Exception) { }
+                    try { Invoke(new Action(delegate { bin = MessageBox.Show(FindForm(), "Empty the recycle bin?", "Clean temporary files", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; })); } catch (Exception) { }
                     return Clean(bin);
                 }, null, null, null, null);
-            Add("Hibernação", "Liga ou desliga a hibernação (powercfg /hibernate). Desligada, apaga o hiberfil.dat (libera vários GB no disco) e também desativa a Inicialização Rápida.",
-                "Desativar", delegate { return Pc("off", "Hibernação DESATIVADA (hiberfil.sys removido)."); },
-                "Ativar", delegate { return Pc("on", "Hibernação ATIVADA."); },
-                delegate { object v = Get(true, @"SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabled"); return v != null && Convert.ToInt32(v) == 0 ? "Estado: DESATIVADA" : "Estado: ativada"; }, null);
-            Section("Desempenho em jogos", "Ajustes que podem melhorar FPS, tremidas e resposta do mouse.", false);
-            Add("Plano de energia Desempenho Máximo", "Cria o plano \"Desempenho Máximo\" (powercfg -duplicatescheme) e já o ativa (powercfg -setactive). Mantém CPU/GPU sem economia de energia; em notebook gasta mais bateria. Desfazer volta ao plano Equilibrado e remove o criado.",
-                "Criar e ativar", delegate { return UltPlan(true); },
-                "Desfazer", delegate { return UltPlan(false); },
-                delegate { int c; string o = Proc.Run("powercfg.exe", "/getactivescheme", 20000, out c); return IsUlt(o) ? "Estado: Desempenho Máximo ATIVO" : "Estado: outro plano ativo"; }, null);
-            Add("Aceleração do mouse (Aprimorar precisão do ponteiro)", "Desligada, o ponteiro anda sempre a mesma distância para o mesmo movimento da mão (recomendado para jogos). Aplica na hora, sem reiniciar.",
-                "Desativar", delegate { return Mouse(false); },
-                "Ativar", delegate { return Mouse(true); },
-                delegate { using (RegistryKey k = Root(false).OpenSubKey(@"Control Panel\Mouse")) { object v = k == null ? null : k.GetValue("MouseSpeed"); return v != null && v.ToString() != "0" ? "Estado: ATIVADA" : "Estado: desativada"; } }, null);
-            Add("Desativar MPO (Multiplane Overlay)", "Define OverlayTestMode=5 no DWM. Ajuda a resolver tremidas, telas piscando e telas pretas em alguns monitores/placas NVIDIA e AMD. Reinicie o PC para valer.",
-                "Desativar MPO", delegate { Sub(true, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", 5); return "MPO desativado. Reinicie o PC."; },
-                "Reativar", delegate { Del(true, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode"); return "MPO restaurado ao padrão. Reinicie o PC."; },
-                delegate { object v = Get(true, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode"); return v != null && Convert.ToInt32(v) == 5 ? "Estado: MPO DESATIVADO" : "Estado: MPO padrão (ativo)"; }, null);
-            Add("Desativar compressão de memória", "Executa Disable-MMAgent -mc: o Windows deixa de comprimir a RAM (usa um pouco menos de CPU, um pouco mais de RAM). Vale após reiniciar o PC.",
-                "Desativar", delegate { return Ps("Disable-MMAgent -mc", "Compressão de memória desativada. Reinicie o Windows para valer."); },
-                "Reativar", delegate { return Ps("Enable-MMAgent -mc", "Compressão de memória reativada. Reinicie o Windows para valer."); },
-                delegate { int c; string o = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"(Get-MMAgent).MemoryCompression\"", 20000, out c); return o.Trim() == "True" ? "Estado: compressão ATIVADA" : o.Trim() == "False" ? "Estado: compressão DESATIVADA" : ""; }, null);
-            Add("Overlay DLSS (indicador na tela)", "Mostra no canto do jogo um indicador quando o DLSS está em uso (só placas NVIDIA RTX). Aplica na próxima vez que abrir o jogo.",
-                "Ativar", delegate { Sub(true, @"SOFTWARE\NVIDIA Corporation\Global\NGXCore", "ShowDlssIndicator", 0x400); return "Overlay do DLSS ativado."; },
-                "Desativar", delegate { Sub(true, @"SOFTWARE\NVIDIA Corporation\Global\NGXCore", "ShowDlssIndicator", 0); return "Overlay do DLSS desativado."; },
-                delegate { object v = Get(true, @"SOFTWARE\NVIDIA Corporation\Global\NGXCore", "ShowDlssIndicator"); return v != null && Convert.ToInt32(v) == 0x400 ? "Estado: overlay ATIVO" : "Estado: overlay desligado"; }, null);
+            Add("Hibernation", "Turns hibernation on or off (powercfg /hibernate). When off, deletes hiberfil.sys (frees several GB) and also disables Fast Startup.",
+                "Disable", delegate { return Pc("off", "Hibernation DISABLED (hiberfil.sys removed)."); },
+                "Enable", delegate { return Pc("on", "Hibernation ENABLED."); },
+                delegate { object v = Get(true, @"SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabled"); return v != null && Convert.ToInt32(v) == 0 ? "Status: DISABLED" : "Status: enabled"; }, null);
+            Section("Gaming performance", "Tweaks that can improve FPS, stutter and mouse response.", false);
+            Add("Ultimate Performance power plan", "Creates the \"Ultimate Performance\" plan (powercfg -duplicatescheme) and activates it right away (powercfg -setactive). Keeps the CPU/GPU without power saving; on a laptop it uses more battery. Undo goes back to the Balanced plan and removes the created one.",
+                "Create and activate", delegate { return UltPlan(true); },
+                "Undo", delegate { return UltPlan(false); },
+                delegate { int c; string o = Proc.Run("powercfg.exe", "/getactivescheme", 20000, out c); return IsUlt(o) ? "Status: Ultimate Performance ACTIVE" : "Status: another plan active"; }, null);
+            Add("Mouse acceleration (Enhance pointer precision)", "When off, the pointer always moves the same distance for the same hand movement (recommended for games). Applies instantly, no reboot.",
+                "Disable", delegate { return Mouse(false); },
+                "Enable", delegate { return Mouse(true); },
+                delegate { using (RegistryKey k = Root(false).OpenSubKey(@"Control Panel\Mouse")) { object v = k == null ? null : k.GetValue("MouseSpeed"); return v != null && v.ToString() != "0" ? "Status: ENABLED" : "Status: disabled"; } }, null);
+            Add("Disable MPO (Multiplane Overlay)", "Sets OverlayTestMode=5 in DWM. Helps with stutter, flickering and black screens on some monitors/NVIDIA and AMD cards. Reboot to apply.",
+                "Disable MPO", delegate { Sub(true, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", 5); return "MPO disabled. Restart the PC."; },
+                "Re-enable", delegate { Del(true, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode"); return "MPO restored to default. Restart the PC."; },
+                delegate { object v = Get(true, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode"); return v != null && Convert.ToInt32(v) == 5 ? "Status: MPO DISABLED" : "Status: MPO default (active)"; }, null);
+            Add("Disable memory compression", "Runs Disable-MMAgent -mc: Windows stops compressing RAM (slightly less CPU, slightly more RAM used). Takes effect after a reboot.",
+                "Disable", delegate { return Ps("Disable-MMAgent -mc", "Memory compression disabled. Restart Windows for it to take effect."); },
+                "Re-enable", delegate { return Ps("Enable-MMAgent -mc", "Memory compression re-enabled. Restart Windows for it to take effect."); },
+                delegate { int c; string o = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"(Get-MMAgent).MemoryCompression\"", 20000, out c); return o.Trim() == "True" ? "Status: compression ENABLED" : o.Trim() == "False" ? "Status: compression DISABLED" : ""; }, null);
+            Add("DLSS overlay (on-screen indicator)", "Shows an indicator in the game corner when DLSS is in use (NVIDIA RTX only). Applies next time the game starts.",
+                "Enable", delegate { Sub(true, @"SOFTWARE\NVIDIA Corporation\Global\NGXCore", "ShowDlssIndicator", 0x400); return "DLSS overlay enabled."; },
+                "Disable", delegate { Sub(true, @"SOFTWARE\NVIDIA Corporation\Global\NGXCore", "ShowDlssIndicator", 0); return "DLSS overlay disabled."; },
+                delegate { object v = Get(true, @"SOFTWARE\NVIDIA Corporation\Global\NGXCore", "ShowDlssIndicator"); return v != null && Convert.ToInt32(v) == 0x400 ? "Status: overlay ACTIVE" : "Status: overlay off"; }, null);
             const string HvKey = @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
-            Add("Isolamento de núcleo (Integridade de memória)", "Recurso de segurança do Windows (HVCI) que isola o núcleo do sistema usando virtualização. Desativar pode dar mais FPS em jogos e liberar drivers antigos, mas reduz a proteção. Reinicie o PC.",
-                "Desativar", delegate { Sub(true, HvKey, "Enabled", 0); return "Isolamento de núcleo DESATIVADO. Reinicie o PC."; },
-                "Ativar", delegate { Sub(true, HvKey, "Enabled", 1); return "Isolamento de núcleo ATIVADO. Reinicie o PC."; },
-                delegate { object v = Get(true, HvKey, "Enabled"); return v != null && Convert.ToInt32(v) == 1 ? "Estado: ATIVADO" : "Estado: desativado"; },
-                "Desativar o Isolamento de núcleo reduz a proteção contra malware que ataca o núcleo do Windows. Desativar mesmo assim?");
+            Add("Core isolation (Memory integrity)", "Windows security feature (HVCI) that isolates the system core using virtualization. Disabling may give more FPS in games and allow old drivers, but lowers protection. Reboot required.",
+                "Disable", delegate { Sub(true, HvKey, "Enabled", 0); return "Core isolation DISABLED. Restart the PC."; },
+                "Enable", delegate { Sub(true, HvKey, "Enabled", 1); return "Core isolation ENABLED. Restart the PC."; },
+                delegate { object v = Get(true, HvKey, "Enabled"); return v != null && Convert.ToInt32(v) == 1 ? "Status: ENABLED" : "Status: disabled"; },
+                "Disabling Core isolation reduces protection against malware that attacks the Windows kernel. Disable anyway?");
             // VBS completo: hypervisor do Windows + Device Guard (VBS, HVCI, pilhas de sombra do kernel, Credential Guard) + protecoes do LSA
             const string DgKey = @"SYSTEM\CurrentControlSet\Control\DeviceGuard", LsaKey = @"SYSTEM\CurrentControlSet\Control\Lsa";
             string[][] vbsVals = {
@@ -115,13 +115,13 @@ namespace BunoTunner
                     if (!on) return "";
                     string mbde = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem ? "System32" : "Sysnative", "manage-bde.exe");
                     int c; Proc.Run(mbde, "-protectors -disable " + sys + " -RebootCount 1", 30000, out c);
-                    return c == 0 ? " O BitLocker foi suspenso só até a próxima reinicialização (volta sozinho) para o Windows não pedir a chave de recuperação."
-                                  : " ATENÇÃO: o BitLocker está ligado e não consegui suspendê-lo; tenha a chave de recuperação em mãos antes de reiniciar.";
+                    return c == 0 ? " BitLocker was suspended only until the next restart (it comes back by itself) so Windows does not ask for the recovery key."
+                                  : " WARNING: BitLocker is on and could not be suspended; have the recovery key at hand before restarting.";
                 }
                 catch (Exception) { return ""; }
             };
-            Add("Desativar VBS e o hypervisor do Windows (Device Guard / LSA)", "Desliga o hypervisor do Windows (bcdedit hypervisorlaunchtype off) e zera VBS, Integridade de memória (HVCI), pilhas de sombra do kernel, Credential Guard e a proteção do LSA (RunAsPPL). Pode dar mais FPS e menos latência. Para de funcionar: WSL 2, Hyper-V, Docker, Sandbox do Windows e emuladores que usam o hypervisor. Reinicie o PC.",
-                "Desativar", delegate
+            Add("Disable VBS and the Windows hypervisor (Device Guard / LSA)", "Turns off the Windows hypervisor (bcdedit hypervisorlaunchtype off) and sets VBS, Memory integrity (HVCI), kernel shadow stacks, Credential Guard and LSA protection (RunAsPPL) to zero. It may give more FPS and less latency. These stop working: WSL 2, Hyper-V, Docker, Windows Sandbox and emulators that use the hypervisor. Restart the PC.",
+                "Disable", delegate
                 {
                     // guarda os valores de ANTES (uma vez) para o botao de desfazer voltar exatamente a eles
                     if (Settings.Get("vbs.backup", "").Length == 0)
@@ -134,9 +134,9 @@ namespace BunoTunner
                     string bl = bitlockerPause();
                     string e = bcd("/set hypervisorlaunchtype off");
                     foreach (string[] v in vbsVals) Sub(true, v[0], v[1], 0);
-                    return (e == null ? "VBS, hypervisor e proteções do LSA DESATIVADOS. Reinicie o PC." : "Concluído com avisos: registro gravado, mas o bcdedit falhou (" + e + "). Reinicie o PC.") + bl;
+                    return (e == null ? "VBS, hypervisor and LSA protections DISABLED. Restart the PC." : "Finished with warnings: registry written, but bcdedit failed (" + e + "). Restart the PC.") + bl;
                 },
-                "Desfazer", delegate
+                "Undo", delegate
                 {
                     string[] bk = Settings.Get("vbs.backup", "").Split(';');
                     bool have = bk.Length == vbsVals.Length + 1;
@@ -150,8 +150,8 @@ namespace BunoTunner
                         else Del(true, vbsVals[i][0], vbsVals[i][1]);
                     }
                     Settings.Set("vbs.backup", "");
-                    string m = have ? "VBS, hypervisor e LSA voltaram aos valores que estavam antes de desativar. Reinicie o PC." : "Não havia cópia dos valores de antes: hypervisor em automático e valores do VBS/LSA removidos (padrão do Windows). Reinicie o PC.";
-                    return (e == null ? m : "Concluído com avisos: registro restaurado, mas o bcdedit falhou (" + e + "). Reinicie o PC.") + bl;
+                    string m = have ? "VBS, hypervisor and LSA are back to the values they had before disabling. Restart the PC." : "There was no copy of the previous values: hypervisor set to automatic and VBS/LSA values removed (Windows default). Restart the PC.";
+                    return (e == null ? m : "Finished with warnings: registry restored, but bcdedit failed (" + e + "). Restart the PC.") + bl;
                 },
                 delegate
                 {
@@ -163,28 +163,28 @@ namespace BunoTunner
                         foreach (string ln in o.Split('\n')) if (ln.TrimStart().StartsWith("hypervisorlaunchtype", StringComparison.OrdinalIgnoreCase)) hv = ln.Trim().Substring(20).Trim();
                     }
                     catch (Exception) { }
-                    string hvs = hv.Length == 0 ? "hypervisor: padrão" : "hypervisor: " + hv;
-                    return z == vbsVals.Length && hv.Equals("Off", StringComparison.OrdinalIgnoreCase) ? "Estado: DESATIVADO (" + hvs + ")" : "Estado: " + (z == 0 ? "padrão do Windows" : "parcial (" + z + "/" + vbsVals.Length + " valores em 0)") + " - " + hvs;
+                    string hvs = hv.Length == 0 ? "hypervisor: default" : "hypervisor: " + hv;
+                    return z == vbsVals.Length && hv.Equals("Off", StringComparison.OrdinalIgnoreCase) ? "Status: DISABLED (" + hvs + ")" : "Status: " + (z == 0 ? "Windows default" : "partial (" + z + "/" + vbsVals.Length + " values at 0)") + " - " + hvs;
                 },
-                "Desativar o VBS e o hypervisor reduz a segurança do Windows (Credential Guard, Integridade de memória e proteção do LSA ficam desligados) e faz parar WSL 2, Hyper-V, Docker e a Sandbox do Windows.\n\nDesativar mesmo assim?");
+                "Disabling VBS and the hypervisor reduces the security of Windows (Credential Guard, Memory integrity and LSA protection are turned off) and stops WSL 2, Hyper-V, Docker and Windows Sandbox from working.\n\nDisable anyway?");
             const string MmKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management";
-            Add("Mitigações do Windows (Spectre / Meltdown)", "Desativa as mitigações de execução especulativa (FeatureSettingsOverride=3) para ganhar desempenho. REDUZ A SEGURANÇA do PC; use só em máquina de jogos sem dados sensíveis. Reinicie o PC.",
-                "Desativar", delegate { Sub(true, MmKey, "FeatureSettingsOverride", 3); Sub(true, MmKey, "FeatureSettingsOverrideMask", 3); return "Mitigações DESATIVADAS. Reinicie o PC."; },
-                "Padrão do Windows", delegate { Del(true, MmKey, "FeatureSettingsOverride"); Del(true, MmKey, "FeatureSettingsOverrideMask"); Del(true, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Virtualization", "MinVmVersionForCpuBasedMitigations"); return "Mitigações restauradas ao padrão do Windows. Reinicie o PC."; },
-                delegate { object v = Get(true, MmKey, "FeatureSettingsOverride"); return v != null ? "Estado: personalizado (FeatureSettingsOverride=" + v + ")" : "Estado: padrão do Windows (mitigações ativas)"; },
-                "ATENÇÃO: desativar as mitigações de Spectre/Meltdown deixa o PC mais vulnerável a ataques que leem memória (por exemplo, por código malicioso no navegador). O ganho de desempenho costuma ser pequeno em CPUs recentes.\n\nDesativar mesmo assim?");
-            Section("Interface do Windows", "Aparência e comportamento do sistema.", false);
+            Add("Windows mitigations (Spectre / Meltdown)", "Disables speculative-execution mitigations (FeatureSettingsOverride=3) for performance. LOWERS PC SECURITY; use only on a gaming machine without sensitive data. Reboot required.",
+                "Disable", delegate { Sub(true, MmKey, "FeatureSettingsOverride", 3); Sub(true, MmKey, "FeatureSettingsOverrideMask", 3); return "Mitigations DISABLED. Restart the PC."; },
+                "Windows default", delegate { Del(true, MmKey, "FeatureSettingsOverride"); Del(true, MmKey, "FeatureSettingsOverrideMask"); Del(true, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Virtualization", "MinVmVersionForCpuBasedMitigations"); return "Mitigations restored to the Windows default. Restart the PC."; },
+                delegate { object v = Get(true, MmKey, "FeatureSettingsOverride"); return v != null ? "Status: custom (FeatureSettingsOverride=" + v + ")" : "Status: Windows default (mitigations active)"; },
+                "WARNING: disabling Spectre/Meltdown mitigations makes the PC more vulnerable to attacks that read memory (for example, malicious code in the browser). The performance gain is usually small on recent CPUs.\n\nDisable anyway?");
+            Section("Windows interface", "System look and behavior.", false);
             const string ClickKey = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
-            Add("Menu de clique direito do Windows 10", "No Windows 11, traz de volta o menu de clique direito completo e clássico do Windows 10 (sem o \"Mostrar mais opções\"). Vale ao reiniciar o Explorer ou fazer logoff.",
-                "Ativar", delegate { using (RegistryKey k = Root(false).CreateSubKey(ClickKey + "\\InprocServer32")) { k.SetValue("", ""); } return "Menu clássico ativado. Reinicie o Explorer ou faça logoff."; },
-                "Desfazer", delegate { Root(false).DeleteSubKeyTree(ClickKey, false); return "Menu padrão do Windows 11 restaurado. Reinicie o Explorer ou faça logoff."; },
-                delegate { using (RegistryKey k = Root(false).OpenSubKey(ClickKey + "\\InprocServer32")) return k != null ? "Estado: menu clássico ATIVO" : "Estado: menu padrão do Windows 11"; }, null);
+            Add("Windows 10 right-click menu", "On Windows 11, brings back the full classic Windows 10 right-click menu (no \"Show more options\"). Takes effect after restarting Explorer or signing out.",
+                "Enable", delegate { using (RegistryKey k = Root(false).CreateSubKey(ClickKey + "\\InprocServer32")) { k.SetValue("", ""); } return "Classic menu enabled. Restart Explorer or sign out."; },
+                "Undo", delegate { Root(false).DeleteSubKeyTree(ClickKey, false); return "Windows 11 default menu restored. Restart Explorer or sign out."; },
+                delegate { using (RegistryKey k = Root(false).OpenSubKey(ClickKey + "\\InprocServer32")) return k != null ? "Status: classic menu ACTIVE" : "Status: Windows 11 default menu"; }, null);
             const string FmKey = @"SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides";
             string[] fmIds = { "735209102", "1853569164", "156965516" };
-            Add("Recursos ocultos do Windows 11 (FeatureManagement)", "Grava 3 valores (735209102, 1853569164 e 156965516 = 1) em HKLM\\SYSTEM\\CurrentControlSet\\Policies\\Microsoft\\FeatureManagement\\Overrides, liberando recursos escondidos do Windows 11. Pode ser preciso reiniciar o PC.",
-                "Ativar", delegate { foreach (string id in fmIds) Sub(true, FmKey, id, 1); return "Chaves gravadas. Reinicie o PC para valer."; },
-                "Desfazer", delegate { foreach (string id in fmIds) Del(true, FmKey, id); return "Chaves removidas. Reinicie o PC para valer."; },
-                delegate { int n = 0; foreach (string id in fmIds) { object v = Get(true, FmKey, id); if (v != null && v.ToString() == "1") n++; } return n == fmIds.Length ? "Estado: ATIVADO" : (n == 0 ? "Estado: desativado" : "Estado: parcial (" + n + "/3)"); }, null);
+            Add("Hidden Windows 11 features (FeatureManagement)", "Writes 3 values (735209102, 1853569164 and 156965516 = 1) to HKLM\\SYSTEM\\CurrentControlSet\\Policies\\Microsoft\\FeatureManagement\\Overrides, enabling hidden features of Windows 11. You may need to restart the PC.",
+                "Enable", delegate { foreach (string id in fmIds) Sub(true, FmKey, id, 1); return "Keys written. Restart the PC to apply."; },
+                "Undo", delegate { foreach (string id in fmIds) Del(true, FmKey, id); return "Keys removed. Restart the PC to apply."; },
+                delegate { int n = 0; foreach (string id in fmIds) { object v = Get(true, FmKey, id); if (v != null && v.ToString() == "1") n++; } return n == fmIds.Length ? "Status: ENABLED" : (n == 0 ? "Status: disabled" : "Status: partial (" + n + "/3)"); }, null);
             AddPrivacy();
         }
 
@@ -220,7 +220,7 @@ namespace BunoTunner
                 object cur = Get(r.M, r.Path, r.Name);
                 if (r.Val == null ? cur == null : (cur != null && cur.ToString() == r.Val.ToString())) on++;
             }
-            return on == t.Regs.Length ? "Estado: APLICADO" : on == 0 ? "Estado: padrão do Windows" : "Estado: parcialmente aplicado";
+            return on == t.Regs.Length ? "Status: APPLIED" : on == 0 ? "Status: Windows default" : "Status: partially applied";
         }
 
         static string RunTw(Tw t, bool apply)
@@ -232,15 +232,15 @@ namespace BunoTunner
                 try
                 {
                     int c; Proc.Run("sc.exe", "config " + sv[0] + " start= " + (apply ? sv[1] : sv[2]), 20000, out c);
-                    if (c != 0 && c != 1060) bad.Add("serviço " + sv[0] + " (código " + c + ")");
+                    if (c != 0 && c != 1060) bad.Add("service " + sv[0] + " (code " + c + ")");
                     if (apply) { int c2; Proc.Run("sc.exe", "stop " + sv[0], 20000, out c2); }
                 }
                 catch (Exception ex) { bad.Add(sv[0] + ": " + ex.Message); }
             }
             if (t.Extra != null) { try { string e = t.Extra(apply); if (!string.IsNullOrEmpty(e)) bad.Add(e); } catch (Exception ex) { bad.Add(ex.Message); } }
-            string ok = apply ? "Aplicado." : "Revertido ao padrão do Windows.";
+            string ok = apply ? "Applied." : "Reverted to the Windows default.";
             string st = ""; try { st = TwState(t); } catch (Exception) { }
-            return bad.Count == 0 ? ok + (st.Length > 0 ? "  [" + st + "]" : "") : "Concluído com avisos (execute como administrador): " + string.Join("; ", bad.ToArray());
+            return bad.Count == 0 ? ok + (st.Length > 0 ? "  [" + st + "]" : "") : "Finished with warnings (run as administrator): " + string.Join("; ", bad.ToArray());
         }
 
         static void RestartExplorer()
@@ -255,7 +255,7 @@ namespace BunoTunner
         void AddTw(Tw t)
         {
             tws.Add(t);
-            t.St = Add(t.Title, t.Desc, "Aplicar", delegate { return RunTw(t, true); }, "Desfazer", delegate { return RunTw(t, false); },
+            t.St = Add(t.Title, t.Desc, "Apply", delegate { return RunTw(t, true); }, "Undo", delegate { return RunTw(t, false); },
                 t.Regs.Length > 0 ? new Func<string>(delegate { return TwState(t); }) : null, null);
         }
 
@@ -272,12 +272,12 @@ namespace BunoTunner
 
         void AddPrivacy()
         {
-            Section("Privacidade e telemetria", "Corta recomendações, rastreamento, anúncios e coleta de dados da Microsoft.", false);
-            AddTw(new Tw { Title = "Desativar recomendações da Microsoft", Desc = "Impede o Windows de instalar apps sugeridos sozinho e de mostrar recomendações e dicas (DisableWindowsConsumerFeatures e SilentInstalledAppsEnabled).",
+            Section("Privacy and telemetry", "Cuts Microsoft recommendations, tracking, ads and data collection.", false);
+            AddTw(new Tw { Title = "Disable Microsoft recommendations", Desc = "Stops Windows from installing suggested apps on its own and from showing recommendations and tips (DisableWindowsConsumerFeatures and SilentInstalledAppsEnabled).",
                 Regs = new R[] {
                     new R(true, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableWindowsConsumerFeatures", 1, null),
                     new R(false, @"SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SilentInstalledAppsEnabled", 0, 1) } });
-            AddTw(new Tw { Title = "Desativar telemetria", Desc = "Desliga os serviços DiagTrack e WerSvc, a coleta de diagnóstico, ID de publicidade, histórico de atividades, envio automático de amostras do Defender e a telemetria do PowerShell 7.",
+            AddTw(new Tw { Title = "Disable telemetry", Desc = "Turns off the DiagTrack and WerSvc services, diagnostic data collection, the advertising ID, activity history, automatic sending of Defender samples and PowerShell 7 telemetry.",
                 Regs = new R[] {
                     new R(false, @"SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0, null),
                     new R(false, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 0, null),
@@ -311,33 +311,33 @@ namespace BunoTunner
                     try { Environment.SetEnvironmentVariable("POWERSHELL_TELEMETRY_OPTOUT", on ? "1" : null, EnvironmentVariableTarget.Machine); } catch (Exception) { }
                     return (r.Length > 0 && !okPol) ? "Defender: " + r : null;
                 } });
-            AddTw(new Tw { Title = "Desativar o Recall (IA que salva prints)", Desc = "Políticas DisableAIDataAnalysis=1 (WindowsAI) e AllowRecallEnablement=0 (Recall): impedem a IA do Windows de capturar e analisar o que aparece na tela.",
+            AddTw(new Tw { Title = "Disable Recall (AI that saves screenshots)", Desc = "DisableAIDataAnalysis=1 (WindowsAI) and AllowRecallEnablement=0 (Recall) policies: they stop the Windows AI from capturing and analyzing what appears on the screen.",
                 Regs = new R[] {
                     new R(true, @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", 1, null),
                     new R(true, @"SOFTWARE\Policies\Microsoft\Windows\Recall", "AllowRecallEnablement", 0, null) } });
-            AddTw(new Tw { Title = "Desativar apps em segundo plano", Desc = "Impede que os apps da Microsoft Store rodem em segundo plano (BackgroundAccessApplications\\GlobalUserDisabled). Alguns apps deixam de notificar com o programa fechado.",
+            AddTw(new Tw { Title = "Disable background apps", Desc = "Stops Microsoft Store apps from running in the background (BackgroundAccessApplications\\GlobalUserDisabled). Some apps stop sending notifications while closed.",
                 Regs = new R[] { new R(false, @"SOFTWARE\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1, 0) } });
-            AddTw(new Tw { Title = "Desativar rastreamento de localização", Desc = "Nega o acesso a localização, desliga o serviço lfsvc, o sensor de localização e a atualização automática de mapas.",
+            AddTw(new Tw { Title = "Disable location tracking", Desc = "Denies access to location, turns off the lfsvc service, the location sensor and automatic map updates.",
                 Regs = new R[] {
                     new R(true, @"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Deny", "Allow"),
                     new R(true, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}", "SensorPermissionState", 0, 1),
                     new R(true, @"SYSTEM\Maps", "AutoUpdateEnabled", 0, 1) },
                 Svcs = new string[][] { new string[] { "lfsvc", "disabled", "demand" } } });
-            AddTw(new Tw { Title = "Desativar pesquisa com Bing e sugestões no Iniciar", Desc = "Pesquisar no menu Iniciar passa a buscar só no PC (sem Bing, sem sugestões da web e sem Cortana). O Explorer e reiniciado para valer: a barra de tarefas pisca por um instante.",
+            AddTw(new Tw { Title = "Disable Bing search and suggestions in Start", Desc = "Searching in the Start menu only looks on the PC (no Bing, no web suggestions and no Cortana). Explorer is restarted for this to take effect: the taskbar blinks for a moment.",
                 Regs = new R[] {
                     new R(false, @"SOFTWARE\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1, null),
                     new R(false, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0, 1),
                     new R(false, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Search", "CortanaConsent", 0, null) },
                 Extra = delegate(bool on) { RestartExplorer(); return null; } });
-            AddTw(new Tw { Title = "Desativar recomendações da Microsoft Store na pesquisa", Desc = "Bloqueia o arquivo store.db da Microsoft Store (icacls /deny) para o Iniciar parar de sugerir apps da loja ao pesquisar. Se o arquivo ainda não existir, abra a Store uma vez.",
+            AddTw(new Tw { Title = "Disable Microsoft Store recommendations in search", Desc = "Blocks the Microsoft Store's store.db file (icacls /deny) so Start stops suggesting store apps when searching. If the file does not exist yet, open the Store once.",
                 Extra = delegate(bool on)
                 {
                     string f = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", @"Packages\Microsoft.WindowsStore_8wekyb3d8bbwe\LocalState\store.db");
-                    if (!File.Exists(f)) return "store.db não encontrado (abra a Microsoft Store uma vez e tente de novo)";
+                    if (!File.Exists(f)) return "store.db not found (open the Microsoft Store once and try again)";
                     int c; string o = Proc.Run("icacls.exe", "\"" + f + "\" " + (on ? "/deny" : "/grant") + " *S-1-1-0:F", 20000, out c);
-                    return c == 0 ? null : "icacls falhou: " + o.Trim();
+                    return c == 0 ? null : "icacls failed: " + o.Trim();
                 } });
-            AddTw(new Tw { Title = "Brave - remover recursos extras", Desc = "Políticas do Brave: desliga Rewards, Carteira, VPN, Leo (IA), News, Talk, Tor, estatísticas, P3A e relatórios de métricas. Vale ao reabrir o Brave.",
+            AddTw(new Tw { Title = "Brave - remove extra features", Desc = "Brave policies: turns off Rewards, Wallet, VPN, Leo (AI), News, Talk, Tor, statistics, P3A and metrics reports. Takes effect when Brave is reopened.",
                 Regs = Brave() });
         }
 
@@ -346,12 +346,12 @@ namespace BunoTunner
         {
             top += 12;   // afasta do bloco de Drivers: sao funcoes separadas
             top += 6;
-            SecBar vb = new SecBar("Aplicativos", "Instale vários programas de uma vez.", false); vb.Alt2 = true; vb.SetBounds(0, top, 650, 30);
+            SecBar vb = new SecBar("Applications", "Install several programs at once.", false); vb.Alt2 = true; vb.SetBounds(0, top, 650, 30);
             box.Controls.Add(vb); top += 38;
-            XpGroup g = new XpGroup(); g.Title = "Instalar aplicativos"; g.SetBounds(12, top, 638, 70); top += 80;
-            Label d = UI.Lbl(g, "Escolha navegadores, ferramentas, jogos e outros programas numa lista; o BunoTunner baixa e instala todos os selecionados sozinho.", 12, 24, Xp.Ui, Xp.Dim);
+            XpGroup g = new XpGroup(); g.Title = "Install applications"; g.SetBounds(12, top, 638, 70); top += 80;
+            Label d = UI.Lbl(g, "Pick browsers, tools, games and other programs from a list; BunoTunner downloads and installs all the selected ones by itself.", 12, 24, Xp.Ui, Xp.Dim);
             d.AutoSize = false; d.SetBounds(12, 24, 490, 36);
-            XpButton bApps = UI.Btn(g, "Instalar aplicativos...", 508, 24, 128, delegate { new AppInstallForm().ShowDialog(FindForm()); }); bApps.Height = 28;
+            XpButton bApps = UI.Btn(g, "Install applications...", 508, 24, 128, delegate { new AppInstallForm().ShowDialog(FindForm()); }); bApps.Height = 28;
             box.Controls.Add(g);
         }
 
@@ -377,32 +377,32 @@ namespace BunoTunner
                     using (LinearGradientBrush br = new LinearGradientBrush(r, Alt2 ? Color.FromArgb(176, 112, 226) : Alt ? Color.FromArgb(104, 188, 72) : Color.FromArgb(78, 130, 236), Alt2 ? Color.FromArgb(104, 48, 170) : Alt ? Color.FromArgb(44, 132, 30) : Color.FromArgb(30, 82, 206), 90f)) g.FillRectangle(br, r);
                     using (Pen hl = new Pen(Alt2 ? Color.FromArgb(216, 178, 248) : Alt ? Color.FromArgb(170, 226, 140) : Color.FromArgb(140, 178, 248))) g.DrawLine(hl, 1, 1, Width - 3, 1);
                     using (Pen p = new Pen(Alt2 ? Color.FromArgb(70, 24, 124) : Alt ? Color.FromArgb(18, 92, 12) : Color.FromArgb(0, 48, 152))) g.DrawRectangle(p, r);
-                    TextRenderer.DrawText(g, Lang.T(t), Xp.UiBold, new Rectangle(10, 0, 230, Height), Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
-                    TextRenderer.DrawText(g, Lang.T(sub), Xp.Ui, new Rectangle(240, 0, Width - 250, Height), Color.FromArgb(222, 234, 255), TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                    TextRenderer.DrawText(g, t, Xp.UiBold, new Rectangle(10, 0, 230, Height), Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                    TextRenderer.DrawText(g, sub, Xp.Ui, new Rectangle(240, 0, Width - 250, Height), Color.FromArgb(222, 234, 255), TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
                     return;
                 }
                 Color a = warn ? Xp.Bad : (Alt2 ? Color.FromArgb(140, 84, 190) : Alt ? Color.FromArgb(70, 150, 80) : Xp.PaneTop), bcol = warn ? Color.FromArgb(Math.Max(0, Xp.Bad.R - 60), Math.Max(0, Xp.Bad.G - 30), Math.Max(0, Xp.Bad.B - 30)) : (Alt2 ? Color.FromArgb(88, 44, 136) : Alt ? Color.FromArgb(34, 100, 48) : Xp.PaneBot);
                 using (LinearGradientBrush br = new LinearGradientBrush(r, a, bcol, 0f)) g.FillRectangle(br, r);
                 using (Pen p = new Pen(Xp.Border)) g.DrawRectangle(p, r);
                 Color tc = (warn || Alt || Alt2) ? Color.White : Xp.PaneText;
-                TextRenderer.DrawText(g, Lang.T(t), Xp.UiBold, new Rectangle(10, 0, 230, Height), tc, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
-                TextRenderer.DrawText(g, Lang.T(sub), Xp.Ui, new Rectangle(240, 0, Width - 250, Height), tc, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, t, Xp.UiBold, new Rectangle(10, 0, 230, Height), tc, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, sub, Xp.Ui, new Rectangle(240, 0, Width - 250, Height), tc, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
             }
         }
 
         // primeiro item da lista: atualiza os drivers (Windows Update + site da NVIDIA/AMD)
         void AddDrivers()
         {
-            Section("Drivers", "Mantenha a GPU, o chipset e os demais dispositivos atualizados.", false, true);
-            XpGroup g = new XpGroup(); g.Title = "Atualizar drivers (todos os dispositivos, GPU e Chipset)"; g.SetBounds(12, top, 638, 148);
-            Label d = UI.Lbl(g, "Analisa todos os dispositivos e procura drivers mais novos no Windows Update e no Catálogo da Microsoft e, para a placa de vídeo (NVIDIA / AMD / Intel) e o chipset AMD, direto no site da fabricante. Antes de instalar, cria um ponto de restauração e confere a assinatura digital (e o hash SHA-256 no Windows Update); se algo estiver alterado, nada é instalado. Os instaladores da fabricante são baixados e abertos para você concluir; para Intel, abre o Assistente de Drivers da Intel.", 12, 22, Xp.Ui, Xp.Dim);
+            Section("Drivers", "Keep the GPU, chipset and other devices up to date.", false, true);
+            XpGroup g = new XpGroup(); g.Title = "Update drivers (all devices, GPU and Chipset)"; g.SetBounds(12, top, 638, 148);
+            Label d = UI.Lbl(g, "Scans every device and looks for newer drivers on Windows Update and the Microsoft Catalog and, for the graphics card (NVIDIA / AMD / Intel) and the AMD chipset, directly on the manufacturer's website. Before installing, it creates a restore point and checks the digital signature (and the SHA-256 hash on Windows Update); if anything was altered, nothing is installed. The manufacturer installers are downloaded and opened for you to finish; for Intel, it opens the Intel Driver & Support Assistant.", 12, 22, Xp.Ui, Xp.Dim);
             d.AutoSize = false; d.SetBounds(12, 22, 624, 58);
-            XpButton bGo = UI.Btn(g, "Atualizar drivers", 12, 86, 150, null);
-            XpButton bScan = UI.Btn(g, "Só verificar", 170, 86, 120, null);
+            XpButton bGo = UI.Btn(g, "Update drivers", 12, 86, 150, null);
+            XpButton bScan = UI.Btn(g, "Check only", 170, 86, 120, null);
             bGo.Height = 24; bScan.Height = 24;
             XpProgress pb = new XpProgress(); pb.SetBounds(300, 91, 336, 14); g.Controls.Add(pb);
-            XpOption chkWu = UI.Opt(g, "Windows Update (todos os dispositivos)", 12, 116, 300, false); chkWu.Checked = true;
-            XpOption chkVend = UI.Opt(g, "Site da fabricante (GPU e chipset)", 316, 116, 300, false); chkVend.Checked = true;
+            XpOption chkWu = UI.Opt(g, "Windows Update (all devices)", 12, 116, 300, false); chkWu.Checked = true;
+            XpOption chkVend = UI.Opt(g, "Manufacturer website (GPU and chipset)", 316, 116, 300, false); chkVend.Checked = true;
             // o andamento aparece num popup (aberto ao clicar em "So verificar" ou "Atualizar drivers")
             TextBox log = null;   // um novo TextBox a cada popup (fechar o popup descarta o anterior)
             XpForm pop = null; bool busy = false;
@@ -412,15 +412,15 @@ namespace BunoTunner
                 {
                     log = new TextBox(); log.Multiline = true; log.ReadOnly = true; log.ScrollBars = ScrollBars.Vertical; log.WordWrap = true;
                     log.Font = Xp.Ui; log.BackColor = Xp.EditBg; log.ForeColor = Xp.Text; log.Dock = DockStyle.Fill;
-                    pop = new XpForm(); pop.Text = Lang.T("Atualizar drivers - andamento"); pop.TopMost = true; pop.ShowInTaskbar = false;
+                    pop = new XpForm(); pop.Text = "Update drivers - progress"; pop.TopMost = true; pop.ShowInTaskbar = false;
                     pop.FormClosing += delegate(object so, FormClosingEventArgs fe)
                     {
                         if (busy && fe.CloseReason == CloseReason.UserClosing &&
-                            Dlg.Show(pop, "ATENÇÃO: o processo ainda não terminou.\n\nFechar esta janela NÃO interrompe a operação: ela continua em segundo plano. Não desligue nem reinicie o PC e não feche o BunoTunner até o fim: interromper a instalação de um driver pode deixar o Windows ou a placa de vídeo instáveis.\n\nFechar a janela mesmo assim?", "BunoTunner - Aviso de segurança", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                            MessageBox.Show(pop, "WARNING: the process has not finished yet.\n\nClosing this window does NOT stop the operation: it continues in the background. Do not turn off or restart the PC and do not close BunoTunner until the end: interrupting a driver installation can leave Windows or the graphics card unstable.\n\nClose the window anyway?", "BunoTunner - Security warning", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                             fe.Cancel = true;
                     }; pop.Size = new Size(660, 440); pop.StartPosition = FormStartPosition.CenterParent;
                     Panel bot = new Panel(); bot.Dock = DockStyle.Bottom; bot.Height = 36; bot.BackColor = Color.Transparent;
-                    XpButton bClose = UI.Btn(bot, "Fechar", 0, 6, 100, delegate { pop.Close(); }); bClose.Anchor = AnchorStyles.Top | AnchorStyles.Right; bClose.Left = 640 - 8 - 100 - 8;
+                    XpButton bClose = UI.Btn(bot, "Close", 0, 6, 100, delegate { pop.Close(); }); bClose.Anchor = AnchorStyles.Top | AnchorStyles.Right; bClose.Left = 640 - 8 - 100 - 8;
                     pop.Controls.Add(log); pop.Controls.Add(bot); log.BringToFront();
                 }
                 if (!pop.Visible) pop.Show(FindForm());
@@ -430,9 +430,9 @@ namespace BunoTunner
             Action<bool> start = delegate(bool install)
             {
                 bool wu = chkWu.Checked, vend = chkVend.Checked;
-                if (!wu && !vend) { showPop(); log.Text = Lang.T("Marque pelo menos uma das origens (Windows Update ou site da fabricante)."); return; }
+                if (!wu && !vend) { showPop(); log.Text = "Tick at least one source (Windows Update or manufacturer website)."; return; }
                 busy = true; bGo.Enabled = false; bScan.Enabled = false; pb.Marquee = true; anim.Start(); showPop(); log.Text = "";
-                Action<string> add = delegate(string s) { try { BeginInvoke(new Action(delegate { if (log != null && !log.IsDisposed) log.AppendText(Lang.T(s) + "\r\n"); })); } catch (Exception) { } };
+                Action<string> add = delegate(string s) { try { BeginInvoke(new Action(delegate { if (log != null && !log.IsDisposed) log.AppendText(s + "\r\n"); })); } catch (Exception) { } };
                 Action finish = delegate
                 {
                     try { BeginInvoke(new Action(delegate { busy = false; anim.Stop(); pb.Marquee = false; pb.Value = 0; pb.Invalidate(); bGo.Enabled = true; bScan.Enabled = true; })); } catch (Exception) { }
@@ -440,13 +440,13 @@ namespace BunoTunner
                 Func<string, bool> askVendor = delegate(string msg)
                 {
                     bool yes = false;
-                    try { Invoke(new Action(delegate { yes = Dlg.Show(pop != null && !pop.IsDisposed ? (IWin32Window)pop : this, msg, "BunoTunner - Drivers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; })); }
+                    try { Invoke(new Action(delegate { yes = MessageBox.Show(pop != null && !pop.IsDisposed ? (IWin32Window)pop : this, msg, "BunoTunner - Drivers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; })); }
                     catch (Exception) { }
                     return yes;
                 };
                 Action runVendor = delegate
                 {
-                    if (wu) add("---- Site da fabricante ----");
+                    if (wu) add("---- Manufacturer website ----");
                     VendorDrivers.Run(install, add, askVendor, finish);
                 };
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate
@@ -461,9 +461,9 @@ namespace BunoTunner
                             {
                                 Invoke(new Action(delegate
                                 {
-                                    yes = Dlg.Show(pop != null && !pop.IsDisposed ? (IWin32Window)pop : this, "Estes drivers serão baixados, verificados (assinatura e hash SHA-256) e instalados:\n\n" + lst +
-                                        "\nSerá criado um ponto de restauração antes. A tela pode piscar (driver de video) e pode ser preciso reiniciar o Windows.\n\nContinuar?",
-                                        "BunoTunner - Otimizações", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) == DialogResult.OK;
+                                    yes = MessageBox.Show(pop != null && !pop.IsDisposed ? (IWin32Window)pop : this, "These drivers will be downloaded, verified (signature and SHA-256 hash) and installed:\n\n" + lst +
+                                        "\nA restore point will be created first. The screen may blink (graphics driver) and Windows may need a restart.\n\nContinue?",
+                                        "BunoTunner - Optimizations", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) == DialogResult.OK;
                                 }));
                             }
                             catch (Exception) { }
@@ -491,7 +491,7 @@ namespace BunoTunner
         static string Pc(string onOff, string ok)
         {
             int c; string o = Proc.Run("powercfg.exe", "/hibernate " + onOff, 30000, out c);
-            return c == 0 ? ok : "Falhou (execute como administrador): " + o;
+            return c == 0 ? ok : "Failed (run as administrator): " + o;
         }
 
         // MouseSpeed/Threshold = aceleracao do Windows; SPI_SETMOUSE aplica na hora
@@ -505,14 +505,14 @@ namespace BunoTunner
                 k.SetValue("MouseThreshold2", t2, RegistryValueKind.String);
             }
             SystemParametersInfo(0x0004, 0, new int[] { int.Parse(t1), int.Parse(t2), int.Parse(sp) }, 3);
-            return on ? "Aceleração do mouse ATIVADA." : "Aceleração do mouse DESATIVADA.";
+            return on ? "Mouse acceleration ENABLED." : "Mouse acceleration DISABLED.";
         }
 
         static string Ps(string cmd, string ok)
         {
             int c;
             string o = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"" + cmd + "\"", 60000, out c);
-            return c == 0 ? ok : "Falhou (execute como administrador): " + o;
+            return c == 0 ? ok : "Failed (run as administrator): " + o;
         }
 
         [StructLayout(LayoutKind.Sequential, Pack = 1)] struct RbInfo { public int cbSize; public long Size; public long Items; }
@@ -585,12 +585,12 @@ namespace BunoTunner
                     int hr = SHEmptyRecycleBin(IntPtr.Zero, null, 7);   // sem confirmacao, sem barra de progresso, sem som
                     long asz, ait; BinCount(out asz, out ait);
                     if (asz <= bsz && ait <= bit && (asz > 0 || ait > 0)) { bsz -= asz; bit -= ait; }
-                    if (hr == 0 || hr == unchecked((int)0x8000FFFF) || bit == 0) { freed += bsz; files += (int)bit; binMsg = "  Lixeira esvaziada: " + bit + " item(ns), " + FmtBytes(bsz) + " (já somados acima)."; }
-                    else binMsg = "  Não foi possível esvaziar a lixeira.";
+                    if (hr == 0 || hr == unchecked((int)0x8000FFFF) || bit == 0) { freed += bsz; files += (int)bit; binMsg = "  Recycle Bin emptied: " + bit + " item(s), " + FmtBytes(bsz) + " (already included above)."; }
+                    else binMsg = "  Could not empty the Recycle Bin.";
                 }
-                catch (Exception) { binMsg = "  Não foi possível esvaziar a lixeira."; }
+                catch (Exception) { binMsg = "  Could not empty the Recycle Bin."; }
             }
-            return "Concluído: " + files + " arquivo(s) apagado(s), " + FmtBytes(freed) + " liberados." + binMsg;
+            return "Done: " + files + " file(s) deleted, " + FmtBytes(freed) + " freed." + binMsg;
         }
         // tamanho na unidade certa: B, KB, MB, GB, TB
         static string FmtBytes(long b)
@@ -626,18 +626,18 @@ namespace BunoTunner
                 if (guid == null)
                 {
                     string o = Proc.Run("powercfg.exe", "-duplicatescheme " + UltSrc, 20000, out c);
-                    if (c != 0) return "Falhou: " + o.Trim();
+                    if (c != 0) return "Failed: " + o.Trim();
                     guid = FirstGuid(o) ?? UltFind();
-                    if (guid == null) return "Falhou: o plano foi criado mas não foi encontrado na lista.";
+                    if (guid == null) return "Failed: the plan was created but was not found in the list.";
                 }
                 string o2 = Proc.Run("powercfg.exe", "-setactive " + guid, 20000, out c);
-                return c == 0 ? "Plano Desempenho Máximo criado e ATIVADO." : "Falhou: " + o2.Trim();
+                return c == 0 ? "Ultimate Performance plan created and ACTIVATED." : "Failed: " + o2.Trim();
             }
             string g2 = UltFind();
             string o3 = Proc.Run("powercfg.exe", "-setactive " + BalGuid, 20000, out c);
-            if (c != 0) return "Falhou: " + o3.Trim();
+            if (c != 0) return "Failed: " + o3.Trim();
             if (g2 != null) Proc.Run("powercfg.exe", "-delete " + g2, 20000, out c);
-            return "Plano Equilibrado ativado e o plano Desempenho Máximo removido.";
+            return "Balanced plan activated and the Ultimate Performance plan removed.";
         }
 
         // v1.55: o status de cada otimizacao era lido antes da pagina existir na tela (BeginInvoke falhava e o status se perdia):
@@ -669,17 +669,17 @@ namespace BunoTunner
             b1.Height = 24;
             Action<Func<string>> go = delegate(Func<string> f)
             {
-                b1.Enabled = false; if (b2 != null) b2.Enabled = false; st.Text = "Executando...";
+                b1.Enabled = false; if (b2 != null) b2.Enabled = false; st.Text = "Running...";
                 Func<string> fin = f;
                 if (state != null) f = delegate { string r0 = fin(); string t = ""; try { t = state(); } catch (Exception) { } return t.Length > 0 ? r0 + "  [" + t + "]" : r0; };
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate
                 {
                     string r;
-                    try { r = f(); } catch (Exception ex) { r = "Erro: " + ex.Message; }
+                    try { r = f(); } catch (Exception ex) { r = "Error: " + ex.Message; }
                     try { BeginInvoke(new Action(delegate { st.Text = r; b1.Enabled = true; if (b2 != null) b2.Enabled = true; })); } catch (Exception) { }
                 });
             };
-            b1.Click += delegate { if (confirm != null && Dlg.Show(confirm, "BunoTunner - Otimizações", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return; go(run); };
+            b1.Click += delegate { if (confirm != null && MessageBox.Show(confirm, "BunoTunner - Optimizations", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return; go(run); };
             if (b2 != null) b2.Click += delegate { go(undo); };
             box.Controls.Add(g);
             itms.Add(new Itm { Title = title, Run = run, Undo = undo, St = st });

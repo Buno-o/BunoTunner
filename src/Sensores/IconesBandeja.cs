@@ -83,9 +83,9 @@ namespace BunoTunner
         }
         // v1.67: sensor salvo que nao existe mais (ou ainda nao apareceu): mostra o nome legivel e nao a chave interna "grupo~:~nome"
         public static string KeyName(string key) { return (key ?? "").Replace("~:~", " / "); }
-        public static string Missing(string key) { return KeyName(key) + " " + Lang.T("(não encontrado)"); }
+        public static string Missing(string key) { return KeyName(key) + " (not found)"; }
         // so o nome do sensor (lista estreita e titulo); o grupo vai na linha de baixo / na dica
-        public static string MissingName(string key) { key = key ?? ""; int i = key.IndexOf("~:~"); return (i >= 0 ? key.Substring(i + 3) : key) + " " + Lang.T("(não encontrado)"); }
+        public static string MissingName(string key) { key = key ?? ""; int i = key.IndexOf("~:~"); return (i >= 0 ? key.Substring(i + 3) : key) + " (not found)"; }
         public static string MissingGroup(string key) { key = key ?? ""; int i = key.IndexOf("~:~"); return i >= 0 ? key.Substring(0, i) : ""; }
 
         // v1.67: so as fontes instaladas (a lista fixa tinha "Arial Narrow", que nao vem com o Windows: cada desenho dava excecao e caia na
@@ -265,7 +265,7 @@ namespace BunoTunner
                     s.Shown = txt; s.Col = c.ToArgb();
                 }
                 // passar o mouse: nome + valor + min/max da sessao (o .NET 4 da erro com mais de 63 caracteres)
-                string tip = sn == null ? Cut(KeyName(s.D.Key), 44) + "\n" + Lang.T("(não encontrado)") :Cut(sn.Name, 34) + ": " + sn.Fmt(raw) + (sn.Seen ? "\n" + Lang.T("mín") + " " + sn.Fmt(sn.Min) + " / " + Lang.T("máx") + " " + sn.Fmt(sn.Max) : "");
+                string tip = sn == null ? Cut(KeyName(s.D.Key), 44) + "\n" + "(not found)" :Cut(sn.Name, 34) + ": " + sn.Fmt(raw) + (sn.Seen ? "\n" + "min " + sn.Fmt(sn.Min) + " / max " + sn.Fmt(sn.Max) : "");
                 tip = Cut(tip, 63);
                 if (tip != s.Tip) { try { s.N.Text = tip; } catch (Exception) { } s.Tip = tip; }
                 if (!s.N.Visible) { try { s.N.Visible = true; } catch (Exception) { } }
@@ -307,50 +307,50 @@ namespace BunoTunner
         bool filling;
 
         // categorias: as mesmas areas da janela Sensores ("Coolers" e "Outros" so aparecem quando tem sensor)
-        static readonly string[] Areas = { "Todos", "GPU", "CPU", "Placa-mãe", "Memória RAM", "Discos", "Ventoinhas", "Coolers", "Rede", "Outros" };
-        static readonly string[] AreaTxt = { "Todos", "GPU", "CPU", "Placa-mãe", "RAM", "Discos", "Ventoinhas", "Coolers", "Rede", "Outros" };
+        static readonly string[] Areas = { "All", "GPU", "CPU", "Motherboard", "RAM", "Disks", "Fans", "Coolers", "Network", "Others" };
+        static readonly string[] AreaTxt = { "All", "GPU", "CPU", "Motherboard", "RAM", "Disks", "Fans", "Coolers", "Network", "Others" };
         // filtro de tipo (Temperatura primeiro) e a categoria do sensor (Sn.Category) de cada um; null = todos os tipos
-        static readonly string[] TypeTxt = { "Temperatura", "Todos os tipos", "Carga", "Potência", "Clock", "Tensão", "Ventoinha (RPM)", "Controle (%)", "Memória / dados", "Taxa de dados" };
-        static readonly string[] TypeCat = { "Temperatura", null, "Uso (%)", "Potência", "Clock", "Voltagem", "Ventoinha", "Controle (%)", "Memória/Dados", "Taxa de dados" };
+        static readonly string[] TypeTxt = { "Temperature", "All types", "Load", "Power", "Clock", "Voltage", "Fan (RPM)", "Control (%)", "Memory / data", "Data rate" };
+        static readonly string[] TypeCat = { "Temperature", null, "Usage (%)", "Power", "Clock", "Voltage", "Fan", "Control (%)", "Memory/Data", "Data rate" };
 
         TrayIconsForm()
         {
-            Text = "Ícones na bandeja"; MinimumSize = new Size(860, 640); Size = new Size(1000, 704); Resizable = true;
+            Text = "Tray icons"; MinimumSize = new Size(860, 640); Size = new Size(1000, 704); Resizable = true;
             StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
             TrayIcons.EnsureLoaded();
             foreach (TrayIconDef d in TrayIcons.Defs) work.Add(d.Clone());
             Font small = new Font(Xp.Ui.FontFamily, 7.25f), small2 = new Font(Xp.Ui.FontFamily, 7.5f);
 
-            Label info = UI.Lbl(this, "Cada sensor escolhido vira um ícone com o número na bandeja do Windows (perto do relógio). Atualiza a cada 1,5 s; passe o mouse no ícone para ver o nome, o valor e o mínimo/máximo.", 12, 38, Xp.Ui, Xp.Dim);
+            Label info = UI.Lbl(this, "Each chosen sensor becomes an icon with its number in the Windows tray (next to the clock). Updates every 1.5 s; hover over the icon to see the name, the value and the minimum/maximum.", 12, 38, Xp.Ui, Xp.Dim);
             info.AutoSize = false; info.SetBounds(12, 36, 976, 30); info.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
             // ---------------- esquerda: escolher sensor ----------------
-            XpGroup gS = new XpGroup(); gS.Title = "Sensores (marque para mostrar na bandeja)"; gS.SetBounds(12, 70, 604, 534); Controls.Add(gS);
+            XpGroup gS = new XpGroup(); gS.Title = "Sensors (tick to show in the tray)"; gS.SetBounds(12, 70, 604, 534); Controls.Add(gS);
             gS.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom | AnchorStyles.Right;
             lbCat = new ListBox(); lbCat.Font = Xp.Ui; lbCat.IntegralHeight = false; lbCat.SetBounds(12, 28, 132, 440); lbCat.BackColor = Xp.EditBg;
             lbCat.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom; gS.Controls.Add(lbCat);
-            UI.Lbl(gS, "Tipo:", 154, 31, Xp.UiBold);
+            UI.Lbl(gS, "Type:", 154, 31, Xp.UiBold);
             cbType = new ComboBox(); cbType.DropDownStyle = ComboBoxStyle.DropDownList; cbType.Font = Xp.Ui; cbType.SetBounds(194, 27, 128, 22);
             foreach (string t in TypeTxt) cbType.Items.Add(t);
             cbType.MaxDropDownItems = TypeTxt.Length; cbType.SelectedIndex = 0; gS.Controls.Add(cbType);
-            UI.Lbl(gS, "Buscar:", 334, 31, Xp.UiBold);
+            UI.Lbl(gS, "Search:", 334, 31, Xp.UiBold);
             txFind = UI.Txt(gS, 388, 27, 164, ""); txFind.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             XpButton bClr = UI.Btn(gS, "X", 560, 26, 30, delegate { txFind.Text = ""; txFind.Box.Focus(); }); bClr.Height = 24; bClr.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            chkNoRead = UI.Opt(gS, "Ocultar sem leitura", 154, 58, 190, false); chkNoRead.Checked = true;
-            chkUsed = UI.Opt(gS, "Só os que já uso", 350, 58, 220, false);
+            chkNoRead = UI.Opt(gS, "Hide without reading", 154, 58, 190, false); chkNoRead.Checked = true;
+            chkUsed = UI.Opt(gS, "Only the ones I use", 350, 58, 220, false);
 
             lv = new XpList(); lv.SetBounds(154, 84, 436, 386); lv.View = View.Details; lv.FullRowSelect = true; lv.GridLines = false;
             lv.CheckBoxes = true; lv.MultiSelect = true; lv.HideSelection = false; lv.ShowGroups = true; lv.ShowItemToolTips = true;
             lv.BackColor = Xp.EditBg; lv.Font = Xp.Ui;
-            lv.Columns.Add("Sensor", 236); lv.Columns.Add("Valor", 90); lv.Columns.Add("Tipo", 90);
+            lv.Columns.Add("Sensor", 236); lv.Columns.Add("Value", 90); lv.Columns.Add("Type", 90);
             lv.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom | AnchorStyles.Right;
             UI.DoubleBuffer(lv); gS.Controls.Add(lv);
             FitCols(); lv.Resize += delegate { FitCols(); };
 
-            XpButton bAdd = UI.Btn(gS, "Adicionar selecionados →", 154, 478, 190, delegate { AddSelected(); }); bAdd.Height = 28; bAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            Label hint = UI.Lbl(gS, "duplo clique, caixa ao lado do nome ou Ctrl/Shift para vários", 352, 480, small2, Xp.Dim);
+            XpButton bAdd = UI.Btn(gS, "Add selected →", 154, 478, 190, delegate { AddSelected(); }); bAdd.Height = 28; bAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            Label hint = UI.Lbl(gS, "double-click, the box next to the name, or Ctrl/Shift for several", 352, 480, small2, Xp.Dim);
             hint.AutoSize = false; hint.SetBounds(352, 478, 240, 28); hint.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            lblStat = UI.Lbl(gS, "", 12, 512, Xp.Ui, Xp.Dim); lblStat.AutoSize = false; lblStat.SetBounds(12, 512, 580, 16); lblStat.Tag = "nolang";
+            lblStat = UI.Lbl(gS, "", 12, 512, Xp.Ui, Xp.Dim); lblStat.AutoSize = false; lblStat.SetBounds(12, 512, 580, 16);
             lblStat.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
             lbCat.SelectedIndexChanged += delegate { if (!catBusy) Rebuild(); };
@@ -388,46 +388,46 @@ namespace BunoTunner
 
             // ---------------- direita: icones escolhidos + aparencia ----------------
             // v1.68 (F1): sem os limites e a faixa de cores, o grupo "Icone selecionado" ficou menor e a lista de icones ganhou o espaco
-            XpGroup gI = new XpGroup(); gI.Title = "Ícones na bandeja"; gI.SetBounds(624, 70, 364, 296); gI.Anchor = AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom; Controls.Add(gI);
+            XpGroup gI = new XpGroup(); gI.Title = "Tray icons"; gI.SetBounds(624, 70, 364, 296); gI.Anchor = AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom; Controls.Add(gI);
             li = new XpList(); li.SetBounds(12, 26, 258, 258); li.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom; li.View = View.Details; li.FullRowSelect = true; li.HideSelection = false; li.MultiSelect = false;
             li.BackColor = Xp.EditBg; li.Font = Xp.Ui; li.HeaderStyle = ColumnHeaderStyle.Nonclickable; li.ShowItemToolTips = true;
-            li.Columns.Add("Sensor", 172); li.Columns.Add("Agora", 62);
+            li.Columns.Add("Sensor", 172); li.Columns.Add("Now", 62);
             pil = new ImageList(); pil.ColorDepth = ColorDepth.Depth32Bit; pil.ImageSize = new Size(20, 20);
             li.SmallImageList = pil; UI.DoubleBuffer(li); gI.Controls.Add(li);
             li.SelectedIndexChanged += delegate { ShowSel(); };
-            UI.Btn(gI, "Remover", 278, 26, 76, delegate { RemoveSel(); });
-            UI.Btn(gI, "Subir", 278, 58, 76, delegate { MoveSel(-1); });
-            UI.Btn(gI, "Descer", 278, 90, 76, delegate { MoveSel(1); });
-            Label lh = UI.Lbl(gI, "ordem da bandeja", 276, 122, small, Xp.Dim); lh.AutoSize = false; lh.SetBounds(276, 122, 84, 30);
+            UI.Btn(gI, "Remove", 278, 26, 76, delegate { RemoveSel(); });
+            UI.Btn(gI, "Move up", 278, 58, 76, delegate { MoveSel(-1); });
+            UI.Btn(gI, "Move down", 278, 90, 76, delegate { MoveSel(1); });
+            Label lh = UI.Lbl(gI, "tray order", 276, 122, small, Xp.Dim); lh.AutoSize = false; lh.SetBounds(276, 122, 84, 30);
 
-            XpGroup gA = new XpGroup(); gA.Title = "Ícone selecionado"; gA.SetBounds(624, 372, 364, 232); gA.Anchor = AnchorStyles.Right | AnchorStyles.Bottom; Controls.Add(gA);
-            lblSel = UI.Lbl(gA, "", 12, 24, Xp.UiBold, Xp.GroupText); lblSel.AutoSize = false; lblSel.SetBounds(12, 24, 340, 16); lblSel.Tag = "nolang"; lblSel.AutoEllipsis = true;
-            lblDev = UI.Lbl(gA, "", 12, 41, Xp.Ui, Xp.Dim); lblDev.AutoSize = false; lblDev.SetBounds(12, 41, 340, 16); lblDev.Tag = "nolang"; lblDev.AutoEllipsis = true;
+            XpGroup gA = new XpGroup(); gA.Title = "Selected icon"; gA.SetBounds(624, 372, 364, 232); gA.Anchor = AnchorStyles.Right | AnchorStyles.Bottom; Controls.Add(gA);
+            lblSel = UI.Lbl(gA, "", 12, 24, Xp.UiBold, Xp.GroupText); lblSel.AutoSize = false; lblSel.SetBounds(12, 24, 340, 16); lblSel.AutoEllipsis = true;
+            lblDev = UI.Lbl(gA, "", 12, 41, Xp.Ui, Xp.Dim); lblDev.AutoSize = false; lblDev.SetBounds(12, 41, 340, 16); lblDev.AutoEllipsis = true;
             int y0 = 70;
-            UI.Lbl(gA, "Cor do número:", 12, y0 + 4); swFg = Swatch(gA, 138, y0, delegate(TrayIconDef d, Color c) { d.Fg = c; }, delegate(TrayIconDef d) { return d.Fg; });
-            UI.Lbl(gA, "Fundo:", 12, y0 + 30); swBg = Swatch(gA, 138, y0 + 26, delegate(TrayIconDef d, Color c) { d.Bg = c; }, delegate(TrayIconDef d) { return d.Bg; });
-            chkTransp = UI.Opt(gA, "Transparente", 190, y0 + 28, 98, false);
-            UI.Lbl(gA, "Fonte:", 12, y0 + 60);
-            cbFont = new ComboBox(); cbFont.DropDownStyle = ComboBoxStyle.DropDownList; cbFont.Font = Xp.Ui; cbFont.SetBounds(62, y0 + 56, 128, 22); cbFont.Tag = "nolang"; cbFont.MaxDropDownItems = 20;
+            UI.Lbl(gA, "Number color:", 12, y0 + 4); swFg = Swatch(gA, 138, y0, delegate(TrayIconDef d, Color c) { d.Fg = c; }, delegate(TrayIconDef d) { return d.Fg; });
+            UI.Lbl(gA, "Background:", 12, y0 + 30); swBg = Swatch(gA, 138, y0 + 26, delegate(TrayIconDef d, Color c) { d.Bg = c; }, delegate(TrayIconDef d) { return d.Bg; });
+            chkTransp = UI.Opt(gA, "Transparent", 190, y0 + 28, 98, false);
+            UI.Lbl(gA, "Font:", 12, y0 + 60);
+            cbFont = new ComboBox(); cbFont.DropDownStyle = ComboBoxStyle.DropDownList; cbFont.Font = Xp.Ui; cbFont.SetBounds(62, y0 + 56, 128, 22); cbFont.MaxDropDownItems = 20;
             string[] fl = TrayIcons.InstalledFonts();   // v1.67: so as fontes instaladas
             if (fl.Length == 0) fl = new string[] { "Tahoma", "Segoe UI", "Arial", "Verdana", "Consolas" };   // nao deu para ler a lista: as que vem com o Windows
             foreach (string f in fl) cbFont.Items.Add(f);
             gA.Controls.Add(cbFont);
-            chkBold = UI.Opt(gA, "Negrito", 200, y0 + 58, 80, false);
+            chkBold = UI.Opt(gA, "Bold", 200, y0 + 58, 80, false);
             pvBig = new PictureBox(); pvBig.SetBounds(292, 70, 62, 62); pvBig.BorderStyle = BorderStyle.FixedSingle; pvBig.Paint += PaintBig; gA.Controls.Add(pvBig);
             pvReal = new PictureBox(); pvReal.SetBounds(314, 140, 18, 18); pvReal.Paint += PaintReal; gA.Controls.Add(pvReal);
-            Label lr = UI.Lbl(gA, "tamanho real", 276, 162, small, Xp.Dim); lr.AutoSize = false; lr.SetBounds(270, 162, 86, 14); lr.TextAlign = ContentAlignment.MiddleCenter;
-            Label ap = UI.Lbl(gA, "Valor ao vivo na lista: ícone e número atualizam a cada 1,5 s.", 12, 190, small2, Xp.Dim);
+            Label lr = UI.Lbl(gA, "actual size", 276, 162, small, Xp.Dim); lr.AutoSize = false; lr.SetBounds(270, 162, 86, 14); lr.TextAlign = ContentAlignment.MiddleCenter;
+            Label ap = UI.Lbl(gA, "Live value in the list: icon and number refresh every 1.5 s.", 12, 190, small2, Xp.Dim);
             ap.AutoSize = false; ap.SetBounds(12, 190, 340, 30);
             chkTransp.CheckedChanged += delegate { if (filling) return; TrayIconDef d = Sel(); if (d != null) { d.Transp = chkTransp.Checked; Changed(); } };
             chkBold.CheckedChanged += delegate { if (filling) return; TrayIconDef d = Sel(); if (d != null) { d.Bold = chkBold.Checked; Changed(); } };
             cbFont.SelectedIndexChanged += delegate { if (filling) return; TrayIconDef d = Sel(); if (d != null && cbFont.SelectedItem != null) { d.FontName = (string)cbFont.SelectedItem; Changed(); } };
 
-            chkOn = UI.Opt(this, "Mostrar ícones de sensores na bandeja", 12, 616, 420, false); chkOn.Checked = TrayIcons.On;
-            chkHide = UI.Opt(this, "Esconder o ícone normal do BunoTunner enquanto houver ícones de sensor", 12, 640, 520, false); chkHide.Checked = TrayIcons.HideMain;
+            chkOn = UI.Opt(this, "Show sensor icons in the tray", 12, 616, 420, false); chkOn.Checked = TrayIcons.On;
+            chkHide = UI.Opt(this, "Hide the normal BunoTunner icon while there are sensor icons", 12, 640, 520, false); chkHide.Checked = TrayIcons.HideMain;
             chkOn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left; chkHide.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             XpButton bOk = UI.Btn(this, "OK", 790, 648, 90, delegate { Commit(); }); bOk.Height = 26; bOk.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            XpButton bNo = UI.Btn(this, "Cancelar", 888, 648, 90, delegate { Close(); }); bNo.Height = 26; bNo.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            XpButton bNo = UI.Btn(this, "Cancel", 888, 648, 90, delegate { Close(); }); bNo.Height = 26; bNo.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             KeyPreview = true; KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
 
             Timer t2 = new Timer(); t2.Interval = 1500; t2.Tick += delegate { try { Live(); } catch (Exception) { } }; t2.Start();
@@ -462,7 +462,7 @@ namespace BunoTunner
 
         Label Swatch(Control p, int x, int y, Action<TrayIconDef, Color> set, Func<TrayIconDef, Color> get)
         {
-            Label l = new Label(); l.SetBounds(x, y, 48, 22); l.BorderStyle = BorderStyle.FixedSingle; l.Cursor = Cursors.Hand; l.Tag = "nolang"; l.Text = "";
+            Label l = new Label(); l.SetBounds(x, y, 48, 22); l.BorderStyle = BorderStyle.FixedSingle; l.Cursor = Cursors.Hand; l.Text = "";
             l.Click += delegate
             {
                 TrayIconDef d = Sel(); if (d == null) return;
@@ -570,16 +570,16 @@ namespace BunoTunner
                     }
                     if (words.Length > 0)
                     {
-                        string hay = Fold(s.Name + " " + s.Group + " " + Lang.T(s.Group ?? "") + " " + TypeName(s) + " " + Lang.T(TypeName(s)));
+                        string hay = Fold(s.Name + " " + s.Group + " " + (s.Group ?? "") + " " + TypeName(s) + " " + TypeName(s));
                         bool ok = true;
                         foreach (string w in words) if (hay.IndexOf(w, StringComparison.Ordinal) < 0) { ok = false; break; }
                         if (!ok) continue;
                     }
-                    ListViewItem it = new ListViewItem(new string[] { s.Name, Lang.T(s.Fmt(s.Last)), Lang.T(TypeName(s)) });
+                    ListViewItem it = new ListViewItem(new string[] { s.Name, s.Fmt(s.Last), TypeName(s) });
                     it.Tag = s; it.ToolTipText = s.Group + " > " + s.Name;
                     string gk = s.Group ?? "";
                     ListViewGroup g;
-                    if (!groups.TryGetValue(gk, out g)) { g = new ListViewGroup(Lang.T(Dev(gk))); g.Tag = g.Header; groups[gk] = g; lv.Groups.Add(g); }
+                    if (!groups.TryGetValue(gk, out g)) { g = new ListViewGroup(Dev(gk)); g.Tag = g.Header; groups[gk] = g; lv.Groups.Add(g); }
                     it.Group = g; it.Checked = u; Style(it, u);
                     lv.Items.Add(it); itemOf[s] = it; shown++;
                 }
@@ -628,7 +628,7 @@ namespace BunoTunner
                 if (!same) { lbCat.Items.Clear(); foreach (int a in map) lbCat.Items.Add(""); catMap = map; }
                 for (int r = 0; r < map.Count; r++)
                 {
-                    string t = Lang.T(AreaTxt[map[r]]) + " (" + n[map[r]] + ")";
+                    string t = (AreaTxt[map[r]]) + " (" + n[map[r]] + ")";
                     if ((string)lbCat.Items[r] != t) lbCat.Items[r] = t;
                 }
                 int want = Math.Max(0, map.IndexOf(cur));
@@ -641,15 +641,15 @@ namespace BunoTunner
         {
             if (lblStat == null) return;
             List<string> f = new List<string>();
-            if (chkUsed.Checked) f.Add(Lang.Pick("só os que já uso", "only the ones I use"));
+            if (chkUsed.Checked) f.Add("only the ones I use");
             else
             {
-                int ai = CatIdx(); if (ai > 0) f.Add(Lang.T(AreaTxt[ai]));
-                if (CurCat() != null) f.Add(Lang.T(TypeTxt[cbType.SelectedIndex]));
+                int ai = CatIdx(); if (ai > 0) f.Add(AreaTxt[ai]);
+                if (CurCat() != null) f.Add(TypeTxt[cbType.SelectedIndex]);
             }
-            string q = txFind.Text.Trim(); if (q.Length > 0) f.Add(Lang.Pick("busca", "search") + " \"" + q + "\"");
-            lblStat.Text = nShown + Lang.Pick(" de ", " of ") + nTotal + Lang.Pick(" sensores", " sensors") + (f.Count > 0 ? " (" + string.Join(", ", f.ToArray()) + ")" : "")
-                + "  |  " + work.Count + Lang.Pick(" na bandeja", " in the tray");
+            string q = txFind.Text.Trim(); if (q.Length > 0) f.Add("search \"" + q + "\"");
+            lblStat.Text = nShown + " of " + nTotal + " sensors" + (f.Count > 0 ? " (" + string.Join(", ", f.ToArray()) + ")" : "")
+                + "  |  " + work.Count + " in the tray";
         }
 
         // ---------- adicionar / tirar ----------
@@ -767,7 +767,7 @@ namespace BunoTunner
                     TrayIconDef d = work[i]; Sn s = TrayIcons.Find(d.Key);
                     string txt; Color c; float? v; Preview(d, s, false, out txt, out c, out v);
                     Bitmap b = Chip(d, txt, c); pil.Images.Add(b); chips.Add(b); chipSig.Add(Sig(d, txt, c));
-                    ListViewItem it = new ListViewItem(new string[] { IcoName(d, s), s != null ? Lang.T(s.Fmt(s.Last)) : "-" }, i);
+                    ListViewItem it = new ListViewItem(new string[] { IcoName(d, s), s != null ? s.Fmt(s.Last) : "-" }, i);
                     it.ToolTipText = IcoTip(d, s); it.ForeColor = RowColor(s);
                     li.Items.Add(it);
                 }
@@ -800,12 +800,12 @@ namespace BunoTunner
         void SelTitle()
         {
             TrayIconDef d = Sel(); string t, t2 = "";
-            if (d == null) t = Lang.T("Escolha um sensor à esquerda e clique em Adicionar.");
+            if (d == null) t = "Pick a sensor on the left and click Add.";
             else
             {
                 Sn s = TrayIcons.Find(d.Key);
                 t = IcoName(d, s);
-                t2 = s != null ? Lang.T(Dev(s.Group)) + "  (" + s.UName + ")" : Lang.T(TrayIcons.MissingGroup(d.Key));
+                t2 = s != null ? Dev(s.Group) + "  (" + s.UName + ")" : TrayIcons.MissingGroup(d.Key);
             }
             if (lblSel.Text != t) lblSel.Text = t;
             if (lblDev.Text != t2) lblDev.Text = t2;
@@ -872,7 +872,7 @@ namespace BunoTunner
             if (now && !before && Settings.Get("trayico.told", "0") != "1")
             {
                 Settings.Set("trayico.told", "1");
-                Dlg.Show("No Windows 11, ícone novo da bandeja fica escondido na setinha \"^\" perto do relógio. Para ver sempre, arraste cada ícone da setinha para a barra de tarefas (ou ligue em Configurações > Personalização > Barra de tarefas > Outros ícones da bandeja do sistema).", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("On Windows 11, a new tray icon is hidden behind the \"^\" arrow next to the clock. To always see it, drag each icon from the arrow to the taskbar (or turn it on in Settings > Personalization > Taskbar > Other system tray icons).", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
     }

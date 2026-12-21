@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 namespace BunoTunner
 {
-    // dados de um teste que terminou (os textos ja vem no idioma da tela)
+    // dados de um teste que terminou
     class BenchResult
     {
         public int Kind;                         // 0 GPU, 1 CPU, 2 FPU, 3 RAM, 4 SSD
@@ -86,7 +86,6 @@ namespace BunoTunner
             last.Show(owner);
         }
 
-        static string P(string pt, string en) { return Lang.Pick(pt, en); }
         public static string Mmss(int s)
         {
             if (s < 0) s = 0;
@@ -99,24 +98,24 @@ namespace BunoTunner
         StringBuilder cp = new StringBuilder();
         BenchResultForm(BenchResult r)
         {
-            Text = Lang.T("Resultado do teste"); Tag = "nolang";
+            Text = "Test result";
             StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
             int look = r.Look;
             Color a1, a2, bd, tc, sc; int sm; string title;
-            if (look == 1) { a1 = Color.FromArgb(255, 228, 222); a2 = Color.FromArgb(246, 178, 166); bd = Color.FromArgb(190, 50, 36); tc = Color.FromArgb(140, 20, 10); sc = Color.FromArgb(214, 50, 34); sm = 1; title = Lang.T("Instável: erros encontrados"); }
-            else if (look == 2) { a1 = Color.FromArgb(240, 240, 240); a2 = Color.FromArgb(208, 208, 208); bd = Color.FromArgb(128, 128, 128); tc = Color.FromArgb(70, 70, 70); sc = Color.FromArgb(130, 130, 130); sm = 2; title = Lang.T("Teste incompleto"); }
-            else if (look == 3) { a1 = Color.FromArgb(255, 238, 214); a2 = Color.FromArgb(250, 200, 140); bd = Color.FromArgb(210, 120, 20); tc = Color.FromArgb(150, 70, 0); sc = Color.FromArgb(230, 120, 20); sm = 2; title = Lang.T("Parado por temperatura"); }
-            else { a1 = Color.FromArgb(226, 245, 214); a2 = Color.FromArgb(188, 228, 160); bd = Color.FromArgb(70, 150, 40); tc = Color.FromArgb(24, 96, 16); sc = Color.FromArgb(52, 160, 40); sm = 0; title = Lang.T("Estável: nenhum erro encontrado"); }
+            if (look == 1) { a1 = Color.FromArgb(255, 228, 222); a2 = Color.FromArgb(246, 178, 166); bd = Color.FromArgb(190, 50, 36); tc = Color.FromArgb(140, 20, 10); sc = Color.FromArgb(214, 50, 34); sm = 1; title = "Unstable: errors found"; }
+            else if (look == 2) { a1 = Color.FromArgb(240, 240, 240); a2 = Color.FromArgb(208, 208, 208); bd = Color.FromArgb(128, 128, 128); tc = Color.FromArgb(70, 70, 70); sc = Color.FromArgb(130, 130, 130); sm = 2; title = "Incomplete test"; }
+            else if (look == 3) { a1 = Color.FromArgb(255, 238, 214); a2 = Color.FromArgb(250, 200, 140); bd = Color.FromArgb(210, 120, 20); tc = Color.FromArgb(150, 70, 0); sc = Color.FromArgb(230, 120, 20); sm = 2; title = "Stopped by temperature"; }
+            else { a1 = Color.FromArgb(226, 245, 214); a2 = Color.FromArgb(188, 228, 160); bd = Color.FromArgb(70, 150, 40); tc = Color.FromArgb(24, 96, 16); sc = Color.FromArgb(52, 160, 40); sm = 0; title = "Stable: no errors found"; }
 
             // ---- faixa do topo: selo, titulo e "teste - configuracao - situacao"
             ResultBand fx = new ResultBand(); fx.SetBounds(12, 40, 556, 58); fx.A = a1; fx.B = a2; fx.Borda = bd;
             ResultSeal big = new ResultSeal(); big.Mode = sm; big.Cor = sc; big.Size = new Size(38, 38); big.Location = new Point(12, 10); fx.Controls.Add(big);
             Lbl(fx, title, 60, 8, new Font(Xp.Big.FontFamily, 12.5f, FontStyle.Bold), tc);
             string sit;
-            if (r.State == 1) sit = P("interrompido", "stopped early") + (r.TargetSec > 0 ? " (" + Mmss(r.ElapsedSec) + P(" de ", " of ") + Mmss(r.TargetSec) + ")" : "");
-            else if (r.State == 2) sit = P("parado pela temperatura", "stopped by temperature");
-            else if (r.State == 3) sit = P("falhou", "failed");
-            else sit = P("teste completo", "test complete") + (r.TargetSec > 0 && look == 1 ? " (" + Mmss(r.ElapsedSec) + P(" de ", " of ") + Mmss(r.TargetSec) + ")" : "");
+            if (r.State == 1) sit = "stopped early" + (r.TargetSec > 0 ? " (" + Mmss(r.ElapsedSec) + " of " + Mmss(r.TargetSec) + ")" : "");
+            else if (r.State == 2) sit = "stopped by temperature";
+            else if (r.State == 3) sit = "failed";
+            else sit = "test complete" + (r.TargetSec > 0 && look == 1 ? " (" + Mmss(r.ElapsedSec) + " of " + Mmss(r.TargetSec) + ")" : "");
             string sub = r.Name + (r.Config.Length > 0 ? "  -  " + r.Config : "") + "  -  " + sit;
             Label ls = Lbl(fx, sub, 60, 34, Xp.Ui, Color.FromArgb(60, 60, 60)); ls.AutoSize = false; ls.SetBounds(60, 34, 488, 16); ls.AutoEllipsis = true;
             Controls.Add(fx);
@@ -124,33 +123,33 @@ namespace BunoTunner
             cp.AppendLine(title); cp.AppendLine(sub); cp.AppendLine();
 
             // ---- resumo
-            XpGroup g = new XpGroup(); g.Title = Lang.T("Resumo"); g.Tag = "nolang";
+            XpGroup g = new XpGroup(); g.Title = "Summary";
             int y = 28; const int xv = 236;
             // duracao
             string dur; int dm = 0;
-            if (r.Kind == 3 && r.Passes > 0) dur = Mmss(r.ElapsedSec) + "  (" + r.PassesDone + P(" de ", " of ") + r.Passes + P(" passadas", " passes") + (r.State == 0 ? "" : ", " + P("interrompido", "stopped early")) + ")";
-            else if (r.TargetSec > 0) dur = Mmss(r.ElapsedSec) + P(" de ", " of ") + Mmss(r.TargetSec) + "  (" + (r.State == 0 ? P("completo", "complete") : P("interrompido", "stopped early")) + ")";
-            else if (r.SemFim) dur = Mmss(r.ElapsedSec) + "  (" + P("sem fim: parado por você", "endless: stopped by you") + ")";
-            else dur = Mmss(r.ElapsedSec) + "  (" + (r.State == 0 ? P("completo", "complete") : P("interrompido", "stopped early")) + ")";
+            if (r.Kind == 3 && r.Passes > 0) dur = Mmss(r.ElapsedSec) + "  (" + r.PassesDone + " of " + r.Passes + " passes" + (r.State == 0 ? "" : ", stopped early") + ")";
+            else if (r.TargetSec > 0) dur = Mmss(r.ElapsedSec) + " of " + Mmss(r.TargetSec) + "  (" + (r.State == 0 ? "complete" : "stopped early") + ")";
+            else if (r.SemFim) dur = Mmss(r.ElapsedSec) + "  (" + "endless: stopped by you)";
+            else dur = Mmss(r.ElapsedSec) + "  (" + (r.State == 0 ? "complete" : "stopped early") + ")";
             if (r.State != 0) dm = 2;
-            y = Linha(g, y, Lang.T("Duração:"), dur, dm, r.State == 2 ? Orange : Grey, xv);
+            y = Linha(g, y, "Duration:", dur, dm, r.State == 2 ? Orange : Grey, xv);
             foreach (string[] ex in r.Extra) y = Linha(g, y, ex[0], ex[1], 0, Green, xv);
             if (r.RateVal.Length > 0) y = Linha(g, y, r.RateCap, r.RateVal, 0, Green, xv);
-            if (r.Variation != null) y = Linha(g, y, Lang.T("Variação (estabilidade):"), r.Variation, r.VarWarn ? 2 : 0, Orange, xv);
+            if (r.Variation != null) y = Linha(g, y, "Variation (stability):", r.Variation, r.VarWarn ? 2 : 0, Orange, xv);
             // temperatura e o limite de seguranca
             string tv;
-            if (!r.TempRead) tv = P("sem leitura", "no reading");
-            else if (!r.SafeOn) tv = r.TempMax.ToString("0") + " °C  (" + P("limite de segurança desligado", "safety limit off") + ")";
-            else if (r.TempHit) tv = r.TempMax.ToString("0") + " °C  (" + P("limite de segurança de ", "safety limit of ") + r.TempLimit + " °C " + P("atingido: teste parado", "reached: test stopped") + ")";
-            else tv = r.TempMax.ToString("0") + " °C  (" + P("limite de segurança de ", "safety limit of ") + r.TempLimit + " °C " + P("não atingido", "not reached") + ")";
+            if (!r.TempRead) tv = "no reading";
+            else if (!r.SafeOn) tv = r.TempMax.ToString("0") + " °C  (" + "safety limit off)";
+            else if (r.TempHit) tv = r.TempMax.ToString("0") + " °C  (" + "safety limit of " + r.TempLimit + " °C reached: test stopped)";
+            else tv = r.TempMax.ToString("0") + " °C  (" + "safety limit of " + r.TempLimit + " °C not reached)";
             y = Linha(g, y, r.TempCap, tv, !r.TempRead ? 2 : (r.TempHit ? 2 : 0), !r.TempRead ? Grey : Orange, xv);
             // erros
-            string ev = r.CalcErrors.ToString() + (r.CalcErrors > 0 && r.FirstErrSec >= 0 ? "  (" + P("o primeiro aos ", "the first at ") + Mmss(r.FirstErrSec) + ")" : "");
-            y = Linha(g, y, Lang.T(r.VerifyErrors ? "Erros de verificação:" : "Erros de cálculo:"), ev, r.CalcErrors > 0 ? 1 : 0, RedC, xv);
+            string ev = r.CalcErrors.ToString() + (r.CalcErrors > 0 && r.FirstErrSec >= 0 ? "  (" + "the first at " + Mmss(r.FirstErrSec) + ")" : "");
+            y = Linha(g, y, (r.VerifyErrors ? "Verification errors:" : "Calculation errors:"), ev, r.CalcErrors > 0 ? 1 : 0, RedC, xv);
             if (r.WheaOk)
             {
-                string wv = r.WheaCount == 0 ? "0  (" + P("nenhum registrado", "none logged") + ")" : r.WheaSummary + "\n" + P("o primeiro às ", "the first at ") + r.WheaFirst.ToString("HH:mm");
-                y = Linha(g, y, Lang.T("Erros de hardware (WHEA):"), wv, r.WheaCount > 0 ? 1 : 0, RedC, xv);
+                string wv = r.WheaCount == 0 ? "0  (" + "none logged)" : r.WheaSummary + "\n" + "the first at " + r.WheaFirst.ToString("HH:mm");
+                y = Linha(g, y, "Hardware errors (WHEA):", wv, r.WheaCount > 0 ? 1 : 0, RedC, xv);
             }
             g.SetBounds(12, 108, 556, y + 6);
             Controls.Add(g);
@@ -160,7 +159,7 @@ namespace BunoTunner
             string expl = Explain(r);
             if (look == 1)
             {
-                XpGroup c = new XpGroup(); c.Title = Lang.T("O que isso significa"); c.Tag = "nolang";
+                XpGroup c = new XpGroup(); c.Title = "What this means";
                 Label l = Lbl(c, expl, 14, 24, Xp.Ui, Xp.Text); l.AutoSize = false;
                 int h = Alto(expl, 528); l.SetBounds(14, 24, 528, h);
                 c.SetBounds(12, by, 556, 24 + h + 10);
@@ -175,13 +174,13 @@ namespace BunoTunner
             copy = cp.ToString();
 
             int nb = 474;
-            XpButton bo = UI.Btn(this, Lang.T("OK"), nb, by + 6, 90, delegate { Close(); }); bo.Height = 26; bo.Tag = "nolang";
-            XpButton bc = UI.Btn(this, Lang.T("Copiar"), nb - 98, by + 6, 90, delegate { try { Clipboard.SetText(copy); } catch (Exception) { } }); bc.Height = 26; bc.Tag = "nolang";
+            XpButton bo = UI.Btn(this, "OK", nb, by + 6, 90, delegate { Close(); }); bo.Height = 26;
+            XpButton bc = UI.Btn(this, "Copy", nb - 98, by + 6, 90, delegate { try { Clipboard.SetText(copy); } catch (Exception) { } }); bc.Height = 26;
             if (r.Kind == 4 && r.SsdDrive != null)
             {
                 // a tabela no estilo CrystalDiskMark continua disponivel
                 string drv = r.SsdDrive; int mb = r.SsdMb; long errs = r.CalcErrors;
-                XpButton bt = UI.Btn(this, Lang.T("Tabela do SSD..."), nb - 98 - 128, by + 6, 120, delegate { SsdResultForm.ShowIt(this, drv, mb, errs); }); bt.Height = 26; bt.Tag = "nolang";
+                XpButton bt = UI.Btn(this, "SSD table...", nb - 98 - 128, by + 6, 120, delegate { SsdResultForm.ShowIt(this, drv, mb, errs); }); bt.Height = 26;
             }
             Size = new Size(580, by + 6 + 26 + 14);
             AcceptButton = null;
@@ -190,7 +189,7 @@ namespace BunoTunner
 
         static Label Lbl(Control p, string t, int x, int y, Font f, Color c)
         {
-            Label l = UI.Lbl(p, t, x, y, f, c); l.Tag = "nolang"; l.UseMnemonic = false; return l;
+            Label l = UI.Lbl(p, t, x, y, f, c); l.UseMnemonic = false; return l;
         }
         static int Alto(string t, int w) { return Math.Max(16, TextRenderer.MeasureText(t, Xp.Ui, new Size(w, 2000), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 2); }
         // uma linha do resumo: selo + rotulo + valor (o valor pode ocupar mais de uma linha)
@@ -213,40 +212,39 @@ namespace BunoTunner
                 string what, todo;
                 if (r.Kind == 3)
                 {
-                    what = calc ? Lang.T("A memória devolveu valores diferentes dos que foram gravados. Isso indica instabilidade da RAM: frequência ou timings apertados demais (XMP/EXPO), voltagem da memória ou do controlador insuficiente, temperatura alta ou um pente com defeito.")
-                                : P("O teste da memória passou, mas o Windows registrou erros de hardware corrigidos durante o teste (" + r.WheaKinds + "). Mesmo corrigidos, eles mostram que o sistema está no limite.", "The memory test passed, but Windows logged corrected hardware errors during the test (" + r.WheaKinds + "). Even when corrected, they show the system is at its limit.");
-                    todo = Lang.T("O que fazer: volte o último ajuste da memória (frequência, timings ou voltagem) e rode o teste de novo. Se continuar com erro com tudo no padrão, teste um pente por vez.");
+                    what = calc ? "The memory returned values different from what was written. This means the RAM is unstable: frequency or timings too tight (XMP/EXPO), not enough memory or controller voltage, high temperature or a faulty stick."
+                                : "The memory test passed, but Windows logged corrected hardware errors during the test (" + r.WheaKinds + "). Even when corrected, they show the system is at its limit.";
+                    todo = "What to do: undo your last memory change (frequency, timings or voltage) and run the test again. If it still fails with everything at default, test one stick at a time.";
                 }
                 else if (r.Kind == 4)
                 {
-                    what = calc ? Lang.T("Dados lidos do disco vieram diferentes dos que foram gravados. Pode ser o cabo ou a porta SATA, a controladora, o disco com defeito ou instabilidade do sistema (overclock do processador ou da memória).")
-                                : P("A leitura conferiu, mas o Windows registrou erros de hardware durante o teste (" + r.WheaKinds + ").", "The read-back matched, but Windows logged hardware errors during the test (" + r.WheaKinds + ").");
-                    todo = Lang.T("O que fazer: faça backup dos seus arquivos, confira o cabo e a porta e rode o teste de novo. Se o erro continuar sem overclock, o disco pode estar com defeito.");
+                    what = calc ? "Data read from the drive came back different from what was written. It may be the SATA cable or port, the controller, a faulty drive or system instability (processor or memory overclock)."
+                                : "The read-back matched, but Windows logged hardware errors during the test (" + r.WheaKinds + ").";
+                    todo = "What to do: back up your files, check the cable and the port and run the test again. If the error continues without overclock, the drive may be faulty.";
                 }
                 else if (r.Kind == 0)
                 {
-                    what = calc ? Lang.T("A placa de vídeo errou contas que deveriam sempre dar o mesmo resultado. Isso indica instabilidade: overclock do núcleo ou da memória de vídeo alto demais, undervolt agressivo ou temperatura alta.")
-                                : P("O Windows registrou erros de hardware durante o teste da placa de vídeo (" + r.WheaKinds + "). Isso costuma ser overclock/undervolt da GPU ou da memória de vídeo no limite, riser/cabo PCIe ou temperatura alta.", "Windows logged hardware errors during the graphics card test (" + r.WheaKinds + "). This is usually a GPU or video memory overclock/undervolt at its limit, a PCIe riser/cable or high temperature.");
-                    todo = Lang.T("O que fazer: volte o último ajuste da placa de vídeo (clock do núcleo/memória ou tensão) e rode o teste de novo. Só considere estável quando passar o tempo todo sem nenhum erro.");
+                    what = calc ? "The graphics card got calculations wrong that should always give the same result. This means instability: core or video memory overclock too high, aggressive undervolt or high temperature."
+                                : "Windows logged hardware errors during the graphics card test (" + r.WheaKinds + "). This is usually a GPU or video memory overclock/undervolt at its limit, a PCIe riser/cable or high temperature.";
+                    todo = "What to do: undo your last graphics card change (core/memory clock or voltage) and run the test again. Only consider it stable when it runs the whole time without any error.";
                 }
                 else
                 {
-                    if (calc && hw) what = Lang.T("O processador errou contas que deveriam sempre dar o mesmo resultado, e o Windows registrou erros de hardware no mesmo período. Isso indica instabilidade: overclock alto demais, undervolt agressivo, voltagem insuficiente ou temperatura alta.");
-                    else if (calc) what = Lang.T("O processador errou contas que deveriam sempre dar o mesmo resultado. Isso indica instabilidade: overclock alto demais, undervolt agressivo, voltagem insuficiente ou temperatura alta.");
-                    else what = P("O cálculo passou, mas o Windows registrou erros de hardware corrigidos durante o teste (" + r.WheaKinds + "). Mesmo corrigidos, eles mostram instabilidade: overclock alto demais, undervolt agressivo ou voltagem insuficiente.", "The calculation passed, but Windows logged corrected hardware errors during the test (" + r.WheaKinds + "). Even when corrected, they show instability: overclock too high, aggressive undervolt or not enough voltage.");
-                    todo = Lang.T("O que fazer: volte o último ajuste que você fez (frequência ou voltagem) e rode o teste de novo. Só considere o sistema estável quando passar o tempo todo sem nenhum erro.");
+                    if (calc && hw) what = "The processor got calculations wrong that should always give the same result, and Windows logged hardware errors in the same period. This means instability: overclock too high, aggressive undervolt, not enough voltage or high temperature.";
+                    else if (calc) what = "The processor got calculations wrong that should always give the same result. This means instability: overclock too high, aggressive undervolt, not enough voltage or high temperature.";
+                    else what = "The calculation passed, but Windows logged corrected hardware errors during the test (" + r.WheaKinds + "). Even when corrected, they show instability: overclock too high, aggressive undervolt or not enough voltage.";
+                    todo = "What to do: undo the last change you made (frequency or voltage) and run the test again. Only consider the system stable when it runs the whole time without any error.";
                 }
                 return what + "\n\n" + todo;
             }
             if (look == 3)
-                return P("O teste parou porque a temperatura chegou a " + r.TempMax.ToString("0") + " °C (limite de " + r.TempLimit + " °C). Melhore a refrigeração (ventoinhas, pasta térmica, fluxo de ar do gabinete) ou reduza o overclock/tensão antes de testar de novo.",
-                    "The test stopped because the temperature reached " + r.TempMax.ToString("0") + " °C (limit of " + r.TempLimit + " °C). Improve cooling (fans, thermal paste, case airflow) or lower the overclock/voltage before testing again.");
+                return "The test stopped because the temperature reached " + r.TempMax.ToString("0") + " °C (limit of " + r.TempLimit + " °C). Improve cooling (fans, thermal paste, case airflow) or lower the overclock/voltage before testing again.";
             if (look == 2)
-                return Lang.T("O teste foi parado antes do fim, então não dá para dizer se o sistema está estável. Rode de novo até o fim.") + (r.Why.Length > 0 ? "\n" + P("Motivo: ", "Reason: ") + r.Why : "");
-            if (r.Kind == 3) return Lang.T("Teste concluído sem erros: a memória ficou estável nesta configuração. Para ter mais confiança, repita com mais passadas (4 ou Sem fim).");
-            if (r.Kind == 1) return Lang.T("Render concluído sem erros. Para testar a estabilidade por mais tempo, use o teste de FPU com 30 min ou 1 hora.");
-            if (r.Kind == 4) return Lang.T("Teste concluído sem erros: tudo o que foi gravado no disco foi lido de volta igual.");
-            return Lang.T("Teste concluído sem erros: o sistema ficou estável nesta configuração. Para ter mais confiança, repita com duração maior (30 min ou 1 hora).");
+                return "The test was stopped before the end, so it is not possible to say whether the system is stable. Run it again until the end." + (r.Why.Length > 0 ? "\n" + "Reason: " + r.Why : "");
+            if (r.Kind == 3) return "Test finished with no errors: the memory was stable with these settings. For more confidence, repeat with more passes (4 or Endless).";
+            if (r.Kind == 1) return "Render finished with no errors. To test stability for longer, use the FPU test with 30 min or 1 hour.";
+            if (r.Kind == 4) return "Test finished with no errors: everything written to the drive was read back the same.";
+            return "Test finished with no errors: the system was stable with these settings. For more confidence, repeat with a longer duration (30 min or 1 hour).";
         }
     }
 }

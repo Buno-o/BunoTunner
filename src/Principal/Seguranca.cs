@@ -86,7 +86,7 @@ namespace BunoTunner
                     string f = Path.Combine(d, "BunoTunner.ini");
                     try { if (File.Exists(f) && new FileInfo(f).Length > 0 && File.GetLastWriteTimeUtc(f) > t) { t = File.GetLastWriteTimeUtc(f); melhor = f; } } catch (Exception) { }
                 }
-                if (melhor != null) try { File.Copy(melhor, alvo, false); } catch (Exception ex) { Diag.Note("Instalação: não copiei " + melhor + ": " + ex.Message); return; }
+                if (melhor != null) try { File.Copy(melhor, alvo, false); } catch (Exception ex) { Diag.Note("Installation: did not copy " + melhor + ": " + ex.Message); return; }
             }
             // v1.61: configuracoes do overlay (.bto do BunoTunner) das pastas antigas tambem vao para Dados
             List<string> origens = new List<string>();
@@ -114,7 +114,7 @@ namespace BunoTunner
             }
             if (!File.Exists(alvo)) return;
             // guarda o resto em Dados\antigo e limpa a pasta antiga
-            string ant = Path.Combine(dst, "antigo");
+            string ant = Path.Combine(dst, "old");
             int n = 0;
             foreach (string d in fontes)
                 foreach (string nome in new string[] { "BunoTunner.ini", "BunoTunner.ini.bak", "BunoTunner.ini.tmp", "BunoTunner_startup.log", "BunoTunner_drivers.log" })
@@ -128,20 +128,21 @@ namespace BunoTunner
                         if (File.Exists(g)) File.Delete(g);
                         File.Move(f, g);
                     }
-                    catch (Exception ex) { Diag.Note("Instalação: não movi " + f + ": " + ex.Message); }
+                    catch (Exception ex) { Diag.Note("Installation: did not move " + f + ": " + ex.Message); }
                 }
             // pastas de ferramentas e backups que ficavam ao lado do .exe portable
             foreach (string d in fontes)
                 foreach (string sub in new string[] { "Tools\\mVolt+", "BunoTunner_backup" })   // so as pastas do BunoTunner
                 {
                     string s = Path.Combine(d, sub), t2 = Path.Combine(dst, sub);
-                    try { if (Directory.Exists(s) && !Directory.Exists(t2)) { Directory.CreateDirectory(Path.GetDirectoryName(t2)); Directory.Move(s, t2); } } catch (Exception ex) { Diag.Note("Instalação: não movi a pasta " + s + ": " + ex.Message); }
+                    try { if (Directory.Exists(s) && !Directory.Exists(t2)) { Directory.CreateDirectory(Path.GetDirectoryName(t2)); Directory.Move(s, t2); } } catch (Exception ex) { Diag.Note("Installation: did not move the folder " + s + ": " + ex.Message); }
                 }
             try { using (RegistryKey k = Registry.LocalMachine.OpenSubKey(Key, true)) if (k != null) k.DeleteValue("DataDir", false); } catch (Exception) { }
         }
 
         // ---------- v1.61: configuracoes do overlay (.bto) ----------
-        public const string BtoCabecalho = "# BunoTunner - configuração do overlay";   // 1a linha do Overlay.Export
+        public const string BtoCabecalho = "# BunoTunner - overlay configuration";   // 1a linha do Overlay.Export
+        public const string BtoCabecalhoPt = "# BunoTunner - configuração do overlay";   // a mesma linha ate a v1.68
         // e um .bto do BunoTunner? (so pelo conteudo: outros programas tambem usam .bto)
         public static bool EhBto(string f)
         {
@@ -153,7 +154,9 @@ namespace BunoTunner
                 using (StreamReader r = new StreamReader(f, new UTF8Encoding(false), true))
                 {
                     string l = r.ReadLine();
-                    return l != null && l.TrimStart('\uFEFF').Trim() == BtoCabecalho;
+                    if (l == null) return false;
+                    l = l.TrimStart('\uFEFF').Trim();
+                    return l == BtoCabecalho || l == BtoCabecalhoPt;
                 }
             }
             catch (Exception) { return false; }
@@ -186,9 +189,9 @@ namespace BunoTunner
                     else File.Move(f, NomeLivre(dst, Path.GetFileName(f)));
                     n++;
                 }
-                catch (Exception ex) { Diag.Note("Instalação: não movi " + f + ": " + ex.Message); }
+                catch (Exception ex) { Diag.Note("Installation: did not move " + f + ": " + ex.Message); }
             }
-            if (n > 0) Diag.Note("Instalação: " + n + " configuração(ões) do overlay (.bto) movida(s) de " + de + " para " + dst);
+            if (n > 0) Diag.Note("Installation: " + n + " overlay configuration(s) (.bto) moved from " + de + " to " + dst);
             return n;
         }
         // Downloads (inclusive se foi mudada de lugar), Area de Trabalho e Documentos
@@ -255,21 +258,21 @@ namespace BunoTunner
             string err = null;
             if (copiar && !Copiar(out err))
             {
-                Dlg.Show("Não foi possível instalar em " + Dir + ":\n" + err + "\n\nO BunoTunner vai abrir daqui mesmo (portable).", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Could not install in " + Dir + ":\n" + err + "\n\nBunoTunner will open from here (portable).", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
             Settings.Flush();
             MigrarDados(AppDomain.CurrentDomain.BaseDirectory);
             try
             {
-                ProcessStartInfo psi = new ProcessStartInfo(Exe, "--restart " + Process.GetCurrentProcess().Id + " --apagar \"" + Application.ExecutablePath + "\"");
+                ProcessStartInfo psi = new ProcessStartInfo(Exe, "--restart " + Process.GetCurrentProcess().Id + " --delete \"" + Application.ExecutablePath + "\"");
                 psi.WorkingDirectory = Dir;
                 Proc.Open(psi);
                 return true;
             }
             catch (Exception ex)
             {
-                Dlg.Show("Instalado em " + Dir + ", mas não consegui abrir de lá:\n" + ex.Message, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Installed in " + Dir + ", but could not open it from there:\n" + ex.Message, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
         }
@@ -288,28 +291,28 @@ namespace BunoTunner
                 if (existe)
                 {
                     Version vi = Ver(Exe), va = Ver(cur);
-                    if (va > vi) pergunta = "O BunoTunner já está instalado em " + Dir + " (versão " + vi + ").\n\nAtualizar o instalado para a versão " + va + " (este arquivo) e abrir de lá?";
-                    else { pergunta = "O BunoTunner já está instalado em " + Dir + " (versão " + vi + ").\n\nAbrir o instalado?"; copiar = va == vi; }
+                    if (va > vi) pergunta = "BunoTunner is already installed in " + Dir + " (version " + vi + ").\n\nUpdate the installed copy to version " + va + " (this file) and open it from there?";
+                    else { pergunta = "BunoTunner is already installed in " + Dir + " (version " + vi + ").\n\nOpen the installed copy?"; copiar = va == vi; }
                 }
                 else
-                    pergunta = "Instalar o BunoTunner em " + Dir + "?\n\n" +
-                        "• O programa e as configurações (pasta Dados) ficam lá, onde só administradores alteram.\n" +
-                        "• As configurações que estiverem ao lado deste arquivo são levadas junto.\n" +
-                        "• BIOS baixadas continuam em Downloads\\BunoTunner\\BIOS e os relatórios na Área de Trabalho.\n" +
-                        "• Este arquivo é apagado depois de instalar.\n\n" +
-                        "Não = continuar usando daqui (portable). Esta pergunta não aparece de novo.";
-                DialogResult r = Dlg.Show(pergunta, "BunoTunner - instalação", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    pergunta = "Install BunoTunner in " + Dir + "?\n\n" +
+                        "• The program and the settings (Dados folder) stay there, where only administrators can change them.\n" +
+                        "• The settings next to this file are taken along.\n" +
+                        "• Downloaded BIOS files stay in Downloads\\BunoTunner\\BIOS and the reports on the Desktop.\n" +
+                        "• This file is deleted after installing.\n\n" +
+                        "No = keep using it from here (portable). This question will not appear again.";
+                DialogResult r = MessageBox.Show(pergunta, "BunoTunner - installation", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (r != DialogResult.Yes) { Settings.Set("inst.recusado", "1"); Settings.Flush(); return false; }
                 return InstalarEAbrir(copiar);
             }
-            catch (Exception ex) { Diag.Note("Instalação: " + ex.Message); return false; }
+            catch (Exception ex) { Diag.Note("Installation: " + ex.Message); return false; }
         }
 
         // aberto pelo instalador: apaga o .exe baixado (so se for igual ao instalado)
         public static void ApagarAntigo(string[] args)
         {
             for (int i = 1; i + 1 < args.Length; i++)
-                if (args[i] == "--apagar")
+                if (args[i] == "--delete")
                 {
                     string f = args[i + 1];
                     try { if (IsInstalled) AnotarOrigem(Path.GetDirectoryName(Path.GetFullPath(f))); } catch (Exception) { }   // v1.61
@@ -319,7 +322,7 @@ namespace BunoTunner
                         if (Sha256(f) != Sha256(Exe)) return;   // so apaga uma copia identica a instalada
                         for (int k = 0; k < 10 && File.Exists(f); k++) { try { File.Delete(f); } catch (Exception) { System.Threading.Thread.Sleep(300); } }
                     }
-                    catch (Exception ex) { Diag.Note("Instalação: não apaguei " + f + ": " + ex.Message); }
+                    catch (Exception ex) { Diag.Note("Installation: did not delete " + f + ": " + ex.Message); }
                 }
         }
 
@@ -380,7 +383,7 @@ namespace BunoTunner
             {
                 DateTime t = Convert.ToDateTime(Prop(tk, "LastRunTime"));
                 int c = Convert.ToInt32(Prop(tk, "LastTaskResult"));
-                return (t.Year < 2000 ? "" : t.ToString("dd/MM/yyyy HH:mm")) + "|" + c;
+                return (t.Year < 2000 ? "" : t.ToString("yyyy-MM-dd HH:mm")) + "|" + c;
             }
             catch (Exception) { return ""; }
         }
@@ -391,23 +394,23 @@ namespace BunoTunner
             switch (c)
             {
                 case 0: return "ok";
-                case 0x41301: return "em execução agora (ok)";
-                case 0x41303: return "ainda não rodou";
-                case unchecked((int)0x8004131F): return "já estava aberto (ok)";
-                case unchecked((int)0xC000013A): return "fechado pelo usuário/Windows (ok)";
+                case 0x41301: return "running now (ok)";
+                case 0x41303: return "has not run yet";
+                case unchecked((int)0x8004131F): return "was already open (ok)";
+                case unchecked((int)0xC000013A): return "closed by the user/Windows (ok)";
             }
             ok = false;
-            if (c == 1) return "terminou com código 1 (no atalho de OC: o OC não foi aplicado)";
+            if (c == 1) return "ended with code 1 (for an OC shortcut: the OC was not applied)";
             string h = "0x" + c.ToString("X8");
             switch (c)
             {
-                case unchecked((int)0x80070002): return "erro " + h + " (arquivo não encontrado)";
-                case unchecked((int)0x8007010B): return "erro " + h + " (pasta de trabalho inválida)";
-                case unchecked((int)0x80070005): return "erro " + h + " (acesso negado)";
-                case unchecked((int)0x800710E0): return "erro " + h + " (o Windows recusou iniciar a tarefa)";
-                case unchecked((int)0x8004130F): return "erro " + h + " (sem a senha/credencial da conta)";
+                case unchecked((int)0x80070002): return "error " + h + " (file not found)";
+                case unchecked((int)0x8007010B): return "error " + h + " (invalid working folder)";
+                case unchecked((int)0x80070005): return "error " + h + " (access denied)";
+                case unchecked((int)0x800710E0): return "error " + h + " (Windows refused to start the task)";
+                case unchecked((int)0x8004130F): return "error " + h + " (missing the account password/credential)";
             }
-            return "erro " + h;
+            return "error " + h;
         }
         public static string Comando(string xml)
         {
@@ -440,8 +443,8 @@ namespace BunoTunner
                     string c; bool feito = Registrar(t[0], x, out c);
                     // v1.61: a de iniciar com o Windows, se o XML antigo for recusado, e recriada do zero (o mesmo XML do botao)
                     if (!feito && t[0] == "BunoTunner") { string c2; feito = Registrar(t[0], AutoStart.Xml(Exe), out c2); if (!feito) c += " / " + c2; }
-                    if (feito) { ok.Add(t[0]); mudou = true; Diag.Note("Tarefa " + t[0] + ": passou para o BunoTunner instalado"); }
-                    else { falhas.Add(t[0] + ": " + c); Diag.Note("Tarefa " + t[0] + ": não consegui passar para o instalado: " + c); }
+                    if (feito) { ok.Add(t[0]); mudou = true; Diag.Note("Task " + t[0] + ": switched to the installed BunoTunner"); }
+                    else { falhas.Add(t[0] + ": " + c); Diag.Note("Task " + t[0] + ": could not switch to the installed copy: " + c); }
                 }
                 Corrigidas = string.Join(", ", ok.ToArray());
                 // v1.61: guarda a ultima falha (aparece no relatorio mesmo se ele for gerado antes desta conferencia)
@@ -462,19 +465,19 @@ namespace BunoTunner
             string e1;
             try
             {
-                string f = PastaSegura.Arquivo("tarefa.xml");
+                string f = PastaSegura.Arquivo("task.xml");
                 File.WriteAllText(f, xml, Encoding.Unicode);
                 int c; string o = Proc.Run("schtasks.exe", "/create /tn \"" + task + "\" /xml \"" + f + "\" /f", 30000, out c);
                 try { File.Delete(f); } catch (Exception) { }
                 if (c == 0) return true;
                 e1 = (o ?? "").Trim();
-                if (e1.Length == 0) e1 = "schtasks: código " + c;
+                if (e1.Length == 0) e1 = "schtasks: code " + c;
             }
             catch (Exception ex) { e1 = ex.Message; }
             // v1.61: o schtasks recusou: tenta o mesmo XML direto pelo Agendador de Tarefas
             string e2 = RegistrarCom(task, xml);
-            if (e2 == null) { Diag.Note("Tarefa " + task + ": o schtasks recusou (" + e1 + "); registrada direto pelo Agendador"); return true; }
-            err = e1 + " / Agendador: " + e2;
+            if (e2 == null) { Diag.Note("Task " + task + ": schtasks refused it (" + e1 + "); registered directly through the Task Scheduler"); return true; }
+            err = e1 + " / Task Scheduler: " + e2;
             return false;
         }
         static string RegistrarCom(string task, string xml)
@@ -483,7 +486,7 @@ namespace BunoTunner
             try
             {
                 Type t = Type.GetTypeFromProgID("Schedule.Service");
-                if (t == null) return "indisponível";
+                if (t == null) return "unavailable";
                 svc = Activator.CreateInstance(t);
                 Call(svc, "Connect");
                 object root = Call(svc, "GetFolder", "\\");
@@ -501,14 +504,14 @@ namespace BunoTunner
             Settings.Set("prot.on", "1");
             return Exe;
         }
-        public const string PrecisaInstalar = "Iniciar com o Windows e os atalhos de OC só funcionam com o BunoTunner instalado em C:\\Program Files\\BunoTunner.";
+        public const string PrecisaInstalar = "Start with Windows and the OC shortcuts only work with BunoTunner installed in C:\\Program Files\\BunoTunner.";
         // (tela principal) oferece instalar e reabrir de la
         public static void PedirInstalar(IWin32Window owner)
         {
-            DialogResult r = Dlg.Show(owner,
-                "Iniciar com o Windows e os atalhos de OC rodam como administrador sem perguntar. Por segurança, isso só funciona com o BunoTunner instalado em " + Dir + ".\n\n" +
-                "Instalar agora? O programa fecha e abre de lá (com as suas configurações); depois é só ativar de novo.",
-                "BunoTunner - instalação", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            DialogResult r = MessageBox.Show(owner,
+                "Starting with Windows and the OC shortcuts run as administrator without asking. For safety, this only works with BunoTunner installed in " + Dir + ".\n\n" +
+                "Install now? The program closes and opens from there (with your settings); then just turn it on again.",
+                "BunoTunner - installation", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (r == DialogResult.Yes && InstalarEAbrir(true)) Application.Exit();
         }
     }

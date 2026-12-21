@@ -330,7 +330,7 @@ namespace BunoTunner
             {
                 if (Nv) { Oc = new NvOc(this); return; }
                 string why;
-                if (Settings.Get("vendoroc", "1") == "0") { OcWhy = "desligado no .ini (vendoroc=0)"; return; }
+                if (Settings.Get("vendoroc", "1") == "0") { OcWhy = "disabled in the .ini (vendoroc=0)"; return; }
                 if (Vendor == "AMD") Oc = Adl.Attach(this, out why);
                 else if (Vendor == "Intel")
                 {
@@ -339,14 +339,14 @@ namespace BunoTunner
                     if (Oc == null && IntelIntegrated(Name))
                     {
                         OcUnsupported = true;
-                        why = "GPU Intel integrada: o overclock pelo IGCL só existe nas placas Intel Arc dedicadas" + (string.IsNullOrEmpty(why) ? "" : " · " + why);
+                        why = "Integrated Intel GPU: IGCL overclocking only exists on dedicated Intel Arc cards" + (string.IsNullOrEmpty(why) ? "" : " · " + why);
                     }
                 }
                 else
                 {
                     // Moore Threads, Lisuan, Zhaoxin/Glenfly, Loongson, Matrox...: nenhuma destas marcas publica uma biblioteca de overclock para Windows
                     string br = Brands.Gpu(Name, "");
-                    why = (br.Length > 0 ? br : Vendor) + ": o fabricante não oferece uma interface pública de overclock no Windows. Use o painel do próprio driver.";
+                    why = (br.Length > 0 ? br : Vendor) + ": the manufacturer does not offer a public overclocking interface on Windows. Use the driver's own control panel.";
                     OcUnsupported = true;
                 }
                 OcWhy = why ?? "";
@@ -414,12 +414,12 @@ namespace BunoTunner
             if (!o.HasValue && Win != null) { float? w = WinGpu.V(Win.FanRpm); if (w.HasValue) o = (int)w.Value; }
             return o;
         }
-        // v1.56: o registro guarda a data do driver como mes-dia-ano ("9-2-2026"): mostra no formato do idioma
+        // v1.56: o registro guarda a data do driver como mes-dia-ano ("9-2-2026"): mostra no formato de data do Windows
         static string DateFix(string s)
         {
             DateTime dt;
             if (!string.IsNullOrEmpty(s) && DateTime.TryParseExact(s.Trim(), new string[] { "M-d-yyyy", "M/d/yyyy", "MM-dd-yyyy", "MM/dd/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out dt))
-                return dt.ToString(Lang.Pick("dd/MM/yyyy", "yyyy-MM-dd"), CultureInfo.InvariantCulture);
+                return dt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             return s;
         }
         public int FanCount()
@@ -433,7 +433,7 @@ namespace BunoTunner
         public float? PackageW(out string src)
         {
             src = "";
-            if (Nv) { uint? p = Nvml.Power(H); if (p.HasValue) { src = Lang.Pick("NVML: placa inteira", "NVML: whole board"); return p.Value / 1000f; } }
+            if (Nv) { uint? p = Nvml.Power(H); if (p.HasValue) { src = "NVML: whole board"; return p.Value / 1000f; } }
             foreach (string n in new string[] { "Package", "PPT", "Total", "Board" })
             {
                 float? v = Lhm("Power", n);
@@ -465,7 +465,7 @@ namespace BunoTunner
                     int r = Nvml.SetFan(H, (uint)f, (uint)pct);
                     if (r != 0) { all = false; last = r; }
                 }
-                if (all) { msg = "OK (NVML): ventoinha(s) em " + pct + "%"; return true; }
+                if (all) { msg = "OK (NVML): fan(s) at " + pct + "%"; return true; }
                 nvErr = Nvml.Err(last);
             }
             int done = 0;
@@ -475,14 +475,14 @@ namespace BunoTunner
                     {
                         try { s.Control.SetSoftware(pct); done++; } catch (Exception) { }
                     }
-            if (done > 0) { msg = "OK (LibreHardwareMonitor): " + done + " canal(is) em " + pct + "%"; return true; }
+            if (done > 0) { msg = "OK (LibreHardwareMonitor): " + done + " channel(s) at " + pct + "%"; return true; }
             if (Oc != null && Oc.CanFan)
             {
                 string r = Oc.SetFan(pct);
                 if (GpuOc.IsOk(r)) { msg = r; return true; }
                 nvErr = (nvErr != null ? nvErr + " | " : "") + r;
             }
-            msg = "Falhou" + (nvErr != null ? " - " + nvErr : "") + ". Esta placa/driver não aceitou controle manual.";
+            msg = "Failed" + (nvErr != null ? " - " + nvErr : "") + ". This card/driver did not accept manual control.";
             return false;
         }
 
@@ -495,12 +495,12 @@ namespace BunoTunner
             if (r == 0) return "OK (NVML)";
             errs.Add("NVML: " + Nvml.Err(r));
             r = Nvml.SetOffsetNew(H, core ? 0 : 2, drv);
-            if (r == 0) return "OK (NVML novo)";
+            if (r == 0) return "OK (new NVML)";
             errs.Add("NVML2: " + Nvml.Err(r));
             string e = NvApi.SetOffset(NvApiIndex, core ? 0 : 4, drv * 1000);
             if (e == null) return "OK (NvAPI)";
             errs.Add(e);
-            return "FALHOU - " + string.Join(" | ", errs.ToArray());
+            return "FAILED - " + string.Join(" | ", errs.ToArray());
         }
 
         public bool SetFanAuto(out string msg)
@@ -524,7 +524,7 @@ namespace BunoTunner
                         try { s.Control.SetDefault(); ok = true; } catch (Exception) { }
                     }
             if (!ok && Oc != null && Oc.CanFan) ok = GpuOc.IsOk(Oc.FanAuto());
-            msg = ok ? "Controle automático (curva original da placa) restaurado." : "Não foi possível restaurar o modo automático.";
+            msg = ok ? "Automatic control (card's original curve) restored." : "Could not restore automatic mode.";
             return ok;
         }
 
@@ -538,40 +538,40 @@ namespace BunoTunner
             {
                 // sensores genericos do Windows: so aparecem (tem leitura) quando o leitor padrao nao le aquele tipo
                 WinGpu.Ad w = Win; Gpu me = this; string gw = "Windows - " + Name;
-                l.Add(Res(Mk(gw, "Uso da GPU", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.Util); }), "Load"));
-                l.Add(Res(Mk(gw, "Uso 3D", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.U3D); }), "Load"));
-                l.Add(Res(Mk(gw, "Uso de cópia", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UCopy); }), "Load"));
-                l.Add(Res(Mk(gw, "Decodificação de vídeo", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UDec); }), "Load"));
-                l.Add(Res(Mk(gw, "Codificação de vídeo", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UEnc); }), "Load"));
-                l.Add(Res(Mk(gw, "Uso de compute", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UComp); }), "Load"));
-                l.Add(Res(Mk(gw, "VRAM usada", "SmallData", delegate { return me.HasNative("SmallData") ? null : WinGpu.V(w.VramMB); }), "SmallData"));
-                l.Add(Res(Mk(gw, "Memória compartilhada usada", "SmallData", delegate { return me.HasNative("SmallData") ? null : WinGpu.V(w.SharedMB); }), "SmallData"));
-                l.Add(Res(Mk(gw, "VRAM em uso (%)", "Load", delegate { float? u = WinGpu.V(w.VramMB); return me.HasNative("SmallData") || !u.HasValue || w.DedMB <= 0 ? null : (float?)(100.0 * u.Value / w.DedMB); }), "SmallData"));
-                l.Add(Res(Mk(gw, "Temperatura", "Temperature", delegate { return me.HasNative("Temperature") ? null : WinGpu.V(w.TempC); }), "Temperature"));
-                l.Add(Res(Mk(gw, "Ventoinha (RPM)", "Fan", delegate { return me.HasNative("Fan") ? null : WinGpu.V(w.FanRpm); }), "Fan"));
-                l.Add(Res(Mk(gw, "Potência (% do limite)", "Load", delegate { return me.HasNative("Power") ? null : WinGpu.V(w.PowerPct); }), "Power"));
-                l.Add(Res(Mk(gw, "Clock do núcleo", "Clock", delegate { return me.HasNative("Clock") ? null : WinGpu.V(w.CoreMHz); }), "Clock"));
-                l.Add(Res(Mk(gw, "Clock da memória", "Clock", delegate { return me.HasNative("Clock") ? null : WinGpu.V(w.MemMHz); }), "Clock"));
+                l.Add(Res(Mk(gw, "GPU usage", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.Util); }), "Load"));
+                l.Add(Res(Mk(gw, "3D usage", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.U3D); }), "Load"));
+                l.Add(Res(Mk(gw, "Copy usage", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UCopy); }), "Load"));
+                l.Add(Res(Mk(gw, "Video decode", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UDec); }), "Load"));
+                l.Add(Res(Mk(gw, "Video encode", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UEnc); }), "Load"));
+                l.Add(Res(Mk(gw, "Compute usage", "Load", delegate { return me.HasNative("Load") ? null : WinGpu.V(w.UComp); }), "Load"));
+                l.Add(Res(Mk(gw, "VRAM used", "SmallData", delegate { return me.HasNative("SmallData") ? null : WinGpu.V(w.VramMB); }), "SmallData"));
+                l.Add(Res(Mk(gw, "Shared memory used", "SmallData", delegate { return me.HasNative("SmallData") ? null : WinGpu.V(w.SharedMB); }), "SmallData"));
+                l.Add(Res(Mk(gw, "VRAM in use (%)", "Load", delegate { float? u = WinGpu.V(w.VramMB); return me.HasNative("SmallData") || !u.HasValue || w.DedMB <= 0 ? null : (float?)(100.0 * u.Value / w.DedMB); }), "SmallData"));
+                l.Add(Res(Mk(gw, "Temperature", "Temperature", delegate { return me.HasNative("Temperature") ? null : WinGpu.V(w.TempC); }), "Temperature"));
+                l.Add(Res(Mk(gw, "Fan (RPM)", "Fan", delegate { return me.HasNative("Fan") ? null : WinGpu.V(w.FanRpm); }), "Fan"));
+                l.Add(Res(Mk(gw, "Power (% of limit)", "Load", delegate { return me.HasNative("Power") ? null : WinGpu.V(w.PowerPct); }), "Power"));
+                l.Add(Res(Mk(gw, "Core clock", "Clock", delegate { return me.HasNative("Clock") ? null : WinGpu.V(w.CoreMHz); }), "Clock"));
+                l.Add(Res(Mk(gw, "Memory clock", "Clock", delegate { return me.HasNative("Clock") ? null : WinGpu.V(w.MemMHz); }), "Clock"));
             }
             if (!Nv) return l;
             IntPtr h = H;
             string g = "NVML - " + Name;
-            l.Add(Mk(g, "Temperatura do núcleo", "Temperature", delegate { return F(Nvml.Temp(h)); }));
-            l.Add(Mk(g, "Uso do núcleo", "Load", delegate { uint a, b; return Nvml.GetUtil(h, out a, out b) ? (float?)a : null; }));
-            l.Add(Mk(g, "Uso do controlador de memória", "Load", delegate { uint a, b; return Nvml.GetUtil(h, out a, out b) ? (float?)b : null; }));
-            l.Add(Mk(g, "VRAM usada", "SmallData", delegate { ulong t, u; return Nvml.Mem(h, out t, out u) ? (float?)(u / 1048576.0) : null; }));
+            l.Add(Mk(g, "Core temperature", "Temperature", delegate { return F(Nvml.Temp(h)); }));
+            l.Add(Mk(g, "Core usage", "Load", delegate { uint a, b; return Nvml.GetUtil(h, out a, out b) ? (float?)a : null; }));
+            l.Add(Mk(g, "Memory controller usage", "Load", delegate { uint a, b; return Nvml.GetUtil(h, out a, out b) ? (float?)b : null; }));
+            l.Add(Mk(g, "VRAM used", "SmallData", delegate { ulong t, u; return Nvml.Mem(h, out t, out u) ? (float?)(u / 1048576.0) : null; }));
             l.Add(Mk(g, "VRAM total", "SmallData", delegate { ulong t, u; return Nvml.Mem(h, out t, out u) ? (float?)(t / 1048576.0) : null; }));
-            l.Add(Mk(g, "VRAM em uso (%)", "Load", delegate { ulong t, u; return Nvml.Mem(h, out t, out u) && t > 0 ? (float?)(100.0 * u / t) : null; }));
-            l.Add(Mk(g, "Consumo (watts)", "Power", delegate { uint? p = Nvml.Power(h); return p.HasValue ? (float?)(p.Value / 1000f) : null; }));
-            l.Add(Mk(g, "Limite de potência (TDP)", "Power", delegate { uint? p = Nvml.PowerLimit(h); return p.HasValue ? (float?)(p.Value / 1000f) : null; }));
-            l.Add(Mk(g, "Ventoinha (%)", "Control", delegate { return F(Nvml.Fan(h, 0)); }));
-            l.Add(Mk(g, "Ventoinha (RPM)", "Fan", delegate { return F(Nvml.FanRpm(h, 0)); }));
-            l.Add(Mk(g, "Clock do núcleo", "Clock", delegate { return F(Nvml.Clock(h, 0)); }));
+            l.Add(Mk(g, "VRAM in use (%)", "Load", delegate { ulong t, u; return Nvml.Mem(h, out t, out u) && t > 0 ? (float?)(100.0 * u / t) : null; }));
+            l.Add(Mk(g, "Power (watts)", "Power", delegate { uint? p = Nvml.Power(h); return p.HasValue ? (float?)(p.Value / 1000f) : null; }));
+            l.Add(Mk(g, "Power limit (TDP)", "Power", delegate { uint? p = Nvml.PowerLimit(h); return p.HasValue ? (float?)(p.Value / 1000f) : null; }));
+            l.Add(Mk(g, "Fan (%)", "Control", delegate { return F(Nvml.Fan(h, 0)); }));
+            l.Add(Mk(g, "Fan (RPM)", "Fan", delegate { return F(Nvml.FanRpm(h, 0)); }));
+            l.Add(Mk(g, "Core clock", "Clock", delegate { return F(Nvml.Clock(h, 0)); }));
             l.Add(Mk(g, "Clock SM", "Clock", delegate { return F(Nvml.Clock(h, 1)); }));
-            l.Add(Mk(g, "Clock da memória", "Clock", delegate { return F(Nvml.Clock(h, 2)); }));
-            l.Add(Mk(g, "Clock de video", "Clock", delegate { return F(Nvml.Clock(h, 3)); }));
-            l.Add(Mk(g, "PCIe - geração", "Factor", delegate { return F(Nvml.Pcie(h, false, false)); }));
-            l.Add(Mk(g, "PCIe - largura (x)", "Factor", delegate { return F(Nvml.Pcie(h, true, false)); }));
+            l.Add(Mk(g, "Memory clock", "Clock", delegate { return F(Nvml.Clock(h, 2)); }));
+            l.Add(Mk(g, "Video clock", "Clock", delegate { return F(Nvml.Clock(h, 3)); }));
+            l.Add(Mk(g, "PCIe - generation", "Factor", delegate { return F(Nvml.Pcie(h, false, false)); }));
+            l.Add(Mk(g, "PCIe - width (x)", "Factor", delegate { return F(Nvml.Pcie(h, true, false)); }));
             return l;
         }
 
@@ -582,61 +582,61 @@ namespace BunoTunner
             List<string[]> s = new List<string[]>();
             Action<string, string> add = delegate(string k, string v) { if (v != null) s.Add(new string[] { k, v }); };
             long regVram = 0;   // v1.56
-            add("Nome", Name);
-            add("Fabricante", Vendor);
+            add("Name", Name);
+            add("Manufacturer", Vendor);
             if (Nv)
             {
-                add("Driver NVIDIA", Nvml.Driver());
-                add("Arquitetura", Nvml.Arch(H));
+                add("NVIDIA driver", Nvml.Driver());
+                add("Architecture", Nvml.Arch(H));
                 add("Compute capability (CUDA)", Nvml.Compute(H));
-                add("Núcleos CUDA", Fm(Nvml.Cores(H), ""));
+                add("CUDA cores", Fm(Nvml.Cores(H), ""));
                 add("VBIOS", Nvml.Vbios(H));
                 add("UUID", Nvml.Uuid(H));
                 ulong t, u;
-                if (Nvml.Mem(H, out t, out u)) add("Memória de video (VRAM)", (t / 1048576UL) + " MB");
-                add("Barramento da memória", Fm(Nvml.MemBus(H), " bits"));
+                if (Nvml.Mem(H, out t, out u)) add("Video memory (VRAM)", (t / 1048576UL) + " MB");
+                add("Memory bus", Fm(Nvml.MemBus(H), " bits"));
                 uint? g1 = Nvml.Pcie(H, false, false), w1 = Nvml.Pcie(H, true, false), g2 = Nvml.Pcie(H, false, true), w2 = Nvml.Pcie(H, true, true);
-                if (g1.HasValue && w1.HasValue) add("PCIe (agora)", "Gen " + g1.Value + " x" + w1.Value);
-                if (g2.HasValue && w2.HasValue) add("PCIe (máximo da placa)", "Gen " + g2.Value + " x" + w2.Value);
-                string[] cn = { "Clock do núcleo", "Clock SM", "Clock da memória", "Clock de video" };
+                if (g1.HasValue && w1.HasValue) add("PCIe (now)", "Gen " + g1.Value + " x" + w1.Value);
+                if (g2.HasValue && w2.HasValue) add("PCIe (card maximum)", "Gen " + g2.Value + " x" + w2.Value);
+                string[] cn = { "Core clock", "Clock SM", "Memory clock", "Video clock" };
                 for (int i = 0; i < 4; i++)
                 {
                     uint? c = Nvml.Clock(H, i), m = Nvml.MaxClock(H, i);
-                    if (c.HasValue || m.HasValue) add(cn[i] + " (agora / máximo)", (c.HasValue ? c.Value.ToString() : "?") + " / " + (m.HasValue ? m.Value.ToString() : "?") + " MHz");
+                    if (c.HasValue || m.HasValue) add(cn[i] + " (now / max)", (c.HasValue ? c.Value.ToString() : "?") + " / " + (m.HasValue ? m.Value.ToString() : "?") + " MHz");
                 }
                 uint? pl = Nvml.PowerLimit(H), pd = Nvml.PowerDefault(H);
                 uint pmn, pmx;
                 // v1.56: so mostra o que faz sentido (notebooks podem devolver 0 a 5001 W)
                 bool prOk = Nvml.PowerRange(H, out pmn, out pmx), anyPow = false;
-                if (pl.HasValue && Nvml.PowerSane(pl.Value)) { add("Limite de potência atual", (pl.Value / 1000f).ToString("0") + " W"); anyPow = true; }
-                if (pd.HasValue && Nvml.PowerSane(pd.Value)) { add("Limite de potência padrão", (pd.Value / 1000f).ToString("0") + " W"); anyPow = true; }
-                if (prOk && Nvml.PowerSane(pmn) && Nvml.PowerSane(pmx) && pmx >= pmn) { add("Faixa de potência permitida", (pmn / 1000f).ToString("0") + Lang.Pick(" a ", " to ") + (pmx / 1000f).ToString("0") + " W"); anyPow = true; }
-                if (!anyPow && (pl.HasValue || pd.HasValue || prOk)) add("Limite de potência", "não informado pelo driver (comum em notebooks: o fabricante controla o TDP)");
-                add("Temp. de desligamento", Fm(Nvml.TempThr(H, 0), " \u00B0C"));
-                add("Temp. de slowdown (throttle)", Fm(Nvml.TempThr(H, 1), " \u00B0C"));
-                add("Temp. máxima da GPU", Fm(Nvml.TempThr(H, 2), " \u00B0C"));
-                add("Temp. máxima da memória", Fm(Nvml.TempThr(H, 3), " \u00B0C"));
-                add("Temp. alvo (limite de temperatura)", Fm(Nvml.TempThr(H, 5), " \u00B0C"));
-                add("Quantidade de ventoinhas", FanCount().ToString());
+                if (pl.HasValue && Nvml.PowerSane(pl.Value)) { add("Current power limit", (pl.Value / 1000f).ToString("0") + " W"); anyPow = true; }
+                if (pd.HasValue && Nvml.PowerSane(pd.Value)) { add("Default power limit", (pd.Value / 1000f).ToString("0") + " W"); anyPow = true; }
+                if (prOk && Nvml.PowerSane(pmn) && Nvml.PowerSane(pmx) && pmx >= pmn) { add("Allowed power range", (pmn / 1000f).ToString("0") + " to " + (pmx / 1000f).ToString("0") + " W"); anyPow = true; }
+                if (!anyPow && (pl.HasValue || pd.HasValue || prOk)) add("Power limit", "not reported by the driver (common on laptops: the maker controls the TDP)");
+                add("Shutdown temp.", Fm(Nvml.TempThr(H, 0), " \u00B0C"));
+                add("Slowdown temp. (throttle)", Fm(Nvml.TempThr(H, 1), " \u00B0C"));
+                add("Max GPU temp.", Fm(Nvml.TempThr(H, 2), " \u00B0C"));
+                add("Max memory temp.", Fm(Nvml.TempThr(H, 3), " \u00B0C"));
+                add("Target temp. (temperature limit)", Fm(Nvml.TempThr(H, 5), " \u00B0C"));
+                add("Number of fans", FanCount().ToString());
                 uint fmn, fmx;
-                if (Nvml.MinMaxFan(H, out fmn, out fmx)) add("Faixa da ventoinha (driver)", fmn + Lang.Pick("% a ", "% to ") + fmx + "%");
+                if (Nvml.MinMaxFan(H, out fmn, out fmx)) add("Fan range (driver)", fmn + "% to " + fmx + "%");
                 int? ps = Nvml.Pstate(H);
-                if (ps.HasValue) add("Estado de desempenho", "P" + ps.Value);
+                if (ps.HasValue) add("Performance state", "P" + ps.Value);
             }
             else
             {
-                add("Leitura de sensores", "LibreHardwareMonitor" + (Oc != null ? " + " + Oc.Backend : ""));
+                add("Sensor reading", "LibreHardwareMonitor" + (Oc != null ? " + " + Oc.Backend : ""));
                 long vram; string drv, drvDate;
                 GpuReg.Read(Name, out vram, out drv, out drvDate);
                 regVram = vram;
                 // v1.56: na integrada o driver informa a memoria dedicada e o LHM a compartilhada (antes saiam 2 linhas "Memoria de video")
                 float? lvm = Hw != null ? Lhm("SmallData", "Memory Total") : null;
                 bool split = vram > 0 && lvm.HasValue && Math.Abs(lvm.Value - vram / 1048576.0) > vram / 1048576.0 * 0.05;
-                if (vram > 0) add(split ? "Memória de vídeo dedicada (driver)" : "Memória de video (VRAM)", (vram / 1048576L) + " MB");
-                add("Driver (registro)", drv);
-                add("Data do driver (registro)", DateFix(drvDate));
-                string[] live = { "Temperature|Temperatura", "Temperature|Hot Spot|Temperatura hotspot", "Clock|Core|Clock do núcleo (agora)", "Clock|Memory|Clock da memória (agora)",
-                                  "Power|Consumo (agora)", "Load|Core|Uso do núcleo (agora)", "Fan|Ventoinha (RPM agora)", "Control|Ventoinha (% agora)" };
+                if (vram > 0) add(split ? "Dedicated video memory (driver)" : "Video memory (VRAM)", (vram / 1048576L) + " MB");
+                add("Driver (registry)", drv);
+                add("Driver date (registry)", DateFix(drvDate));
+                string[] live = { "Temperature|Temperature", "Temperature|Hot Spot|Hot spot temperature", "Clock|Core|Core clock (now)", "Clock|Memory|Memory clock (now)",
+                                  "Power|Power draw (now)", "Load|Core|Core usage (now)", "Fan|Fan (RPM now)", "Control|Fan (% now)" };
                 foreach (string lv in live)
                 {
                     string[] p = lv.Split('|');
@@ -646,66 +646,66 @@ namespace BunoTunner
                 }
                 if (Oc != null)
                 {
-                    add("--- Overclock / controle (" + Oc.Backend + ") ---", " ");
+                    add("--- Overclock / control (" + Oc.Backend + ") ---", " ");
                     Oc.Refresh();
                     Action<string, OcCap> cap = delegate(string k, OcCap c)
                     {
-                        if (c.Ok) add(k, "Ligado - faixa " + c.Min + Lang.Pick(" a ", " to ") + c.Max + " " + c.Unit);
-                        else add(k, "Indisponível (" + c.Why + ")");
+                        if (c.Ok) add(k, "On - range " + c.Min + " to " + c.Max + " " + c.Unit);
+                        else add(k, "Unavailable (" + c.Why + ")");
                     };
-                    cap("Offset do clock do núcleo", Oc.Core); cap("Offset do clock da memória", Oc.Mem);
-                    cap("Limite de potência", Oc.Power); cap("Limite de temperatura", Oc.Temp);
-                    add("Controle da ventoinha", Oc.CanFan ? "Ligado" : "Indisponível (placa/driver não expõe)");
-                    if (Oc.FanInfo.Length > 0) add("Ventoinha pelo driver", Oc.FanInfo);   // v1.57
-                    if (Oc.Note.Length > 0) add("Observação", Oc.Note);
+                    cap("Core clock offset", Oc.Core); cap("Memory clock offset", Oc.Mem);
+                    cap("Power limit", Oc.Power); cap("Temperature limit", Oc.Temp);
+                    add("Fan control", Oc.CanFan ? "On" : "Unavailable (board/driver does not expose it)");
+                    if (Oc.FanInfo.Length > 0) add("Fan via driver", Oc.FanInfo);   // v1.57
+                    if (Oc.Note.Length > 0) add("Note", Oc.Note);
                 }
-                else add("Overclock / ventoinha", "Indisponível (" + (OcWhy.Length > 0 ? OcWhy : "sem backend para este fabricante") + ")");
+                else add("Overclock / fan", "Unavailable (" + (OcWhy.Length > 0 ? OcWhy : "no backend for this manufacturer") + ")");
             }
             if (Hw != null)
             {
-                add("Tipo (LHM)", Hw.HardwareType.ToString());
+                add("Type (LHM)", Hw.HardwareType.ToString());
                 float? vm = Lhm("SmallData", "Memory Total");
                 if (vm.HasValue && !Nv)
                 {
                     double rm = regVram / 1048576.0;
-                    if (regVram <= 0) add("Memória de video (VRAM)", vm.Value.ToString("0") + " MB");
-                    else if (Math.Abs(vm.Value - rm) > rm * 0.05) add("Memória compartilhada com o sistema (LHM)", vm.Value.ToString("0") + " MB");
+                    if (regVram <= 0) add("Video memory (VRAM)", vm.Value.ToString("0") + " MB");
+                    else if (Math.Abs(vm.Value - rm) > rm * 0.05) add("Shared system memory (LHM)", vm.Value.ToString("0") + " MB");
                 }
-                add("Sensores expostos (LHM)", Hw.Sensors.Length.ToString());
+                add("Exposed sensors (LHM)", Hw.Sensors.Length.ToString());
             }
 
             if (Win != null)
             {
                 List<string> wl = new List<string>();
-                if (!HasNative("Load")) wl.Add("uso"); if (!HasNative("SmallData")) wl.Add("VRAM em uso");
-                if (!HasNative("Temperature")) wl.Add("temperatura"); if (!HasNative("Clock")) wl.Add("clocks"); if (!HasNative("Fan")) wl.Add("ventoinha");
-                add("Leitura genérica do Windows", wl.Count == 0 ? "não precisa (o leitor padrão lê tudo)" : "reserva ativa para: " + string.Join(", ", wl.ToArray()) + " (quando o driver informar)");
+                if (!HasNative("Load")) wl.Add("usage"); if (!HasNative("SmallData")) wl.Add("VRAM in use");
+                if (!HasNative("Temperature")) wl.Add("temperature"); if (!HasNative("Clock")) wl.Add("clocks"); if (!HasNative("Fan")) wl.Add("fan");
+                add("Generic Windows reading", wl.Count == 0 ? "not needed (the default reader reads everything)" : "fallback active for: " + string.Join(", ", wl.ToArray()) + " (when the driver reports it)");
             }
-            add("--- Recursos (ligado / desligado) ---", " ");
+            add("--- Features (on / off) ---", " ");
             ulong bt, bu;
             if (Nv && Nvml.Bar1(H, out bt, out bu))
             {
                 bool big = bt > 268435456UL;
-                add("Resizable BAR (Re-Size BAR)", (big ? "Ligado" : "Desligado") + " (BAR1 = " + (bt / 1048576UL) + " MB)");
-                add("Above 4G Decoding", big ? "Ligado (exigido pelo BAR grande)" : "Desligado ou não confirmado (BAR1 de 256 MB)");
+                add("Resizable BAR (Re-Size BAR)", (big ? "On" : "Off") + " (BAR1 = " + (bt / 1048576UL) + " MB)");
+                add("Above 4G Decoding", big ? "On (required by the large BAR)" : "Off or unconfirmed (256 MB BAR1)");
             }
-            else add("Resizable BAR / Above 4G Decoding", Nv ? "Indisponível" :
-                Vendor == "AMD" ? "Indisponível (a leitura exata só existe no driver NVIDIA; veja no AMD Adrenalin: Smart Access Memory, ou na BIOS)" :
-                "Indisponível (a leitura exata só existe no driver NVIDIA; confira na BIOS)");   // v1.61: a dica do Adrenalin so para AMD
-            add("Boot em modo UEFI (necessário p/ ReBAR)", Platform.UefiText());
-            add("Aceleração de GPU por hardware (HAGS)", Platform.Hags(Win));
-            add("Modo de jogo (Game Mode)", Platform.GameMode());
+            else add("Resizable BAR / Above 4G Decoding", Nv ? "Unavailable" :
+                Vendor == "AMD" ? "Unavailable (the exact reading only exists in the NVIDIA driver; check AMD Adrenalin: Smart Access Memory, or the BIOS)" :
+                "Unavailable (the exact reading only exists in the NVIDIA driver; check the BIOS)");   // v1.61: a dica do Adrenalin so para AMD
+            add("UEFI boot mode (required for ReBAR)", Platform.UefiText());
+            add("Hardware-accelerated GPU scheduling (HAGS)", Platform.Hags(Win));
+            add("Game Mode", Platform.GameMode());
             if (Nv)
             {
                 int? da = Nvml.DisplayActive(H);
-                if (da.HasValue) add("Monitor conectado / display ativo", da.Value == 1 ? "Ligado" : "Desligado");
+                if (da.HasValue) add("Connected monitor / active display", da.Value == 1 ? "On" : "Off");
                 int? ecc = Nvml.EccCurrent(H);
-                add("ECC da memória", ecc.HasValue ? (ecc.Value == 1 ? "Ligado" : "Desligado") : "Indisponível (placa sem ECC)");
+                add("Memory ECC", ecc.HasValue ? (ecc.Value == 1 ? "On" : "Off") : "Unavailable (board without ECC)");
                 int? gsp = Nvml.Gsp(H);
-                if (gsp.HasValue) add("Firmware GSP", gsp.Value == 1 ? "Ligado" : "Desligado");
+                if (gsp.HasValue) add("GSP firmware", gsp.Value == 1 ? "On" : "Off");
                 int? cm = Nvml.ComputeMode(H);
-                if (cm.HasValue) add("Modo de computação", cm.Value == 0 ? "Padrão" : (cm.Value == 2 ? "Proibido" : "Exclusivo"));
-                add("Limitação de clock agora", Nvml.Throttle(H));
+                if (cm.HasValue) add("Compute mode", cm.Value == 0 ? "Default" : (cm.Value == 2 ? "Forbidden" : "Exclusive"));
+                add("Current clock limit", Nvml.Throttle(H));
             }
             return s;
         }
@@ -727,18 +727,18 @@ namespace BunoTunner
                     foreach (ManagementBaseObject mo in col)
                     {
                         if (!Util.SameName(CpuInfo.P(mo, "Name"), gpuName)) { mo.Dispose(); continue; }
-                        add("Versão do driver (Windows)", CpuInfo.P(mo, "DriverVersion"));
+                        add("Driver version (Windows)", CpuInfo.P(mo, "DriverVersion"));
                         string dd = CpuInfo.P(mo, "DriverDate");
                         if (!string.IsNullOrEmpty(dd))
                         {
-                            try { add("Data do driver", ManagementDateTimeConverter.ToDateTime(dd).ToString("dd/MM/yyyy")); } catch (Exception) { }
+                            try { add("Driver date", ManagementDateTimeConverter.ToDateTime(dd).ToString("yyyy-MM-dd")); } catch (Exception) { }
                         }
                         string hr = CpuInfo.P(mo, "CurrentHorizontalResolution"), vr = CpuInfo.P(mo, "CurrentVerticalResolution");
-                        if (hr != null && vr != null) add("Resolução atual", hr + " x " + vr);
+                        if (hr != null && vr != null) add("Current resolution", hr + " x " + vr);
                         string rf = CpuInfo.P(mo, "CurrentRefreshRate");
-                        if (rf != null) add("Taxa de atualização do monitor", rf + " Hz");
-                        add("Processador de video", CpuInfo.P(mo, "VideoProcessor"));
-                        add("ID de hardware (PNP)", CpuInfo.P(mo, "PNPDeviceID"));
+                        if (rf != null) add("Monitor refresh rate", rf + " Hz");
+                        add("Video processor", CpuInfo.P(mo, "VideoProcessor"));
+                        add("Hardware ID (PNP)", CpuInfo.P(mo, "PNPDeviceID"));
                         mo.Dispose();
                         break;
                     }
@@ -789,17 +789,17 @@ namespace BunoTunner
         }
         static string Names(string v)
         {
-            if (v == "NVIDIA") return Lang.Pick("Painel de Controle NVIDIA ou NVIDIA App", "NVIDIA Control Panel or NVIDIA App");
+            if (v == "NVIDIA") return "NVIDIA Control Panel or NVIDIA App";
             if (v == "AMD") return "AMD Software: Adrenalin Edition";
-            return "Intel Graphics Software, Arc Control " + Lang.Pick("ou", "or") + " Graphics Command Center";
+            return "Intel Graphics Software, Arc Control or Graphics Command Center";
         }
         public static void Open(Control owner, Gpu g, Action done)
         {
             string v = Vendor(g);
-            if (g == null) { Dlg.Show(owner, "Nenhuma GPU selecionada.", "BunoTunner"); done(); return; }
+            if (g == null) { MessageBox.Show(owner, "No GPU selected.", "BunoTunner"); done(); return; }
             if (v.Length == 0)
             {
-                Dlg.Show(owner, Lang.Pick("Não conheço um painel de controle para esta placa de vídeo: ", "I don't know a control panel for this graphics card: ") + g.Name, "BunoTunner");
+                MessageBox.Show(owner, "I don't know a control panel for this graphics card: " + g.Name, "BunoTunner");
                 done(); return;
             }
             Th.ThreadPool.QueueUserWorkItem(delegate
@@ -825,8 +825,8 @@ namespace BunoTunner
                     if (owner.IsHandleCreated && !owner.IsDisposed)
                         owner.BeginInvoke(new Action(delegate
                         {
-                            if (!ok) Dlg.Show(owner, err != null ? Lang.Pick("Não foi possível abrir o painel: ", "Could not open the panel: ") + err
-                                : Lang.Pick("Não encontrei o painel de controle da " + v + " instalado (" + Names(v) + ").", "The " + v + " control panel was not found (" + Names(v) + ")."), "BunoTunner");
+                            if (!ok) MessageBox.Show(owner, err != null ? "Could not open the panel: " + err
+                                : "The " + v + " control panel was not found (" + Names(v) + ").", "BunoTunner");
                             done();
                         }));
                 }

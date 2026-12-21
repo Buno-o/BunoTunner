@@ -34,7 +34,9 @@ namespace BunoTunner
     {
         [DllImport("kernel32.dll")] static extern bool GetFirmwareType(out int t);
         [DllImport("kernel32.dll")] static extern bool IsProcessorFeaturePresent(uint f);
-        public const string On = "Ligado", Off = "Desligado", NA = "Indisponível";
+        public const string On = "On", Off = "Off", NA = "Unavailable";
+        // o valor e um destes estados? (a palavra inteira: "On", "On (...)"; nao vale para um nome como "Onda")
+        public static bool Is(string v, string st) { return v.StartsWith(st, StringComparison.Ordinal) && (v.Length == st.Length || !char.IsLetterOrDigit(v[st.Length])); }
 
         static object Reg(RegistryKey root, string sub, string name)
         {
@@ -56,12 +58,12 @@ namespace BunoTunner
             try
             {
                 int t;
-                if (GetFirmwareType(out t)) { if (t == 2) return On + " (UEFI)"; if (t == 1) return Off + " (BIOS legado / CSM)"; }
+                if (GetFirmwareType(out t)) { if (t == 2) return On + " (UEFI)"; if (t == 1) return Off + " (legacy BIOS / CSM)"; }
             }
             catch (Exception) { }
             return NA;
         }
-        public static string SecureBoot() { return Flag(Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled"), 1, NA + " (BIOS legado ou sem suporte)"); }
+        public static string SecureBoot() { return Flag(Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled"), 1, NA + " (legacy BIOS or unsupported)"); }
         // v1.59: le do adaptador (D3DKMT). No Windows 11 a chave HwSchMode costuma nao existir quando vale o padrao,
         // e antes isso aparecia como "Indisponivel" mesmo em placas com HAGS ligado
         public static string Hags(WinGpu.Ad a)
@@ -69,14 +71,14 @@ namespace BunoTunner
             int s = WinGpu.Hags(a);
             if (s == 2) return On;
             if (s == 1) return Off;
-            if (s == 0) return NA + " (placa/driver sem suporte)";
+            if (s == 0) return NA + " (graphics card/driver without support)";
             object v = Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode");
-            return v == null ? "Padrão do Windows (não lido do driver)" : Flag(v, 2, NA);
+            return v == null ? "Windows default (not read from the driver)" : Flag(v, 2, NA);
         }
         public static string GameMode()
         {
             object v = Reg(Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled");
-            return v == null ? "Padrão do Windows (não alterado)" : Flag(v, 1, NA);
+            return v == null ? "Windows default (unchanged)" : Flag(v, 1, NA);
         }
         static string Hvci()
         {
@@ -97,14 +99,14 @@ namespace BunoTunner
         public static List<string[]> Fast()
         {
             List<string[]> l = new List<string[]>();
-            l.Add(new string[] { "Sistema operacional", OsName() });
-            l.Add(new string[] { "Boot em modo UEFI", UefiText() });
+            l.Add(new string[] { "Operating system", OsName() });
+            l.Add(new string[] { "UEFI boot mode", UefiText() });
             l.Add(new string[] { "Secure Boot", SecureBoot() });
-            l.Add(new string[] { "Virtualização no firmware (VT-x / AMD-V)", Feature(21) });
-            l.Add(new string[] { "SLAT (paginação aninhada)", Feature(20) });
-            l.Add(new string[] { "DEP / NX (proteção de execução)", Feature(12) });
-            l.Add(new string[] { "Integridade de memória (HVCI)", Hvci() });
-            l.Add(new string[] { "Inicialização rápida (Fast Startup)", FastStartup() });
+            l.Add(new string[] { "Virtualization in firmware (VT-x / AMD-V)", Feature(21) });
+            l.Add(new string[] { "SLAT (nested paging)", Feature(20) });
+            l.Add(new string[] { "DEP / NX (execution protection)", Feature(12) });
+            l.Add(new string[] { "Memory integrity (HVCI)", Hvci() });
+            l.Add(new string[] { "Fast Startup", FastStartup() });
             return l;
         }
 
@@ -129,7 +131,7 @@ namespace BunoTunner
             object en = Wmi(tscope, "SELECT * FROM Win32_Tpm", "IsEnabled_InitialValue");
             object ver = Wmi(tscope, "SELECT * FROM Win32_Tpm", "SpecVersion");
             string tpm;
-            if (en == null) tpm = NA + " (sem TPM ou desativado no firmware)";
+            if (en == null) tpm = NA + " (no TPM or disabled in firmware)";
             else
             {
                 tpm = Convert.ToBoolean(en) ? On : Off;
@@ -142,12 +144,12 @@ namespace BunoTunner
             if (vbs != null)
             {
                 int n = Convert.ToInt32(vbs);
-                vb = n == 2 ? On + " (em execução)" : (n == 1 ? On + " (aguardando reinicio)" : Off);
+                vb = n == 2 ? On + " (running)" : (n == 1 ? On + " (waiting for reboot)" : Off);
             }
-            l.Add(new string[] { "Segurança baseada em virtualização (VBS)", vb });
+            l.Add(new string[] { "Virtualization-based security (VBS)", vb });
 
             object hv = Wmi(@"\\.\root\CIMV2", "SELECT * FROM Win32_ComputerSystem", "HypervisorPresent");
-            l.Add(new string[] { "Hypervisor ativo (Hyper-V / WSL2)", hv == null ? NA : (Convert.ToBoolean(hv) ? On : Off) });
+            l.Add(new string[] { "Hypervisor active (Hyper-V / WSL2)", hv == null ? NA : (Convert.ToBoolean(hv) ? On : Off) });
             return l;
         }
     }
@@ -426,10 +428,10 @@ namespace BunoTunner
                 if (dv == "43F4") p21++;
                 else if (dv == "57AD" || dv == "57A3" || dv == "57A4") amd = "AMD X570";
                 else if ((dv == "43E9" || dv == "43EB" || dv == "43EE") && amd.Length == 0) amd = "AMD B550 / A520";
-                else if ((dv == "43C6" || dv == "43C7" || dv == "43C8" || dv == "43D0" || dv == "43D5") && amd.Length == 0) amd = "AMD " + Lang.Pick("série", "series") + " 400 (B450 / X470)";
-                else if ((dv == "43B4" || dv == "43B5" || dv == "43B6" || dv == "43B7" || dv == "43B9" || dv == "43BA" || dv == "43BB" || dv == "43BC") && amd.Length == 0) amd = "AMD " + Lang.Pick("série", "series") + " 300 (A320 / B350 / X370)";
+                else if ((dv == "43C6" || dv == "43C7" || dv == "43C8" || dv == "43D0" || dv == "43D5") && amd.Length == 0) amd = "AMD 400 series (B450 / X470)";
+                else if ((dv == "43B4" || dv == "43B5" || dv == "43B6" || dv == "43B7" || dv == "43B9" || dv == "43BA" || dv == "43BB" || dv == "43BC") && amd.Length == 0) amd = "AMD 300 series (A320 / B350 / X370)";
             }
-            if (p21 >= 2) return "AMD X670 / X870E (2 chips Promontory 21)";
+            if (p21 >= 2) return "AMD X670 / X870E (2x Promontory 21)";
             if (p21 == 1) return "AMD A620 / B650 / B850 / X870 (Promontory 21)";
             return amd;
         }
@@ -440,15 +442,15 @@ namespace BunoTunner
             switch (t)
             {
                 case 3: return "Desktop";
-                case 4: return Lang.Pick("Desktop compacto", "Low profile desktop");
-                case 6: return Lang.Pick("Mini torre", "Mini tower");
-                case 7: return Lang.Pick("Torre", "Tower");
+                case 4: return "Low profile desktop";
+                case 6: return "Mini tower";
+                case 7: return "Tower";
                 case 8: case 9: case 10: case 14: return "Notebook";
-                case 13: return Lang.Pick("Tudo em um (All-in-One)", "All-in-One");
-                case 15: return Lang.Pick("Compacto (space-saving)", "Space-saving");
-                case 17: case 23: return Lang.Pick("Servidor", "Server");
+                case 13: return "All-in-One";
+                case 15: return "Space-saving";
+                case 17: case 23: return "Server";
                 case 30: return "Tablet";
-                case 31: case 32: return Lang.Pick("Notebook conversível / destacável", "Convertible / detachable");
+                case 31: case 32: return "Convertible / detachable";
                 case 34: case 35: case 36: return "Mini PC";
                 default: return "";
             }
@@ -481,10 +483,10 @@ namespace BunoTunner
                 case 0x06: case 0x0E: return "PCI";
                 case 0x0F: case 0x10: case 0x11: case 0x13: return "AGP";
                 case 0x12: return "PCI-X";
-                case 0x14: return Lang.Pick("M.2 (chave A)", "M.2 (key A)");
-                case 0x15: return Lang.Pick("M.2 (chave E, Wi-Fi)", "M.2 (key E, Wi-Fi)");
-                case 0x16: return Lang.Pick("M.2 (chave B)", "M.2 (key B)");
-                case 0x17: return Lang.Pick("M.2 (chave M, SSD)", "M.2 (key M, SSD)");
+                case 0x14: return "M.2 (key A)";
+                case 0x15: return "M.2 (key E, Wi-Fi)";
+                case 0x16: return "M.2 (key B)";
+                case 0x17: return "M.2 (key M, SSD)";
                 case 0x1F: case 0x20: case 0x24: case 0x25: return "U.2";
                 case 0x21: case 0x22: case 0x23: return "Mini PCIe";
                 default: return w.Length > 0 ? "Slot " + w : "";
@@ -495,11 +497,11 @@ namespace BunoTunner
             switch (t)
             {
                 case 0x10: return "USB";
-                case 0x0D: return Lang.Pick("Teclado PS/2", "PS/2 keyboard");
-                case 0x0E: return "Mouse PS/2";
-                case 0x1C: return Lang.Pick("Vídeo", "Video");
-                case 0x1D: return Lang.Pick("Áudio", "Audio");
-                case 0x1F: return Lang.Pick("Rede", "Network");
+                case 0x0D: return "PS/2 keyboard";
+                case 0x0E: return "PS/2 mouse";
+                case 0x1C: return "Video";
+                case 0x1D: return "Audio";
+                case 0x1F: return "Network";
                 case 0x20: return "SATA";
                 case 0x21: return "SAS";
                 case 0x23: return "Thunderbolt";
@@ -507,12 +509,12 @@ namespace BunoTunner
                 case 0x1E: return "Modem";
                 case 0x0F: return "SCSI";
             }
-            if (t >= 0x01 && t <= 0x05) return Lang.Pick("Paralela", "Parallel");
+            if (t >= 0x01 && t <= 0x05) return "Parallel";
             if (t >= 0x06 && t <= 0x0C) return "Serial (COM)";
             if (inner == 0x22) return "SATA";
             if (inner == 0x23) return "USB-C";
-            if (inner == 0x1F) return Lang.Pick("Áudio", "Audio");
-            return Lang.Pick("Outros", "Other");
+            if (inner == 0x1F) return "Audio";
+            return "Other";
         }
         static string Join(List<string> l, int max)
         {
@@ -566,7 +568,7 @@ namespace BunoTunner
             Match dm = Regex.Match(bdate, @"^(\d{1,2})/(\d{1,2})/(\d{4})$");
             if (dm.Success) d.BiosDate = int.Parse(dm.Groups[2].Value).ToString("00") + "/" + int.Parse(dm.Groups[1].Value).ToString("00") + "/" + dm.Groups[3].Value;
             else if (bi["ReleaseDate"].Length >= 8) d.BiosDate = bi["ReleaseDate"].Substring(6, 2) + "/" + bi["ReleaseDate"].Substring(4, 2) + "/" + bi["ReleaseDate"].Substring(0, 4);
-            if (Lang.Cur == 1 && d.BiosDate.Length == 10) d.BiosDate = d.BiosDate.Substring(6, 4) + "-" + d.BiosDate.Substring(3, 2) + "-" + d.BiosDate.Substring(0, 2);
+            if (d.BiosDate.Length == 10) d.BiosDate = d.BiosDate.Substring(6, 4) + "-" + d.BiosDate.Substring(3, 2) + "-" + d.BiosDate.Substring(0, 2);
             d.Ami = d.BiosVendor.IndexOf("American Megatrends", StringComparison.OrdinalIgnoreCase) >= 0 || Regex.IsMatch(d.BiosVendor, @"\bAMI\b");
             string rom = "";
             if (t0 != null && t0.B(9) >= 0)
@@ -597,7 +599,7 @@ namespace BunoTunner
                 if (sz == 0x7FFF && m.D(0x1C) > 0) mb = m.D(0x1C);
                 else if (sz > 0 && sz != 0xFFFF) mb = (sz & 0x8000) != 0 ? (sz & 0x7FFF) / 1024.0 : sz;
                 string loc = m.Str(0x10); if (loc.Length == 0) loc = m.Str(0x11); else loc = RamInfo.Label(loc, m.Str(0x11));   // v1.55: com o canal
-                if (mb <= 0) { dimms.Add(new string[] { loc, Lang.Pick("vazio", "empty") }); continue; }
+                if (mb <= 0) { dimms.Add(new string[] { loc, "empty" }); continue; }
                 used++; totMb += mb;
                 string ty = MemType(m.B(0x12)); if (mtype.Length == 0) mtype = ty;
                 int sp = m.W(0x20) > 0 && m.F.Length > 0x21 ? m.W(0x20) : m.W(0x15);
@@ -613,44 +615,44 @@ namespace BunoTunner
             d.Chipset = Chipset(d.Brand, laptop, product);
 
             // ---- linhas ----
-            sec(Lang.Pick("Placa-mãe", "Motherboard"));
-            add("Fabricante", maker);
-            add("Modelo", product);
-            add("Revisão", d.Rev);
-            if (d.Rev.Length == 0 && !Junk(d.RevRaw)) add("Versão da placa (texto do fabricante)", d.RevRaw);   // v1.56
-            add("Número de série", serial);
+            sec("Motherboard");
+            add("Manufacturer", maker);
+            add("Model", product);
+            add("Revision", d.Rev);
+            if (d.Rev.Length == 0 && !Junk(d.RevRaw)) add("Board version (maker's text)", d.RevRaw);   // v1.56
+            add("Serial number", serial);
             add("Chipset", d.Chipset);
-            add("Gabinete", chassis);
+            add("Case", chassis);
             if (sysModel.Length > 0 && !string.Equals(sysModel, product, StringComparison.OrdinalIgnoreCase))
             {
-                sec(Lang.Pick("Sistema (PC / notebook)", "System (PC / laptop)"));
-                add("Fabricante do sistema", sysMaker);
-                add("Modelo do sistema", sysModel);
-                add("Família do sistema", family);
+                sec("System (PC / laptop)");
+                add("System maker", sysMaker);
+                add("System model", sysModel);
+                add("System family", family);
                 add("SKU", sku);
             }
             sec("BIOS / UEFI");
-            add("Fabricante da BIOS", d.BiosVendor);
-            add("Versão da BIOS", d.BiosVer);
-            add("Data da BIOS", d.BiosDate);
-            if (d.CpuVendor == "AMD") add("Versão do AGESA (AMD)", d.Agesa.Length > 0 ? d.Agesa : Lang.Pick("não informado pela BIOS", "not reported by the BIOS"));
-            add("Tamanho da ROM", rom);
-            if (Smbios.Major > 0) add("Versão do SMBIOS", Smbios.Major + "." + Smbios.Minor);
-            add("Firmware do controlador embarcado (EC)", ec);
-            add("Boot em modo UEFI", Platform.UefiText());
+            add("BIOS vendor", d.BiosVendor);
+            add("BIOS version", d.BiosVer);
+            add("BIOS date", d.BiosDate);
+            if (d.CpuVendor == "AMD") add("AGESA version (AMD)", d.Agesa.Length > 0 ? d.Agesa : "not reported by the BIOS");
+            add("ROM size", rom);
+            if (Smbios.Major > 0) add("SMBIOS version", Smbios.Major + "." + Smbios.Minor);
+            add("Embedded controller (EC) firmware", ec);
+            add("UEFI boot mode", Platform.UefiText());
             add("Secure Boot", Platform.SecureBoot());
             try { List<string[]> sl = Platform.Slow(); if (sl.Count > 0) add("TPM", sl[0][1]); } catch (Exception) { }
 
-            sec(Lang.Pick("Processador e memória", "Processor and memory"));
-            add("Soquete", d.Socket);
-            add("Processador instalado", Regex.Replace(cpu["Name"], @"\s+", " "));
-            if (slots > 0) add("Slots de memória", slots + " (" + used + " " + Lang.Pick(used == 1 ? "ocupado" : "ocupados", "in use") + ")");
-            if (maxKb > 0) add("Memória máxima suportada (informada pela BIOS)", Gb(maxKb / 1024.0));
-            if (totMb > 0) add("Memória instalada", Gb(totMb) + (mtype.Length > 0 ? " " + mtype : "") + (mspeed > 0 ? " — " + mspeed + " MT/s" : ""));
+            sec("Processor and memory");
+            add("Socket", d.Socket);
+            add("Installed processor", Regex.Replace(cpu["Name"], @"\s+", " "));
+            if (slots > 0) add("Memory slots", slots + " (" + used + " in use)");
+            if (maxKb > 0) add("Maximum supported memory (reported by the BIOS)", Gb(maxKb / 1024.0));
+            if (totMb > 0) add("Installed memory", Gb(totMb) + (mtype.Length > 0 ? " " + mtype : "") + (mspeed > 0 ? " — " + mspeed + " MT/s" : ""));
             if (ecc > 0)
             {
-                string es = ecc == 3 ? Lang.Pick("não", "no") : ecc == 5 || ecc == 6 ? "ECC" : ecc == 4 ? Lang.Pick("paridade", "parity") : ecc == 7 ? "CRC" : "";
-                add("Correção de erros (ECC)", es);
+                string es = ecc == 3 ? "no" : ecc == 5 || ecc == 6 ? "ECC" : ecc == 4 ? "parity" : ecc == 7 ? "CRC" : "";
+                add("Error correction (ECC)", es);
             }
             foreach (string[] dm2 in dimms) if (dm2[0].Length > 0) R.Add(new string[] { "Slot " + dm2[0], dm2[1] });
 
@@ -658,12 +660,12 @@ namespace BunoTunner
             if (s9.Count > 0)
             {
                 int inUse = 0; foreach (Smbios.St s in s9) if (s.B(7) == 4) inUse++;
-                sec(Lang.Pick("Slots de expansão (informados pela BIOS)", "Expansion slots (as reported by the BIOS)"));
-                add("Slots de expansão", s9.Count + " (" + inUse + " " + Lang.Pick("em uso", "in use") + ")");
+                sec("Expansion slots (as reported by the BIOS)");
+                add("Expansion slots", s9.Count + " (" + inUse + " in use)");
                 foreach (Smbios.St s in s9)
                 {
                     string ty = SlotType(s.B(5), s.B(6)).Trim();
-                    string us = s.B(7) == 4 ? Lang.Pick("em uso", "in use") : s.B(7) == 3 ? Lang.Pick("livre", "available") : s.B(7) == 5 ? Lang.Pick("indisponível", "unavailable") : "";
+                    string us = s.B(7) == 4 ? "in use" : s.B(7) == 3 ? "available" : s.B(7) == 5 ? "unavailable" : "";
                     string nm = s.Str(4); if (nm.Length == 0) nm = "Slot " + (R.Count);
                     string v = (ty + (us.Length > 0 ? (ty.Length > 0 ? " — " : "") + us : "")).Trim();
                     R.Add(new string[] { nm, v.Length > 0 ? v : "-" });
@@ -682,16 +684,16 @@ namespace BunoTunner
                     if (!ports.ContainsKey(k)) { ports[k] = new List<string>(); order.Add(k); }
                     ports[k].Add(nm);
                 }
-                sec(Lang.Pick("Conectores (informados pela BIOS)", "Connectors (as reported by the BIOS)"));
+                sec("Connectors (as reported by the BIOS)");
                 foreach (string k in order) R.Add(new string[] { k, ports[k].Count + ": " + Join(ports[k], 10) });
             }
 
             // dispositivos integrados
-            sec(Lang.Pick("Dispositivos integrados e controladoras", "Onboard devices and controllers"));
+            sec("Onboard devices and controllers");
             List<string> snd = new List<string>();
             foreach (string n in WmiAll("SELECT Name FROM Win32_SoundDevice", "Name"))
                 if (!Regex.IsMatch(n, @"NVIDIA|AMD High Definition Audio|Intel\(R\) Display Audio|Virtual|Steam Streaming|VB-Audio|Voicemeeter|Broadcast|Oculus|Bluetooth", RegexOptions.IgnoreCase)) snd.Add(n);
-            add("Áudio", Join(snd, 4));
+            add("Audio", Join(snd, 4));
             List<string> net = new List<string>();
             try
             {
@@ -705,13 +707,13 @@ namespace BunoTunner
                     }
             }
             catch (Exception) { }
-            add("Rede (Ethernet / Wi-Fi)", Join(net, 4));
+            add("Network (Ethernet / Wi-Fi)", Join(net, 4));
             List<string> usb = WmiAll("SELECT Name FROM Win32_USBController", "Name");
-            if (usb.Count > 0) add("Controladoras USB", usb.Count + ": " + Join(usb, 3));
+            if (usb.Count > 0) add("USB controllers", usb.Count + ": " + Join(usb, 3));
             List<string> sto = WmiAll("SELECT Name FROM Win32_IDEController", "Name");
             foreach (string n in WmiAll("SELECT Name FROM Win32_SCSIController", "Name"))
                 if (!Regex.IsMatch(n, @"Storage Spaces|iSCSI|Virtual", RegexOptions.IgnoreCase)) sto.Add(n);
-            add("Controladoras de armazenamento", Join(sto, 4));
+            add("Storage controllers", Join(sto, 4));
 
             // sensores (Super I/O e controlador embarcado, pelo LibreHardwareMonitor)
             Dictionary<string, int[]> chips = new Dictionary<string, int[]>();
@@ -730,26 +732,26 @@ namespace BunoTunner
             catch (Exception) { }
             if (corder.Count > 0)
             {
-                sec(Lang.Pick("Sensores da placa", "Board sensors"));
+                sec("Board sensors");
                 foreach (string ch in corder)
                 {
                     int[] c = chips[ch];
-                    string k = ch.StartsWith("EC: ") ? "Controlador embarcado (EC)" : "Chip Super I/O";
+                    string k = ch.StartsWith("EC: ") ? "Embedded controller (EC)" : "Super I/O chip";
                     string nm = ch.StartsWith("EC: ") ? ch.Substring(4) : ch;
-                    R.Add(new string[] { k, nm + " — " + c[0] + " " + Lang.Pick("temperaturas", "temperatures") + ", " + c[1] + " " + Lang.Pick("ventoinhas", "fans") + ", " + c[2] + " " + Lang.Pick("tensões", "voltages") });
+                    R.Add(new string[] { k, nm + " — " + c[0] + " temperatures" + ", " + c[1] + " fans" + ", " + c[2] + " voltages" });
                 }
             }
 
             // principais informacoes (grade do cabecalho)
             Action<string, string> head = delegate(string k, string v) { if (!string.IsNullOrEmpty(v) && !Junk(v) && d.Head.Count < 6) d.Head.Add(new string[] { k, v }); };
             head("Chipset", d.Chipset);
-            head("Soquete", d.Socket);
+            head("Socket", d.Socket);
             head("BIOS", d.BiosVer);
-            if (d.Agesa.Length > 0) head("AGESA", FwScan.Ver(d.Agesa)); else head("Data da BIOS", d.BiosDate);   // v1.54 (v1.64: so a versao no cabecalho)
-            if (slots > 0) head("Slots de RAM", slots + " (" + used + " " + Lang.Pick(used == 1 ? "ocupado" : "ocupados", "in use") + ")");
-            if (maxKb > 0) head("Memória máx.", Gb(maxKb / 1024.0));
-            head("Gabinete", chassis);
-            head("Revisão", d.Rev);
+            if (d.Agesa.Length > 0) head("AGESA", FwScan.Ver(d.Agesa)); else head("BIOS date", d.BiosDate);   // v1.54 (v1.64: so a versao no cabecalho)
+            if (slots > 0) head("RAM slots", slots + " (" + used + " in use)");
+            if (maxKb > 0) head("Max. memory", Gb(maxKb / 1024.0));
+            head("Case", chassis);
+            head("Revision", d.Rev);
             return d;
         }
     }
@@ -869,9 +871,9 @@ namespace BunoTunner
                 if (a.Length == 0) continue;
                 string ver = Regex.Replace(f.Version.Length > 0 ? f.Version : f.Title, @"\s*\(\s*beta[^)]*\)", " beta", RegexOptions.IgnoreCase).Trim();   // v1.56: sem parenteses duplos
                 src = i == at
-                    ? Lang.Pick("pela descrição da BIOS " + ver + " no site da " + d.Brand, "from the BIOS " + ver + " notes on the " + d.Brand + " website")
-                    : Lang.Pick("pelo site da " + d.Brand + ": última versão citada, na BIOS " + ver + ", anterior à instalada", "from the " + d.Brand + " website: last version mentioned, in BIOS " + ver + ", older than the installed one");
-                if (est) src = Lang.Pick("estimado pela data (a BIOS instalada " + d.BiosVer + " não está mais no site): ", "estimated by date (the installed BIOS " + d.BiosVer + " is no longer on the website): ") + src;
+                    ? "from the BIOS " + ver + " notes on the " + d.Brand + " website"
+                    : "from the " + d.Brand + " website: last version mentioned, in BIOS " + ver + ", older than the installed one";
+                if (est) src = "estimated by date (the installed BIOS " + d.BiosVer + " is no longer on the website): " + src;
                 return a;
             }
             return "";
@@ -880,7 +882,7 @@ namespace BunoTunner
         // pagina da placa-mae: le a lista de BIOS do site uma vez por placa/versao
         public static string VendorCached(MoboData d, out string src)
         {
-            string key = d.Brand + "|" + d.Board + "|" + d.BiosVer + "|" + (Lang.ForcePt ? 0 : Lang.Cur);
+            string key = d.Brand + "|" + d.Board + "|" + d.BiosVer;
             string[] v;
             lock (vend) if (vend.TryGetValue(key, out v)) { src = v[1]; return v[0]; }
             string a = "";

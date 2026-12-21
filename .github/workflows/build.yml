@@ -3,10 +3,10 @@ name: Build BunoTunner
 on:
   push:
     branches: [ main ]
-    # v1.59: mudancas so em textos/documentacao nao geram build novo
+    # v1.59: changes only in texts/documentation do not trigger a new build
     paths-ignore:
       - '**.md'
-      - 'LEIA-ME.txt'
+      - 'README.txt'
       - 'LICENSE'
       - 'tests/**'
       - 'testes.cmd'
@@ -21,16 +21,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # v1.59: as DLLs do LibreHardwareMonitor ficam guardadas entre os builds (o download levava ~22 s)
-      - name: Cache do LibreHardwareMonitor
+      # v1.59: the LibreHardwareMonitor DLLs are kept between builds (the download took ~22 s)
+      - name: LibreHardwareMonitor cache
         id: cache-lhm
         uses: actions/cache@v5
         with:
           path: libs/*.dll
           key: lhm-0.9.6-v1
 
-      # baixa o LibreHardwareMonitorLib 0.9.6 (e as dependencias) do NuGet para a pasta libs
-      - name: Baixar LibreHardwareMonitor
+      # downloads LibreHardwareMonitorLib 0.9.6 (and its dependencies) from NuGet to the libs folder
+      - name: Download LibreHardwareMonitor
         if: steps.cache-lhm.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
@@ -57,10 +57,10 @@ jobs:
           if ($lib) { Copy-Item $lib.FullName libs/ -Force }
           Get-ChildItem lhm/out -Filter *.dll | Where-Object { $_.Name -ne 'lhm.dll' } | ForEach-Object { Copy-Item $_.FullName libs/ -Force }
           Write-Host "::notice::LIBS=$((Get-ChildItem libs | ForEach-Object { $_.Name }) -join ' | ')"
-          if (-not (Test-Path libs/LibreHardwareMonitorLib.dll)) { Write-Host "::error::LibreHardwareMonitorLib.dll nao foi copiado"; exit 1 }
+          if (-not (Test-Path libs/LibreHardwareMonitorLib.dll)) { Write-Host "::error::LibreHardwareMonitorLib.dll was not copied"; exit 1 }
 
-      # baixa o modulo oficial e assinado IntelMCHBAR do PawnIO.Modules (LGPL-2.1+) para ler os timings em CPUs Intel
-      - name: Baixar modulo PawnIO IntelMCHBAR
+      # downloads the official signed IntelMCHBAR module from PawnIO.Modules (LGPL-2.1+) to read the timings on Intel CPUs
+      - name: Download PawnIO IntelMCHBAR module
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,10 +74,10 @@ jobs:
           }
           Get-ChildItem pio -Filter *.zip | ForEach-Object { Expand-Archive $_.FullName -DestinationPath (Join-Path pio ($_.BaseName)) -Force }
           $f = Get-ChildItem pio -Recurse -Filter IntelMCHBAR.bin | Select-Object -First 1
-          if ($f) { Copy-Item $f.FullName libs/IntelMCHBAR.bin -Force; Write-Host "::notice::IntelMCHBAR.bin copiado ($($f.Length) bytes)" }
-          else { Write-Host "::warning::IntelMCHBAR.bin nao encontrado no release; timings Intel ficarao indisponiveis" }
+          if ($f) { Copy-Item $f.FullName libs/IntelMCHBAR.bin -Force; Write-Host "::notice::IntelMCHBAR.bin copied ($($f.Length) bytes)" }
+          else { Write-Host "::warning::IntelMCHBAR.bin not found in the release; Intel timings will be unavailable" }
 
-      - name: Compilar
+      - name: Compile
         shell: pwsh
         run: |
           $out = cmd /c "build.bat 2>&1"
@@ -85,10 +85,10 @@ jobs:
           $out | Out-File build.log -Encoding utf8
           $out | ForEach-Object { Write-Host $_ }
           $n = 0
-          foreach ($l in $out) { if ($l -match 'error|warning|ERRO|Copie|Nao encontrei') { $n++; if ($n -le 40) { Write-Host "::error::$l" } } }
+          foreach ($l in $out) { if ($l -match 'error|warning|Copy ALL|Could not find') { $n++; if ($n -le 40) { Write-Host "::error::$l" } } }
           exit $code
 
-      - name: Log de compilacao
+      - name: Compilation log
         if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -96,7 +96,7 @@ jobs:
           path: build.log
           if-no-files-found: ignore
 
-      - name: Ler versao
+      - name: Read version
         id: ver
         shell: pwsh
         run: |
@@ -108,8 +108,8 @@ jobs:
           name: BunoTunner-${{ steps.ver.outputs.version }}
           path: BunoTunner.exe
 
-      # publica/atualiza um Release com o .exe da versao
-      - name: Publicar Release
+      # publishes/updates a Release with the .exe of this version
+      - name: Publish Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,4 +117,4 @@ jobs:
           $v = "${{ steps.ver.outputs.version }}"
           gh release view $v 2>$null
           if ($LASTEXITCODE -eq 0) { gh release upload $v BunoTunner.exe --clobber }
-          else { gh release create $v BunoTunner.exe --title "BunoTunner $v" --notes "Build automatica do commit ${{ github.sha }}." }
+          else { gh release create $v BunoTunner.exe --title "BunoTunner $v" --notes "Automatic build of commit ${{ github.sha }}." }

@@ -187,7 +187,7 @@ namespace BunoTunner
         public static string Ranges(bool[] s)
         {
             if (s == null) return "-";
-            if (IsAll(s)) return Lang.Pick("Todos", "All") + " (" + Count + ")";
+            if (IsAll(s)) return "All (" + Count + ")";
             StringBuilder sb = new StringBuilder(); int i = 0;
             while (i < s.Length)
             {
@@ -205,7 +205,7 @@ namespace BunoTunner
         }
         public static string Info()
         {
-            if (!Ok) return Lang.Pick(Count + " processadores lógicos", Count + " logical processors");
+            if (!Ok) return (Count + " logical processors");
             List<string> l = new List<string>();
             if (Hybrid)
             {
@@ -213,9 +213,9 @@ namespace BunoTunner
                 foreach (CoreI c in Cores) { if (c.Lps.Count == 0) continue; Lp f = c.Lps[0]; if (f.P) { pc++; pt += c.Lps.Count; } else if (f.E) ec++; else if (f.LpE) lc++; }
                 l.Add(pc + " P-cores" + (pt > pc ? " (" + pt + " threads)" : "") + ", " + ec + " E-cores" + (lc > 0 ? ", " + lc + " LP E-cores" : ""));
             }
-            else l.Add(Cores.Count + Lang.Pick(" núcleos", " cores") + (Count > Cores.Count ? " / " + Count + " threads" : ""));
-            if (X3D) { int vc = 0; foreach (CoreI c in Cores) if (c.Lps.Count > 0 && c.Lps[0].V) vc++; l.Add("V-Cache: " + vc + Lang.Pick(" núcleos", " cores") + ", L3 " + VMB + " MB"); }
-            if (Groups > 1) l.Add(Groups + Lang.Pick(" grupos de processadores", " processor groups"));
+            else l.Add(Cores.Count + " cores" + (Count > Cores.Count ? " / " + Count + " threads" : ""));
+            if (X3D) { int vc = 0; foreach (CoreI c in Cores) if (c.Lps.Count > 0 && c.Lps[0].V) vc++; l.Add("V-Cache: " + vc + " cores" + ", L3 " + VMB + " MB"); }
+            if (Groups > 1) l.Add(Groups + " processor groups");
             return string.Join(" | ", l.ToArray());
         }
     }
@@ -245,10 +245,10 @@ namespace BunoTunner
         // indices dos combos: CPU 1..5 = Ociosa..Alta; RAM 1..5 = Muito baixa..Normal; disco 1..3 = Muito baixa..Normal; GPU 1..5 = Ociosa..Alta (0 = manter)
         static readonly uint[] CpuCls = { 0, 0x40, 0x4000, 0x20, 0x8000, 0x80 };
         public static int CpuIdx(uint cls) { for (int i = 1; i < CpuCls.Length; i++) if (CpuCls[i] == cls) return i; return cls == 0x100 ? 6 : -1; }
-        public static readonly string[] PrioNames = { "Manter a atual", "Baixa", "Abaixo do normal", "Normal", "Acima do normal", "Alta" };
-        public static readonly string[] MemNames = { "Manter a atual", "Muito baixa", "Baixa", "Média", "Abaixo do normal", "Normal" };
-        public static readonly string[] IoNames = { "Manter a atual", "Muito baixa", "Baixa", "Normal" };
-        public static string PrioText(int idx) { return idx >= 1 && idx <= 5 ? PrioNames[idx] : idx == 6 ? "Tempo real" : "-"; }
+        public static readonly string[] PrioNames = { "Keep current", "Low", "Below normal", "Normal", "Above normal", "High" };
+        public static readonly string[] MemNames = { "Keep current", "Very low", "Low", "Medium", "Below normal", "Normal" };
+        public static readonly string[] IoNames = { "Keep current", "Very low", "Low", "Normal" };
+        public static string PrioText(int idx) { return idx >= 1 && idx <= 5 ? PrioNames[idx] : idx == 6 ? "Realtime" : "-"; }
 
         public class St { public int Cpu = -1, Mem = -1, Io = -1, Gpu = -1, Eco = -1, Boost = -1; public bool[] Sel; public string Path = ""; }
 
@@ -313,15 +313,15 @@ namespace BunoTunner
             List<string> err = new List<string>();
             IntPtr h = OpenProcess(SetInfo | QLimited | Query, false, pid);
             if (h == IntPtr.Zero) h = OpenProcess(SetInfo | QLimited, false, pid);
-            if (h == IntPtr.Zero) return Lang.Pick("acesso negado", "access denied");
+            if (h == IntPtr.Zero) return "access denied";
             IntPtr b = Marshal.AllocHGlobal(16);
             try
             {
                 bool[] sel = CpuTopo.Dec(p.Sel);
-                if (sel != null && CpuTopo.Bits(sel) > 0 && !SetCpus(h, sel)) err.Add(Lang.Pick("núcleos", "cores"));
+                if (sel != null && CpuTopo.Bits(sel) > 0 && !SetCpus(h, sel)) err.Add("cores");
                 if (p.Prio >= 1 && p.Prio <= 5 && !SetPriorityClass(h, CpuCls[p.Prio])) err.Add("CPU");
                 if (p.Mem >= 1 && p.Mem <= 5) { Marshal.WriteInt32(b, 0, p.Mem); if (!SetProcessInformation(h, 0, b, 4)) err.Add("RAM"); }
-                if (p.Io >= 1 && p.Io <= 3) { int io = p.Io - 1; if (NtSetInformationProcess(h, 33, ref io, 4) < 0) err.Add(Lang.Pick("disco", "disk")); }
+                if (p.Io >= 1 && p.Io <= 3) { int io = p.Io - 1; if (NtSetInformationProcess(h, 33, ref io, 4) < 0) err.Add("disk"); }
                 if (p.GPrio >= 1 && p.GPrio <= 5) { if (D3DKMTSetProcessSchedulingPriorityClass(h, p.GPrio - 1) < 0) err.Add("GPU"); }
                 if (p.Eco >= 0) { Marshal.WriteInt32(b, 0, 1); Marshal.WriteInt32(b, 4, p.Eco == 1 ? 1 : 0); Marshal.WriteInt32(b, 8, p.Eco == 1 ? 1 : 0); if (!SetProcessInformation(h, 4, b, 12)) err.Add("EcoQoS"); }
                 if (p.Boost >= 0 && !SetProcessPriorityBoost(h, p.Boost == 0)) err.Add("boost");
@@ -329,7 +329,7 @@ namespace BunoTunner
             catch (Exception ex) { err.Add(ex.Message); }
             finally { Marshal.FreeHGlobal(b); CloseHandle(h); }
             if (p.GPref >= 0) { string path = PathOf(pid); if (path.Length > 0) GpuPref.Set(path, p.GPref); }
-            return err.Count == 0 ? null : Lang.Pick("falhou: ", "failed: ") + string.Join(", ", err.ToArray());
+            return err.Count == 0 ? null : "failed: " + string.Join(", ", err.ToArray());
         }
         static bool SetCpus(IntPtr h, bool[] sel)
         {
@@ -529,8 +529,8 @@ namespace BunoTunner
                 // presets prontos para ESTE processador (nao sao salvos; nao podem ser excluidos)
                 List<KeyValuePair<string, bool[]>> au = new List<KeyValuePair<string, bool[]>>();
                 bool smt = false; foreach (CpuTopo.Lp l in CpuTopo.Lps) if (!l.First) smt = true;
-                if (CpuTopo.Ok && smt) au.Add(new KeyValuePair<string, bool[]>(Lang.Pick("Auto: Núcleos físicos", "Auto: Physical cores"), CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.First; })));
-                if (CpuTopo.Ok) au.Add(new KeyValuePair<string, bool[]>(Lang.Pick("Auto: Threads (físicos + threads)", "Auto: Threads (physical + threads)"), CpuTopo.All()));
+                if (CpuTopo.Ok && smt) au.Add(new KeyValuePair<string, bool[]>("Auto: Physical cores", CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.First; })));
+                if (CpuTopo.Ok) au.Add(new KeyValuePair<string, bool[]>("Auto: Threads (physical + threads)", CpuTopo.All()));
                 if (CpuTopo.Hybrid)
                 {
                     au.Add(new KeyValuePair<string, bool[]>("Auto: P-cores", CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.P && l.First; })));
@@ -541,8 +541,8 @@ namespace BunoTunner
                 }
                 if (CpuTopo.X3D)
                 {
-                    au.Add(new KeyValuePair<string, bool[]>(Lang.Pick("Auto: V-Cache (físicos)", "Auto: V-Cache (physical)"), CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.V && l.First; })));
-                    au.Add(new KeyValuePair<string, bool[]>(Lang.Pick("Auto: V-Cache (físicos + threads)", "Auto: V-Cache (physical + threads)"), CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.V; })));
+                    au.Add(new KeyValuePair<string, bool[]>("Auto: V-Cache (physical)", CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.V && l.First; })));
+                    au.Add(new KeyValuePair<string, bool[]>("Auto: V-Cache (physical + threads)", CpuTopo.Where(delegate(CpuTopo.Lp l) { return l.V; })));
                 }
                 foreach (KeyValuePair<string, bool[]> k in au)
                 {
@@ -579,28 +579,28 @@ namespace BunoTunner
             }
         }
         public static AffPreset CfgOf(AffRule r) { return r.Cfg ?? Find(r.Preset); }
-        static string Lv(string[] names, int i) { return i >= 1 && i < names.Length ? Lang.T(names[i]) : null; }
+        static string Lv(string[] names, int i) { return i >= 1 && i < names.Length ? names[i] : null; }
         // resumo dos ajustes (coluna "Configuracao da regra")
         public static string Summary(AffPreset a)
         {
-            if (a == null) return Lang.Pick("(sem ajustes — edite a regra)", "(no settings — edit the rule)");
+            if (a == null) return "(no settings — edit the rule)";
             List<string> l = new List<string>();
             bool[] sel = CpuTopo.Dec(a.Sel);
             if (sel != null && CpuTopo.Bits(sel) > 0)
             {
                 string nm = null;
-                if (CpuTopo.IsAll(sel)) nm = Lang.Pick("Todos os núcleos", "All cores");
+                if (CpuTopo.IsAll(sel)) nm = "All cores";
                 else lock (Lk) foreach (AffPreset p in Presets) if (p.Auto && CpuTopo.Same(CpuTopo.Dec(p.Sel), sel)) { nm = p.Name.Replace("Auto: ", "") + " (" + CpuTopo.Ranges(sel) + ")"; break; }
-                l.Add(nm ?? CpuTopo.Bits(sel) + Lang.Pick(" núcleos (", " cores (") + CpuTopo.Ranges(sel) + ")");
+                l.Add(nm ?? CpuTopo.Bits(sel) + " cores (" + CpuTopo.Ranges(sel) + ")");
             }
             string t;
             if ((t = Lv(ProcTune.PrioNames, a.Prio)) != null) l.Add("CPU " + t);
             if ((t = Lv(ProcTune.MemNames, a.Mem)) != null) l.Add("RAM " + t);
-            if ((t = Lv(ProcTune.IoNames, a.Io)) != null) l.Add(Lang.Pick("Disco ", "Disk ") + t);
-            if (a.GPref == 0) l.Add("GPU " + Lang.Pick("Windows decide", "Windows decides")); else if (a.GPref == 1) l.Add("GPU " + Lang.Pick("Economia", "Power saving")); else if (a.GPref == 2) l.Add("GPU " + Lang.Pick("Alto desemp.", "High perf."));
-            if ((t = Lv(ProcTune.PrioNames, a.GPrio)) != null) l.Add(Lang.Pick("Prior. GPU ", "GPU prio. ") + t);
+            if ((t = Lv(ProcTune.IoNames, a.Io)) != null) l.Add("Disk " + t);
+            if (a.GPref == 0) l.Add("GPU Windows decides"); else if (a.GPref == 1) l.Add("GPU Power saving"); else if (a.GPref == 2) l.Add("GPU High perf.");
+            if ((t = Lv(ProcTune.PrioNames, a.GPrio)) != null) l.Add("GPU prio. " + t);
             if (a.Eco == 1) l.Add("EcoQoS");
-            return l.Count == 0 ? Lang.Pick("Sem mudanças", "No changes") : string.Join(" · ", l.ToArray());
+            return l.Count == 0 ? "No changes" : string.Join(" · ", l.ToArray());
         }
         public static AffRule RuleFor(string proc)
         {
@@ -658,7 +658,7 @@ namespace BunoTunner
                         AffPreset a = CfgOf(rule); if (a == null) continue;
                         string e = ProcTune.Apply(r.Pid, a);
                         rule.Last = DateTime.Now; applied.Add(r.Pid);
-                        msg = Lang.Pick("Regra aplicada: ", "Rule applied: ") + r.Name + " (PID " + r.Pid + ")" + (e != null ? " (" + e + ")" : "");
+                        msg = "Rule applied: " + r.Name + " (PID " + r.Pid + ")" + (e != null ? " (" + e + ")" : "");
                     }
                 }
             }
@@ -714,7 +714,7 @@ namespace BunoTunner
         Dictionary<int, TimeSpan> prevCpu = new Dictionary<int, TimeSpan>(); DateTime prevT = DateTime.UtcNow;
         bool busy; int sortCol; bool sortAsc = true;
         Timer timer = new Timer();
-        LTip tip = new LTip();
+        ToolTip tip = new ToolTip();
         [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
@@ -725,19 +725,19 @@ namespace BunoTunner
         void HwStart()
         {
             if (hwBusy) return;
-            if (Dlg.Show(this, "ATENÇÃO: SALVE SEU TRABALHO. O Bloat Cleaner vai fechar o navegador, Discord, Steam, painel da NVIDIA, bandeja, menu Iniciar/pesquisa e todos os serviços e programas que não são essenciais (ficam só o núcleo do Windows, a rede, o Explorer e os programas de benchmark/monitoramento). Fica sem som. Os serviços são só parados, nada é desativado: para voltar ao normal, reinicie o PC.\n\nContinuar?", "BunoTunner - Bloat Cleaner", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            if (MessageBox.Show(this, "WARNING: SAVE YOUR WORK. Bloat Cleaner will close the browser, Discord, Steam, the NVIDIA panel, the tray, the Start menu/search and every non-essential service and program (only the Windows core, the network, Explorer and benchmark/monitoring programs stay). There will be no sound. Services are only stopped, nothing is disabled: to go back to normal, restart the PC.\n\nContinue?", "BunoTunner - Bloat Cleaner", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
             hwBusy = true; bHw.Enabled = false;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 string r;
-                try { r = HwMin.Run(delegate(string t) { try { BeginInvoke(new Action(delegate { Msg(Lang.T(t), false); })); } catch (Exception) { } }); }
-                catch (Exception ex) { r = "Erro: " + ex.Message; }
+                try { r = HwMin.Run(delegate(string t) { try { BeginInvoke(new Action(delegate { Msg(t, false); })); } catch (Exception) { } }); }
+                catch (Exception ex) { r = "Error: " + ex.Message; }
                 try
                 {
                     BeginInvoke(new Action(delegate
                     {
-                        hwBusy = false; bHw.Enabled = true; Msg(Lang.T("Bloat Cleaner concluído."), false);
-                        Dlg.Show(this, r, "BunoTunner - Bloat Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        hwBusy = false; bHw.Enabled = true; Msg("Bloat Cleaner finished.", false);
+                        MessageBox.Show(this, r, "BunoTunner - Bloat Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }));
                 }
                 catch (Exception) { }
@@ -749,28 +749,28 @@ namespace BunoTunner
             Size = new Size(676, 586); Dock = DockStyle.Fill;
             AffStore.EnsureLoaded();
             tip.InitialDelay = 300; tip.AutoPopDelay = 9000;
-            UI.Lbl(this, "Filtrar:", 0, 6, Xp.UiBold);
+            UI.Lbl(this, "Filter:", 0, 6, Xp.UiBold);
             txFilter = UI.Txt(this, 50, 2, 130, "");
             txFilter.Box.TextChanged += delegate { pidItem.Clear(); lvP.Items.Clear(); Fill(lastRows); };
-            UI.Btn(this, "Atualizar", 186, 1, 70, delegate { Refresh2(); });
-            chkPause = UI.Opt(this, "Pausar", 264, 4, 70, false);
-            chkWin = UI.Opt(this, "Só apps com janela", 336, 4, 140, false);
+            UI.Btn(this, "Refresh", 186, 1, 70, delegate { Refresh2(); });
+            chkPause = UI.Opt(this, "Pause", 264, 4, 70, false);
+            chkWin = UI.Opt(this, "Only apps with a window", 336, 4, 140, false);
             chkWin.Checked = Settings.Get("aff.onlyWin", "0") == "1";
             chkWin.CheckedChanged += delegate { Settings.Set("aff.onlyWin", chkWin.Checked ? "1" : "0"); pidItem.Clear(); lvP.Items.Clear(); Fill(lastRows); };
-            tip.SetToolTip(chkWin, "Mostra só os programas que têm janela aberta (esconde os serviços e processos de fundo do Windows).");
-            UI.Btn(this, "Presets e regras...", 478, 1, 118, delegate { using (PresetsForm f = new PresetsForm()) f.ShowDialog(FindForm()); Refresh2(); });
+            tip.SetToolTip(chkWin, "Shows only programs with an open window (hides Windows services and background processes).");
+            UI.Btn(this, "Presets and rules...", 478, 1, 118, delegate { using (PresetsForm f = new PresetsForm()) f.ShowDialog(FindForm()); Refresh2(); });
             bHw = UI.Btn(this, "Bloat Cleaner", 600, 1, 76, delegate { HwStart(); });
             bHw.Red = true; bHw.Font = Xp.UiBold;
-            tip.SetToolTip(bHw, "Fecha todos os serviços e programas que não são essenciais (mantém o núcleo do Windows, a rede e o Explorer) para benchmarks. Nada é desativado de forma permanente: ao reiniciar o PC, tudo volta ao normal.");
-            Label hint = UI.Lbl(this, "Clique duas vezes num processo para configurar núcleos, prioridades e GPU. Clique com o botão direito para atalhos rápidos.", 0, 30, Xp.Ui, Xp.Dim);
+            tip.SetToolTip(bHw, "Closes every non-essential service and program (keeps the Windows core, the network and Explorer) for benchmarks. Nothing is disabled permanently: after a restart everything goes back to normal.");
+            Label hint = UI.Lbl(this, "Double-click a process to set cores, priorities and GPU. Right-click for quick shortcuts.", 0, 30, Xp.Ui, Xp.Dim);
             hint.AutoSize = false; hint.SetBounds(0, 30, 676, 16);
 
             lvP.SetBounds(0, 50, 676, 466); lvP.View = View.Details; lvP.FullRowSelect = true; lvP.GridLines = true;
             lvP.MultiSelect = true; lvP.HideSelection = false; lvP.BackColor = Xp.EditBg; lvP.Font = Xp.Ui;
             ims.ColorDepth = ColorDepth.Depth32Bit; ims.ImageSize = new Size(16, 16); lvP.SmallImageList = ims;
             ims.Images.Add(AppIcons.Letter("?", 16));
-            lvP.Columns.Add("Processo", 150); lvP.Columns.Add("PID", 50); lvP.Columns.Add("CPU", 50); lvP.Columns.Add("GPU", 46); lvP.Columns.Add("Memória", 70);
-            lvP.Columns.Add("Núcleos", 116); lvP.Columns.Add("Prior. CPU", 92); lvP.Columns.Add("Prior. GPU", 82);
+            lvP.Columns.Add("Process", 150); lvP.Columns.Add("PID", 50); lvP.Columns.Add("CPU", 50); lvP.Columns.Add("GPU", 46); lvP.Columns.Add("Memory", 70);
+            lvP.Columns.Add("Cores", 116); lvP.Columns.Add("CPU prio.", 92); lvP.Columns.Add("GPU prio.", 82);
             UI.DoubleBuffer(lvP);
             lvP.ColumnClick += delegate(object o, ColumnClickEventArgs e)
             {
@@ -783,12 +783,12 @@ namespace BunoTunner
             Controls.Add(lvP);
             BuildMenu();
 
-            UI.Btn(this, "Configurar...", 0, 522, 96, delegate { Configure(); });
-            UI.Btn(this, "Restaurar padrão", 102, 522, 120, delegate { Restore(Targets()); });
+            UI.Btn(this, "Configure...", 0, 522, 96, delegate { Configure(); });
+            UI.Btn(this, "Restore defaults", 102, 522, 120, delegate { Restore(Targets()); });
             chkRules = UI.Opt(this, "", 232, 526, 230, false);
             chkRules.Checked = AffStore.RulesOn;
             chkRules.CheckedChanged += delegate { AffStore.RulesOn = chkRules.Checked; RulesText(); };
-            tip.SetToolTip(chkRules, "Quando um processo com regra abrir, o preset dele é aplicado sozinho. As regras ficam em \"Presets e regras...\".");
+            tip.SetToolTip(chkRules, "When a process with a rule starts, its preset is applied automatically. Rules are in \"Presets and rules...\".");
             lblCount = UI.Lbl(this, "", 560, 527, Xp.Ui, Xp.Dim); lblCount.AutoSize = false; lblCount.SetBounds(560, 527, 116, 16); lblCount.TextAlign = ContentAlignment.TopRight;
             RuleLine ln = new RuleLine(); ln.SetBounds(0, 551, 676, 2); Controls.Add(ln);
             lblMsg = UI.Lbl(this, "", 0, 556, Xp.UiBold, Xp.Good); lblMsg.AutoSize = false; lblMsg.AutoEllipsis = true; lblMsg.SetBounds(0, 556, 676, 15);
@@ -803,17 +803,17 @@ namespace BunoTunner
         }
 
         public void Shutdown() { timer.Stop(); }
-        void RulesText() { chkRules.Text = Lang.T("Regras automáticas ligadas") + " (" + AffStore.ActiveRules() + ")"; chkRules.Invalidate(); }
+        void RulesText() { chkRules.Text = "Automatic rules on (" + AffStore.ActiveRules() + ")"; chkRules.Invalidate(); }
         void Msg(string t, bool err) { lblMsg.ForeColor = err ? Xp.Bad : Xp.Good; lblMsg.Text = t; }
 
         // ---------- menu do botao direito ----------
         void BuildMenu()
         {
             ContextMenuStrip m = new ContextMenuStrip(); m.RenderMode = ToolStripRenderMode.System;
-            ToolStripMenuItem cfg = new ToolStripMenuItem("Configurar... (duplo clique)", null, delegate { Configure(); }); cfg.Font = new Font(m.Font, FontStyle.Bold);
+            ToolStripMenuItem cfg = new ToolStripMenuItem("Configure... (double-click)", null, delegate { Configure(); }); cfg.Font = new Font(m.Font, FontStyle.Bold);
             m.Items.Add(cfg);
             m.Items.Add(new ToolStripSeparator());
-            ToolStripMenuItem pc = new ToolStripMenuItem("Prioridade da CPU"), pg = new ToolStripMenuItem("Prioridade da GPU"), pp = new ToolStripMenuItem("Aplicar preset");
+            ToolStripMenuItem pc = new ToolStripMenuItem("CPU priority"), pg = new ToolStripMenuItem("GPU priority"), pp = new ToolStripMenuItem("Apply preset");
             for (int i = 1; i <= 5; i++)
             {
                 int k = i;
@@ -831,26 +831,25 @@ namespace BunoTunner
                 RulesText(); Refresh2();
             });
             m.Items.Add(same); m.Items.Add(rule);
-            m.Items.Add(new ToolStripMenuItem("Restaurar padrão", null, delegate { Restore(Targets()); }));
+            m.Items.Add(new ToolStripMenuItem("Restore defaults", null, delegate { Restore(Targets()); }));
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(new ToolStripMenuItem("Abrir local do arquivo", null, delegate
+            m.Items.Add(new ToolStripMenuItem("Open file location", null, delegate
             {
                 List<ProcRow> t = Sel(); if (t.Count == 0) return;
                 string p = t[0].Path.Length > 0 ? t[0].Path : ProcTune.PathOf(t[0].Pid);
                 if (p.Length > 0) try { Proc.Open("explorer.exe", "/select,\"" + p + "\""); } catch (Exception) { }
             }));
-            m.Items.Add(new ToolStripMenuItem("Encerrar processo", null, delegate { Kill(); }));
+            m.Items.Add(new ToolStripMenuItem("End process", null, delegate { Kill(); }));
             m.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e)
             {
                 List<ProcRow> t = Sel(); if (t.Count == 0) { e.Cancel = true; return; }
                 string n = t[0].Name; int c = 0; foreach (ProcRow r in lastRows) if (string.Equals(r.Name, n, StringComparison.OrdinalIgnoreCase)) c++;
-                same.Text = Lang.T("Selecionar todos") + " \"" + n + "\" (" + c + ")"; same.Enabled = c > 1;
-                rule.Text = AffStore.RuleFor(n) != null ? Lang.T("Editar regra de") + " " + n + ".exe..." : Lang.T("Criar regra para") + " " + n + ".exe...";
+                same.Text = "Select all \"" + n + "\" (" + c + ")"; same.Enabled = c > 1;
+                rule.Text = AffStore.RuleFor(n) != null ? "Edit rule for " + n + ".exe..." : "Create rule for " + n + ".exe...";
                 foreach (ToolStripMenuItem x in new ToolStripMenuItem[] { pc, pg })
                     for (int i = 0; i < x.DropDownItems.Count; i++) ((ToolStripMenuItem)x.DropDownItems[i]).Checked = (x == pc ? t[0].St.Cpu : t[0].St.Gpu) == i + 1;
                 pp.DropDownItems.Clear();
                 lock (AffStore.Lk) foreach (AffPreset a in AffStore.Presets) { AffPreset k = a; pp.DropDownItems.Add(new ToolStripMenuItem(a.Name, null, delegate { ApplyAll(k, Targets()); })); }
-                Lang.Menu(m);
             };
             lvP.ContextMenuStrip = m;
         }
@@ -863,11 +862,11 @@ namespace BunoTunner
         void Kill()
         {
             List<ProcRow> t = Sel(); if (t.Count == 0) return;
-            string names = t.Count == 1 ? t[0].Name + " (PID " + t[0].Pid + ")" : t.Count + " " + Lang.T("processos");
-            if (Dlg.Show(this, Lang.T("Encerrar") + " " + names + "?\n\n" + Lang.T("O que não estiver salvo nesse programa será perdido."), "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            string names = t.Count == 1 ? t[0].Name + " (PID " + t[0].Pid + ")" : t.Count + " processes";
+            if (MessageBox.Show(this, "End " + names + "?\n\n" + "Anything not saved in that program will be lost.", "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             int ok = 0;
             foreach (ProcRow r in t) { if (AffStore.IsBlocked(r.Name)) continue; try { using (Process p = Process.GetProcessById(r.Pid)) { p.Kill(); ok++; } } catch (Exception) { } }
-            Msg(ok + " " + Lang.T("processo(s) encerrado(s)."), ok == 0); Refresh2();
+            Msg(ok + " process(es) ended.", ok == 0); Refresh2();
         }
 
         List<ProcRow> Sel() { List<ProcRow> l = new List<ProcRow>(); foreach (ListViewItem it in lvP.SelectedItems) l.Add((ProcRow)it.Tag); return l; }
@@ -876,14 +875,14 @@ namespace BunoTunner
         void Configure(bool rule)
         {
             List<ProcRow> t = Sel();
-            if (t.Count == 0) { Msg(Lang.T("Selecione um processo na lista."), true); return; }
+            if (t.Count == 0) { Msg("Select a process in the list.", true); return; }
             using (ProcConfigForm f = new ProcConfigForm(t, lastRows, null, rule))
                 if (f.ShowDialog(FindForm()) == DialogResult.OK && f.Result != null) Msg(f.Result, f.ResultErr);
             RulesText(); Refresh2();
         }
         void ApplyAll(AffPreset a, List<ProcRow> t)
         {
-            if (t.Count == 0) { Msg(Lang.T("Selecione um processo na lista."), true); return; }
+            if (t.Count == 0) { Msg("Select a process in the list.", true); return; }
             int ok = 0, skip = 0, fail = 0; string err = "";
             foreach (ProcRow r in t)
             {
@@ -891,7 +890,7 @@ namespace BunoTunner
                 string e = ProcTune.Apply(r.Pid, a);
                 if (e == null) ok++; else { fail++; if (err.Length == 0) err = r.Name + ": " + e; }
             }
-            Msg(ok + " " + Lang.T("processo(s) alterado(s)") + (skip > 0 ? ", " + skip + " " + Lang.T("do sistema ignorado(s)") : "") + (fail > 0 ? ", " + fail + " " + Lang.T("com falha") + " (" + err + ")" : "") + ".", ok == 0);
+            Msg(ok + " process(es) changed" + (skip > 0 ? ", " + skip + " system process(es) skipped" : "") + (fail > 0 ? ", " + fail + " failed (" + err + ")" : "") + ".", ok == 0);
             Refresh2();
         }
         void Restore(List<ProcRow> t) { ApplyAll(ProcTune.Defaults(), t); }
@@ -992,7 +991,7 @@ namespace BunoTunner
                 if (f.Length > 0 && r.Name.ToLower().IndexOf(f) < 0) continue;
                 if (chkWin.Checked && !r.Win) continue;
                 alive.Add(r.Pid);
-                string[] t = { r.Name, r.Pid.ToString(), Pct(r.Cpu), Pct(r.Gpu), (r.Mem >> 20).ToString("N0") + " MB", Lang.T(AffStore.NameOf(r.St.Sel)), Lang.T(ProcTune.PrioText(r.St.Cpu)), Lang.T(ProcTune.PrioText(r.St.Gpu)) };
+                string[] t = { r.Name, r.Pid.ToString(), Pct(r.Cpu), Pct(r.Gpu), (r.Mem >> 20).ToString("N0") + " MB", AffStore.NameOf(r.St.Sel), ProcTune.PrioText(r.St.Cpu), ProcTune.PrioText(r.St.Gpu) };
                 int ii; if (!iconIdx.TryGetValue(r.Name, out ii)) ii = 0;
                 ListViewItem it;
                 if (!pidItem.TryGetValue(r.Pid, out it)) { it = new ListViewItem(t, ii); it.Tag = r; pidItem[r.Pid] = it; lvP.Items.Add(it); }
@@ -1008,7 +1007,7 @@ namespace BunoTunner
             foreach (int pid in gone) { lvP.Items.Remove(pidItem[pid]); pidItem.Remove(pid); }
             lvP.EndUpdate();
             lvP.Sort();
-            lblCount.Text = lvP.Items.Count + " " + Lang.T("processos");
+            lblCount.Text = lvP.Items.Count + " processes";
         }
     }
 
@@ -1019,9 +1018,9 @@ namespace BunoTunner
         XpOption chkSame, chkRule; XpOption[] cpu; Label lblCnt; XpText txName;
         AffRule ruleEdit; bool ruleExisted;
         ComboBox cbCpu, cbMem, cbIo, cbGpu; XpOption chkEco, chkBoost; XpOption[] rbPref; XpProgress[] bars; Label[] barTxt; Label lblVram;
-        Panel[] pages; Timer tm = new Timer(); string exe = ""; LTip tip = new LTip();
+        Panel[] pages; Timer tm = new Timer(); string exe = ""; ToolTip tip = new ToolTip();
         static readonly string[] Eng = { "3D", "Copy", "VideoEncode", "VideoDecode" };
-        static readonly string[] EngName = { "3D", "Cópia", "Codificar vídeo", "Decodificar vídeo" };
+        static readonly string[] EngName = { "3D", "Copy", "Video encode", "Video decode" };
 
         public ProcConfigForm(List<ProcRow> t, List<ProcRow> allRows, AffPreset preset, bool ruleOn) : this(t, allRows, preset, ruleOn, null) { }
         // editor de uma regra automatica (os ajustes ficam so na regra, nao viram preset)
@@ -1033,7 +1032,7 @@ namespace BunoTunner
             ProcRow p0 = targets.Count > 0 ? targets[0] : null;
             ProcTune.St st = p0 != null ? ProcTune.Read(p0.Pid) : new ProcTune.St();
             exe = st.Path;
-            Text = ruleEdit != null ? Lang.T("Editar regra automática") + " — " + ruleEdit.Proc : pm ? Lang.T("Preset") + " — " + (editing.Name ?? "") : Lang.T("Configurar processo") + " — " + (targets.Count == 1 ? p0.Name + ".exe" : targets.Count + " " + Lang.T("processos"));
+            Text = ruleEdit != null ? "Edit automatic rule — " + ruleEdit.Proc : pm ? "Preset — " + (editing.Name ?? "") : "Configure process — " + (targets.Count == 1 ? p0.Name + ".exe" : targets.Count + " processes");
             Size = new Size(640, 610); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
             Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
             tip.InitialDelay = 300; tip.AutoPopDelay = 9000;
@@ -1044,34 +1043,34 @@ namespace BunoTunner
                 try { string ep = RuleExe(ruleEdit.Proc); if (ep.Length > 0) using (Icon ic = Icon.ExtractAssociatedIcon(ep)) pic.Image = ic.ToBitmap(); } catch (Exception) { }
                 if (pic.Image == null) pic.Image = AppIcons.Letter(ruleEdit.Proc.Length > 0 ? ruleEdit.Proc : "?", 32);
                 body.Controls.Add(pic);
-                UI.Lbl(body, "Processo:", 48, y + 4, Xp.UiBold);
+                UI.Lbl(body, "Process:", 48, y + 4, Xp.UiBold);
                 txName = UI.Txt(body, 116, y, 200, ruleEdit.Proc);
-                UI.Btn(body, "Escolher .exe...", 322, y - 1, 104, delegate
+                UI.Btn(body, "Choose .exe...", 322, y - 1, 104, delegate
                 {
                     using (OpenFileDialog od = new OpenFileDialog())
                     {
-                        od.Filter = Lang.T("Programas (*.exe)|*.exe");
+                        od.Filter = "Programs (*.exe)|*.exe";
                         if (od.ShowDialog(this) == DialogResult.OK) txName.Text = Path.GetFileName(od.FileName);
                     }
                 });
-                chkRule = UI.Opt(body, "Regra ligada", 440, y + 2, 150, false); chkRule.Font = Xp.UiBold; chkRule.Checked = ruleEdit.On;
+                chkRule = UI.Opt(body, "Rule enabled", 440, y + 2, 150, false); chkRule.Font = Xp.UiBold; chkRule.Checked = ruleEdit.On;
                 y += 30;
                 UI.Lbl(body, "Base:", 48, y + 4, Xp.UiBold);
                 ComboBox cbBase = new ComboBox(); cbBase.DropDownStyle = ComboBoxStyle.DropDownList; cbBase.Font = Xp.Ui; cbBase.SetBounds(116, y, 200, 22);
-                cbBase.Items.Add(Lang.T("— carregar de um preset —"));
+                cbBase.Items.Add("— load from a preset —");
                 List<AffPreset> pres = new List<AffPreset>(); lock (AffStore.Lk) pres.AddRange(AffStore.Presets);
                 foreach (AffPreset a in pres) cbBase.Items.Add(a.Name);
                 cbBase.SelectedIndex = 0; body.Controls.Add(cbBase);
                 cbBase.SelectedIndexChanged += delegate { int i = cbBase.SelectedIndex - 1; if (i >= 0 && i < pres.Count) SetUi(pres[i]); };
-                UI.Lbl(body, "(opcional: copia os ajustes de um preset)", 322, y + 4, Xp.Ui, Xp.Dim);
+                UI.Lbl(body, "(optional: copies a preset's settings)", 322, y + 4, Xp.Ui, Xp.Dim);
                 y += 28;
-                Label info = UI.Lbl(body, Lang.T("Última vez aplicada:") + " " + (ruleEdit.Last == DateTime.MinValue ? "—" : ruleEdit.Last.ToString("dd/MM HH:mm")) + " · " + Lang.T("os ajustes abaixo ficam só nesta regra (não aparecem na lista de presets)."), 8, y, Xp.Ui, Xp.Dim);
+                Label info = UI.Lbl(body, "Last applied: " + (ruleEdit.Last == DateTime.MinValue ? "—" : ruleEdit.Last.ToString("MMM d HH:mm", CultureInfo.InvariantCulture)) + " · the settings below belong to this rule only (they don't show in the preset list).", 8, y, Xp.Ui, Xp.Dim);
                 info.AutoSize = false; info.SetBounds(8, y, 608, 16);
                 y += 22;
             }
             else if (pm)
             {
-                UI.Lbl(body, "Nome do preset:", 8, y + 4, Xp.UiBold);
+                UI.Lbl(body, "Preset name:", 8, y + 4, Xp.UiBold);
                 txName = UI.Txt(body, 116, y, 300, editing.Name ?? ""); y += 32;
             }
             else
@@ -1087,10 +1086,10 @@ namespace BunoTunner
                 use.AutoSize = false; use.SetBounds(470, y, 150, 32); use.TextAlign = ContentAlignment.TopRight;
                 y += 40;
                 int same = 0; foreach (ProcRow r in all) if (string.Equals(r.Name, p0.Name, StringComparison.OrdinalIgnoreCase)) same++;
-                chkSame = UI.Opt(body, Lang.T("Aplicar também aos outros processos") + " \"" + p0.Name + "\" (" + same + ")", 8, y, 500, false);
+                chkSame = UI.Opt(body, "Also apply to the other processes \"" + p0.Name + "\" (" + same + ")", 8, y, 500, false);
                 chkSame.Checked = same > 1; chkSame.Enabled = same > 1; y += 24;
             }
-            XpTabStrip tabs = new XpTabStrip(); tabs.Tabs = new string[] { "Núcleos", "Prioridades", "GPU" }; tabs.SetBounds(8, y, 608, 24); body.Controls.Add(tabs); y += 24;
+            XpTabStrip tabs = new XpTabStrip(); tabs.Tabs = new string[] { "Cores", "Priorities", "GPU" }; tabs.SetBounds(8, y, 608, 24); body.Controls.Add(tabs); y += 24;
             pages = new Panel[3];
             for (int i = 0; i < 3; i++)
             {
@@ -1104,24 +1103,24 @@ namespace BunoTunner
             BuildGpu(pages[2], pm ? editing : null, st, p0);
             if (ruleEdit != null)
             {
-                UI.Btn(body, "Testar agora (aplicar nos abertos)", 8, y, 210, delegate { TestRule(); });
-                UI.Btn(body, "Salvar regra", 424, y, 100, delegate { SaveRule(); }).Font = Xp.UiBold;
-                UI.Btn(body, "Cancelar", 530, y, 86, delegate { Close(); });
+                UI.Btn(body, "Test now (apply to running)", 8, y, 210, delegate { TestRule(); });
+                UI.Btn(body, "Save rule", 424, y, 100, delegate { SaveRule(); }).Font = Xp.UiBold;
+                UI.Btn(body, "Cancel", 530, y, 86, delegate { Close(); });
             }
             else if (!pm)
             {
                 ruleExisted = AffStore.RuleFor(p0.Name) != null;
-                chkRule = UI.Opt(body, Lang.T("Aplicar sempre que") + " " + p0.Name + ".exe " + Lang.T("abrir (salva só uma regra automática)"), 8, y, 560, false);
+                chkRule = UI.Opt(body, "Apply every time " + p0.Name + ".exe opens (saves an automatic rule only)", 8, y, 560, false);
                 chkRule.Checked = ruleOn || ruleExisted; y += 26;
-                UI.Btn(body, "Salvar como preset...", 8, y, 140, delegate { SaveAsPreset(); });
-                UI.Btn(body, "Restaurar padrão", 154, y, 120, delegate { Restore(); });
-                UI.Btn(body, "Aplicar", 438, y, 86, delegate { Apply(); });
-                UI.Btn(body, "Fechar", 530, y, 86, delegate { Close(); });
+                UI.Btn(body, "Save as preset...", 8, y, 140, delegate { SaveAsPreset(); });
+                UI.Btn(body, "Restore defaults", 154, y, 120, delegate { Restore(); });
+                UI.Btn(body, "Apply", 438, y, 86, delegate { Apply(); });
+                UI.Btn(body, "Close", 530, y, 86, delegate { Close(); });
             }
             else
             {
-                UI.Btn(body, "Salvar", 438, y, 86, delegate { SavePreset(); });
-                UI.Btn(body, "Cancelar", 530, y, 86, delegate { Close(); });
+                UI.Btn(body, "Save", 438, y, 86, delegate { SavePreset(); });
+                UI.Btn(body, "Cancel", 530, y, 86, delegate { Close(); });
             }
             Height = y + 30 + TB + 12;
             if (!pm) { tm.Interval = 1500; tm.Tick += delegate { GpuTick(); }; tm.Start(); GpuTick(); }
@@ -1149,10 +1148,10 @@ namespace BunoTunner
                     if (cs.Count == 0) continue;
                     Color col = k == "P" ? Color.FromArgb(47, 111, 214) : k == "E" ? Color.FromArgb(46, 154, 72) : k == "LP" ? Color.FromArgb(130, 130, 130) : k == "V" ? Color.FromArgb(140, 70, 200) : Xp.GroupText;
                     bool smt = false; foreach (CpuTopo.CoreI c in cs) if (c.Lps.Count > 1) smt = true;
-                    string title = k == "P" ? "P-cores" : k == "E" ? "E-cores" : k == "LP" ? "LP E-cores" : k == "V" ? Lang.Pick("CCD com 3D V-Cache", "3D V-Cache CCD") : (CpuTopo.X3D ? Lang.Pick("Outro CCD", "Other CCD") : Lang.Pick("Núcleos", "Cores"));
-                    string sub = k == "P" ? Lang.Pick("desempenho", "performance") : k == "E" ? Lang.Pick("eficiência", "efficiency") : k == "LP" ? Lang.Pick("baixo consumo, fora do L3 principal", "low power, outside the main L3") : k == "V" ? "L3 " + CpuTopo.VMB + " MB" : "";
-                    sub += (sub.Length > 0 ? ", " : "") + (smt ? Lang.Pick("2 threads por núcleo", "2 threads per core") : Lang.Pick("1 thread por núcleo", "1 thread per core"));
-                    if (CpuTopo.Groups > 1) title = Lang.Pick("Grupo ", "Group ") + grp + " — " + title;
+                    string title = k == "P" ? "P-cores" : k == "E" ? "E-cores" : k == "LP" ? "LP E-cores" : k == "V" ? "3D V-Cache CCD" : (CpuTopo.X3D ? "Other CCD" : "Cores");
+                    string sub = k == "P" ? "performance" : k == "E" ? "efficiency" : k == "LP" ? "low power, outside the main L3" : k == "V" ? "L3 " + CpuTopo.VMB + " MB" : "";
+                    sub += (sub.Length > 0 ? ", " : "") + (smt ? "2 threads per core" : "1 thread per core");
+                    if (CpuTopo.Groups > 1) title = "Group " + grp + " — " + title;
                     Label h = UI.Lbl(pg, title, 8, y, Xp.UiBold, col);
                     UI.Lbl(pg, "— " + sub, h.Right + 4, y, Xp.Ui, Xp.Dim);
                     y += 20;
@@ -1162,14 +1161,14 @@ namespace BunoTunner
                         int bh = 18 + c.Lps.Count * 20;
                         if (x + 92 > 590) { x = 8; y += rowH + 6; rowH = 0; }
                         CoreBox b = new CoreBox(); b.Kind = col; b.SetBounds(x, y, 90, bh); pg.Controls.Add(b);
-                        UI.Lbl(b, (k == "P" ? "P-core " : k == "E" ? "E-core " : k == "LP" ? "LP E " : Lang.Pick("Núcleo ", "Core ")) + c.Idx, 8, 2, Xp.Ui, Xp.Dim);
+                        UI.Lbl(b, (k == "P" ? "P-core " : k == "E" ? "E-core " : k == "LP" ? "LP E " : "Core ") + c.Idx, 8, 2, Xp.Ui, Xp.Dim);
                         for (int i = 0; i < c.Lps.Count; i++)
                         {
                             CpuTopo.Lp l = c.Lps[i];
                             XpOption o = UI.Opt(b, "CPU " + l.Idx, 8, 18 + i * 20, 78, false); o.BackColor = Xp.EditBg;
                             o.Checked = sel != null && l.Idx < sel.Length && sel[l.Idx];
                             o.CheckedChanged += delegate { Count(); };
-                            tip.SetToolTip(o, "CPU " + l.Idx + (CpuTopo.Groups > 1 ? " (" + Lang.Pick("grupo ", "group ") + l.Group + ", " + l.Num + ")" : "") + " - " + (l.First ? Lang.Pick("1ª thread", "1st thread") : Lang.Pick("2ª thread", "2nd thread")) + (CpuTopo.Kind(l).Length > 0 ? " - " + CpuTopo.Kind(l) : ""));
+                            tip.SetToolTip(o, "CPU " + l.Idx + (CpuTopo.Groups > 1 ? " (" + "group " + l.Group + ", " + l.Num + ")" : "") + " - " + (l.First ? "1st thread" : "2nd thread") + (CpuTopo.Kind(l).Length > 0 ? " - " + CpuTopo.Kind(l) : ""));
                             cpu[l.Idx] = o;
                         }
                         x += 96; rowH = Math.Max(rowH, bh);
@@ -1179,14 +1178,14 @@ namespace BunoTunner
             for (int i = 0; i < cpu.Length; i++) if (cpu[i] == null) { cpu[i] = new XpOption(); cpu[i].Checked = sel == null || sel[i]; }
             // atalhos: so os que valem para este processador
             List<KeyValuePair<string, Func<CpuTopo.Lp, bool>>> sc = new List<KeyValuePair<string, Func<CpuTopo.Lp, bool>>>();
-            sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("Todos", delegate(CpuTopo.Lp l) { return true; }));
-            sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("Nenhum", delegate(CpuTopo.Lp l) { return false; }));
-            sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("Inverter", null));
+            sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("All", delegate(CpuTopo.Lp l) { return true; }));
+            sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("None", delegate(CpuTopo.Lp l) { return false; }));
+            sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("Invert", null));
             bool anySmt = false; foreach (CpuTopo.Lp l in CpuTopo.Lps) if (!l.First) anySmt = true;
             if (anySmt)
             {
-                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("Físicos", delegate(CpuTopo.Lp l) { return l.First; }));
-                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("2ª thread", delegate(CpuTopo.Lp l) { return !l.First; }));
+                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("Physical", delegate(CpuTopo.Lp l) { return l.First; }));
+                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("2nd thread", delegate(CpuTopo.Lp l) { return !l.First; }));
             }
             if (CpuTopo.Hybrid)
             {
@@ -1198,14 +1197,14 @@ namespace BunoTunner
             }
             if (CpuTopo.X3D)
             {
-                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("V-Cache (físicos)", delegate(CpuTopo.Lp l) { return l.V && l.First; }));
-                if (anySmt) sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("V-Cache (físicos + threads)", delegate(CpuTopo.Lp l) { return l.V; }));
+                sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("V-Cache (physical)", delegate(CpuTopo.Lp l) { return l.V && l.First; }));
+                if (anySmt) sc.Add(new KeyValuePair<string, Func<CpuTopo.Lp, bool>>("V-Cache (physical + threads)", delegate(CpuTopo.Lp l) { return l.V; }));
             }
             int bx = 8;
             foreach (KeyValuePair<string, Func<CpuTopo.Lp, bool>> s in sc)
             {
                 Func<CpuTopo.Lp, bool> f = s.Value;
-                int w = TextRenderer.MeasureText(Lang.T(s.Key), Xp.Ui).Width + 18;
+                int w = TextRenderer.MeasureText(s.Key, Xp.Ui).Width + 18;
                 if (bx + w > 590) { bx = 8; y += 28; }
                 UI.Btn(pg, s.Key, bx, y, w, delegate
                 {
@@ -1220,36 +1219,36 @@ namespace BunoTunner
             Count();
         }
         bool[] CpuSel() { bool[] s = new bool[cpu.Length]; for (int i = 0; i < s.Length; i++) s[i] = cpu[i].Checked; return s; }
-        void Count() { if (lblCnt != null) lblCnt.Text = CpuTopo.Bits(CpuSel()) + Lang.Pick(" de ", " of ") + CpuTopo.Count + Lang.Pick(" CPUs marcados", " CPUs checked"); }
+        void Count() { if (lblCnt != null) lblCnt.Text = CpuTopo.Bits(CpuSel()) + " of " + CpuTopo.Count + " CPUs checked"; }
 
         // ---------- aba Prioridades ----------
         ComboBox Combo(Panel pg, string[] items, int x, int y)
         {
             ComboBox c = new ComboBox(); c.DropDownStyle = ComboBoxStyle.DropDownList; c.Font = Xp.Ui; c.SetBounds(x, y, 180, 22);
-            foreach (string s in items) c.Items.Add(Lang.T(s));
+            foreach (string s in items) c.Items.Add(s);
             pg.Controls.Add(c); return c;
         }
         Label Desc(Panel pg, string t, int x, int y, int w, int h) { Label l = UI.Lbl(pg, t, x, y, Xp.Ui, Xp.Dim); l.AutoSize = false; l.SetBounds(x, y, w, h); return l; }
         void BuildPrio(Panel pg, AffPreset p, ProcTune.St st)
         {
             int y = 12;
-            UI.Lbl(pg, "Prioridade da CPU", 10, y + 3, Xp.UiBold);
+            UI.Lbl(pg, "CPU priority", 10, y + 3, Xp.UiBold);
             cbCpu = Combo(pg, ProcTune.PrioNames, 210, y);
-            Desc(pg, "Quem o Windows atende primeiro quando a CPU está ocupada. \"Tempo real\" não é oferecido (pode travar o PC).", 210, y + 26, 380, 30);
+            Desc(pg, "Who Windows serves first when the CPU is busy. \"Realtime\" is not offered (it can freeze the PC).", 210, y + 26, 380, 30);
             y += 66;
-            UI.Lbl(pg, "Prioridade de memória (RAM)", 10, y + 3, Xp.UiBold);
+            UI.Lbl(pg, "Memory priority (RAM)", 10, y + 3, Xp.UiBold);
             cbMem = Combo(pg, ProcTune.MemNames, 210, y);
-            Desc(pg, "Quando a RAM enche, o Windows tira primeiro da memória os programas de prioridade mais baixa. Baixa = este programa cede RAM antes dos outros.", 210, y + 26, 380, 30);
+            Desc(pg, "When RAM fills up, Windows first pages out the programs with lower priority. Low = this program gives up RAM before the others.", 210, y + 26, 380, 30);
             y += 66;
-            UI.Lbl(pg, "Prioridade de disco (E/S)", 10, y + 3, Xp.UiBold);
+            UI.Lbl(pg, "Disk priority (I/O)", 10, y + 3, Xp.UiBold);
             cbIo = Combo(pg, ProcTune.IoNames, 210, y);
-            Desc(pg, "Ordem de leitura e gravação no SSD/HD. Baixa ou Muito baixa para downloads, backups e antivírus não atrapalharem o jogo.", 210, y + 26, 380, 30);
+            Desc(pg, "Order of reads and writes on the SSD/HDD. Low or Very low so downloads, backups and antivirus don't get in the way of the game.", 210, y + 26, 380, 30);
             y += 70;
-            chkEco = UI.Opt(pg, "Modo de eficiência (EcoQoS)", 10, y, 300, false); chkEco.Font = Xp.UiBold;
-            Desc(pg, "Clocks mais baixos e de preferência nos E-cores — igual ao \"Modo de eficiência\" do Gerenciador de Tarefas. Para programas de fundo.", 28, y + 20, 560, 30);
+            chkEco = UI.Opt(pg, "Efficiency mode (EcoQoS)", 10, y, 300, false); chkEco.Font = Xp.UiBold;
+            Desc(pg, "Lower clocks, preferably on E-cores — same as Task Manager's \"Efficiency mode\". For background programs.", 28, y + 20, 560, 30);
             y += 56;
-            chkBoost = UI.Opt(pg, "Aumento dinâmico de prioridade", 10, y, 300, false); chkBoost.Font = Xp.UiBold;
-            Desc(pg, "O Windows dá um empurrão temporário quando a janela ou o processo acorda (padrão do Windows: ligado).", 28, y + 20, 560, 30);
+            chkBoost = UI.Opt(pg, "Dynamic priority boost", 10, y, 300, false); chkBoost.Font = Xp.UiBold;
+            Desc(pg, "Windows gives a temporary boost when the window or process wakes up (Windows default: on).", 28, y + 20, 560, 30);
             if (p != null) { cbCpu.SelectedIndex = Clamp(p.Prio, 5); cbMem.SelectedIndex = Clamp(p.Mem, 5); cbIo.SelectedIndex = Clamp(p.Io, 3); chkEco.Checked = p.Eco == 1; chkBoost.Checked = p.Boost != 0; }
             else
             {
@@ -1266,9 +1265,9 @@ namespace BunoTunner
         {
             string[] gn = GpuPref.Names();
             int y = 10;
-            UI.Lbl(pg, "Placa de vídeo usada por este programa", 10, y, Xp.UiBold, Xp.GroupText); y += 22;
+            UI.Lbl(pg, "Graphics card used by this program", 10, y, Xp.UiBold, Xp.GroupText); y += 22;
             rbPref = new XpOption[4];
-            string[] opts = { "Deixar o Windows decidir", Lang.Pick("Economia de energia", "Power saving") + (gn[1].Length > 0 ? " — " + gn[1] : ""), Lang.Pick("Alto desempenho", "High performance") + (gn[2].Length > 0 ? " — " + gn[2] : ""), "Não mudar" };
+            string[] opts = { "Let Windows decide", "Power saving" + (gn[1].Length > 0 ? " — " + gn[1] : ""), "High performance" + (gn[2].Length > 0 ? " — " + gn[2] : ""), "Don't change" };
             for (int i = 0; i < 4; i++)
             {
                 if (i == 3 && p == null) continue;
@@ -1278,15 +1277,15 @@ namespace BunoTunner
             if (cur < 0) cur = p != null ? 3 : 0;
             if (cur > 3 || rbPref[cur] == null) cur = 0;
             rbPref[cur].Checked = true;
-            Desc(pg, "Mesma opção de Configurações › Sistema › Tela › Gráficos. Vale a partir da próxima vez que o programa abrir.", 18, y + 2, 570, 30);
+            Desc(pg, "Same option as Settings › System › Display › Graphics. Takes effect the next time the program starts.", 18, y + 2, 570, 30);
             y += 40;
-            UI.Lbl(pg, "Prioridade na GPU", 10, y, Xp.UiBold, Xp.GroupText); y += 22;
+            UI.Lbl(pg, "GPU priority", 10, y, Xp.UiBold, Xp.GroupText); y += 22;
             cbGpu = Combo(pg, ProcTune.PrioNames, 18, y);
             cbGpu.SelectedIndex = p != null ? Clamp(p.GPrio, 5) : (st.Gpu >= 1 && st.Gpu <= 5 ? st.Gpu : 0);
-            Desc(pg, "Quando dois programas usam a GPU ao mesmo tempo (ex.: jogo + OBS gravando), a GPU atende primeiro as tarefas do programa com prioridade maior.", 18, y + 28, 570, 30);
+            Desc(pg, "When two programs use the GPU at the same time (e.g. game + OBS recording), the GPU serves the higher-priority program first.", 18, y + 28, 570, 30);
             y += 68;
             if (p0 == null) return;
-            UI.Lbl(pg, "Uso da GPU agora", 10, y, Xp.UiBold, Xp.GroupText); y += 22;
+            UI.Lbl(pg, "GPU usage now", 10, y, Xp.UiBold, Xp.GroupText); y += 22;
             bars = new XpProgress[4]; barTxt = new Label[4];
             for (int i = 0; i < 4; i++)
             {
@@ -1316,7 +1315,7 @@ namespace BunoTunner
                     {
                         if (IsDisposed) return;
                         for (int i = 0; i < 4; i++) { bars[i].Value = (int)Math.Round(Math.Min(100, v[i])); barTxt[i].Text = Math.Round(Math.Min(100, v[i])) + "%"; }
-                        lblVram.Text = Lang.T("Memória de vídeo deste programa:") + " " + (ded >= 1024 ? (ded / 1024.0).ToString("0.0") + " GB" : ded + " MB") + " " + Lang.T("dedicada") + " · " + sh + " MB " + Lang.T("compartilhada");
+                        lblVram.Text = "Video memory of this program: " + (ded >= 1024 ? (ded / 1024.0).ToString("0.0") + " GB" : ded + " MB") + " dedicated · " + sh + " MB shared";
                     }));
                 }
                 catch (Exception) { }
@@ -1346,7 +1345,7 @@ namespace BunoTunner
         }
         void Run(AffPreset a)
         {
-            if (CpuTopo.Bits(CpuSel()) == 0) { Dlg.Show(this, "Marque pelo menos um CPU na aba Núcleos.", "BunoTunner"); return; }
+            if (CpuTopo.Bits(CpuSel()) == 0) { MessageBox.Show(this, "Check at least one CPU on the Cores tab.", "BunoTunner"); return; }
             int ok = 0, skip = 0, fail = 0; string err = "";
             foreach (ProcRow r in AllTargets())
             {
@@ -1354,7 +1353,7 @@ namespace BunoTunner
                 string e = ProcTune.Apply(r.Pid, a);
                 if (e == null) ok++; else { fail++; if (err.Length == 0) err = r.Name + ": " + e; }
             }
-            Result = ok + " " + Lang.T("processo(s) alterado(s)") + (skip > 0 ? ", " + skip + " " + Lang.T("do sistema ignorado(s)") : "") + (fail > 0 ? ", " + fail + " " + Lang.T("com falha") + " (" + err + ")" : "") + ".";
+            Result = ok + " process(es) changed" + (skip > 0 ? ", " + skip + " system process(es) skipped" : "") + (fail > 0 ? ", " + fail + " failed (" + err + ")" : "") + ".";
             ResultErr = ok == 0;
         }
         void Apply()
@@ -1372,12 +1371,12 @@ namespace BunoTunner
                     AffPreset c = a.Clone(); c.Name = ""; c.Auto = false; rr.Cfg = c; rr.Preset = ""; rr.On = true;
                 }
                 AffStore.Save(); AffStore.RulesOn = true;
-                Result += " " + Lang.T(ruleExisted ? "Regra atualizada para" : "Regra criada para") + " " + pn + ".";
+                Result += " " + (ruleExisted ? "Rule updated for" : "Rule created for") + " " + pn + ".";
             }
             else if (chkRule != null && !chkRule.Checked && ruleExisted && targets.Count > 0)
             {
                 AffRule rr = AffStore.RuleFor(targets[0].Name);
-                if (rr != null) { lock (AffStore.Lk) AffStore.Rules.Remove(rr); AffStore.Save(); Result += " " + Lang.T("Regra removida de") + " " + rr.Proc + "."; }
+                if (rr != null) { lock (AffStore.Lk) AffStore.Rules.Remove(rr); AffStore.Save(); Result += " Rule removed from " + rr.Proc + "."; }
             }
             DialogResult = DialogResult.OK; Close();
         }
@@ -1416,8 +1415,8 @@ namespace BunoTunner
         void TestRule()
         {
             string n = ProcName(txName.Text);
-            if (n.Length == 0) { Dlg.Show(this, "Informe o nome do processo (ex.: game.exe).", "BunoTunner"); return; }
-            if (CpuTopo.Bits(CpuSel()) == 0) { Dlg.Show(this, "Marque pelo menos um CPU na aba Núcleos.", "BunoTunner"); return; }
+            if (n.Length == 0) { MessageBox.Show(this, "Enter the process name (e.g. game.exe).", "BunoTunner"); return; }
+            if (CpuTopo.Bits(CpuSel()) == 0) { MessageBox.Show(this, "Check at least one CPU on the Cores tab.", "BunoTunner"); return; }
             AffPreset a = RuleUi(); int ok = 0, fail = 0; string err = "";
             Process[] ps = new Process[0];
             try { ps = Process.GetProcessesByName(n); } catch (Exception) { }
@@ -1426,24 +1425,24 @@ namespace BunoTunner
                 try { if (!AffStore.IsBlocked(n)) { string e = ProcTune.Apply(x.Id, a); if (e == null) ok++; else { fail++; if (err.Length == 0) err = e; } } } catch (Exception) { }
                 x.Dispose();
             }
-            Dlg.Show(this, ps.Length == 0 ? Lang.T("Nenhum processo") + " \"" + n + ".exe\" " + Lang.T("está aberto agora.") : ok + " " + Lang.T("processo(s) alterado(s)") + (fail > 0 ? ", " + fail + " " + Lang.T("com falha") + " (" + err + ")" : "") + ".", "BunoTunner");
+            MessageBox.Show(this, ps.Length == 0 ? "No process \"" + n + ".exe\" is running right now." : ok + " process(es) changed" + (fail > 0 ? ", " + fail + " failed (" + err + ")" : "") + ".", "BunoTunner");
         }
         void SaveRule()
         {
             string n = ProcName(txName.Text);
-            if (n.Length == 0) { Dlg.Show(this, "Informe o nome do processo (ex.: game.exe).", "BunoTunner"); return; }
-            if (AffStore.IsBlocked(n)) { Dlg.Show(this, "Processos do sistema não podem ter regra.", "BunoTunner"); return; }
-            if (CpuTopo.Bits(CpuSel()) == 0) { Dlg.Show(this, "Marque pelo menos um CPU na aba Núcleos.", "BunoTunner"); return; }
+            if (n.Length == 0) { MessageBox.Show(this, "Enter the process name (e.g. game.exe).", "BunoTunner"); return; }
+            if (AffStore.IsBlocked(n)) { MessageBox.Show(this, "System processes can't have a rule.", "BunoTunner"); return; }
+            if (CpuTopo.Bits(CpuSel()) == 0) { MessageBox.Show(this, "Check at least one CPU on the Cores tab.", "BunoTunner"); return; }
             string pn = n + ".exe";
             AffRule other = AffStore.RuleFor(pn);
-            if (other != null && other != ruleEdit) { Dlg.Show(this, Lang.T("Já existe uma regra para") + " " + pn + ".", "BunoTunner"); return; }
+            if (other != null && other != ruleEdit) { MessageBox.Show(this, "There is already a rule for " + pn + ".", "BunoTunner"); return; }
             lock (AffStore.Lk) { ruleEdit.Proc = pn; ruleEdit.Cfg = RuleUi(); ruleEdit.Preset = ""; ruleEdit.On = chkRule.Checked; }
             AffStore.Save();
             DialogResult = DialogResult.OK; Close();
         }
         void SaveAsPreset()
         {
-            string n = PromptForm.Ask(this, "Preset", "Nome do preset (ex.: Jogo competitivo):", targets.Count > 0 ? targets[0].Name : "");
+            string n = PromptForm.Ask(this, "Preset", "Preset name (e.g. Competitive game):", targets.Count > 0 ? targets[0].Name : "");
             if (string.IsNullOrEmpty(n)) return;
             AffPreset a = FromUi(); a.Name = Util.SemSep(n).Trim(); if (a.Name.Length == 0) return;   // v1.66: "~|~"/"~=~" no nome estragavam a lista salva
             lock (AffStore.Lk)
@@ -1452,13 +1451,13 @@ namespace BunoTunner
                 if (i >= 0) AffStore.Presets[i] = a; else AffStore.Presets.Add(a);
             }
             AffStore.Save();
-            Dlg.Show(this, Lang.T("Preset salvo:") + " " + a.Name, "BunoTunner");
+            MessageBox.Show(this, "Preset saved: " + a.Name, "BunoTunner");
         }
         void SavePreset()
         {
             string n = Util.SemSep(txName.Text).Trim();   // v1.66: "~|~"/"~=~" no nome estragavam a lista salva
-            if (n.Length == 0) { Dlg.Show(this, "Dê um nome ao preset.", "BunoTunner"); return; }
-            if (CpuTopo.Bits(CpuSel()) == 0) { Dlg.Show(this, "Marque pelo menos um CPU na aba Núcleos.", "BunoTunner"); return; }
+            if (n.Length == 0) { MessageBox.Show(this, "Give the preset a name.", "BunoTunner"); return; }
+            if (CpuTopo.Bits(CpuSel()) == 0) { MessageBox.Show(this, "Check at least one CPU on the Cores tab.", "BunoTunner"); return; }
             AffPreset a = FromUi(); a.Name = n;
             if (rbPref[3] != null && rbPref[3].Checked) a.GPref = -1;
             lock (AffStore.Lk)
@@ -1479,46 +1478,46 @@ namespace BunoTunner
         ListView lvPre = new XpList(), lvRule = new XpList(); XpOption chkOn;
         public PresetsForm()
         {
-            Text = "Presets e regras automáticas"; Size = new Size(680, 560); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
+            Text = "Presets and automatic rules"; Size = new Size(680, 560); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
             Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
             XpGroup g1 = new XpGroup(); g1.Title = "Presets"; g1.SetBounds(8, 6, 648, 250); body.Controls.Add(g1);
             lvPre.SetBounds(10, 22, 628, 180); lvPre.View = View.Details; lvPre.FullRowSelect = true; lvPre.GridLines = true; lvPre.MultiSelect = false; lvPre.HideSelection = false; lvPre.BackColor = Xp.EditBg; lvPre.Font = Xp.Ui;
-            lvPre.Columns.Add("Nome", 170); lvPre.Columns.Add("Núcleos", 110); lvPre.Columns.Add("CPU", 70); lvPre.Columns.Add("RAM", 70); lvPre.Columns.Add("Disco", 70); lvPre.Columns.Add("GPU", 66); lvPre.Columns.Add("Prior. GPU", 70);
+            lvPre.Columns.Add("Name", 170); lvPre.Columns.Add("Cores", 110); lvPre.Columns.Add("CPU", 70); lvPre.Columns.Add("RAM", 70); lvPre.Columns.Add("Disk", 70); lvPre.Columns.Add("GPU", 66); lvPre.Columns.Add("GPU prio.", 70);
             lvPre.DoubleClick += delegate { Edit(); };
             g1.Controls.Add(lvPre);
-            UI.Btn(g1, "Novo...", 10, 210, 70, delegate { New(); });
-            UI.Btn(g1, "Editar...", 84, 210, 70, delegate { Edit(); });
-            UI.Btn(g1, "Duplicar", 158, 210, 70, delegate { Dup(); });
-            UI.Btn(g1, "Excluir", 232, 210, 70, delegate { Del(); });
-            UI.Lbl(g1, "⚙ = automático (calculado para este processador)", 310, 215, Xp.Ui, Xp.Dim);
-            XpGroup g2 = new XpGroup(); g2.Title = "Regras automáticas"; g2.SetBounds(8, 264, 648, 214); body.Controls.Add(g2);
-            chkOn = UI.Opt(g2, "Aplicar as regras automaticamente (quando o processo abrir)", 10, 22, 500, false);
+            UI.Btn(g1, "New...", 10, 210, 70, delegate { New(); });
+            UI.Btn(g1, "Edit...", 84, 210, 70, delegate { Edit(); });
+            UI.Btn(g1, "Duplicate", 158, 210, 70, delegate { Dup(); });
+            UI.Btn(g1, "Delete", 232, 210, 70, delegate { Del(); });
+            UI.Lbl(g1, "⚙ = automatic (calculated for this processor)", 310, 215, Xp.Ui, Xp.Dim);
+            XpGroup g2 = new XpGroup(); g2.Title = "Automatic rules"; g2.SetBounds(8, 264, 648, 214); body.Controls.Add(g2);
+            chkOn = UI.Opt(g2, "Apply the rules automatically (when the process starts)", 10, 22, 500, false);
             chkOn.Checked = AffStore.RulesOn; chkOn.CheckedChanged += delegate { AffStore.RulesOn = chkOn.Checked; };
             lvRule.SetBounds(10, 46, 628, 128); lvRule.View = View.Details; lvRule.FullRowSelect = true; lvRule.GridLines = true; lvRule.CheckBoxes = true; lvRule.MultiSelect = false; lvRule.HideSelection = false; lvRule.BackColor = Xp.EditBg; lvRule.Font = Xp.Ui;
-            lvRule.Columns.Add("Processo", 150); lvRule.Columns.Add("Configuração da regra", 340); lvRule.Columns.Add("Última vez", 110);
+            lvRule.Columns.Add("Process", 150); lvRule.Columns.Add("Rule settings", 340); lvRule.Columns.Add("Last time", 110);
             lvRule.ItemChecked += delegate(object o, ItemCheckedEventArgs e) { AffRule r = e.Item.Tag as AffRule; if (r != null && r.On != e.Item.Checked) { r.On = e.Item.Checked; AffStore.Save(); } };
             lvRule.DoubleClick += delegate { EditRule(); };
             g2.Controls.Add(lvRule);
-            UI.Btn(g2, "Editar...", 10, 180, 80, delegate { EditRule(); });
-            UI.Btn(g2, "Remover", 94, 180, 80, delegate { DelRule(); });
-            Label hint = UI.Lbl(g2, "Nova regra: botão direito num processo › Configurar › \"Aplicar sempre que abrir\"", 182, 185, Xp.Ui, Xp.Dim);
+            UI.Btn(g2, "Edit...", 10, 180, 80, delegate { EditRule(); });
+            UI.Btn(g2, "Remove", 94, 180, 80, delegate { DelRule(); });
+            Label hint = UI.Lbl(g2, "New rule: right-click a process › Configure › \"Apply every time it opens\"", 182, 185, Xp.Ui, Xp.Dim);
             hint.AutoSize = false; hint.SetBounds(182, 185, 456, 16); hint.TextAlign = ContentAlignment.TopRight;
             ContextMenuStrip rm = new ContextMenuStrip();
-            ToolStripMenuItem rEdit = new ToolStripMenuItem("Editar regra...", null, delegate { EditRule(); }); rEdit.Font = new Font(rm.Font, FontStyle.Bold);
-            ToolStripMenuItem rOn = new ToolStripMenuItem("Ligada", null, delegate { AffRule r = SelRule(); if (r == null) return; r.On = !r.On; AffStore.Save(); ShowAll(); });
+            ToolStripMenuItem rEdit = new ToolStripMenuItem("Edit rule...", null, delegate { EditRule(); }); rEdit.Font = new Font(rm.Font, FontStyle.Bold);
+            ToolStripMenuItem rOn = new ToolStripMenuItem("Enabled", null, delegate { AffRule r = SelRule(); if (r == null) return; r.On = !r.On; AffStore.Save(); ShowAll(); });
             rm.Items.Add(rEdit); rm.Items.Add(rOn);
-            rm.Items.Add(new ToolStripMenuItem("Aplicar agora nos processos abertos", null, delegate { RunRule(); }));
+            rm.Items.Add(new ToolStripMenuItem("Apply now to running processes", null, delegate { RunRule(); }));
             rm.Items.Add(new ToolStripSeparator());
-            rm.Items.Add(new ToolStripMenuItem("Salvar como preset...", null, delegate { RuleToPreset(); }));
+            rm.Items.Add(new ToolStripMenuItem("Save as preset...", null, delegate { RuleToPreset(); }));
             rm.Items.Add(new ToolStripSeparator());
-            rm.Items.Add(new ToolStripMenuItem("Remover", null, delegate { DelRule(); }));
-            rm.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e) { AffRule r = SelRule(); if (r == null) { e.Cancel = true; return; } rOn.Checked = r.On; Lang.Menu(rm); };
+            rm.Items.Add(new ToolStripMenuItem("Remove", null, delegate { DelRule(); }));
+            rm.Opening += delegate(object o, System.ComponentModel.CancelEventArgs e) { AffRule r = SelRule(); if (r == null) { e.Cancel = true; return; } rOn.Checked = r.On; };
             lvRule.ContextMenuStrip = rm;
-            UI.Btn(body, "Fechar", 570, 486, 86, delegate { Close(); });
+            UI.Btn(body, "Close", 570, 486, 86, delegate { Close(); });
             Height = 486 + 30 + TB + 12;
             ShowAll();
         }
-        static string Lv(string[] names, int i) { return i >= 1 && i < names.Length ? Lang.T(names[i]) : "—"; }
+        static string Lv(string[] names, int i) { return i >= 1 && i < names.Length ? names[i] : "—"; }
         void ShowAll()
         {
             string sel = lvPre.SelectedItems.Count > 0 ? ((AffPreset)lvPre.SelectedItems[0].Tag).Name : null;
@@ -1526,7 +1525,7 @@ namespace BunoTunner
             lock (AffStore.Lk)
                 foreach (AffPreset a in AffStore.Presets)
                 {
-                    string gp = a.GPref == 0 ? Lang.Pick("Windows decide", "Windows decides") : a.GPref == 1 ? Lang.Pick("Economia", "Power saving") : a.GPref == 2 ? Lang.Pick("Alto desemp.", "High perf.") : "—";
+                    string gp = a.GPref == 0 ? "Windows decides" : a.GPref == 1 ? "Power saving" : a.GPref == 2 ? "High perf." : "—";
                     ListViewItem it = new ListViewItem(new string[] { (a.Auto ? "⚙ " : "") + a.Name, CpuTopo.Ranges(CpuTopo.Dec(a.Sel)), Lv(ProcTune.PrioNames, a.Prio), Lv(ProcTune.MemNames, a.Mem), Lv(ProcTune.IoNames, a.Io), gp, Lv(ProcTune.PrioNames, a.GPrio) });
                     it.Tag = a; lvPre.Items.Add(it); if (a.Name == sel) it.Selected = true;
                 }
@@ -1535,7 +1534,7 @@ namespace BunoTunner
             lock (AffStore.Lk)
                 foreach (AffRule r in AffStore.Rules)
                 {
-                    ListViewItem it = new ListViewItem(new string[] { r.Proc, AffStore.Summary(AffStore.CfgOf(r)), r.Last == DateTime.MinValue ? "—" : (r.Last.Date == DateTime.Today ? Lang.Pick("hoje ", "today ") + r.Last.ToString("HH:mm") : r.Last.ToString("dd/MM HH:mm")) });
+                    ListViewItem it = new ListViewItem(new string[] { r.Proc, AffStore.Summary(AffStore.CfgOf(r)), r.Last == DateTime.MinValue ? "—" : (r.Last.Date == DateTime.Today ? "today " + r.Last.ToString("HH:mm") : r.Last.ToString("MMM d HH:mm", CultureInfo.InvariantCulture)) });
                     it.Tag = r; it.Checked = r.On; lvRule.Items.Add(it);
                 }
             lvRule.EndUpdate();
@@ -1546,19 +1545,19 @@ namespace BunoTunner
             using (ProcConfigForm f = new ProcConfigForm(null, null, a, false)) f.ShowDialog(this);
             ShowAll();
         }
-        void New() { AffPreset a = new AffPreset(); a.Name = Lang.Pick("Novo preset", "New preset"); a.Sel = CpuTopo.Enc(CpuTopo.All()); a.GPref = -1; Open(a); }
+        void New() { AffPreset a = new AffPreset(); a.Name = "New preset"; a.Sel = CpuTopo.Enc(CpuTopo.All()); a.GPref = -1; Open(a); }
         void Edit() { AffPreset a = SelPre(); if (a == null) return; if (a.Auto) { a = a.Clone(); a.Auto = false; a.Name = a.Name.Replace("Auto: ", ""); } Open(a); }
         void Dup()
         {
             AffPreset a = SelPre(); if (a == null) return;
-            AffPreset c = a.Clone(); c.Auto = false; c.Name = a.Name.Replace("Auto: ", "") + Lang.Pick(" (cópia)", " (copy)");
+            AffPreset c = a.Clone(); c.Auto = false; c.Name = a.Name.Replace("Auto: ", "") + " (copy)";
             lock (AffStore.Lk) AffStore.Presets.Add(c);
             AffStore.Save(); ShowAll();
         }
         void Del()
         {
             AffPreset a = SelPre(); if (a == null) return;
-            if (a.Auto) { Dlg.Show(this, "Presets automáticos não podem ser excluídos.", "BunoTunner"); return; }
+            if (a.Auto) { MessageBox.Show(this, "Automatic presets cannot be deleted.", "BunoTunner"); return; }
             lock (AffStore.Lk) AffStore.Presets.Remove(a);
             AffStore.Save(); ShowAll();
         }
@@ -1573,19 +1572,19 @@ namespace BunoTunner
         void RunRule()
         {
             AffRule r = SelRule(); if (r == null) return;
-            AffPreset a = AffStore.CfgOf(r); if (a == null) { Dlg.Show(this, "Esta regra não tem ajustes. Use Editar.", "BunoTunner"); return; }
+            AffPreset a = AffStore.CfgOf(r); if (a == null) { MessageBox.Show(this, "This rule has no settings. Use Edit.", "BunoTunner"); return; }
             string n = r.Proc; if (n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 4);
             int ok = 0; Process[] ps = new Process[0];
             try { ps = Process.GetProcessesByName(n); } catch (Exception) { }
             foreach (Process x in ps) { try { if (!AffStore.IsBlocked(n) && ProcTune.Apply(x.Id, a) == null) ok++; } catch (Exception) { } x.Dispose(); }
             if (ok > 0) { r.Last = DateTime.Now; ShowAll(); }
-            Dlg.Show(this, ps.Length == 0 ? Lang.T("Nenhum processo") + " \"" + r.Proc + "\" " + Lang.T("está aberto agora.") : ok + " " + Lang.T("processo(s) alterado(s)") + ".", "BunoTunner");
+            MessageBox.Show(this, ps.Length == 0 ? "No process \"" + r.Proc + "\" is running right now." : ok + " process(es) changed" + ".", "BunoTunner");
         }
         void RuleToPreset()
         {
             AffRule r = SelRule(); if (r == null) return;
             AffPreset a = AffStore.CfgOf(r); if (a == null) return;
-            string n = PromptForm.Ask(this, "Preset", "Nome do preset (ex.: Jogo competitivo):", r.Proc.Replace(".exe", ""));
+            string n = PromptForm.Ask(this, "Preset", "Preset name (e.g. Competitive game):", r.Proc.Replace(".exe", ""));
             if (string.IsNullOrEmpty(n)) return;
             AffPreset c = a.Clone(); c.Name = Util.SemSep(n).Trim(); c.Auto = false; if (c.Name.Length == 0) return;   // v1.66
             lock (AffStore.Lk)

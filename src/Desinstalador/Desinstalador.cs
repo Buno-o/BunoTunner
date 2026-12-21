@@ -43,6 +43,8 @@ namespace BunoTunner
 
     class ULeft
     {
+        // tipos (Kind): o texto da tela e o codigo comparado
+        public const string Pasta = "Folder", Arquivo = "File", Atalho = "Shortcut", Registro = "Registry", Inicio = "Startup", Servico = "Service", Tarefa = "Task";
         public string Kind = "", Target = "", Extra = "", Why = "";
         public long Size = -1;
         public bool Strong, Installed;   // Installed: e o proprio programa, que ainda esta instalado (vem desmarcado)
@@ -78,7 +80,7 @@ namespace BunoTunner
         XpProgress pb; XpGroup g2;
         XpButton bUn, bOpt, bDel;
         ContextMenuStrip mOpt; ToolStripMenuItem oBin, oReg, oRestore;
-        LTip tipU = new LTip();
+        ToolTip tipU = new ToolTip();
         UProg lastProg; static int rebootN;
         List<UProg> progs = new List<UProg>();
         UProg sel; bool busy, waiting, filling; volatile bool stopWait; int sortCol; bool sortAsc = true;
@@ -92,21 +94,21 @@ namespace BunoTunner
             Dock = DockStyle.Fill;
             // ---- barra de cima: busca, filtro, atualizar e adicionar manualmente ----
             txFind = UI.Txt(this, 0, 2, 230, "");
-            Util.Cue(txFind.Box, Lang.T("Buscar programa ou editora..."));
+            Util.Cue(txFind.Box, "Search program or publisher...");
             txFind.Box.TextChanged += delegate { FillProgs(); };
-            UI.Lbl(this, "Mostrar:", 240, 6);
+            UI.Lbl(this, "Show:", 240, 6);
             cbShow = new ComboBox(); cbShow.DropDownStyle = ComboBoxStyle.DropDownList; cbShow.Font = Xp.Ui; cbShow.SetBounds(290, 2, 178, 22);
-            cbShow.Items.AddRange(new object[] { Lang.T("Todos os programas"), Lang.T("Maiores que 500 MB"), Lang.T("Instalados nos últimos 30 dias"), Lang.T("Adicionados manualmente") });
+            cbShow.Items.AddRange(new object[] { "All programs", "Larger than 500 MB", "Installed in the last 30 days", "Added manually" });
             cbShow.SelectedIndex = 0; cbShow.SelectedIndexChanged += delegate { if (!filling) FillProgs(); };
             Controls.Add(cbShow);
-            UI.Btn(this, "Atualizar", 474, 1, 72, delegate { LoadProgs(); });
-            UI.Btn(this, "Adicionar pasta/.exe...", 550, 1, 126, delegate { PickManual(); });
+            UI.Btn(this, "Refresh", 474, 1, 72, delegate { LoadProgs(); });
+            UI.Btn(this, "Add folder/.exe...", 550, 1, 126, delegate { PickManual(); });
 
             // ---- lista de programas ----
             imgP.ColorDepth = ColorDepth.Depth32Bit; imgP.ImageSize = new Size(16, 16);
             lvP.SetBounds(0, 30, 676, 230); lvP.View = View.Details; lvP.FullRowSelect = true; lvP.GridLines = true; lvP.HideSelection = false; lvP.MultiSelect = false;
             lvP.BackColor = Xp.EditBg; lvP.Font = Xp.Ui; lvP.SmallImageList = imgP;
-            lvP.Columns.Add("Programa", 236); lvP.Columns.Add("Editora", 150); lvP.Columns.Add("Versão", 100); lvP.Columns.Add("Tamanho", 74, HorizontalAlignment.Right); lvP.Columns.Add("Instalado em", 92);
+            lvP.Columns.Add("Program", 236); lvP.Columns.Add("Publisher", 150); lvP.Columns.Add("Version", 100); lvP.Columns.Add("Size", 74, HorizontalAlignment.Right); lvP.Columns.Add("Installed on", 92);
             UI.DoubleBuffer(lvP);
             lvP.ColumnClick += delegate(object o, ColumnClickEventArgs e) { if (sortCol == e.Column) sortAsc = !sortAsc; else { sortCol = e.Column; sortAsc = e.Column != 3 && e.Column != 4; } FillProgs(); };
             lvP.SelectedIndexChanged += delegate
@@ -125,24 +127,24 @@ namespace BunoTunner
             lblSelName = UI.Lbl(st, "", 46, 6, Xp.UiBold);
             lblSelInfo = UI.Lbl(st, "", 120, 6, Xp.Ui, Xp.Dim);
             lblSelPath = UI.Lbl(st, "", 46, 23, Xp.Ui, Xp.Dim); lblSelPath.AutoSize = false; lblSelPath.AutoEllipsis = true; lblSelPath.SetBounds(46, 23, 366, 16);
-            lblHint = UI.Lbl(st, "Botão direito = mais opções", 0, 15, Xp.Ui, Xp.Dim); lblHint.AutoSize = false; lblHint.TextAlign = ContentAlignment.TopRight; lblHint.SetBounds(414, 15, 136, 16);
-            bUn = UI.Btn(st, "Desinstalar...", 556, 9, 112, delegate { if (waiting) { stopWait = true; return; } MainAction(); });
+            lblHint = UI.Lbl(st, "Right-click = more options", 0, 15, Xp.Ui, Xp.Dim); lblHint.AutoSize = false; lblHint.TextAlign = ContentAlignment.TopRight; lblHint.SetBounds(414, 15, 136, 16);
+            bUn = UI.Btn(st, "Uninstall...", 556, 9, 112, delegate { if (waiting) { stopWait = true; return; } MainAction(); });
             bUn.Height = 26; bUn.Font = Xp.UiBold;
-            tipU.SetToolTip(bUn, "Abre o desinstalador oficial do programa e depois procura o que sobrou para você revisar.");
+            tipU.SetToolTip(bUn, "Opens the program's official uninstaller and then searches what was left for you to review.");
 
             // ---- restos encontrados ----
-            g2 = new XpGroup(); g2.Title = "Restos encontrados"; g2.SetBounds(0, 316, 676, 196);
+            g2 = new XpGroup(); g2.Title = "Leftovers found"; g2.SetBounds(0, 316, 676, 196);
             imgL.ColorDepth = ColorDepth.Depth32Bit; imgL.ImageSize = new Size(16, 16);
-            foreach (string k in new string[] { "Pasta", "Arquivo", "Atalho", "Registro", "Inicialização", "Serviço", "Tarefa" }) imgL.Images.Add(k, KindIcon(k));
+            foreach (string k in new string[] { ULeft.Pasta, ULeft.Arquivo, ULeft.Atalho, ULeft.Registro, ULeft.Inicio, ULeft.Servico, ULeft.Tarefa }) imgL.Images.Add(k, KindIcon(k));
             lvL.SetBounds(10, 22, 656, 164); lvL.View = View.Details; lvL.CheckBoxes = true; lvL.FullRowSelect = true; lvL.GridLines = true; lvL.HideSelection = false; lvL.MultiSelect = true;
             lvL.BackColor = Xp.EditBg; lvL.Font = Xp.Ui; lvL.SmallImageList = imgL;
-            lvL.Columns.Add("Tipo", 112); lvL.Columns.Add("Local", 352); lvL.Columns.Add("Tamanho", 70, HorizontalAlignment.Right); lvL.Columns.Add("Certeza", 100);
+            lvL.Columns.Add("Type", 112); lvL.Columns.Add("Location", 352); lvL.Columns.Add("Size", 70, HorizontalAlignment.Right); lvL.Columns.Add("Certainty", 100);
             UI.DoubleBuffer(lvL);
             lvL.ItemChecked += delegate { UpdateSum(); };
             lvL.DoubleClick += delegate { OpenLeft(); };
             g2.Controls.Add(lvL);
             lblEmpty = new Label(); lblEmpty.AutoSize = false; lblEmpty.TextAlign = ContentAlignment.MiddleCenter; lblEmpty.ForeColor = Xp.Dim; lblEmpty.BackColor = Xp.EditBg; lblEmpty.Font = Xp.Ui;
-            lblEmpty.Text = "Escolha um programa e clique em Desinstalar... (ou botão direito › Só procurar restos).";
+            lblEmpty.Text = "Pick a program and click Uninstall... (or right-click › Only search leftovers).";
             lblEmpty.SetBounds(12, 80, 652, 40); g2.Controls.Add(lblEmpty); lblEmpty.BringToFront();
             Controls.Add(g2);
             BuildLeftMenu();
@@ -150,20 +152,19 @@ namespace BunoTunner
             // ---- status, total marcado, opcoes e remover ----
             lblMsg = UI.Lbl(this, "", 0, 518, Xp.UiBold, Xp.Dim); lblMsg.AutoSize = false; lblMsg.AutoEllipsis = true; lblMsg.SetBounds(0, 517, 676, 16);
             lblSum = UI.Lbl(this, "", 0, 546, Xp.UiBold, Xp.GroupText); lblSum.AutoSize = false; lblSum.SetBounds(0, 545, 400, 18);
-            bOpt = UI.Btn(this, "Opções ▾", 414, 539, 96, delegate { mOpt.Show(bOpt, new Point(0, bOpt.Height)); }); bOpt.Height = 26;
-            bDel = UI.Btn(this, "Remover marcados", 516, 539, 160, delegate { DoRemove(); }); bDel.Height = 26; bDel.Red = true;
+            bOpt = UI.Btn(this, "Options ▾", 414, 539, 96, delegate { mOpt.Show(bOpt, new Point(0, bOpt.Height)); }); bOpt.Height = 26;
+            bDel = UI.Btn(this, "Remove checked", 516, 539, 160, delegate { DoRemove(); }); bDel.Height = 26; bDel.Red = true;
             mOpt = new ContextMenuStrip();
-            oBin = new ToolStripMenuItem("Pastas e arquivos vão para a Lixeira (podem ser recuperados)"); oBin.CheckOnClick = true; oBin.Checked = Settings.Get("unin.bin", "1") == "1";
-            oReg = new ToolStripMenuItem("Salvar cópia (.reg) das chaves do registro antes de apagar"); oReg.CheckOnClick = true; oReg.Checked = Settings.Get("unin.reg", "1") == "1";
-            oRestore = new ToolStripMenuItem("Criar ponto de restauração do Windows antes"); oRestore.CheckOnClick = true; oRestore.Checked = Settings.Get("unin.restore", "0") == "1";
+            oBin = new ToolStripMenuItem("Folders and files go to the Recycle Bin (recoverable)"); oBin.CheckOnClick = true; oBin.Checked = Settings.Get("unin.bin", "1") == "1";
+            oReg = new ToolStripMenuItem("Save a copy (.reg) of registry keys before deleting"); oReg.CheckOnClick = true; oReg.Checked = Settings.Get("unin.reg", "1") == "1";
+            oRestore = new ToolStripMenuItem("Create a Windows restore point first"); oRestore.CheckOnClick = true; oRestore.Checked = Settings.Get("unin.restore", "0") == "1";
             oBin.CheckedChanged += delegate { Settings.Set("unin.bin", oBin.Checked ? "1" : "0"); };
             oReg.CheckedChanged += delegate { Settings.Set("unin.reg", oReg.Checked ? "1" : "0"); };
             oRestore.CheckedChanged += delegate { Settings.Set("unin.restore", oRestore.Checked ? "1" : "0"); };
             mOpt.Items.Add(oBin); mOpt.Items.Add(oReg); mOpt.Items.Add(oRestore);
-            mOpt.Opening += delegate { Lang.Menu(mOpt); };
             pb = new XpProgress(); pb.SetBounds(0, 572, 676, 12); Controls.Add(pb);
 
-            Msg("Dica: itens de certeza 'alta' são ligados ao programa; os de certeza 'média' vêm desmarcados — confira antes.", 0);
+            Msg("Tip: 'high' certainty items belong to the program; 'medium' ones come unchecked — check them first.", 0);
             ShowSel(); UpdateSum(); UpdateButtons();
             Timer tk = new Timer(); tk.Interval = 100; tk.Tick += delegate { if (busy) pb.Step(); }; tk.Start();
             VisibleChanged += delegate { if (Visible && progs.Count == 0 && !busy) LoadProgs(); };
@@ -174,24 +175,24 @@ namespace BunoTunner
         void BuildProgMenu()
         {
             ContextMenuStrip m = new ContextMenuStrip();
-            ToolStripMenuItem miUn = new ToolStripMenuItem("Desinstalar e limpar restos", null, delegate { DoUninstall(false); }); miUn.Font = new Font(m.Font, FontStyle.Bold); miUn.ShortcutKeyDisplayString = "Enter";
-            ToolStripMenuItem miForce = new ToolStripMenuItem("Remoção forçada...", null, delegate { DoUninstall(true); });
-            ToolStripMenuItem miScan = new ToolStripMenuItem("Só procurar restos", null, delegate { StartScan(sel, false, false, Lang.T("Procurando restos...")); });
-            ToolStripMenuItem miKill = new ToolStripMenuItem("Encerrar processos do programa", null, delegate { KillNow(); });
-            ToolStripMenuItem miDir = new ToolStripMenuItem("Abrir pasta de instalação", null, delegate { if (sel != null && Directory.Exists(sel.Loc)) try { Proc.Open("explorer.exe", "\"" + sel.Loc + "\""); } catch (Exception) { } });
-            ToolStripMenuItem miReg = new ToolStripMenuItem("Abrir chave no Regedit", null, delegate { if (sel != null && sel.KeyFull.Length > 0) OpenRegedit(sel.KeyFull); });
-            ToolStripMenuItem miWeb = new ToolStripMenuItem("Pesquisar na internet", null, delegate
+            ToolStripMenuItem miUn = new ToolStripMenuItem("Uninstall and clean leftovers", null, delegate { DoUninstall(false); }); miUn.Font = new Font(m.Font, FontStyle.Bold); miUn.ShortcutKeyDisplayString = "Enter";
+            ToolStripMenuItem miForce = new ToolStripMenuItem("Forced removal...", null, delegate { DoUninstall(true); });
+            ToolStripMenuItem miScan = new ToolStripMenuItem("Only search leftovers", null, delegate { StartScan(sel, false, false, "Looking for leftovers..."); });
+            ToolStripMenuItem miKill = new ToolStripMenuItem("End the program's processes", null, delegate { KillNow(); });
+            ToolStripMenuItem miDir = new ToolStripMenuItem("Open install folder", null, delegate { if (sel != null && Directory.Exists(sel.Loc)) try { Proc.Open("explorer.exe", "\"" + sel.Loc + "\""); } catch (Exception) { } });
+            ToolStripMenuItem miReg = new ToolStripMenuItem("Open key in Regedit", null, delegate { if (sel != null && sel.KeyFull.Length > 0) OpenRegedit(sel.KeyFull); });
+            ToolStripMenuItem miWeb = new ToolStripMenuItem("Search the web", null, delegate
             {
                 if (sel == null) return;
                 try { Proc.Open("https://www.google.com/search?q=" + Uri.EscapeDataString(sel.Name + (sel.Publisher.Length > 0 ? " " + sel.Publisher : ""))); } catch (Exception) { }
             });
-            ToolStripMenuItem miCopy = new ToolStripMenuItem("Copiar"); miCopy.Tag = "xpcopy";
-            miCopy.DropDownItems.Add(new ToolStripMenuItem("Nome", null, delegate { if (sel != null) Util.Clip(sel.Name); }));
-            ToolStripMenuItem cDir = new ToolStripMenuItem("Pasta de instalação", null, delegate { if (sel != null) Util.Clip(sel.Loc); });
-            ToolStripMenuItem cCmd = new ToolStripMenuItem("Comando de desinstalação", null, delegate { if (sel != null) Util.Clip(sel.Uninst); });
+            ToolStripMenuItem miCopy = new ToolStripMenuItem("Copy"); miCopy.Tag = "xpcopy";
+            miCopy.DropDownItems.Add(new ToolStripMenuItem("Name", null, delegate { if (sel != null) Util.Clip(sel.Name); }));
+            ToolStripMenuItem cDir = new ToolStripMenuItem("Install folder", null, delegate { if (sel != null) Util.Clip(sel.Loc); });
+            ToolStripMenuItem cCmd = new ToolStripMenuItem("Uninstall command", null, delegate { if (sel != null) Util.Clip(sel.Uninst); });
             miCopy.DropDownItems.Add(cDir); miCopy.DropDownItems.Add(cCmd);
-            miCopy.DropDownItems.Add(new ToolStripMenuItem("Tudo (nome, versão, pasta...)", null, delegate { if (sel != null) Util.Clip(Details(sel)); }));
-            ToolStripMenuItem miInfo = new ToolStripMenuItem("Detalhes...", null, delegate { if (sel != null) Dlg.Show(FindForm(), Details(sel), "BunoTunner - " + sel.Name, MessageBoxButtons.OK, MessageBoxIcon.Information); });
+            miCopy.DropDownItems.Add(new ToolStripMenuItem("Everything (name, version, folder...)", null, delegate { if (sel != null) Util.Clip(Details(sel)); }));
+            ToolStripMenuItem miInfo = new ToolStripMenuItem("Details...", null, delegate { if (sel != null) MessageBox.Show(FindForm(), Details(sel), "BunoTunner - " + sel.Name, MessageBoxButtons.OK, MessageBoxIcon.Information); });
             m.Items.Add(miUn); m.Items.Add(miForce); m.Items.Add(miScan); m.Items.Add(new ToolStripSeparator());
             m.Items.Add(miKill); m.Items.Add(miDir); m.Items.Add(miReg); m.Items.Add(miWeb); m.Items.Add(new ToolStripSeparator());
             m.Items.Add(miCopy); m.Items.Add(miInfo);
@@ -205,26 +206,25 @@ namespace BunoTunner
                 miKill.Enabled = free && hasLoc && SafeFolder(sel.Loc);
                 miDir.Enabled = hasLoc; miReg.Enabled = sel.KeyFull.Length > 0;
                 cDir.Enabled = sel.Loc.Length > 0; cCmd.Enabled = sel.Uninst.Length > 0;
-                Lang.Menu(m);
             };
             lvP.ContextMenuStrip = m;
         }
         void BuildLeftMenu()
         {
             ContextMenuStrip m = new ContextMenuStrip();
-            ToolStripMenuItem lOpen = new ToolStripMenuItem("Abrir local (Explorer / Regedit)", null, delegate { OpenLeft(); }); lOpen.Font = new Font(m.Font, FontStyle.Bold);
-            ToolStripMenuItem lChk = new ToolStripMenuItem("Marcar selecionados", null, delegate { foreach (ListViewItem it in lvL.SelectedItems) it.Checked = true; });
-            ToolStripMenuItem lUnchk = new ToolStripMenuItem("Desmarcar selecionados", null, delegate { foreach (ListViewItem it in lvL.SelectedItems) it.Checked = false; });
-            ToolStripMenuItem lHigh = new ToolStripMenuItem("Marcar só os de certeza alta", null, delegate { foreach (ListViewItem it in lvL.Items) { ULeft l = (ULeft)it.Tag; it.Checked = l.Strong && !l.Installed; } });
-            ToolStripMenuItem lAll = new ToolStripMenuItem("Marcar tudo", null, delegate { foreach (ListViewItem it in lvL.Items) it.Checked = true; });
-            ToolStripMenuItem lNone = new ToolStripMenuItem("Desmarcar tudo", null, delegate { foreach (ListViewItem it in lvL.Items) it.Checked = false; });
-            ToolStripMenuItem lCopy = new ToolStripMenuItem("Copiar caminho", null, delegate
+            ToolStripMenuItem lOpen = new ToolStripMenuItem("Open location (Explorer / Regedit)", null, delegate { OpenLeft(); }); lOpen.Font = new Font(m.Font, FontStyle.Bold);
+            ToolStripMenuItem lChk = new ToolStripMenuItem("Check selected", null, delegate { foreach (ListViewItem it in lvL.SelectedItems) it.Checked = true; });
+            ToolStripMenuItem lUnchk = new ToolStripMenuItem("Uncheck selected", null, delegate { foreach (ListViewItem it in lvL.SelectedItems) it.Checked = false; });
+            ToolStripMenuItem lHigh = new ToolStripMenuItem("Check only high certainty", null, delegate { foreach (ListViewItem it in lvL.Items) { ULeft l = (ULeft)it.Tag; it.Checked = l.Strong && !l.Installed; } });
+            ToolStripMenuItem lAll = new ToolStripMenuItem("Check all", null, delegate { foreach (ListViewItem it in lvL.Items) it.Checked = true; });
+            ToolStripMenuItem lNone = new ToolStripMenuItem("Uncheck all", null, delegate { foreach (ListViewItem it in lvL.Items) it.Checked = false; });
+            ToolStripMenuItem lCopy = new ToolStripMenuItem("Copy path", null, delegate
             {
-                List<string> t = new List<string>(); foreach (ListViewItem it in lvL.SelectedItems) { ULeft l = (ULeft)it.Tag; t.Add(l.Target + (l.Extra.Length > 0 && l.Kind == "Inicialização" ? "  [" + l.Extra + "]" : "")); }
+                List<string> t = new List<string>(); foreach (ListViewItem it in lvL.SelectedItems) { ULeft l = (ULeft)it.Tag; t.Add(l.Target + (l.Extra.Length > 0 && l.Kind == ULeft.Inicio ? "  [" + l.Extra + "]" : "")); }
                 Util.Clip(string.Join("\r\n", t.ToArray()));
             });
             lCopy.Tag = "xpcopy";
-            ToolStripMenuItem lDrop = new ToolStripMenuItem("Tirar da lista (não remover)", null, delegate
+            ToolStripMenuItem lDrop = new ToolStripMenuItem("Remove from list (don't delete)", null, delegate
             {
                 List<ListViewItem> rm = new List<ListViewItem>(); foreach (ListViewItem it in lvL.SelectedItems) rm.Add(it);
                 foreach (ListViewItem it in rm) lvL.Items.Remove(it);
@@ -238,15 +238,14 @@ namespace BunoTunner
                 if (lvL.Items.Count == 0 || busy) { e.Cancel = true; return; }
                 bool s = lvL.SelectedItems.Count > 0;
                 lOpen.Enabled = lvL.SelectedItems.Count == 1; lChk.Enabled = lUnchk.Enabled = lCopy.Enabled = lDrop.Enabled = s;
-                Lang.Menu(m);
             };
             lvL.ContextMenuStrip = m;
         }
         static string Details(UProg p)
         {
-            return Lang.T("Programa:") + " " + p.Name + "\r\n" + Lang.T("Editora:") + " " + (p.Publisher.Length > 0 ? p.Publisher : "-") + "\r\n" + Lang.T("Versão:") + " " + (p.Version.Length > 0 ? p.Version : "-") + "\r\n" +
-                   Lang.T("Tamanho:") + " " + (p.SizeKb > 0 ? Sz(p.SizeKb * 1024) : "-") + "\r\n" + Lang.T("Instalado em:") + " " + (p.Date.Length > 0 ? p.Date : "-") + "\r\n" +
-                   Lang.T("Pasta:") + " " + (p.Loc.Length > 0 ? p.Loc : "-") + "\r\n" + Lang.T("Desinstalador:") + " " + (p.Uninst.Length > 0 ? p.Uninst : "-") + "\r\n" + Lang.T("Registro:") + " " + (p.KeyFull.Length > 0 ? p.KeyFull : "-");
+            return "Program: " + p.Name + "\r\n" + "Publisher: " + (p.Publisher.Length > 0 ? p.Publisher : "-") + "\r\n" + "Version: " + (p.Version.Length > 0 ? p.Version : "-") + "\r\n" +
+                   "Size: " + (p.SizeKb > 0 ? Sz(p.SizeKb * 1024) : "-") + "\r\n" + "Installed on: " + (p.Date.Length > 0 ? p.Date : "-") + "\r\n" +
+                   "Folder: " + (p.Loc.Length > 0 ? p.Loc : "-") + "\r\n" + "Uninstaller: " + (p.Uninst.Length > 0 ? p.Uninst : "-") + "\r\n" + "Registry: " + (p.KeyFull.Length > 0 ? p.KeyFull : "-");
         }
         // abre o Regedit ja na chave (usa o nome da raiz no idioma do Windows, ex.: "Computador")
         static void OpenRegedit(string full)
@@ -276,11 +275,11 @@ namespace BunoTunner
             {
                 switch (l.Kind)
                 {
-                    case "Pasta": if (Directory.Exists(l.Target)) Proc.Open("explorer.exe", "\"" + l.Target + "\""); break;
-                    case "Arquivo": case "Atalho": if (File.Exists(l.Target)) Proc.Open("explorer.exe", "/select,\"" + l.Target + "\""); break;
-                    case "Registro": case "Inicialização": OpenRegedit(l.Target); break;
-                    case "Serviço": Proc.Open("services.msc"); break;
-                    case "Tarefa": Proc.Open("taskschd.msc"); break;
+                    case ULeft.Pasta: if (Directory.Exists(l.Target)) Proc.Open("explorer.exe", "\"" + l.Target + "\""); break;
+                    case ULeft.Arquivo: case ULeft.Atalho: if (File.Exists(l.Target)) Proc.Open("explorer.exe", "/select,\"" + l.Target + "\""); break;
+                    case ULeft.Registro: case ULeft.Inicio: OpenRegedit(l.Target); break;
+                    case ULeft.Servico: Proc.Open("services.msc"); break;
+                    case ULeft.Tarefa: Proc.Open("taskschd.msc"); break;
                 }
             }
             catch (Exception) { }
@@ -295,31 +294,31 @@ namespace BunoTunner
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 switch (k)
                 {
-                    case "Pasta":
+                    case ULeft.Pasta:
                         using (SolidBrush t = new SolidBrush(Color.FromArgb(232, 180, 40))) g.FillRectangle(t, 1, 3, 6, 3);
                         using (LinearGradientBrush f = new LinearGradientBrush(new Rectangle(1, 4, 14, 10), Color.FromArgb(255, 222, 120), Color.FromArgb(236, 176, 40), 90f)) g.FillRectangle(f, 1, 5, 14, 9);
                         using (Pen p = new Pen(Color.FromArgb(170, 120, 20))) g.DrawRectangle(p, 1, 5, 13, 8);
                         break;
-                    case "Arquivo": case "Atalho":
+                    case ULeft.Arquivo: case ULeft.Atalho:
                         g.FillRectangle(Brushes.White, 3, 1, 10, 14);
                         using (Pen p = new Pen(Color.FromArgb(120, 120, 120))) g.DrawRectangle(p, 3, 1, 9, 13);
                         using (Pen p = new Pen(Color.FromArgb(170, 170, 170))) for (int y = 5; y <= 11; y += 3) g.DrawLine(p, 5, y, 10, y);
-                        if (k == "Atalho")
+                        if (k == ULeft.Atalho)
                         {
                             g.FillRectangle(Brushes.White, 1, 8, 7, 7);
                             using (Pen p = new Pen(Color.FromArgb(30, 90, 200), 1.6f)) { g.DrawLine(p, 2, 14, 6, 10); g.DrawLine(p, 3, 10, 6, 10); g.DrawLine(p, 6, 10, 6, 13); }
                         }
                         break;
-                    case "Registro":
+                    case ULeft.Registro:
                         Color[] cs = { Color.FromArgb(40, 110, 210), Color.FromArgb(60, 160, 200), Color.FromArgb(90, 90, 200) };
                         Rectangle[] rs = { new Rectangle(1, 8, 6, 6), new Rectangle(8, 8, 6, 6), new Rectangle(4, 1, 6, 6) };
                         for (int i = 0; i < 3; i++) { using (SolidBrush s = new SolidBrush(cs[i])) g.FillRectangle(s, rs[i]); using (Pen p = new Pen(Color.FromArgb(30, 50, 110))) g.DrawRectangle(p, rs[i]); }
                         break;
-                    case "Inicialização":
+                    case ULeft.Inicio:
                         using (SolidBrush s = new SolidBrush(Color.FromArgb(46, 154, 72))) g.FillEllipse(s, 1, 1, 14, 14);
                         g.FillPolygon(Brushes.White, new Point[] { new Point(6, 4), new Point(12, 8), new Point(6, 12) });
                         break;
-                    case "Serviço":
+                    case ULeft.Servico:
                         using (SolidBrush s = new SolidBrush(Color.FromArgb(110, 110, 120)))
                         {
                             for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4; g.FillEllipse(s, (float)(8 + Math.Cos(a) * 5.5 - 2), (float)(8 + Math.Sin(a) * 5.5 - 2), 4, 4); }
@@ -327,7 +326,7 @@ namespace BunoTunner
                         }
                         g.FillEllipse(Brushes.White, 6, 6, 4, 4);
                         break;
-                    case "Tarefa":
+                    case ULeft.Tarefa:
                         g.FillEllipse(Brushes.White, 1, 1, 14, 14);
                         using (Pen p = new Pen(Color.FromArgb(40, 90, 170), 1.4f)) { g.DrawEllipse(p, 1, 1, 13, 13); g.DrawLine(p, 8, 8, 8, 4); g.DrawLine(p, 8, 8, 11, 9); }
                         break;
@@ -364,12 +363,12 @@ namespace BunoTunner
         void UpdateButtons()
         {
             bool ok = sel != null && !busy;
-            if (waiting) { bUn.Enabled = true; bUn.Text = Lang.T("Já terminei"); }
-            else { bUn.Enabled = ok; bUn.Text = Lang.T(sel != null && (sel.Manual || sel.Uninst.Length == 0) ? "Remoção forçada..." : "Desinstalar..."); }
+            if (waiting) { bUn.Enabled = true; bUn.Text = "I'm done"; }
+            else { bUn.Enabled = ok; bUn.Text = (sel != null && (sel.Manual || sel.Uninst.Length == 0) ? "Forced removal..." : "Uninstall..."); }
             bDel.Enabled = !busy && lvL.CheckedItems.Count > 0;
         }
         // 0 = normal, 1 = deu certo (verde), 2 = problema (vermelho)
-        void Msg(string t, int kind) { lblMsg.Text = Lang.T(t); lblMsg.ForeColor = kind == 1 ? Xp.Good : kind == 2 ? Xp.Bad : Xp.Dim; }
+        void Msg(string t, int kind) { lblMsg.Text = t; lblMsg.ForeColor = kind == 1 ? Xp.Good : kind == 2 ? Xp.Bad : Xp.Dim; }
         void Busy(bool b, string t)
         {
             busy = b; pb.Marquee = b; pb.Value = 0; if (t != null) Msg(t, 0);
@@ -385,8 +384,8 @@ namespace BunoTunner
             UProg p = sel;
             if (p == null)
             {
-                picSel.Image = null; lblSelName.Text = Lang.T("Nenhum programa selecionado"); lblSelInfo.Text = "";
-                lblSelPath.Text = Lang.T("Escolha um programa na lista (ou adicione uma pasta/.exe).");
+                picSel.Image = null; lblSelName.Text = "No program selected"; lblSelInfo.Text = "";
+                lblSelPath.Text = "Pick a program from the list (or add a folder/.exe).";
                 return;
             }
             Bitmap ic = IconOf(p.Icon, true);
@@ -395,12 +394,12 @@ namespace BunoTunner
             lblSelName.Text = p.Name;
             List<string> inf = new List<string>();
             if (p.Publisher.Length > 0) inf.Add(p.Publisher);
-            if (p.Version.Length > 0) inf.Add(p.Version == "(manual)" ? Lang.T("adicionado manualmente") : "v" + p.Version);
+            if (p.Version.Length > 0) inf.Add(p.Version == "(manual)" ? "added manually" : "v" + p.Version);
             if (p.SizeKb > 0) inf.Add(Sz(p.SizeKb * 1024));
             lblSelInfo.Text = inf.Count > 0 ? "· " + string.Join(" · ", inf.ToArray()) : "";
             lblSelInfo.Left = lblSelName.Right + 2;
-            string un = p.Uninst.Length == 0 ? Lang.T("sem desinstalador (use Remoção forçada)") : Lang.T("desinstalador:") + " " + UninstExe(p.Uninst);
-            lblSelPath.Text = (p.Loc.Length > 0 ? p.Loc : Lang.T("(pasta desconhecida)")) + " · " + un;
+            string un = p.Uninst.Length == 0 ? "no uninstaller (use Forced removal)" : "uninstaller: " + UninstExe(p.Uninst);
+            lblSelPath.Text = (p.Loc.Length > 0 ? p.Loc : "(unknown folder)") + " · " + un;
         }
         static string UninstExe(string cmd)
         {
@@ -414,9 +413,9 @@ namespace BunoTunner
         {
             int n = lvL.CheckedItems.Count; long t = 0;
             foreach (ListViewItem it in lvL.CheckedItems) { ULeft l = (ULeft)it.Tag; if (l.Size > 0) t += l.Size; }
-            lblSum.Text = lvL.Items.Count == 0 ? "" : n == 0 ? Lang.T("Nenhum item marcado") : n + Lang.Pick(" de ", " of ") + lvL.Items.Count + Lang.Pick(" marcados", " checked") + (t > 0 ? " · " + Sz(t) : "");
+            lblSum.Text = lvL.Items.Count == 0 ? "" : n == 0 ? "No item checked" : n + " of " + lvL.Items.Count + " checked" + (t > 0 ? " · " + Sz(t) : "");
             lblEmpty.Visible = lvL.Items.Count == 0;
-            g2.Title = Lang.T("Restos encontrados") + (lastProg != null && lvL.Items.Count > 0 ? " — " + lastProg.Name + " (" + lvL.Items.Count + ")" : "");
+            g2.Title = "Leftovers found" + (lastProg != null && lvL.Items.Count > 0 ? " — " + lastProg.Name + " (" + lvL.Items.Count + ")" : "");
             UpdateButtons();
         }
 
@@ -424,7 +423,7 @@ namespace BunoTunner
         void LoadProgs()
         {
             if (busy) return;
-            Busy(true, "Lendo a lista de programas instalados...");
+            Busy(true, "Reading the list of installed programs...");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 List<UProg> l = new List<UProg>();
@@ -462,10 +461,10 @@ namespace BunoTunner
                         lvP.SmallImageList = imgP;
                         long tot = 0; foreach (UProg p in l) tot += p.SizeKb;
                         filling = true;
-                        int si = cbShow.SelectedIndex; cbShow.Items[0] = Lang.T("Todos os programas") + " (" + progs.Count + ")"; if (cbShow.SelectedIndex != si) cbShow.SelectedIndex = si;
+                        int si = cbShow.SelectedIndex; cbShow.Items[0] = "All programs (" + progs.Count + ")"; if (cbShow.SelectedIndex != si) cbShow.SelectedIndex = si;
                         filling = false;
                         FillProgs(); Busy(false, null);
-                        Msg(Lang.T("Pronto:") + " " + l.Count + " " + Lang.Pick("programas", "programs") + (tot > 0 ? " · " + Sz(tot * 1024) + " " + Lang.T("no total") : "") + ". " + Lang.T("Escolha um na lista (botão direito = mais opções)."), 0);
+                        Msg("Done: " + l.Count + " programs" + (tot > 0 ? " · " + Sz(tot * 1024) + " in total" : "") + ". Pick one from the list (right-click = more options).", 0);
                     }));
                 }
                 catch (Exception) { }
@@ -566,7 +565,7 @@ namespace BunoTunner
             {
                 using (FolderBrowserDialog fd = new FolderBrowserDialog())
                 {
-                    fd.Description = Lang.T("Escolha a pasta do programa");
+                    fd.Description = "Choose the program folder";
                     if (fd.ShowDialog(this) != DialogResult.OK) return;
                     path = fd.SelectedPath;
                 }
@@ -575,7 +574,7 @@ namespace BunoTunner
             {
                 using (OpenFileDialog od = new OpenFileDialog())
                 {
-                    od.Filter = Lang.T("Programas (*.exe)|*.exe|Todos|*.*");
+                    od.Filter = "Programs (*.exe)|*.exe|All|*.*";
                     if (od.ShowDialog(this) != DialogResult.OK) return;
                     path = od.FileName;
                 }
@@ -585,13 +584,13 @@ namespace BunoTunner
             string nm = Directory.Exists(path) ? new DirectoryInfo(path).Name : Path.GetFileNameWithoutExtension(path);
             try { if (File.Exists(path)) { p.Icon = path; FileVersionInfo vi = FileVersionInfo.GetVersionInfo(path); if (!string.IsNullOrEmpty(vi.ProductName)) nm = vi.ProductName.Trim(); if (!string.IsNullOrEmpty(vi.CompanyName)) p.Publisher = vi.CompanyName.Trim(); } } catch (Exception) { }
             p.Name = nm; p.Loc = folder.TrimEnd('\\'); p.Version = "(manual)";
-            if (!SafeFolder(p.Loc)) { Dlg.Show("Essa pasta é protegida pelo sistema e não pode ser usada aqui:\n" + p.Loc, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            if (!SafeFolder(p.Loc)) { MessageBox.Show("This folder is protected by the system and can't be used here:\n" + p.Loc, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             Bitmap ib = IconOf(p.Icon, false);
             imgP.Images.Add(ib ?? AppIcons.Letter(p.Name.Length > 0 ? p.Name : "?", 16)); p.Img = imgP.Images.Count - 1;
             progs.Insert(0, p);
             sortCol = -1; txFind.Box.Text = ""; if (cbShow.SelectedIndex != 0 && cbShow.SelectedIndex != 3) cbShow.SelectedIndex = 0;
             sel = p; FillProgs(); ShowSel(); UpdateButtons();
-            Msg(Lang.T("Adicionado:") + " " + p.Name + ". " + Lang.T("Use 'Remoção forçada' ou 'Só procurar restos' (botão direito)."), 0);
+            Msg("Added: " + p.Name + ". Use 'Forced removal' or 'Only search leftovers' (right-click).", 0);
         }
 
         // pergunta com botoes Pasta / Exe / Cancelar: 1 = pasta, 2 = exe, 0 = cancelar
@@ -600,15 +599,14 @@ namespace BunoTunner
             int res = 0;
             using (Form f = new Form())
             {
-                f.Text = "BunoTunner - Adicionar manualmente"; f.FormBorderStyle = FormBorderStyle.FixedDialog; f.StartPosition = FormStartPosition.CenterParent;
+                f.Text = "BunoTunner - Add manually"; f.FormBorderStyle = FormBorderStyle.FixedDialog; f.StartPosition = FormStartPosition.CenterParent;
                 f.MaximizeBox = false; f.MinimizeBox = false; f.ShowInTaskbar = false; f.ClientSize = new Size(380, 120); f.BackColor = Xp.Face; f.Font = Xp.Ui;
-                Label l = new Label(); l.Text = "Use isto para programas que não aparecem na lista (portáteis, restos de algo já removido, etc.).\n\nO que você quer escolher?";
+                Label l = new Label(); l.Text = "Use this for programs that do not appear in the list (portable ones, leftovers of something already removed, etc.).\n\nWhat do you want to choose?";
                 l.SetBounds(14, 12, 352, 56); l.ForeColor = Xp.Text; f.Controls.Add(l);
-                XpButton bp = new XpButton(); bp.Text = "Pasta"; bp.SetBounds(30, 80, 100, 28); bp.Click += delegate { res = 1; f.Close(); }; f.Controls.Add(bp);
+                XpButton bp = new XpButton(); bp.Text = "Folder"; bp.SetBounds(30, 80, 100, 28); bp.Click += delegate { res = 1; f.Close(); }; f.Controls.Add(bp);
                 XpButton be = new XpButton(); be.Text = "Exe"; be.SetBounds(140, 80, 100, 28); be.Click += delegate { res = 2; f.Close(); }; f.Controls.Add(be);
-                XpButton bc = new XpButton(); bc.Text = "Cancelar"; bc.SetBounds(250, 80, 100, 28); bc.Click += delegate { res = 0; f.Close(); }; f.Controls.Add(bc);
+                XpButton bc = new XpButton(); bc.Text = "Cancel"; bc.SetBounds(250, 80, 100, 28); bc.Click += delegate { res = 0; f.Close(); }; f.Controls.Add(bc);
                 f.CancelButton = null;
-                Lang.Apply(f, null);
                 f.ShowDialog(this);
             }
             return res;
@@ -729,15 +727,15 @@ namespace BunoTunner
             UProg p = sel;
             if (!force)
             {
-                if (p.Uninst.Length == 0) { Msg("Este item não tem desinstalador. Use 'Remoção forçada'.", 2); return; }
-                if (Dlg.Show("Desinstalar \"" + p.Name + "\"?\n\n1) O desinstalador oficial será aberto (siga as telas dele).\n2) Quando ele terminar (inclusive as cópias que ele abre no %TEMP%), o BunoTunner procura o que sobrou para você revisar.", "BunoTunner - Desinstalar", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                if (p.Uninst.Length == 0) { Msg("This item has no uninstaller. Use 'Forced removal'.", 2); return; }
+                if (MessageBox.Show("Uninstall \"" + p.Name + "\"?\n\n1) The official uninstaller will open (follow its screens).\n2) When it finishes (including the copies it opens in %TEMP%), BunoTunner looks for leftovers for you to review.", "BunoTunner - Uninstall", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
                 Action go = delegate { LaunchUninstaller(p); };
                 if (oRestore.Checked) RestorePoint(p.Name, go); else go();
             }
             else
             {
-                if (Dlg.Show("REMOÇÃO FORÇADA de \"" + p.Name + "\"\n\nIsto NÃO usa o desinstalador: encerra os processos do programa, para os serviços dele e lista tudo o que for dele (pasta, registro, inicialização, tarefas) para você apagar.\n\nNada é apagado antes de você revisar e confirmar a lista. Continuar?", "BunoTunner - Remoção forçada", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
-                Action go = delegate { StartScan(p, true, true, Lang.T("Encerrando processos e procurando restos...")); };
+                if (MessageBox.Show("FORCED REMOVAL of \"" + p.Name + "\"\n\nThis does NOT use the uninstaller: it ends the program's processes, stops its services and lists everything that belongs to it (folder, registry, startup, tasks) for you to delete.\n\nNothing is deleted before you review and confirm the list. Continue?", "BunoTunner - Forced removal", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+                Action go = delegate { StartScan(p, true, true, "Ending processes and searching leftovers..."); };
                 if (oRestore.Checked) RestorePoint(p.Name, go); else go();
             }
         }
@@ -745,7 +743,7 @@ namespace BunoTunner
         void LaunchUninstaller(UProg p)
         {
             Busy(true, null); waiting = true; stopWait = false; UpdateButtons();
-            Msg("Desinstalador aberto: conclua as telas dele. A busca de restos começa quando ele terminar (ou clique em 'Já terminei').", 0);
+            Msg("Uninstaller open: finish its screens. The leftover search starts when it ends (or click 'I'm done').", 0);
             string cmd = p.Uninst;
             if (Regex.IsMatch(cmd, @"msiexec", RegexOptions.IgnoreCase)) cmd = Regex.Replace(cmd, @"/I(\s*\{)", "/X$1", RegexOptions.IgnoreCase);
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
@@ -767,14 +765,14 @@ namespace BunoTunner
                     BeginInvoke(new Action(delegate
                     {
                         waiting = false; Busy(false, null);
-                        if (err != null) { Msg(Lang.T("Falha ao abrir o desinstalador:") + " " + err, 2); return; }
+                        if (err != null) { Msg("Failed to open the uninstaller: " + err, 2); return; }
                         if (!p.Manual && KeyExists(p.KeyFull))
                         {
-                            Msg("O desinstalador terminou, mas o programa ainda aparece como instalado (cancelado ou pede reinício). Nada foi procurado; se quiser, use botão direito › Só procurar restos.", 2);
+                            Msg("The uninstaller finished, but the program still shows as installed (cancelled or needs a restart). Nothing was searched; if you want, use right-click › Only search leftovers.", 2);
                             return;
                         }
                         progs.Remove(p); if (sel == p) sel = null; FillProgs(); ShowSel();
-                        StartScan(p, false, false, Lang.T(waitedKids ? "O desinstalador oficial terminou (o BunoTunner também esperou o que ele abriu no %TEMP%). Procurando restos..." : "O desinstalador oficial terminou. Procurando restos..."));
+                        StartScan(p, false, false, (waitedKids ? "The official uninstaller finished (BunoTunner also waited for what it opened in %TEMP%). Searching leftovers..." : "The official uninstaller finished. Searching leftovers..."));
                     }));
                 }
                 catch (Exception) { }
@@ -810,12 +808,12 @@ namespace BunoTunner
         void KillNow()
         {
             if (sel == null) return;
-            if (string.IsNullOrEmpty(sel.Loc) || !SafeFolder(sel.Loc)) { Msg("Não sei qual é a pasta deste programa; use 'Adicionar pasta/.exe' para informar.", 2); return; }
+            if (string.IsNullOrEmpty(sel.Loc) || !SafeFolder(sel.Loc)) { Msg("I don't know this program's folder; use 'Add folder/.exe' to point to it.", 2); return; }
             List<string> run = RunningIn(sel);
-            if (run.Count == 0) { Msg("Nenhum processo desse programa está aberto.", 0); return; }
-            if (Dlg.Show(Lang.T("Finalizar estes processos de") + " \"" + sel.Name + "\"?\n\n" + string.Join(", ", run.ToArray()) + "\n\n" + Lang.T("Trabalho não salvo neles será perdido."), "BunoTunner", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            if (run.Count == 0) { Msg("No process of this program is running.", 0); return; }
+            if (MessageBox.Show("End these processes of \"" + sel.Name + "\"?\n\n" + string.Join(", ", run.ToArray()) + "\n\n" + "Unsaved work in them will be lost.", "BunoTunner", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
             int n = KillProcs(sel);
-            Msg(n > 0 ? n + " " + Lang.T("processo(s) finalizado(s).") : Lang.T("Nenhum processo desse programa está aberto."), n > 0 ? 1 : 0);
+            Msg(n > 0 ? n + " process(es) ended." : "No process of this program is running.", n > 0 ? 1 : 0);
         }
         // nomes dos processos abertos que rodam da pasta do programa
         static List<string> RunningIn(UProg p)
@@ -861,17 +859,17 @@ namespace BunoTunner
         // ponto de restauracao em segundo plano (antes travava a janela por ate 2 minutos)
         void RestorePoint(string name, Action then)
         {
-            Busy(true, "Criando ponto de restauração (pode levar um minuto)...");
+            Busy(true, "Creating restore point (may take a minute)...");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 int code;
-                Proc.Run("powershell.exe", "-NoProfile -Command \"Checkpoint-Computer -Description 'Buno Tunner - antes de remover " + name.Replace("'", "").Replace("\"", "") + "' -RestorePointType MODIFY_SETTINGS\"", 120000, out code);
+                Proc.Run("powershell.exe", "-NoProfile -Command \"Checkpoint-Computer -Description 'Buno Tunner - before removing " + name.Replace("'", "").Replace("\"", "") + "' -RestorePointType MODIFY_SETTINGS\"", 120000, out code);
                 try
                 {
                     BeginInvoke(new Action(delegate
                     {
                         Busy(false, null);
-                        Msg(code == 0 ? "Ponto de restauração criado." : "Não foi possível criar o ponto de restauração (o Windows limita 1 a cada 24 h, ou a proteção do sistema está desligada). Continuando.", code == 0 ? 1 : 2);
+                        Msg(code == 0 ? "Restore point created." : "Could not create the restore point (Windows limits it to 1 per 24 h, or system protection is off). Continuing.", code == 0 ? 1 : 2);
                         then();
                     }));
                 }
@@ -900,11 +898,11 @@ namespace BunoTunner
                         lvL.BeginUpdate();
                         foreach (ULeft l in res)
                         {
-                            ListViewItem it = new ListViewItem(Lang.T(l.Kind), l.Kind);
+                            ListViewItem it = new ListViewItem(l.Kind, l.Kind);
                             it.UseItemStyleForSubItems = false;
                             it.SubItems.Add(l.Target + (l.Extra.Length > 0 ? "   [" + l.Extra + "]" : ""));
                             it.SubItems.Add(l.Size >= 0 ? Sz(l.Size) : "");
-                            ListViewItem.ListViewSubItem cs = it.SubItems.Add(l.Installed ? Lang.Pick("ainda instalado", "still installed") : l.Strong ? Lang.Pick("alta", "high") : Lang.Pick("média", "medium"));
+                            ListViewItem.ListViewSubItem cs = it.SubItems.Add(l.Installed ? "still installed" : l.Strong ? "high" : "medium");
                             cs.Font = Xp.UiBold; cs.ForeColor = l.Installed ? Xp.Bad : l.Strong ? Xp.Good : Color.FromArgb(214, 140, 0);
                             it.Tag = l; it.Checked = l.Strong && !installed;
                             if (!l.Strong || installed) { it.ForeColor = Xp.Dim; it.SubItems[1].ForeColor = Xp.Dim; }
@@ -912,10 +910,10 @@ namespace BunoTunner
                         }
                         lvL.EndUpdate();
                         Busy(false, null); UpdateSum();
-                        if (err != null) Msg(Lang.T("Erro na busca:") + " " + err, 2);
-                        else if (res.Count == 0) Msg(Lang.T("Nada sobrou: nenhum resto encontrado para") + " " + p.Name + ".", 1);
-                        else if (installed) Msg("O programa ainda está instalado: nada vem marcado. Para remover de verdade use Desinstalar ou Remoção forçada.", 2);
-                        else Msg((killed > 0 ? killed + " " + Lang.T("processo(s) encerrado(s).") + " " : "") + res.Count + " " + Lang.T("item(ns) encontrado(s). Revise (só os de certeza alta vêm marcados) e clique em 'Remover marcados'."), 1);
+                        if (err != null) Msg("Search error: " + err, 2);
+                        else if (res.Count == 0) Msg("Nothing left: no leftovers found for " + p.Name + ".", 1);
+                        else if (installed) Msg("The program is still installed: nothing comes checked. To really remove it use Uninstall or Forced removal.", 2);
+                        else Msg((killed > 0 ? killed + " process(es) ended. " : "") + res.Count + " item(s) found. Review them (only high-certainty ones come checked) and click 'Remove checked'.", 1);
                     }));
                 }
                 catch (Exception) { }
@@ -956,7 +954,7 @@ namespace BunoTunner
             if (locOk && Directory.Exists(loc))
             {
                 int bud = 40000;
-                ULeft l = new ULeft(); l.Kind = "Pasta"; l.Target = loc; l.Strong = true; l.Installed = installed; l.Why = "pasta de instalação"; l.Size = DirSize(loc, ref bud);
+                ULeft l = new ULeft(); l.Kind = ULeft.Pasta; l.Target = loc; l.Strong = true; l.Installed = installed; l.Why = "installation folder"; l.Size = DirSize(loc, ref bud);
                 res.Add(l); seen.Add(loc);
             }
             // pastas/arquivos com o nome do programa
@@ -994,7 +992,7 @@ namespace BunoTunner
                                     bool st; bool byName = NameHit(sn, nc, np, out st) || NameHit(dn, nc, np, out st);
                                     if (!byPath && !byName) continue;
                                     if (img.IndexOf(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase) >= 0 && !byPath) continue;   // driver/servico do Windows com nome parecido
-                                    ULeft l = new ULeft(); l.Kind = "Serviço"; l.Target = sn; l.Extra = img.Length > 60 ? img.Substring(0, 60) + "..." : img; l.Strong = byPath;
+                                    ULeft l = new ULeft(); l.Kind = ULeft.Servico; l.Target = sn; l.Extra = img.Length > 60 ? img.Substring(0, 60) + "..." : img; l.Strong = byPath;
                                     res.Add(l);
                                 }
                             }
@@ -1017,7 +1015,7 @@ namespace BunoTunner
                             bool byPath = false;
                             if (!byName && locOk && new FileInfo(f).Length < 200000) byPath = InDir(File.ReadAllText(f), loc);
                             if (!byName && !byPath) continue;
-                            ULeft l = new ULeft(); l.Kind = "Tarefa"; l.Target = rel; l.Strong = byPath || st;
+                            ULeft l = new ULeft(); l.Kind = ULeft.Tarefa; l.Target = rel; l.Strong = byPath || st;
                             res.Add(l);
                         }
                         catch (Exception) { }
@@ -1038,7 +1036,7 @@ namespace BunoTunner
                 bool strong;
                 if (NameHit(baseName, nc, np, out strong) && !seen.Contains(e) && (isDir ? SafeFolder(e) : SafeFile(e)))
                 {
-                    ULeft l = new ULeft(); l.Kind = isDir ? "Pasta" : (name.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? "Atalho" : "Arquivo"); l.Target = e; l.Strong = strong;
+                    ULeft l = new ULeft(); l.Kind = isDir ? ULeft.Pasta : (name.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? ULeft.Atalho : ULeft.Arquivo); l.Target = e; l.Strong = strong;
                     if (isDir) { int bud = 30000; l.Size = DirSize(e, ref bud); } else { try { l.Size = new FileInfo(e).Length; } catch (Exception) { } }
                     res.Add(l); seen.Add(e);
                 }
@@ -1053,7 +1051,7 @@ namespace BunoTunner
         {
             if (p.KeyFull.Length > 0 && KeyExists(p.KeyFull) && seen.Add(p.KeyFull))
             {
-                ULeft u = new ULeft(); u.Kind = "Registro"; u.Target = p.KeyFull; u.Strong = true; u.Installed = installed; u.Extra = "entrada em Programas e Recursos"; res.Add(u);
+                ULeft u = new ULeft(); u.Kind = ULeft.Registro; u.Target = p.KeyFull; u.Strong = true; u.Installed = installed; u.Extra = "entry in Programs and Features"; res.Add(u);
             }
             string[] sw = { @"SOFTWARE", @"SOFTWARE\WOW6432Node" };
             RegistryKey[] hv = { Registry.CurrentUser, Registry.LocalMachine };
@@ -1072,7 +1070,7 @@ namespace BunoTunner
                                 if (NameHit(sn, nc, np, out st))
                                 {
                                     string full = hn[h] + "\\" + b + "\\" + sn;
-                                    if (!ProtectedKey(full) && seen.Add(full)) { ULeft l = new ULeft(); l.Kind = "Registro"; l.Target = full; l.Strong = st; res.Add(l); }
+                                    if (!ProtectedKey(full) && seen.Add(full)) { ULeft l = new ULeft(); l.Kind = ULeft.Registro; l.Target = full; l.Strong = st; res.Add(l); }
                                 }
                                 else if (VendorDir(Util.Norm(sn), np))
                                 {
@@ -1083,7 +1081,7 @@ namespace BunoTunner
                                                 bool st2;
                                                 if (!NameHit(cn, nc, np, out st2)) continue;
                                                 string full = hn[h] + "\\" + b + "\\" + sn + "\\" + cn;
-                                                if (!ProtectedKey(full) && seen.Add(full)) { ULeft l = new ULeft(); l.Kind = "Registro"; l.Target = full; l.Strong = st2; res.Add(l); }
+                                                if (!ProtectedKey(full) && seen.Add(full)) { ULeft l = new ULeft(); l.Kind = ULeft.Registro; l.Target = full; l.Strong = st2; res.Add(l); }
                                             }
                                 }
                             }
@@ -1107,7 +1105,7 @@ namespace BunoTunner
                                 bool byPath = locOk && InDir(data, loc);
                                 bool st; bool byName = NameHit(vn, nc, np, out st);
                                 if (!byPath && !byName) continue;
-                                ULeft l = new ULeft(); l.Kind = "Inicialização"; l.Target = hn[h] + "\\" + rp; l.Extra = vn; l.Strong = byPath || st; res.Add(l);
+                                ULeft l = new ULeft(); l.Kind = ULeft.Inicio; l.Target = hn[h] + "\\" + rp; l.Extra = vn; l.Strong = byPath || st; res.Add(l);
                             }
                         }
                     }
@@ -1120,16 +1118,16 @@ namespace BunoTunner
         {
             List<ULeft> items = new List<ULeft>();
             foreach (ListViewItem it in lvL.CheckedItems) items.Add((ULeft)it.Tag);
-            if (items.Count == 0) { Msg("Nenhum item marcado.", 2); return; }
+            if (items.Count == 0) { Msg("No item checked.", 2); return; }
             bool bin = oBin.Checked, bak = oReg.Checked;
             UProg kp = lastProg;
             List<string> run = RunningIn(kp);
             int inst = 0; foreach (ULeft l in items) if (l.Installed) inst++;
-            string q = Lang.T("Remover") + " " + items.Count + " " + Lang.T("item(ns) marcado(s)?") + "\n\n" + Lang.T(bin ? "Pastas e arquivos irão para a Lixeira." : "Pastas e arquivos serão APAGADOS de vez.") + "\n" + Lang.T(bak ? "Uma cópia das chaves do registro será salva em BunoTunner_backup." : "Sem cópia do registro.");
-            if (run.Count > 0) q += "\n\n" + Lang.T("Estes programas abertos serão encerrados antes:") + "\n" + string.Join(", ", run.ToArray());
-            if (inst > 0) q += "\n\n" + Lang.T("ATENÇÃO: você marcou itens do programa que ainda está instalado. Ele vai parar de funcionar.");
-            if (Dlg.Show(FindForm(), q, "BunoTunner - Remover", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
-            Busy(true, "Removendo...");
+            string q = "Remove " + items.Count + " checked item(s)?" + "\n\n" + (bin ? "Folders and files will go to the Recycle Bin." : "Folders and files will be PERMANENTLY DELETED.") + "\n" + (bak ? "A copy of the registry keys will be saved in BunoTunner_backup." : "No registry copy.");
+            if (run.Count > 0) q += "\n\n" + "These running programs will be closed first:" + "\n" + string.Join(", ", run.ToArray());
+            if (inst > 0) q += "\n\n" + "WARNING: you checked items of a program that is still installed. It will stop working.";
+            if (MessageBox.Show(FindForm(), q, "BunoTunner - Remove", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            Busy(true, "Removing...");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 int ok = 0; rebootN = 0; List<string> fails = new List<string>();
@@ -1141,9 +1139,9 @@ namespace BunoTunner
                     try
                     {
                         string err = RemoveOne(l, bin, bak, bdir, ref regN);
-                        if (err == null) ok++; else fails.Add(Lang.T(l.Kind) + " " + l.Target + " -> " + err);
+                        if (err == null) ok++; else fails.Add(l.Kind + " " + l.Target + " -> " + err);
                     }
-                    catch (Exception ex) { fails.Add(Lang.T(l.Kind) + " " + l.Target + " -> " + ex.Message); }
+                    catch (Exception ex) { fails.Add(l.Kind + " " + l.Target + " -> " + ex.Message); }
                 }
                 try
                 {
@@ -1151,9 +1149,9 @@ namespace BunoTunner
                     {
                         Busy(false, null);
                         lvL.Items.Clear(); UpdateSum();
-                        Msg(ok + " " + Lang.T("item(ns) removido(s)") + (fails.Count > 0 ? ", " + fails.Count + " " + Lang.T("com falha.") : ".") + (rebootN > 0 ? " " + rebootN + " " + Lang.T("arquivo(s) em uso serão apagados no próximo reinício do Windows.") : "") + (bak && regN > 0 ? " " + Lang.T("Cópias do registro em BunoTunner_backup.") : ""), fails.Count > 0 ? 2 : 1);
+                        Msg(ok + " item(s) removed" + (fails.Count > 0 ? ", " + fails.Count + " failed." : ".") + (rebootN > 0 ? " " + rebootN + " file(s) in use will be deleted on the next Windows restart." : "") + (bak && regN > 0 ? " Registry copies in BunoTunner_backup." : ""), fails.Count > 0 ? 2 : 1);
                         if (fails.Count > 0)
-                            Dlg.Show(FindForm(), Lang.T("Não foi possível remover:") + "\n\n" + string.Join("\n", fails.GetRange(0, Math.Min(12, fails.Count)).ToArray()) + "\n\n" + Lang.T("Se o arquivo está em uso, feche o programa (ou use 'Remoção forçada') e tente de novo; ou reinicie o PC."), "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            MessageBox.Show(FindForm(), "Could not remove:" + "\n\n" + string.Join("\n", fails.GetRange(0, Math.Min(12, fails.Count)).ToArray()) + "\n\n" + "If the file is in use, close the program (or use 'Forced removal') and try again; or restart the PC.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         LoadProgs();
                     }));
                 }
@@ -1164,9 +1162,9 @@ namespace BunoTunner
         {
             switch (l.Kind)
             {
-                case "Pasta":
+                case ULeft.Pasta:
                     if (!Directory.Exists(l.Target)) return null;
-                    if (!SafeFolder(l.Target)) return "pasta protegida";
+                    if (!SafeFolder(l.Target)) return "protected folder";
                     try
                     {
                         if (bin) Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(l.Target, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
@@ -1175,10 +1173,10 @@ namespace BunoTunner
                     }
                     catch (Exception) { }
                     return ForceDelete(l.Target, true);
-                case "Arquivo":
-                case "Atalho":
+                case ULeft.Arquivo:
+                case ULeft.Atalho:
                     if (!File.Exists(l.Target)) return null;
-                    if (!SafeFile(l.Target)) return "arquivo protegido";
+                    if (!SafeFile(l.Target)) return "protected file";
                     try
                     {
                         if (bin) Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(l.Target, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
@@ -1187,42 +1185,42 @@ namespace BunoTunner
                     }
                     catch (Exception) { }
                     return ForceDelete(l.Target, false);
-                case "Registro":
+                case ULeft.Registro:
                     {
-                        if (ProtectedKey(l.Target)) return "chave protegida";
-                        if (bak) { Directory.CreateDirectory(bdir); int c; Proc.Run("reg.exe", "export \"" + l.Target + "\" \"" + Path.Combine(bdir, "chave_" + (++regN) + ".reg") + "\" /y", 20000, out c); }
+                        if (ProtectedKey(l.Target)) return "protected key";
+                        if (bak) { Directory.CreateDirectory(bdir); int c; Proc.Run("reg.exe", "export \"" + l.Target + "\" \"" + Path.Combine(bdir, "key_" + (++regN) + ".reg") + "\" /y", 20000, out c); }
                         string sub; RegistryKey root = RegRoot(l.Target, out sub);
-                        if (root == null) return "chave protegida";
+                        if (root == null) return "protected key";
                         try { root.DeleteSubKeyTree(sub, false); return null; }
                         catch (Exception)
                         {
                             int c; string o = Proc.Run("reg.exe", "delete \"" + l.Target + "\" /f", 15000, out c);
-                            return c == 0 ? null : "sem permissão no registro: " + o;
+                            return c == 0 ? null : "no registry permission: " + o;
                         }
                     }
-                case "Inicialização":
+                case ULeft.Inicio:
                     {
                         string sub; RegistryKey root = RegRoot(l.Target, out sub);
-                        if (root == null) return "chave inválida";
-                        if (bak) { Directory.CreateDirectory(bdir); File.AppendAllText(Path.Combine(bdir, "inicializacao.txt"), l.Target + "  " + l.Extra + " = " + ReadVal(root, sub, l.Extra) + "\r\n"); }
+                        if (root == null) return "invalid key";
+                        if (bak) { Directory.CreateDirectory(bdir); File.AppendAllText(Path.Combine(bdir, "startup.txt"), l.Target + "  " + l.Extra + " = " + ReadVal(root, sub, l.Extra) + "\r\n"); }
                         using (RegistryKey k = root.OpenSubKey(sub, true)) if (k != null) k.DeleteValue(l.Extra, false);
                         return null;
                     }
-                case "Serviço":
+                case ULeft.Servico:
                     {
                         int c;
                         Proc.Run("sc.exe", "stop \"" + l.Target + "\"", 15000, out c);
                         string o = Proc.Run("sc.exe", "delete \"" + l.Target + "\"", 15000, out c);
                         return c == 0 ? null : o;
                     }
-                case "Tarefa":
+                case ULeft.Tarefa:
                     {
                         int c;
                         string o = Proc.Run("schtasks.exe", "/delete /tn \"" + l.Target + "\" /f", 15000, out c);
                         return c == 0 ? null : o;
                     }
             }
-            return "tipo desconhecido";
+            return "unknown type";
         }
         [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool MoveFileEx(string from, string to, int flags);
 
@@ -1253,7 +1251,7 @@ namespace BunoTunner
             {
                 // v1.66: antes o erro de caminho longo era engolido; agora diz quanto sobrou
                 bool sl = false; int n = Sobra(path, ref sl, 0);
-                return n + " " + Lang.T("arquivo(s)/pasta(s) não apagado(s)") + (sl ? " " + Lang.T("(caminho com mais de 260 caracteres)") : "");
+                return n + " file(s)/folder(s) not deleted" + (sl ? " (path longer than 260 characters)" : "");
             }
             // ainda em uso: agenda para o reinicio (arquivos primeiro, pastas da mais funda para a mais rasa)
             try
@@ -1264,7 +1262,7 @@ namespace BunoTunner
                 bool ok = true;
                 foreach (string f in files) { if (MoveFileEx(f, null, 4)) rebootN++; else ok = false; }
                 foreach (string d in dirs) if (!MoveFileEx(d, null, 4)) ok = false;
-                return ok ? null : "em uso e não foi possível agendar a exclusão";
+                return ok ? null : "in use and the deletion could not be scheduled";
             }
             catch (Exception ex) { return ex.Message; }
         }

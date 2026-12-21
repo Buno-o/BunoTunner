@@ -53,8 +53,8 @@ namespace BunoTunner
         // Baixa e executa o instalador oficial (pede permissao de administrador). Chamado pelo botao do menu Ventoinhas.
         public static void InstallNow(Control owner)
         {
-            if (Installed()) { Dlg.Show(owner, "O PawnIO já está instalado.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
-            if (Dlg.Show(owner, "Baixar e instalar o PawnIO agora?\n\nO instalador oficial (github.com/namazso/PawnIO.Setup) será baixado e pedirá permissão de administrador.", "BunoTunner - PawnIO", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (Installed()) { MessageBox.Show(owner, "PawnIO is already installed.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            if (MessageBox.Show(owner, "Download and install PawnIO now?\n\nThe official installer (github.com/namazso/PawnIO.Setup) will be downloaded and will ask for administrator permission.", "BunoTunner - PawnIO", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             owner.Enabled = false;
             Th.ThreadPool.QueueUserWorkItem(delegate
             {
@@ -87,8 +87,7 @@ namespace BunoTunner
                     if (!conf)
                     {
                         try { File.Delete(exe); } catch (Exception) { }
-                        throw new Exception(Lang.Pick("o instalador baixado não tem assinatura digital válida (" + (st.Length > 0 ? st : "?") + ") nem SHA-256 publicado que confira; por segurança ele não foi executado",
-                            "the downloaded installer has no valid digital signature (" + (st.Length > 0 ? st : "?") + ") and no published SHA-256 that matches; for safety it was not run"));
+                        throw new Exception("the downloaded installer has no valid digital signature (" + (st.Length > 0 ? st : "?") + ") and no published SHA-256 that matches; for safety it was not run");
                     }
                     ProcessStartInfo psi = new ProcessStartInfo(exe); psi.UseShellExecute = true; psi.Verb = "runas";
                     using (Process p = Process.Start(psi)) { if (p != null) { p.WaitForExit(); done = true; } }
@@ -102,10 +101,10 @@ namespace BunoTunner
                         owner.Enabled = true;
                         if (err != null)
                         {
-                            if (Dlg.Show(owner, "Não foi possível instalar automaticamente (" + err + ").\nAbrir o download no navegador?", "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                            if (MessageBox.Show(owner, "Could not install automatically (" + err + ").\nOpen the download in the browser?", "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                                 try { Proc.Open("https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe"); } catch (Exception) { }
                         }
-                        else if (done) Dlg.Show(owner, Installed() ? "PawnIO instalado! Feche e abra o BunoTunner para os sensores, ventoinhas e timings passarem a usar o driver." : "O instalador foi fechado, mas o PawnIO não foi detectado. Tente novamente.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        else if (done) MessageBox.Show(owner, Installed() ? "PawnIO installed! Close and reopen BunoTunner so sensors, fans and timings start using the driver." : "The installer was closed, but PawnIO was not detected. Try again.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }));
                 }
                 catch (Exception) { }
@@ -116,13 +115,13 @@ namespace BunoTunner
         public static void CheckAtStartup(IWin32Window owner)
         {
             if (Installed()) return;
-            DialogResult r = Dlg.Show(owner,
-                "Recomendamos a instalação do PawnIO.\n\n" +
-                "Por que?\n" +
-                "O PawnIO e um driver assinado e de código aberto que o LibreHardwareMonitor (usado pelo BunoTunner) precisa para acessar o hardware. " +
-                "Sem ele ficam sem leitura: vários sensores de temperatura da CPU e da placa-mãe, o controle das ventoinhas ligadas a placa-mãe e os timings da memória RAM.\n\n" +
-                "Deseja abrir o download oficial agora?\n(Sim = baixa o PawnIO_setup.exe; Não = continuar sem ele. Este aviso aparece a cada abertura enquanto ele não estiver instalado.)",
-                "BunoTunner - PawnIO recomendado", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            DialogResult r = MessageBox.Show(owner,
+                "We recommend installing PawnIO.\n\n" +
+                "Why?\n" +
+                "PawnIO is a signed, open-source driver that LibreHardwareMonitor (used by BunoTunner) needs to access the hardware. " +
+                "Without it these have no reading: several CPU and motherboard temperature sensors, control of the fans connected to the motherboard, and the RAM timings.\n\n" +
+                "Do you want to open the official download now?\n(Yes = downloads PawnIO_setup.exe; No = continue without it. This notice appears at every start while it is not installed.)",
+                "BunoTunner - PawnIO recommended", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (r != DialogResult.Yes) return;
             try
             {
@@ -134,7 +133,7 @@ namespace BunoTunner
             {
                 try { Proc.Open("https://pawnio.eu"); } catch (Exception) { }
             }
-            Dlg.Show(owner, "Depois do download, execute o PawnIO_setup.exe (como administrador), conclua a instalação e abra o BunoTunner novamente.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(owner, "After downloading, run PawnIO_setup.exe (as administrator), finish the installation and open BunoTunner again.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }

@@ -135,7 +135,7 @@ namespace BunoTunner
         }
 
         // ---------- configuracoes salvas com os nomes antigos ----------
-        static bool KeyStart(string v, int i) { if (i == 0) return true; char c = v[i - 1]; return c == '|' || c == '~' || c == ';' || c == '=' || c == '\n'; }
+        static bool KeyStart(string v, int i) { return MigraIngles.KeyStart(v, i); }   // v1.69: aceita tambem "sn:chave" (fonte da curva da ventoinha)
         static bool KeyEnd(string v, int e) { if (e >= v.Length) return true; char c = v[e]; return c == '~' || c == '|' || c == '\r' || c == '\n'; }
         // troca todas as chaves antigas de uma vez (o "Vcore" antigo vira "CPU Northbridge/SoC" e o "DIMM" antigo vira "Vcore" sem misturar)
         public static string MigrateText(string v, out bool changed)
@@ -182,15 +182,17 @@ namespace BunoTunner
         }
         // uma vez so (marca "sensfix.b550a"): itens do overlay, alertas, icones da bandeja, graficos da janela Sensores, unidades e a
         // fonte das curvas das ventoinhas. Devolve quantas configuracoes mudaram
-        public const string Flag = "sensfix.b550a";
+        public const string Flag = "sensfix.b550a", FlagCurva = "sensfix.b550a.curve";
         public static int MigrateSettings()
         {
-            if (Moves.Count == 0 || Settings.Get(Flag, "") == "1") return 0;
+            // v1.69: a v1.68 nao trocava o nome do sensor que comanda a curva ("sn:chave"): quem ja migrou passa so por essa parte
+            bool tudo = Settings.Get(Flag, "") != "1", curvas = Settings.Get(FlagCurva, "") != "1";
+            if (Moves.Count == 0 || (!tudo && !curvas)) return 0;
             int n = 0;
             foreach (string[] kv in Settings.Keys(""))
             {
                 string k = kv[0], v = kv[1] ?? "";
-                if (k == Flag) continue;
+                if (k == Flag || (!tudo && !k.StartsWith("fan.curve.", StringComparison.Ordinal))) continue;
                 string nv;
                 if (k == "alerts") nv = MigrateAlerts(v);
                 else { bool ch; nv = MigrateText(v, out ch); }
@@ -198,14 +200,14 @@ namespace BunoTunner
                 if (kch) { Settings.Set(nk, nv); n++; }
                 else if (nv != v) { Settings.Set(k, nv); n++; }
             }
-            Settings.Set(Flag, "1");
+            Settings.Set(Flag, "1"); Settings.Set(FlagCurva, "1");
             return n;
         }
         // .bto do overlay: o exportado pela v1.68 em diante tem a marca abaixo (ja com os nomes novos); o antigo e migrado ao importar
-        public const string BtoMarca = "# sensores: nomes da v1.68";
+        public const string BtoMarca = "# sensors: names of v1.68 or newer", BtoMarca168 = "# sensores: nomes da v1.68";   // a 2a e a escrita pela v1.68
         public static string MigrateBto(string text)
         {
-            if (string.IsNullOrEmpty(text) || text.IndexOf(BtoMarca, StringComparison.Ordinal) >= 0) return text;
+            if (string.IsNullOrEmpty(text) || text.IndexOf(BtoMarca, StringComparison.Ordinal) >= 0 || text.IndexOf(BtoMarca168, StringComparison.Ordinal) >= 0) return text;
             bool ch; return MigrateText(text, out ch);
         }
     }

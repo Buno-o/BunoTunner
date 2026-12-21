@@ -37,7 +37,7 @@ namespace BunoTunner
         static long last;
         static StringBuilder log = new StringBuilder();
         static object lk = new object();
-        public static string Status = "Iniciando...";
+        public static string Status = "Starting...";
         public static void Mark(string what)
         {
             lock (lk)
@@ -57,7 +57,7 @@ namespace BunoTunner
             {
                 lock (lk)
                     System.IO.File.WriteAllText(System.IO.Path.Combine(Instalacao.Dados, "BunoTunner_startup.log"),
-                        "BunoTunner - tempos da abertura (cada linha: tempo total, tempo desta etapa)\r\n" + log.ToString());
+                        "BunoTunner - startup timings (each line: total time, time of this step)\r\n" + log.ToString());
             }
             catch (Exception) { }
         }
@@ -111,7 +111,7 @@ namespace BunoTunner
                     }
             }
             catch (Exception) { }
-            if (n > 0) Diag.Note("Abertura: " + n + " aviso(s) do Windows presos à tela de abertura foram soltos");
+            if (n > 0) Diag.Note("Startup: " + n + " Windows notice(s) stuck on the startup screen were released");
         }
         public static void CloseSplash()
         {
@@ -138,8 +138,8 @@ namespace BunoTunner
             using (Pen p = new Pen(Xp.CapFrame, 2)) g.DrawRectangle(p, 1, 1, Width - 3, Height - 3);
             using (Font f = new Font(Xp.Ui.FontFamily, 15f, FontStyle.Bold))
                 TextRenderer.DrawText(g, "BunoTunner", f, new Point(18, 14), Xp.Text);
-            TextRenderer.DrawText(g, Lang.T("Carregando sensores e hardware..."), Xp.Ui, new Point(20, 50), Xp.Text);
-            string st = Lang.T(Startup.Status ?? "");
+            TextRenderer.DrawText(g, "Loading sensors and hardware...", Xp.Ui, new Point(20, 50), Xp.Text);
+            string st = (Startup.Status ?? "");
             if (st.Length > 52) st = st.Substring(0, 52);
             TextRenderer.DrawText(g, st, Xp.Ui, new Point(20, 68), Xp.Dim);
             int x0 = 20, w = Width - 40, bw = 70, pos = (tick * 9) % (w + bw) - bw;
@@ -180,7 +180,6 @@ namespace BunoTunner
                 string[] oa = Environment.GetCommandLineArgs();
                 if (OcShortcut.IsOcArgs(oa))
                 {
-                    try { Lang.Init(); } catch (Exception) { }
                     if (!OcShortcut.SendToRunning(oa)) Environment.ExitCode = OcShortcut.RunHeadless(oa);
                     return;
                 }
@@ -208,7 +207,6 @@ namespace BunoTunner
             {
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Lang.Init();
                 if (Instalacao.Oferecer()) return;
             }
             catch (Exception) { }
@@ -259,12 +257,12 @@ namespace BunoTunner
             {
                 Diag.Hook();   // v1.54: so registra as excecoes para o relatorio de diagnostico (nao muda o tratamento)
                 try { Application.SetCompatibleTextRenderingDefault(false); } catch (Exception) { }   // ja chamado antes da pergunta de instalacao
-                Lang.Init();
+                try { int mg = MigraIngles.Rodar(); if (mg > 0) Diag.Note("Settings: " + mg + " saved with the names of older versions moved to the new names"); } catch (Exception) { }   // v1.69
                 Xp.SetTheme(Xp.IdOf(Settings.Get("theme", "luna")));
                 try { XFastRam.Housekeeping(); } catch (Exception) { }
                 Application.EnableVisualStyles();
                 try { PawnIo.CheckAtStartup(null); } catch (Exception) { }
-                Startup.Mark("tema e PawnIO verificados");
+                Startup.Mark("theme and PawnIO checked");
                 Startup.ShowSplash();
                 // v1.59: em segundo plano, mantem a copia protegida das tarefas agendadas atualizada (e migra as tarefas antigas)
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { System.Threading.Thread.Sleep(8000); Instalacao.Manter(); } catch (Exception) { } });
@@ -272,7 +270,7 @@ namespace BunoTunner
             }
             catch (Exception ex)
             {
-                Dlg.Show(ex.ToString(), "BunoTunner - erro fatal");
+                MessageBox.Show(ex.ToString(), "BunoTunner - fatal error");
             }
         }
 
@@ -370,7 +368,7 @@ namespace BunoTunner
             string user = WindowsIdentity.GetCurrent().Name;
             Func<string, string> x = delegate(string s) { return System.Security.SecurityElement.Escape(s); };
             return "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
-                "<RegistrationInfo><Description>BunoTunner - inicia com o Windows</Description></RegistrationInfo>\r\n" +
+                "<RegistrationInfo><Description>BunoTunner - starts with Windows</Description></RegistrationInfo>\r\n" +
                 "<Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + x(user) + "</UserId><Delay>PT5S</Delay></LogonTrigger></Triggers>\r\n" +
                 "<Principals><Principal id=\"Author\"><UserId>" + x(user) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\r\n" +
                 "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>" +
@@ -477,6 +475,11 @@ namespace BunoTunner
                 }
                 catch (Exception) { Flush(); }
             }
+        }
+        // v1.69: tira uma chave (as antigas, depois de migradas)
+        public static void Remove(string k)
+        {
+            lock (wlk) { if (d == null) Load(); if (d.Remove(k)) dirty = true; }
         }
         // grava agora o que estiver pendente
         public static void Flush()

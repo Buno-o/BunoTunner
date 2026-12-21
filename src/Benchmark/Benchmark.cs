@@ -66,7 +66,7 @@ namespace BunoTunner
         [DllImport("kernel32.dll")] static extern bool VirtualProtect(IntPtr a, UIntPtr size, uint prot, out uint old);
         [DllImport("kernel32.dll")] static extern bool IsProcessorFeaturePresent(uint f);
         [UnmanagedFunctionPointer(CallingConvention.Winapi)] delegate void Kern(long n, IntPtr data);
-        static Kern kern; static int lanes; static string mode = "FPU: laço escalar (sem AVX)"; static bool inited;
+        static Kern kern; static int lanes; static string mode = "FPU: scalar loop (no AVX)"; static bool inited;
         static readonly object lk = new object();
         const long Iter = 1000000;
         const string Avx2Hex =
@@ -105,7 +105,7 @@ namespace BunoTunner
                     Marshal.Copy(code, 0, m, code.Length);
                     uint old; VirtualProtect(m, (UIntPtr)4096, 0x20, out old);
                     kern = (Kern)Marshal.GetDelegateForFunctionPointer(m, typeof(Kern));
-                    lanes = a512 ? 8 : 4; mode = a512 ? "FPU pesada: AVX-512 FMA (512 bits)" : "FPU pesada: AVX2 FMA (256 bits)";
+                    lanes = a512 ? 8 : 4; mode = a512 ? "Heavy FPU: AVX-512 FMA (512 bits)" : "Heavy FPU: AVX2 FMA (256 bits)";
                 }
                 catch (Exception) { kern = null; }
             }
@@ -156,7 +156,7 @@ namespace BunoTunner
     class BenchCanvas : Control
     {
         public bool HudOnly; public int Kind; public double Rate, Temp = double.NaN, Elapsed, Total; public string Unit = "", Extra = ""; public long Errors;
-        static readonly string[] Names = { "GPU - render 3D de filamentos (OpenGL)", "CPU - render 3D por blocos (ray tracing)", "FPU - malha de ondas em ponto flutuante", "RAM - mapa de memória", "SSD - mapa de blocos do disco" };
+        static readonly string[] Names = { "GPU - 3D filament render (OpenGL)", "CPU - block-based 3D render (ray tracing)", "FPU - floating-point wave mesh", "RAM - memory map", "SSD - disk block map" };
         Timer tm = new Timer();
         DateTime t0 = DateTime.UtcNow, fpsT = DateTime.UtcNow; int frames; double fps;
         // pelos
@@ -191,7 +191,7 @@ namespace BunoTunner
                     Th.Thread ft = new Th.Thread(FpuLoop); ft.IsBackground = true; ft.Start(i);
                 }
                 // carga pesada de verdade (FMA vetorial nativo) em paralelo com o calculo da animacao
-                Bench.Extra = FpuNative.Mode + " - " + fpuN + " thread(s) extremas";
+                Bench.Extra = FpuNative.Mode + " - " + fpuN + " extreme thread(s)";
                 for (int i = 0; i < fpuN; i++)
                 {
                     int hi = i; Th.Thread ht = new Th.Thread(delegate() { Bench.PinGroup(hi); FpuNative.Run(delegate { return quit || Bench.Stop; }); }); ht.IsBackground = true; ht.Start();
@@ -649,9 +649,9 @@ namespace BunoTunner
                 for (int b = 0; b < NB; b++)
                     if (bstate[b] == 1) g.DrawRectangle(p, x0 + (b % NBX) * B * s, y0 + (b / NBX) * B * s, B * s, B * s);
             using (Pen fr = new Pen(Color.FromArgb(120, 120, 120))) g.DrawRectangle(fr, x0, y0, w, h);
-            string st = "Render #" + (pass + 1) + "   " + SPP + " amostras/pixel   blocos: " + doneB + "/" + NB + "   tempo: " + (doneB >= NB ? lastPass : (DateTime.UtcNow - passStart).TotalSeconds).ToString("0.0") + " s";
-            if (lastPass > 0) st += "   último: " + lastPass.ToString("0.0") + " s   melhor: " + bestPass.ToString("0.0") + " s";
-            TextRenderer.DrawText(g, Lang.T(st), SystemFonts.DefaultFont, new Point((int)x0 + 4, (int)y0 + 4), Color.White, Color.FromArgb(150, 0, 0, 0));
+            string st = "Render #" + (pass + 1) + "   " + SPP + " samples/pixel   blocks: " + doneB + "/" + NB + "   time: " + (doneB >= NB ? lastPass : (DateTime.UtcNow - passStart).TotalSeconds).ToString("0.0") + " s";
+            if (lastPass > 0) st += "   last: " + lastPass.ToString("0.0") + " s   best: " + bestPass.ToString("0.0") + " s";
+            TextRenderer.DrawText(g, st, SystemFonts.DefaultFont, new Point((int)x0 + 4, (int)y0 + 4), Color.White, Color.FromArgb(150, 0, 0, 0));
         }
 
 
@@ -725,16 +725,16 @@ namespace BunoTunner
             {
                 // legenda com os pergaminhos
                 int lx = low.X + 10, ly = low.Y + 8;
-                string[] lt = { "gravando", "conferindo", "conferido sem erro", "erro" }; Color[] lc = { cWrite, cVer, cOk, cBad };
+                string[] lt = { "writing", "verifying", "verified, no error", "error" }; Color[] lc = { cWrite, cVer, cOk, cBad };
                 for (int i = 0; i < 4; i++)
                 {
                     DrawScroll(g, lx, ly, lc[i]);
-                    string tx = Lang.T(lt[i]); TextRenderer.DrawText(g, tx, lf, new Point(lx + 20, ly), Color.FromArgb(235, 200, 140));
+                    string tx = lt[i]; TextRenderer.DrawText(g, tx, lf, new Point(lx + 20, ly), Color.FromArgb(235, 200, 140));
                     lx += 20 + TextRenderer.MeasureText(tx, lf).Width + 16;
                 }
-                string info = Lang.Pick("Padrão", "Pattern") + ": 0x" + Bench.RamPattern.ToString("X16") + "     " + Lang.T("Passagem") + " " + Bench.RamRound + "     " + Lang.T("Blocos") + ": " + nb + " x 64 MB";
+                string info = "Pattern: 0x" + Bench.RamPattern.ToString("X16") + "     Pass " + Bench.RamRound + "     Blocks: " + nb + " x 64 MB";
                 TextRenderer.DrawText(g, info, inf, new Point(low.X + 10, ly + 26), Color.FromArgb(225, 150, 85));
-                if (nb == 0) TextRenderer.DrawText(g, Lang.T("Reservando a memória do teste..."), hf, new Point(low.X + 10, ly + 54), Color.FromArgb(120, 170, 130));
+                if (nb == 0) TextRenderer.DrawText(g, "Reserving the test memory...", hf, new Point(low.X + 10, ly + 54), Color.FromArgb(120, 170, 130));
                 // palavras reais da memoria que esta sendo gravada/conferida agora
                 long[] view = Bench.RamView; int vp = Bench.RamViewPos;
                 if (view != null)
@@ -760,18 +760,18 @@ namespace BunoTunner
                         double gb = Th.Interlocked.Read(ref Bench.RamChecked) / 1073741824.0;
                         Color cInf = Color.FromArgb(120, 225, 140), cBadT = Color.FromArgb(245, 90, 80), cHd = Color.FromArgb(245, 205, 90);
                         List<string[]> ln2 = new List<string[]>();   // {texto, cor: 0 normal, 1 destaque, 2 erro}
-                        ln2.Add(new string[] { Lang.T("Teste") + " " + (ti + 1) + "/" + tn + ": " + Lang.T(Bench.RamTestNames[ti]), "1" });
-                        ln2.Add(new string[] { Lang.T("Ciclo") + " " + (Bench.RamCycle + 1) + "   " + (Bench.RamWait ? Lang.T("Aguardando (retenção)...") : ""), "0" });
-                        ln2.Add(new string[] { Lang.T("Verificado") + ": " + gb.ToString("0.0") + " GB", "0" });
-                        ln2.Add(new string[] { Lang.T("Erros neste teste") + ": " + te + "   " + Lang.T("Erros no total") + ": " + tot, tot > 0 ? "2" : "0" });
-                        ln2.Add(new string[] { Lang.T("Bits com falha") + ": " + (bm == 0 ? Lang.T("nenhum") : "0x" + bm.ToString("X16")), bm != 0 ? "2" : "0" });
+                        ln2.Add(new string[] { "Test " + (ti + 1) + "/" + tn + ": " + Bench.RamTestNames[ti], "1" });
+                        ln2.Add(new string[] { "Cycle " + (Bench.RamCycle + 1) + "   " + (Bench.RamWait ? "Waiting (retention)..." : ""), "0" });
+                        ln2.Add(new string[] { "Verified: " + gb.ToString("0.0") + " GB", "0" });
+                        ln2.Add(new string[] { "Errors in this test: " + te + "   Total errors: " + tot, tot > 0 ? "2" : "0" });
+                        ln2.Add(new string[] { "Failing bits: " + (bm == 0 ? "none" : "0x" + bm.ToString("X16")), bm != 0 ? "2" : "0" });
                         string[] lg = Bench.RamLogGet();
                         if (lg.Length > 0 && rowsI > 5)
                         {
-                            ln2.Add(new string[] { Lang.T("Último erro") + ":", "2" });
-                            string e1 = lg[lg.Length - 1]; int k1 = e1.IndexOf("  esperado");
-                            ln2.Add(new string[] { k1 > 0 ? Lang.T("bloco") + e1.Substring(5, k1 - 5) : e1, "2" });
-                            if (k1 > 0) ln2.Add(new string[] { "  " + Lang.T("esperado") + e1.Substring(k1 + 10).Replace("  lido", "  " + Lang.T("lido")), "2" });
+                            ln2.Add(new string[] { "Last error:", "2" });
+                            string e1 = lg[lg.Length - 1]; int k1 = e1.IndexOf(Bench.RamLogExp);
+                            ln2.Add(new string[] { k1 > 0 ? e1.Substring(0, k1) : e1, "2" });
+                            if (k1 > 0) ln2.Add(new string[] { e1.Substring(k1), "2" });
                         }
                         for (int row = 0; row < rowsI && row < ln2.Count; row++)
                             TextRenderer.DrawText(g, ln2[row][0], hf, new Rectangle(px, top2 + row * 17, pw, 17), ln2[row][1] == "2" ? cBadT : (ln2[row][1] == "1" ? cHd : cInf), TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
@@ -791,9 +791,9 @@ namespace BunoTunner
             int ph = Math.Max(0, Math.Min(2, Bench.SsdPhase)), smb = Math.Max(1, Bench.SsdMb);
             Color cW = Color.FromArgb(70, 150, 255), cR = Color.FromArgb(60, 200, 110), cK = Color.FromArgb(240, 200, 40);
             Color acc = ph == 2 ? cK : (ph == 1 ? cR : cW);
-            string[] pn = { "Escrita sequencial (1 MB)", "Leitura sequencial + conferência", "Leitura aleatória 4K" };
+            string[] pn = { "Sequential write (1 MB)", "Sequential read + verification", "Random 4K read" };
             using (Font lf = new Font("Tahoma", 9f))
-                TextRenderer.DrawText(g, Lang.T(pn[ph]), lf, new Point(r.X + 14, r.Y + 2), acc);
+                TextRenderer.DrawText(g, pn[ph], lf, new Point(r.X + 14, r.Y + 2), acc);
             // barra de progresso brilhante
             Rectangle bar = new Rectangle(r.X + 10, r.Y + 24, r.Width - 20, 22);
             double pf = ph < 2 ? Math.Min(1.0, (Bench.SsdPos + 1) / (double)smb) : (t * 0.35) % 1.0;
@@ -876,15 +876,15 @@ namespace BunoTunner
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (Font f = new Font("Tahoma", 10f, FontStyle.Bold), fb = new Font("Tahoma", 16f, FontStyle.Bold), fs = new Font("Tahoma", 8.25f))
             {
-                TextRenderer.DrawText(g, Lang.T(Names[Kind < 5 ? Kind : 0]), f, new Point(12, 8), Color.FromArgb(255, 200, 60));
+                TextRenderer.DrawText(g, Names[Kind < 5 ? Kind : 0], f, new Point(12, 8), Color.FromArgb(255, 200, 60));
                 string rt = Rate.ToString("0.0") + " " + Unit;
                 TextRenderer.DrawText(g, rt, fb, new Point(12, Height - 70), Kind == 2 ? Color.FromArgb(255, 226, 150) : Color.White);
                 string tt = double.IsNaN(Temp) ? "-" : Temp.ToString("0") + " °C";
                 int es = (int)Elapsed, tot = (int)Total;
                 string tm2 = (es / 60).ToString("00") + ":" + (es % 60).ToString("00") + (tot > 0 ? " / " + (tot / 60).ToString("00") + ":" + (tot % 60).ToString("00") : "");
-                string info = "Temperatura: " + tt + "     Tempo: " + tm2 + "     Erros: " + Errors + (Kind == 0 || Kind == 2 ? "     FPS do render: " + fps.ToString("0") : "") + (Kind == 1 ? "     Pontos: " + (Rate * 100).ToString("0") + " pts" : "");
-                TextRenderer.DrawText(g, Lang.T(info), fs, new Point(12, Height - 36), Kind == 2 ? Color.FromArgb(225, 190, 110) : Color.FromArgb(200, 200, 200));
-                if (!string.IsNullOrEmpty(Extra)) TextRenderer.DrawText(g, Lang.T(Extra), fs, new Point(12, Height - 20), Color.FromArgb(150, 150, 150));
+                string info = "Temperature: " + tt + "     Time: " + tm2 + "     Errors: " + Errors + (Kind == 0 || Kind == 2 ? "     Render FPS: " + fps.ToString("0") : "") + (Kind == 1 ? "     Score: " + (Rate * 100).ToString("0") + " pts" : "");
+                TextRenderer.DrawText(g, info, fs, new Point(12, Height - 36), Kind == 2 ? Color.FromArgb(225, 190, 110) : Color.FromArgb(200, 200, 200));
+                if (!string.IsNullOrEmpty(Extra)) TextRenderer.DrawText(g, Extra, fs, new Point(12, Height - 20), Color.FromArgb(150, 150, 150));
             }
         }
     }
@@ -894,7 +894,7 @@ namespace BunoTunner
         public BenchCanvas Cv; public RenderHost Gl;
         public RenderForm(int kind, int threads)
         {
-            Text = "BunoTunner - Render do teste (Esc fecha e para)";
+            Text = "BunoTunner - Test render (Esc closes and stops)";
             Size = kind == 1 ? new Size(720, 760) : (kind == 2 ? new Size(900, 740) : ((kind == 3 || kind == 4) ? new Size(880, 700) : new Size(700, 560)));
             Cv = new BenchCanvas(kind, threads);
             if (kind == 0)
@@ -904,7 +904,7 @@ namespace BunoTunner
                 {
                     // Vulkan / DirectX 12: render em outro processo, encaixado aqui; o HUD fica numa faixa embaixo
                     ApiHost ah = new ApiHost(Bench.GpuApi); ah.Dock = DockStyle.Fill; ah.Hud = Cv; Gl = ah;
-                    Text = "BunoTunner - Render do teste em " + ah.ApiName + " (Esc fecha e para)";
+                    Text = "BunoTunner - Test render on " + ah.ApiName + " (Esc closes and stops)";
                     ApiHud hud = new ApiHud(ah, Cv); hud.Dock = DockStyle.Bottom;
                     Controls.Add(ah); Controls.Add(hud); Controls.Add(Cv);
                 }
@@ -920,8 +920,8 @@ namespace BunoTunner
             if (kind == 1)
             {
                 ContextMenuStrip cm = new ContextMenuStrip();
-                cm.Items.Add("Salvar imagem do render (PNG)", null, delegate { Cv.SavePng(); });
-                Lang.Menu(cm); Cv.ContextMenuStrip = cm;
+                cm.Items.Add("Save render image (PNG)", null, delegate { Cv.SavePng(); });
+                Cv.ContextMenuStrip = cm;
             }
         }
     }
@@ -943,10 +943,10 @@ namespace BunoTunner
         public static void Open(string name, bool gpu, IWin32Window owner)
         {
             string q = Query(name, gpu);
-            if (q.Length == 0) { Dlg.Show(owner, "Nome do hardware não identificado.", "BunoTunner"); return; }
+            if (q.Length == 0) { MessageBox.Show(owner, "Hardware name not identified.", "BunoTunner"); return; }
             string url = "https://www.techpowerup.com/" + (gpu ? "gpu-specs/" : "cpu-specs/") + "?q=" + Uri.EscapeDataString(q);
             try { ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Proc.Open(psi); }
-            catch (Exception ex) { Dlg.Show(owner, "Não foi possível abrir o navegador: " + ex.Message, "BunoTunner"); }
+            catch (Exception ex) { MessageBox.Show(owner, "Could not open the browser: " + ex.Message, "BunoTunner"); }
         }
     }
 
@@ -999,17 +999,18 @@ namespace BunoTunner
         public static volatile int[] RamProg = new int[0];               // 0..1000 dentro da fase atual do bloco
         public static volatile int RamRound, RamViewPos; public static long RamPattern;
         public static volatile long[] RamView;                           // bloco que a primeira thread esta gravando/conferindo agora
-        public static readonly string[] RamTestNames = { "Endereço XOR padrão", "Bits caminhando (1)", "Bits caminhando (0)", "Pseudoaleatório", "Inversão móvel", "Espelho AB-BA", "Movimento de bloco", "Módulo 20", "Retenção (refresh)" };
+        public static readonly string[] RamTestNames = { "Address XOR pattern", "Walking ones", "Walking zeros", "Pseudo-random", "Moving inversions", "AB-BA mirror", "Block move", "Modulo 20", "Retention (refresh)" };
         public static volatile int RamTest, RamCycle; public static volatile bool RamWait;   // teste atual (da 1a thread), ciclos completos, aguardando na retencao
         public static long RamChecked, RamBitMask; public static long[] RamTestErr = new long[9];
         static readonly List<string> ramLog = new List<string>(); static readonly object ramLk = new object();
         public static string[] RamLogGet() { lock (ramLk) { return ramLog.ToArray(); } }
+        public const string RamLogExp = "  expected";   // separa "bloco e posicao" de "esperado e lido" na linha do erro
         static void RamLogErr(int test, int blk, long off, long exp, long got)
         {
             lock (ramLk)
             {
                 RamBitMask |= exp ^ got;
-                ramLog.Add("bloco " + blk + " +0x" + off.ToString("X8") + "  esperado 0x" + exp.ToString("X16") + "  lido 0x" + got.ToString("X16"));
+                ramLog.Add("block " + blk + " +0x" + off.ToString("X8") + RamLogExp + " 0x" + exp.ToString("X16") + "  read 0x" + got.ToString("X16"));
                 if (ramLog.Count > 6) ramLog.RemoveAt(0);
             }
         }
@@ -1152,13 +1153,13 @@ namespace BunoTunner
                     {
                         int th, nPer;
                         long total = RamPlan(out th, out nPer);
-                        if (total <= 0) { Fail = "Memória livre insuficiente para o teste."; break; }
+                        if (total <= 0) { Fail = "Not enough free memory for the test."; break; }
                         long per = total / th;
                         RamState = new byte[th * nPer]; RamProg = new int[th * nPer]; RamBad = new bool[th * nPer]; RamRound = 0; RamView = null; RamViewPos = 0;
                         RamTest = 0; RamCycle = 0; RamWait = false; RamChecked = 0; RamBitMask = 0; RamTestErr = new long[9]; lock (ramLk) { ramLog.Clear(); }
                         RamThreadPasses = new int[th]; RamTotal = total;
                         for (int i = 0; i < th; i++) { int bi = i * nPer; Spawn(delegate(object o) { RamWorker(per, bi, nPer); }, i, "bench-ram"); }
-                        Extra = "Usando " + (total >> 20) + " MB em " + th + " thread(s)";
+                        Extra = "Using " + (total >> 20) + " MB in " + th + " thread(s)";
                         break;
                     }
                 case 4:
@@ -1447,7 +1448,7 @@ namespace BunoTunner
                         Marshal.WriteIntPtr(ov[i], 0, IntPtr.Zero); Marshal.WriteIntPtr(ov[i], IntPtr.Size, IntPtr.Zero);
                         Marshal.WriteInt32(ov[i], ovOff, (int)(off & 0xFFFFFFFF)); Marshal.WriteInt32(ov[i], ovOff + 4, (int)(off >> 32)); Marshal.WriteIntPtr(ov[i], ovOff + 8, ev[i]);
                         uint dummy; bool r = write ? WriteFile(h, buf[i], (uint)blk, out dummy, ov[i]) : ReadFile(h, buf[i], (uint)blk, out dummy, ov[i]);
-                        if (!r && Marshal.GetLastWin32Error() != 997) { Fail = (write ? "Erro de escrita (" : "Erro de leitura (") + Marshal.GetLastWin32Error() + ")"; ok = false; break; }
+                        if (!r && Marshal.GetLastWin32Error() != 997) { Fail = (write ? "Write error (" : "Read error (") + Marshal.GetLastWin32Error() + ")"; ok = false; break; }
                         act[i] = true; active++;
                     }
                     if (active == 0) break;
@@ -1457,7 +1458,7 @@ namespace BunoTunner
                     {
                         if (!act[s] || Marshal.ReadInt32(ov[s], 0) == 0x103) continue;
                         any = true; act[s] = false; active--; done++;
-                        if (Marshal.ReadInt32(ov[s], 0) != 0 || Marshal.ReadIntPtr(ov[s], IntPtr.Size).ToInt64() != blk) { Fail = (write ? "Erro de escrita (" : "Erro de leitura (") + "status " + Marshal.ReadInt32(ov[s], 0).ToString("X") + ")"; ok = false; break; }
+                        if (Marshal.ReadInt32(ov[s], 0) != 0 || Marshal.ReadIntPtr(ov[s], IntPtr.Size).ToInt64() != blk) { Fail = (write ? "Write error (" : "Read error (") + "status " + Marshal.ReadInt32(ov[s], 0).ToString("X") + ")"; ok = false; break; }
                         Th.Interlocked.Add(ref Counter, blk);
                         if (!rnd)
                         {
@@ -1475,7 +1476,7 @@ namespace BunoTunner
                     if (!any && ok)
                     {
                         uint w = WaitForMultipleObjects((uint)q, ev, false, 60000);
-                        if (w == 0x102 || w == 0xFFFFFFFFu) { Fail = "Tempo esgotado esperando o disco."; ok = false; }
+                        if (w == 0x102 || w == 0xFFFFFFFFu) { Fail = "Timed out waiting for the disk."; ok = false; }
                     }
                 }
                 sw.Stop();
@@ -1514,8 +1515,8 @@ namespace BunoTunner
                 if (freeMb < mb + 64)
                 {
                     int nm = (int)Math.Min(freeMb - 64, mb);
-                    if (nm < 64) { Fail = "Pouco espaço livre no drive " + drive + " (" + freeMb + " MB)"; return; }
-                    SsdInfo = "Espaço livre menor que o pedido: o teste usou " + nm + " MB em vez de " + mb + " MB.";
+                    if (nm < 64) { Fail = "Little free space on drive " + drive + " (" + freeMb + " MB)"; return; }
+                    SsdInfo = "Less free space than requested: the test used " + nm + " MB instead of " + mb + " MB.";
                     mb = nm;
                 }
             }
@@ -1527,9 +1528,9 @@ namespace BunoTunner
             {
                 // alguns drives virtuais recusam E/S sem cache: tenta de novo com cache do Windows
                 h = CreateFile(path, RW, 0, IntPtr.Zero, 2, 0x04000000u | 0x40000000u, IntPtr.Zero);
-                if (h != new IntPtr(-1)) SsdInfo += (SsdInfo.Length > 0 ? " " : "") + "Este drive não aceitou E/S sem cache: o resultado pode estar inflado pelo cache do Windows.";
+                if (h != new IntPtr(-1)) SsdInfo += (SsdInfo.Length > 0 ? " " : "") + "This drive did not accept uncached I/O: the result may be inflated by the Windows cache.";
             }
-            if (h == new IntPtr(-1)) { Fail = "Não consegui criar o arquivo de teste em " + drive + " (erro " + Marshal.GetLastWin32Error() + ")"; return; }
+            if (h == new IntPtr(-1)) { Fail = "Could not create the test file in " + drive + " (error " + Marshal.GetLastWin32Error() + ")"; return; }
             try
             {
                 SsdMap = new byte[128]; Array.Clear(SsdHit, 0, SsdHit.Length); SsdMb = mb; SsdPos = 0; SsdPhase = 0;
@@ -1544,9 +1545,9 @@ namespace BunoTunner
                             if (!SsdPass(h, write, rndS[t], blkS[t], qS[t], mb, 5.0, 5.0, write ? 0 : (rndS[t] ? 2 : 1), out mbps, out iops)) { if (Fail != null) return; break; }
                             if (mbps > SsdMbs[t * 2 + rw]) { SsdMbs[t * 2 + rw] = mbps; SsdIops[t * 2 + rw] = iops; }   // vale o melhor valor entre as passadas
                             SsdProg = (pass * 8 + t * 2 + (write ? 1 : 2)) * 100 / (passes * 8);
-                            StringBuilder sb = new StringBuilder("Passada " + (pass + 1) + "/" + passes + ":  ");
+                            StringBuilder sb = new StringBuilder("Pass " + (pass + 1) + "/" + passes + ":  ");
                             for (int k = 0; k <= t; k++) { if (k > 0) sb.Append(" | "); sb.Append(SsdNames[k]).Append(": ").Append(SsdMbs[k * 2].ToString("0")).Append(" / ").Append(SsdMbs[k * 2 + 1].ToString("0")).Append(" MB/s"); }
-                            Extra = sb.ToString() + "  (leitura / escrita)";
+                            Extra = sb.ToString() + "  (read / write)";
                         }
                     }
                 if (!Stop && Fail == null) { SsdProg = 100; SsdDone = true; }
@@ -1577,7 +1578,7 @@ namespace BunoTunner
         static void GpuRun(string gpuName)
         {
             uint np;
-            if (Cl.clGetPlatformIDs(0, null, out np) != 0 || np == 0) { Fail = "OpenCL não encontrado (instale o driver da placa de video)."; return; }
+            if (Cl.clGetPlatformIDs(0, null, out np) != 0 || np == 0) { Fail = "OpenCL not found (install the graphics driver)."; return; }
             IntPtr[] plats = new IntPtr[np];
             Cl.clGetPlatformIDs(np, plats, out np);
             IntPtr dev = IntPtr.Zero, first = IntPtr.Zero; string devName = null, firstName = null;
@@ -1598,7 +1599,7 @@ namespace BunoTunner
                 }
             }
             if (dev == IntPtr.Zero) { dev = first; devName = firstName; }
-            if (dev == IntPtr.Zero) { Fail = "Nenhuma GPU encontrada pelo OpenCL."; return; }
+            if (dev == IntPtr.Zero) { Fail = "No GPU found by OpenCL."; return; }
 
             ulong gmem = 0, maxAlloc = 0; IntPtr rr;
             Cl.GetDevU64(dev, 0x101F, (IntPtr)8, out gmem, out rr);
@@ -1606,20 +1607,20 @@ namespace BunoTunner
 
             int err;
             IntPtr ctx = Cl.clCreateContext(IntPtr.Zero, 1, new IntPtr[] { dev }, IntPtr.Zero, IntPtr.Zero, out err);
-            if (err != 0 || ctx == IntPtr.Zero) { Fail = "OpenCL: falha ao criar contexto (" + err + ")"; return; }
+            if (err != 0 || ctx == IntPtr.Zero) { Fail = "OpenCL: failed to create context (" + err + ")"; return; }
             IntPtr q = IntPtr.Zero, prog = IntPtr.Zero, kBurn = IntPtr.Zero, kMem = IntPtr.Zero, bufO = IntPtr.Zero, bufA = IntPtr.Zero, bufB = IntPtr.Zero;
             try
             {
                 q = Cl.clCreateCommandQueue(ctx, dev, 0, out err);
-                if (err != 0) { Fail = "OpenCL: falha na fila de comandos (" + err + ")"; return; }
+                if (err != 0) { Fail = "OpenCL: command queue failure (" + err + ")"; return; }
                 prog = Cl.clCreateProgramWithSource(ctx, 1, new string[] { ClSrc }, null, out err);
-                if (err != 0) { Fail = "OpenCL: falha ao carregar o programa (" + err + ")"; return; }
+                if (err != 0) { Fail = "OpenCL: failed to load the program (" + err + ")"; return; }
                 err = Cl.clBuildProgram(prog, 1, new IntPtr[] { dev }, "", IntPtr.Zero, IntPtr.Zero);
                 if (err != 0)
                 {
                     StringBuilder log = new StringBuilder(4096); IntPtr ls;
                     Cl.clGetProgramBuildInfo(prog, dev, 0x1183, (IntPtr)4096, log, out ls);
-                    Fail = "OpenCL: erro ao compilar (" + err + ") " + log.ToString().Trim();
+                    Fail = "OpenCL: compile error (" + err + ") " + log.ToString().Trim();
                     return;
                 }
                 kBurn = Cl.clCreateKernel(prog, "burn", out err);
@@ -1631,7 +1632,7 @@ namespace BunoTunner
                 if (cap > 1024 * 1024 && cap < nel) nel = cap;
                 bufA = Cl.clCreateBuffer(ctx, 1, (IntPtr)(nel * 4), IntPtr.Zero, out err);
                 bufB = Cl.clCreateBuffer(ctx, 1, (IntPtr)(nel * 4), IntPtr.Zero, out err);
-                if (bufO == IntPtr.Zero || bufA == IntPtr.Zero || bufB == IntPtr.Zero) { Fail = "OpenCL: sem memória de video para o teste."; return; }
+                if (bufO == IntPtr.Zero || bufA == IntPtr.Zero || bufB == IntPtr.Zero) { Fail = "OpenCL: not enough video memory for the test."; return; }
 
                 Cl.ArgMem(kBurn, 0, (IntPtr)IntPtr.Size, ref bufO);
                 Cl.ArgMem(kMem, 0, (IntPtr)IntPtr.Size, ref bufA);
@@ -1650,7 +1651,7 @@ namespace BunoTunner
                     err = Cl.clEnqueueNDRangeKernel(q, kBurn, 1, null, gsz, null, 0, IntPtr.Zero, IntPtr.Zero);
                     if (err == 0) err = Cl.clFinish(q);
                     sw.Stop();
-                    if (err != 0) { Fail = "OpenCL: erro " + err + " durante o cálculo (o driver pode ter reiniciado)."; break; }
+                    if (err != 0) { Fail = "OpenCL: error " + err + " during the calculation (the driver may have restarted)."; break; }
                     double ms = sw.Elapsed.TotalMilliseconds;
                     Th.Interlocked.Add(ref Counter, (long)items * iters * 16);
                     // mantem cada disparo curto (~40-150 ms) para nao acionar o TDR do Windows

@@ -338,10 +338,10 @@ namespace BunoTunner
             if (running) return true;
             try
             {
-                if (IntPtr.Size != 8) { Error = "FPS só funciona na versão de 64 bits."; return false; }
+                if (IntPtr.Size != 8) { Error = "FPS only works in the 64-bit version."; return false; }
                 IntPtr p0 = MakeProps(); ControlTraceW(0, SessName, p0, 1); Marshal.FreeHGlobal(p0);   // sessao velha (se o programa fechou sem parar)
                 IntPtr p = MakeProps(); int r = StartTraceW(out sess, SessName, p); Marshal.FreeHGlobal(p);
-                if (r != 0) { Error = "ETW erro " + r + (r == 5 ? " (acesso negado: execute como administrador)" : ""); return false; }
+                if (r != 0) { Error = "ETW error " + r + (r == 5 ? " (access denied: run as administrator)" : ""); return false; }
                 Guid g1 = new Guid("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9");   // Microsoft-Windows-DXGI (D3D10/11/12)
                 Guid g2 = new Guid("783ACA0A-790E-4D7F-8451-AA850511C6B9");   // Microsoft-Windows-D3D9
                 EnableTraceEx2(sess, ref g1, 1, 5, ulong.MaxValue, 0, 0, IntPtr.Zero);
@@ -368,7 +368,7 @@ namespace BunoTunner
                 Marshal.WriteInt32(lf, 28, 0x10000100);                                // REAL_TIME | EVENT_RECORD
                 Marshal.WriteIntPtr(lf, 424, Marshal.GetFunctionPointerForDelegate(cb)); // EventRecordCallback
                 trace = OpenTraceW(lf);
-                if (trace == ulong.MaxValue) { Error = "OpenTrace falhou"; Stop(); return false; }
+                if (trace == ulong.MaxValue) { Error = "OpenTrace failed"; Stop(); return false; }
                 running = true;
                 Th.Thread t = new Th.Thread(delegate() { try { ProcessTrace(new ulong[] { trace }, 1, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } running = false; });
                 t.IsBackground = true; t.Name = "BunoFps"; t.Start();
@@ -558,8 +558,8 @@ namespace BunoTunner
     {
         public class Row { public string Key, Label, Value; public bool Hot, HasCol, HasNCol; public Color Col, NCol; public float[] Hist; public float GMax; public int GSlots; public string Tag; }
         public static readonly string[][] Specials = {
-            new string[] { "@FPS", "FPS (API + quadros/s)" }, new string[] { "@FT", "Frametime atual (ms)" }, new string[] { "@FTA", "Frametime médio (ms)" },
-            new string[] { "@L1", "1% low (FPS)" }, new string[] { "@L01", "0,1% low (FPS)" } };
+            new string[] { "@FPS", "FPS (API + frames/s)" }, new string[] { "@FT", "Current frametime (ms)" }, new string[] { "@FTA", "Average frametime (ms)" },
+            new string[] { "@L1", "1% low (FPS)" }, new string[] { "@L01", "0.1% low (FPS)" } };
         public static string FontName = "Segoe UI"; public static bool BoldVal = true, Outline = true, ValBox; public static Color LabCol = Color.Empty, ValCol = Color.Empty;
         static double ftCur, ftAvg, ftL1, ftL01; static bool ftOk;
         static string Hx(Color c) { return c.IsEmpty ? "" : (c.R << 16 | c.G << 8 | c.B).ToString("X6"); }
@@ -692,10 +692,10 @@ namespace BunoTunner
             ApplyText(lastSnap); Save(); Notify(); Tick();
         }
         // v1.68 (F5): a 2a linha marca que os nomes dos sensores ja sao os da v1.68 (um .bto antigo e migrado ao importar)
-        public static string Export() { StringBuilder sb = new StringBuilder("# BunoTunner - configuração do overlay\n" + BoardFix.BtoMarca + "\n"); sb.Append(Snap()); return sb.ToString(); }
+        public static string Export() { StringBuilder sb = new StringBuilder(Instalacao.BtoCabecalho + "\n" + BoardFix.BtoMarca + "\n"); sb.Append(Snap()); return sb.ToString(); }
         public static int Import(string text)
         {
-            text = BoardFix.MigrateBto(text);          // v1.68 (F5): .bto salvo antes da correcao dos nomes do NCT6687D (placas MSI)
+            text = BoardFix.MigrateBto(MigraIngles.Bto(text));          // v1.68 (F5): .bto salvo antes da correcao dos nomes do NCT6687D (placas MSI)
             Record();                                  // garante que o estado atual possa ser desfeito
             int n = 0; foreach (string line in text.Replace("\r", "").Split('\n')) { int i = line.IndexOf('='); if (i > 0 && Array.IndexOf(CfgKeys, line.Substring(0, i).Trim()) >= 0) n++; }
             if (n == 0) return 0;
@@ -708,7 +708,7 @@ namespace BunoTunner
         }
         public static string KeyName()
         {
-            if (KeyVk == 0) return "(nenhum)";
+            if (KeyVk == 0) return "(none)";
             return ((KeyMods & 1) != 0 ? "Ctrl+" : "") + ((KeyMods & 2) != 0 ? "Shift+" : "") + ((KeyMods & 4) != 0 ? "Alt+" : "") + TeclaNome(KeyVk);
         }
         // v1.65: o nome que aparece na tecla (pelo teclado configurado no Windows) em vez do nome interno ("OemOpenBrackets" -> "[")
@@ -894,26 +894,28 @@ namespace BunoTunner
         {
             switch (t)
             {
-                case "Temperature": return "Temp"; case "Load": return "Uso"; case "Clock": return "Clock"; case "Power": return "Pot.";
-                case "Fan": return "Fan"; case "Voltage": return "Tensão"; case "Control": return "Ctrl"; default: return "";
+                case "Temperature": return "Temp"; case "Load": return "Usage"; case "Clock": return "Clock"; case "Power": return "Power";
+                case "Fan": return "Fan"; case "Voltage": return "Voltage"; case "Control": return "Ctrl"; default: return "";
             }
         }
         public static string LabelOf(Sn s)
         {
             string n = s.Name, a = s.Area;
-            if (a != "Outros" && a != "Coolers" && n.ToUpperInvariant().IndexOf(a.ToUpperInvariant()) < 0) n = a + " " + n;
+            // v1.69: "RAM Usage" / "Virtual Memory Usage" (antes as duas apareciam com o mesmo nome na lista)
+            if (s.Group == WinMem.Total || s.Group == WinMem.Virtual) return (s.Group == WinMem.Total ? "RAM " : "Virtual Memory ") + (n == "Memory" ? "Usage" : n.Replace("Memory ", ""));
+            if (a != "Others" && a != "Coolers" && n.ToUpperInvariant().IndexOf(a.ToUpperInvariant()) < 0) n = a + " " + n;
             string sh = Short(s.Type);
-            if (sh.Length > 0 && n.IndexOf(sh, StringComparison.OrdinalIgnoreCase) < 0 && !(sh == "Uso" && n.IndexOf("Load", StringComparison.OrdinalIgnoreCase) >= 0)) n += " " + sh;
+            if (sh.Length > 0 && n.IndexOf(sh, StringComparison.OrdinalIgnoreCase) < 0 && !(sh == "Usage" && n.IndexOf("Load", StringComparison.OrdinalIgnoreCase) >= 0)) n += " " + sh;
             return n.Length > 30 ? n.Substring(0, 29) + "…" : n;
         }
         public static string LabelOf(string key)
         {
-            if (key.StartsWith("@TXT")) return Lang.T("Texto");
+            if (key.StartsWith("@TXT")) return "Text";
             foreach (string[] sp in Specials) if (sp[0] == key) return sp[1];
             Sn s = Find(key);
             if (s != null) return LabelOf(s);
             int i = key.LastIndexOf("~:~");
-            return (i >= 0 ? key.Substring(i + 3) : key) + " (indisponível)";
+            return (i >= 0 ? key.Substring(i + 3) : key) + " (unavailable)";
         }
         public static string ValueOf(Sn s)
         {
@@ -974,8 +976,8 @@ namespace BunoTunner
             {
                 Row r = new Row(); r.Key = k;
                 if (k == "@FPS") { r.Label = api ?? "FPS"; r.Value = game ? fps + " FPS" : "-- FPS"; }
-                else if (k == "@FT") { r.Label = Lang.T("Frametime"); r.Value = ftOk ? ftCur.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; if (ftRtss && ftOk) r.Tag = "RTSS"; }
-                else if (k == "@FTA") { r.Label = Lang.T("Frametime médio"); r.Value = ftOk ? ftAvg.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; }
+                else if (k == "@FT") { r.Label = "Frametime"; r.Value = ftOk ? ftCur.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; if (ftRtss && ftOk) r.Tag = "RTSS"; }
+                else if (k == "@FTA") { r.Label = "Average frametime"; r.Value = ftOk ? ftAvg.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; }
                 else if (k == "@L1") { r.Label = "1% low"; r.Value = ftOk ? Math.Round(ftL1) + " FPS" : "-- FPS"; }
                 else if (k == "@L01") { r.Label = "0.1% low"; r.Value = ftOk ? Math.Round(ftL01) + " FPS" : "-- FPS"; }
                 else
@@ -1460,52 +1462,52 @@ namespace BunoTunner
         static LD[] BuildLayouts()
         {
             List<LD> l = new List<LD>(); LD d; Pal p;
-            d = N(l, "Padrão (fundo + contorno)"); d.Top = d.Bot = cBg; d.Bd = cBorder; d.Soft = true; d.Line = KA(30, 255, 255, 255); d.Gloss = true;
-            d = N(l, "Sem fundo nem contorno"); d.Dot = K(0, 229, 255);
-            d = N(l, "So contorno (sem fundo)"); d.Bd = K(235, 238, 245); d.BW = 2f; d.Inner = KA(110, 255, 255, 255); d.Corner = K(255, 255, 255); d.CornerStyle = 1;
-            d = N(l, "Barra lateral"); d.Top = d.Bot = cBg; d.Rad = 0; d.Bar = K(0, 190, 255); d.Bar2 = K(0, 90, 220); d.BarPos = 1; d.Zebra = KA(18, 255, 255, 255); d.Line = KA(36, 255, 255, 255); d.Dot = K(0, 190, 255);
+            d = N(l, "Default (background + border)"); d.Top = d.Bot = cBg; d.Bd = cBorder; d.Soft = true; d.Line = KA(30, 255, 255, 255); d.Gloss = true;
+            d = N(l, "No background or border"); d.Dot = K(0, 229, 255);
+            d = N(l, "Border only (no background)"); d.Bd = K(235, 238, 245); d.BW = 2f; d.Inner = KA(110, 255, 255, 255); d.Corner = K(255, 255, 255); d.CornerStyle = 1;
+            d = N(l, "Side bar"); d.Top = d.Bot = cBg; d.Rad = 0; d.Bar = K(0, 190, 255); d.Bar2 = K(0, 90, 220); d.BarPos = 1; d.Zebra = KA(18, 255, 255, 255); d.Line = KA(36, 255, 255, 255); d.Dot = K(0, 190, 255);
             d = N(l, "Neon"); d.Top = K(10, 6, 24); d.Bot = K(24, 6, 46); d.Bd = K(0, 229, 255); d.Glow = K(0, 229, 255); d.Hdr = "NEON"; d.HdrA = K(0, 120, 150); d.HdrB = K(10, 6, 24); d.HdrTx = K(0, 245, 255); d.Inner = KA(90, 255, 0, 200); d.Dot = K(255, 0, 200); d.Rad = 8; d.Val = K(230, 250, 255); d.Lab = K(130, 170, 200);
-            d = N(l, "Terminal (verde)"); d.Top = d.Bot = K(0, 6, 0); d.Rad = 0; d.Bd = K(0, 200, 70); d.Hdr = "C:\\> monitor_"; d.HdrA = K(0, 90, 30); d.HdrB = K(0, 50, 16); d.HdrTx = K(110, 255, 140); d.Scan = true; d.Line = KA(70, 0, 200, 70); d.Corner = K(0, 255, 90); d.CornerStyle = 1; d.Lab = K(50, 170, 80); d.Val = K(110, 255, 140);
+            d = N(l, "Terminal (green)"); d.Top = d.Bot = K(0, 6, 0); d.Rad = 0; d.Bd = K(0, 200, 70); d.Hdr = "C:\\> monitor_"; d.HdrA = K(0, 90, 30); d.HdrB = K(0, 50, 16); d.HdrTx = K(110, 255, 140); d.Scan = true; d.Line = KA(70, 0, 200, 70); d.Corner = K(0, 255, 90); d.CornerStyle = 1; d.Lab = K(50, 170, 80); d.Val = K(110, 255, 140);
             // temas do programa (cores vindas da paleta de cada tema, nao do tema ativo)
-            p = Pal.Make(0); d = N(l, "Tema: Luna (XP)"); d.Top = d.Bot = p.Face; d.Bd = K(0, 60, 220); d.BW = 2f; d.Hdr = "BunoTunner"; d.HdrA = K(9, 151, 255); d.HdrB = K(0, 60, 210); d.HdrXp = true; d.HdrTx = Color.White; d.Ctl = 1; d.Line = p.GroupLine; d.Lab = K(70, 70, 70); d.Val = p.Text; d.Dot = p.OptMark; d.Rad = 6;
-            p = Pal.Make(1); d = N(l, "Tema: Frutiger Aero (Win 7)"); d.Top = KA(215, 226, 240, 253); d.Bot = KA(190, 150, 190, 236); d.Bd = KA(230, 60, 85, 125); d.Rad = 16; d.Hdr = "Sensores"; d.HdrA = KA(150, 255, 255, 255); d.HdrB = KA(70, 190, 220, 250); d.HdrTx = K(8, 24, 52); d.HdrGlow = true; d.Ctl = 3; d.Gloss = true; d.Inner = KA(170, 255, 255, 255); d.Pill = KA(170, 255, 255, 255); d.PillBd = KA(110, 110, 140, 180); d.Lab = K(60, 80, 110); d.Val = p.GroupText;
-            p = Pal.Make(2); d = N(l, "Tema: Dark / AMOLED"); d.Top = d.Bot = p.Face; d.Bd = p.Border; d.Rad = 10; d.Hdr = "SENSORES"; d.HdrA = p.CapA; d.HdrB = p.CapB; d.HdrTx = p.CapText; d.Bar = p.GroupText; d.BarPos = 1; d.Dot = p.GroupText; d.Line = KA(40, 255, 255, 255); d.Pill = K(30, 30, 38); d.Lab = p.Dim; d.Val = p.Text;
-            p = Pal.Make(3); d = N(l, "Tema: Neon / Cyberpunk"); d.Top = d.Bot = p.Face; d.Bd = p.Border; d.Glow = p.GroupText; d.Rad = 3; d.Hdr = "CYBER//SYS"; d.HdrA = p.CapA; d.HdrB = p.CapB; d.HdrTx = Color.White; d.Corner = p.Border; d.CornerStyle = 1; d.Scan = true; d.Dot = p.GroupText; d.Zebra = KA(46, 180, 0, 200); d.Bar = p.CapA; d.Bar2 = p.Border; d.BarPos = 3; d.Lab = p.Dim; d.Val = p.Text;
-            p = Pal.Make(4); d = N(l, "Tema: Steampunk"); d.Steam = true; d.Top = K(78, 46, 22); d.Bot = K(34, 18, 8); d.Bd = K(214, 160, 70); d.BW = 2.5f; d.Rad = 10; d.Hdr = "VAPOR"; d.HdrA = K(122, 68, 28); d.HdrB = K(58, 30, 10); d.HdrTx = K(255, 228, 150); d.Inner = KA(170, 150, 100, 40); d.Corner = K(236, 190, 110); d.CornerStyle = 2; d.Pill = KA(235, 18, 10, 4); d.PillBd = K(176, 120, 50); d.Line = KA(70, 214, 160, 70); d.Zebra = KA(16, 255, 200, 120); d.Lab = K(240, 212, 166); d.Val = K(255, 216, 120); d.Dot = K(214, 160, 70);
-            p = Pal.Make(5); d = N(l, "Tema: Vintage (Win 95)"); d.Top = d.Bot = p.Face; d.Rad = 0; d.Bevel = true; d.Hdr = "BunoTunner"; d.HdrA = K(0, 0, 128); d.HdrB = K(0, 0, 128); d.HdrTx = Color.White; d.Ctl = 2; d.Pill = Color.White; d.PillBd = K(128, 128, 128); d.Lab = K(64, 64, 64); d.Val = Color.Black;
-            p = Pal.Make(6); d = N(l, "Tema: GTA VI (Vice City)"); d.Top = K(120, 30, 110); d.Bot = K(210, 70, 100); d.Bd = p.Border; d.BW = 2f; d.Hdr = "VICE CITY"; d.HdrA = K(255, 150, 60); d.HdrB = K(210, 40, 130); d.HdrTx = K(255, 246, 230); d.Bar = p.Hot; d.Bar2 = K(255, 110, 150); d.BarPos = 3; d.Inner = KA(110, 255, 200, 120); d.Dot = p.Hot; d.Pill = KA(110, 0, 0, 0); d.Gloss = true; d.Line = KA(50, 255, 220, 200); d.Lab = p.Dim; d.Val = p.Text;
+            p = Pal.Make(0); d = N(l, "Theme: Luna (XP)"); d.Top = d.Bot = p.Face; d.Bd = K(0, 60, 220); d.BW = 2f; d.Hdr = "BunoTunner"; d.HdrA = K(9, 151, 255); d.HdrB = K(0, 60, 210); d.HdrXp = true; d.HdrTx = Color.White; d.Ctl = 1; d.Line = p.GroupLine; d.Lab = K(70, 70, 70); d.Val = p.Text; d.Dot = p.OptMark; d.Rad = 6;
+            p = Pal.Make(1); d = N(l, "Theme: Frutiger Aero (Win 7)"); d.Top = KA(215, 226, 240, 253); d.Bot = KA(190, 150, 190, 236); d.Bd = KA(230, 60, 85, 125); d.Rad = 16; d.Hdr = "Sensors"; d.HdrA = KA(150, 255, 255, 255); d.HdrB = KA(70, 190, 220, 250); d.HdrTx = K(8, 24, 52); d.HdrGlow = true; d.Ctl = 3; d.Gloss = true; d.Inner = KA(170, 255, 255, 255); d.Pill = KA(170, 255, 255, 255); d.PillBd = KA(110, 110, 140, 180); d.Lab = K(60, 80, 110); d.Val = p.GroupText;
+            p = Pal.Make(2); d = N(l, "Theme: Dark / AMOLED"); d.Top = d.Bot = p.Face; d.Bd = p.Border; d.Rad = 10; d.Hdr = "SENSORS"; d.HdrA = p.CapA; d.HdrB = p.CapB; d.HdrTx = p.CapText; d.Bar = p.GroupText; d.BarPos = 1; d.Dot = p.GroupText; d.Line = KA(40, 255, 255, 255); d.Pill = K(30, 30, 38); d.Lab = p.Dim; d.Val = p.Text;
+            p = Pal.Make(3); d = N(l, "Theme: Neon / Cyberpunk"); d.Top = d.Bot = p.Face; d.Bd = p.Border; d.Glow = p.GroupText; d.Rad = 3; d.Hdr = "CYBER//SYS"; d.HdrA = p.CapA; d.HdrB = p.CapB; d.HdrTx = Color.White; d.Corner = p.Border; d.CornerStyle = 1; d.Scan = true; d.Dot = p.GroupText; d.Zebra = KA(46, 180, 0, 200); d.Bar = p.CapA; d.Bar2 = p.Border; d.BarPos = 3; d.Lab = p.Dim; d.Val = p.Text;
+            p = Pal.Make(4); d = N(l, "Theme: Steampunk"); d.Steam = true; d.Top = K(78, 46, 22); d.Bot = K(34, 18, 8); d.Bd = K(214, 160, 70); d.BW = 2.5f; d.Rad = 10; d.Hdr = "STEAM"; d.HdrA = K(122, 68, 28); d.HdrB = K(58, 30, 10); d.HdrTx = K(255, 228, 150); d.Inner = KA(170, 150, 100, 40); d.Corner = K(236, 190, 110); d.CornerStyle = 2; d.Pill = KA(235, 18, 10, 4); d.PillBd = K(176, 120, 50); d.Line = KA(70, 214, 160, 70); d.Zebra = KA(16, 255, 200, 120); d.Lab = K(240, 212, 166); d.Val = K(255, 216, 120); d.Dot = K(214, 160, 70);
+            p = Pal.Make(5); d = N(l, "Theme: Vintage (Win 95)"); d.Top = d.Bot = p.Face; d.Rad = 0; d.Bevel = true; d.Hdr = "BunoTunner"; d.HdrA = K(0, 0, 128); d.HdrB = K(0, 0, 128); d.HdrTx = Color.White; d.Ctl = 2; d.Pill = Color.White; d.PillBd = K(128, 128, 128); d.Lab = K(64, 64, 64); d.Val = Color.Black;
+            p = Pal.Make(6); d = N(l, "Theme: GTA VI (Vice City)"); d.Top = K(120, 30, 110); d.Bot = K(210, 70, 100); d.Bd = p.Border; d.BW = 2f; d.Hdr = "VICE CITY"; d.HdrA = K(255, 150, 60); d.HdrB = K(210, 40, 130); d.HdrTx = K(255, 246, 230); d.Bar = p.Hot; d.Bar2 = K(255, 110, 150); d.BarPos = 3; d.Inner = KA(110, 255, 200, 120); d.Dot = p.Hot; d.Pill = KA(110, 0, 0, 0); d.Gloss = true; d.Line = KA(50, 255, 220, 200); d.Lab = p.Dim; d.Val = p.Text;
             // outros estilos
-            d = N(l, "Vidro (translúcido)"); d.Top = d.Bot = KA(110, 255, 255, 255); d.Bd = KA(170, 255, 255, 255); d.Rad = 14; d.Gloss = true; d.Inner = KA(90, 255, 255, 255); d.Pill = KA(60, 255, 255, 255); d.Lab = K(230, 235, 245); d.Val = Color.White;
-            d = N(l, "Pílula"); d.Top = d.Bot = cBg; d.Rad = 60; d.Bd = K(120, 126, 140); d.Dot = K(120, 200, 255); d.Pill = K(38, 42, 56); d.Gloss = true;
-            d = N(l, "Claro minimalista"); d.Top = K(250, 251, 253); d.Bot = K(232, 235, 242); d.Bd = K(190, 194, 204); d.Hdr = "Sensores"; d.HdrA = K(238, 240, 246); d.HdrB = K(214, 218, 228); d.HdrTx = K(14, 18, 30); d.HdrGlow = true; d.Zebra = KA(14, 0, 0, 0); d.Line = KA(40, 0, 0, 0); d.Pill = KA(22, 0, 0, 0); d.Lab = K(100, 106, 120); d.Val = K(25, 28, 36);
-            d = N(l, "Barra superior"); d.Top = d.Bot = cBg; d.Rad = 8; d.Bar = K(255, 140, 0); d.Bar2 = K(255, 210, 60); d.BarPos = 2; d.Zebra = KA(20, 255, 255, 255); d.Dot = K(255, 170, 30); d.Line = KA(28, 255, 255, 255);
-            d = N(l, "Barra inferior"); d.Top = d.Bot = cBg; d.Rad = 8; d.Bar = K(60, 200, 110); d.Bar2 = K(40, 150, 220); d.BarPos = 3; d.Pill = K(28, 58, 42); d.Dot = K(60, 200, 110); d.Line = KA(28, 255, 255, 255);
-            d = N(l, "Âmbar (monitor antigo)"); d.Top = d.Bot = K(10, 6, 0); d.Rad = 0; d.Bd = K(255, 176, 0); d.Hdr = "READY_"; d.HdrA = K(96, 58, 0); d.HdrB = K(52, 30, 0); d.HdrTx = K(255, 200, 70); d.Scan = true; d.Corner = K(255, 176, 0); d.CornerStyle = 1; d.Line = KA(70, 255, 176, 0); d.Lab = K(190, 120, 0); d.Val = K(255, 190, 40);
-            d = N(l, "HUD ciano"); d.Top = d.Bot = K(2, 22, 32); d.Rad = 0; d.Bd = K(0, 150, 180); d.Corner = K(0, 229, 255); d.CornerStyle = 1; d.Bar = K(0, 229, 255); d.BarPos = 1; d.Hdr = "SYS//HUD"; d.HdrA = K(0, 80, 100); d.HdrB = K(0, 30, 44); d.HdrTx = K(0, 229, 255); d.Scan = true; d.Zebra = KA(30, 0, 229, 255); d.Lab = K(90, 170, 190); d.Val = K(200, 250, 255);
-            d = N(l, "Oceano"); d.Top = K(0, 70, 120); d.Bot = K(0, 20, 50); d.Bd = K(0, 170, 230); d.Rad = 24; d.Gloss = true; d.Inner = KA(80, 150, 220, 255); d.Hdr = "SENSORES"; d.HdrA = K(0, 130, 190); d.HdrB = K(0, 60, 110); d.HdrTx = Color.White; d.Dot = K(80, 220, 255); d.Pill = KA(50, 255, 255, 255); d.Lab = K(160, 205, 230); d.Val = Color.White;
-            d = N(l, "Floresta"); d.Top = K(26, 70, 36); d.Bot = K(8, 26, 14); d.Bd = K(100, 190, 110); d.Rad = 8; d.Hdr = "SENSORES"; d.HdrA = K(64, 136, 76); d.HdrB = K(26, 70, 36); d.HdrTx = K(235, 250, 235); d.Inner = KA(80, 160, 230, 170); d.Zebra = KA(24, 255, 255, 255); d.Line = KA(50, 150, 220, 160); d.Dot = K(140, 230, 150); d.Lab = K(160, 205, 165); d.Val = K(235, 250, 235);
-            d = N(l, "Rosa"); d.Top = K(100, 24, 70); d.Bot = K(36, 8, 28); d.Bd = K(255, 120, 180); d.Glow = K(255, 120, 180); d.Hdr = "SENSORES"; d.HdrA = K(240, 90, 160); d.HdrB = K(150, 30, 100); d.HdrTx = Color.White; d.Gloss = true; d.Dot = K(255, 150, 200); d.Pill = K(70, 20, 50); d.Lab = K(235, 175, 205); d.Val = Color.White;
-            d = N(l, "Papel"); d.Top = d.Bot = K(250, 244, 225); d.Bd = K(150, 125, 85); d.Rad = 4; d.Line = K(190, 205, 230); d.Bar = K(225, 95, 95); d.BarPos = 1; d.Lab = K(120, 100, 70); d.Val = K(50, 34, 16);
-            d = N(l, "Faixa escura (sem borda)"); d.Top = d.Bot = K(0, 0, 0); d.Rad = 0; d.Bar = K(0, 229, 255); d.Bar2 = K(255, 0, 200); d.BarPos = 2; d.Line = KA(40, 255, 255, 255); d.Dot = Color.White;
-            p = Pal.Make(7); d = N(l, "Tema: Realistic (Win 10)"); d.Top = d.Bot = p.Face; d.Bd = p.CapFrame; d.BW = 1.5f; d.Rad = 0; d.Hdr = "BunoTunner"; d.HdrA = Color.White; d.HdrB = K(243, 243, 243); d.HdrTx = K(20, 20, 20); d.HdrGlow = true; d.Line = KA(40, 0, 0, 0); d.Lab = K(70, 70, 70); d.Val = Color.Black;
+            d = N(l, "Glass (translucent)"); d.Top = d.Bot = KA(110, 255, 255, 255); d.Bd = KA(170, 255, 255, 255); d.Rad = 14; d.Gloss = true; d.Inner = KA(90, 255, 255, 255); d.Pill = KA(60, 255, 255, 255); d.Lab = K(230, 235, 245); d.Val = Color.White;
+            d = N(l, "Pill"); d.Top = d.Bot = cBg; d.Rad = 60; d.Bd = K(120, 126, 140); d.Dot = K(120, 200, 255); d.Pill = K(38, 42, 56); d.Gloss = true;
+            d = N(l, "Light minimal"); d.Top = K(250, 251, 253); d.Bot = K(232, 235, 242); d.Bd = K(190, 194, 204); d.Hdr = "Sensors"; d.HdrA = K(238, 240, 246); d.HdrB = K(214, 218, 228); d.HdrTx = K(14, 18, 30); d.HdrGlow = true; d.Zebra = KA(14, 0, 0, 0); d.Line = KA(40, 0, 0, 0); d.Pill = KA(22, 0, 0, 0); d.Lab = K(100, 106, 120); d.Val = K(25, 28, 36);
+            d = N(l, "Top bar"); d.Top = d.Bot = cBg; d.Rad = 8; d.Bar = K(255, 140, 0); d.Bar2 = K(255, 210, 60); d.BarPos = 2; d.Zebra = KA(20, 255, 255, 255); d.Dot = K(255, 170, 30); d.Line = KA(28, 255, 255, 255);
+            d = N(l, "Bottom bar"); d.Top = d.Bot = cBg; d.Rad = 8; d.Bar = K(60, 200, 110); d.Bar2 = K(40, 150, 220); d.BarPos = 3; d.Pill = K(28, 58, 42); d.Dot = K(60, 200, 110); d.Line = KA(28, 255, 255, 255);
+            d = N(l, "Amber (old monitor)"); d.Top = d.Bot = K(10, 6, 0); d.Rad = 0; d.Bd = K(255, 176, 0); d.Hdr = "READY_"; d.HdrA = K(96, 58, 0); d.HdrB = K(52, 30, 0); d.HdrTx = K(255, 200, 70); d.Scan = true; d.Corner = K(255, 176, 0); d.CornerStyle = 1; d.Line = KA(70, 255, 176, 0); d.Lab = K(190, 120, 0); d.Val = K(255, 190, 40);
+            d = N(l, "Cyan HUD"); d.Top = d.Bot = K(2, 22, 32); d.Rad = 0; d.Bd = K(0, 150, 180); d.Corner = K(0, 229, 255); d.CornerStyle = 1; d.Bar = K(0, 229, 255); d.BarPos = 1; d.Hdr = "SYS//HUD"; d.HdrA = K(0, 80, 100); d.HdrB = K(0, 30, 44); d.HdrTx = K(0, 229, 255); d.Scan = true; d.Zebra = KA(30, 0, 229, 255); d.Lab = K(90, 170, 190); d.Val = K(200, 250, 255);
+            d = N(l, "Ocean"); d.Top = K(0, 70, 120); d.Bot = K(0, 20, 50); d.Bd = K(0, 170, 230); d.Rad = 24; d.Gloss = true; d.Inner = KA(80, 150, 220, 255); d.Hdr = "SENSORS"; d.HdrA = K(0, 130, 190); d.HdrB = K(0, 60, 110); d.HdrTx = Color.White; d.Dot = K(80, 220, 255); d.Pill = KA(50, 255, 255, 255); d.Lab = K(160, 205, 230); d.Val = Color.White;
+            d = N(l, "Forest"); d.Top = K(26, 70, 36); d.Bot = K(8, 26, 14); d.Bd = K(100, 190, 110); d.Rad = 8; d.Hdr = "SENSORS"; d.HdrA = K(64, 136, 76); d.HdrB = K(26, 70, 36); d.HdrTx = K(235, 250, 235); d.Inner = KA(80, 160, 230, 170); d.Zebra = KA(24, 255, 255, 255); d.Line = KA(50, 150, 220, 160); d.Dot = K(140, 230, 150); d.Lab = K(160, 205, 165); d.Val = K(235, 250, 235);
+            d = N(l, "Pink"); d.Top = K(100, 24, 70); d.Bot = K(36, 8, 28); d.Bd = K(255, 120, 180); d.Glow = K(255, 120, 180); d.Hdr = "SENSORS"; d.HdrA = K(240, 90, 160); d.HdrB = K(150, 30, 100); d.HdrTx = Color.White; d.Gloss = true; d.Dot = K(255, 150, 200); d.Pill = K(70, 20, 50); d.Lab = K(235, 175, 205); d.Val = Color.White;
+            d = N(l, "Paper"); d.Top = d.Bot = K(250, 244, 225); d.Bd = K(150, 125, 85); d.Rad = 4; d.Line = K(190, 205, 230); d.Bar = K(225, 95, 95); d.BarPos = 1; d.Lab = K(120, 100, 70); d.Val = K(50, 34, 16);
+            d = N(l, "Dark strip (no border)"); d.Top = d.Bot = K(0, 0, 0); d.Rad = 0; d.Bar = K(0, 229, 255); d.Bar2 = K(255, 0, 200); d.BarPos = 2; d.Line = KA(40, 255, 255, 255); d.Dot = Color.White;
+            p = Pal.Make(7); d = N(l, "Theme: Realistic (Win 10)"); d.Top = d.Bot = p.Face; d.Bd = p.CapFrame; d.BW = 1.5f; d.Rad = 0; d.Hdr = "BunoTunner"; d.HdrA = Color.White; d.HdrB = K(243, 243, 243); d.HdrTx = K(20, 20, 20); d.HdrGlow = true; d.Line = KA(40, 0, 0, 0); d.Lab = K(70, 70, 70); d.Val = Color.Black;
             // v1.65: mais cores e fundos (sempre no FIM da lista: o .ini e os .bto guardam a posicao do layout)
-            d = N(l, "Pôr do sol"); d.Top = K(255, 150, 60); d.Mid = K(220, 60, 110); d.Bot = K(60, 20, 90); d.Rad = 12; d.Bd = K(255, 190, 120); d.Hdr = "x"; d.HdrA = K(255, 200, 90); d.HdrB = K(240, 110, 70); d.HdrTx = K(60, 16, 40); d.HdrGlow = true; d.Pat = 5; d.PatC = KA(90, 255, 230, 150); d.Gloss = true; d.Dot = K(255, 220, 120); d.Pill = KA(70, 0, 0, 0); d.Lab = K(255, 225, 210); d.Val = Color.White;
-            d = N(l, "Aurora boreal"); d.Top = K(4, 20, 40); d.Mid = K(10, 90, 80); d.Bot = K(60, 20, 90); d.Ang = 60f; d.Rad = 14; d.Bd = K(80, 240, 190); d.Glow = K(80, 240, 190); d.Pat = 6; d.PatC = KA(200, 255, 255, 255); d.Line = KA(30, 255, 255, 255); d.Dot = K(120, 255, 200); d.Lab = K(170, 230, 220); d.Val = Color.White;
-            d = N(l, "Galáxia"); d.Top = K(8, 6, 30); d.Mid = K(44, 16, 84); d.Bot = K(6, 4, 20); d.Ang = 135f; d.Rad = 10; d.Bd = K(160, 120, 255); d.Glow = K(140, 90, 255); d.Hdr = "x"; d.HdrA = K(90, 50, 170); d.HdrB = K(30, 14, 70); d.HdrTx = K(235, 225, 255); d.Pat = 6; d.PatC = KA(230, 255, 255, 255); d.Dot = K(190, 160, 255); d.Pill = KA(60, 0, 0, 0); d.Lab = K(200, 185, 240); d.Val = Color.White;
-            d = N(l, "Fibra de carbono"); d.Top = K(36, 36, 40); d.Bot = K(14, 14, 16); d.Rad = 6; d.Bd = K(70, 70, 76); d.Pat = 4; d.PatC = KA(22, 255, 255, 255); d.Bar = K(230, 30, 40); d.Bar2 = K(150, 10, 20); d.BarPos = 2; d.Dot = K(230, 30, 40); d.Line = KA(26, 255, 255, 255); d.Lab = K(170, 170, 178); d.Val = Color.White;
-            d = N(l, "Synthwave (grade)"); d.Top = K(20, 4, 40); d.Bot = K(70, 10, 90); d.Rad = 4; d.Bd = K(255, 60, 200); d.Glow = K(255, 60, 200); d.Hdr = "x"; d.HdrA = K(255, 120, 60); d.HdrB = K(200, 30, 140); d.HdrTx = Color.White; d.Pat = 1; d.PatC = KA(70, 255, 60, 200); d.Dot = K(0, 229, 255); d.Lab = K(220, 170, 240); d.Val = K(255, 240, 255);
+            d = N(l, "Sunset"); d.Top = K(255, 150, 60); d.Mid = K(220, 60, 110); d.Bot = K(60, 20, 90); d.Rad = 12; d.Bd = K(255, 190, 120); d.Hdr = "x"; d.HdrA = K(255, 200, 90); d.HdrB = K(240, 110, 70); d.HdrTx = K(60, 16, 40); d.HdrGlow = true; d.Pat = 5; d.PatC = KA(90, 255, 230, 150); d.Gloss = true; d.Dot = K(255, 220, 120); d.Pill = KA(70, 0, 0, 0); d.Lab = K(255, 225, 210); d.Val = Color.White;
+            d = N(l, "Northern lights"); d.Top = K(4, 20, 40); d.Mid = K(10, 90, 80); d.Bot = K(60, 20, 90); d.Ang = 60f; d.Rad = 14; d.Bd = K(80, 240, 190); d.Glow = K(80, 240, 190); d.Pat = 6; d.PatC = KA(200, 255, 255, 255); d.Line = KA(30, 255, 255, 255); d.Dot = K(120, 255, 200); d.Lab = K(170, 230, 220); d.Val = Color.White;
+            d = N(l, "Galaxy"); d.Top = K(8, 6, 30); d.Mid = K(44, 16, 84); d.Bot = K(6, 4, 20); d.Ang = 135f; d.Rad = 10; d.Bd = K(160, 120, 255); d.Glow = K(140, 90, 255); d.Hdr = "x"; d.HdrA = K(90, 50, 170); d.HdrB = K(30, 14, 70); d.HdrTx = K(235, 225, 255); d.Pat = 6; d.PatC = KA(230, 255, 255, 255); d.Dot = K(190, 160, 255); d.Pill = KA(60, 0, 0, 0); d.Lab = K(200, 185, 240); d.Val = Color.White;
+            d = N(l, "Carbon fiber"); d.Top = K(36, 36, 40); d.Bot = K(14, 14, 16); d.Rad = 6; d.Bd = K(70, 70, 76); d.Pat = 4; d.PatC = KA(22, 255, 255, 255); d.Bar = K(230, 30, 40); d.Bar2 = K(150, 10, 20); d.BarPos = 2; d.Dot = K(230, 30, 40); d.Line = KA(26, 255, 255, 255); d.Lab = K(170, 170, 178); d.Val = Color.White;
+            d = N(l, "Synthwave (grid)"); d.Top = K(20, 4, 40); d.Bot = K(70, 10, 90); d.Rad = 4; d.Bd = K(255, 60, 200); d.Glow = K(255, 60, 200); d.Hdr = "x"; d.HdrA = K(255, 120, 60); d.HdrB = K(200, 30, 140); d.HdrTx = Color.White; d.Pat = 1; d.PatC = KA(70, 255, 60, 200); d.Dot = K(0, 229, 255); d.Lab = K(220, 170, 240); d.Val = K(255, 240, 255);
             d = N(l, "Lava"); d.Top = K(70, 10, 0); d.Bot = K(10, 0, 0); d.Rad = 10; d.Bd = K(255, 110, 20); d.Glow = K(255, 80, 0); d.Pat = 5; d.PatC = KA(150, 255, 90, 0); d.Bar = K(255, 200, 40); d.Bar2 = K(220, 40, 0); d.BarPos = 3; d.Dot = K(255, 140, 0); d.Pill = KA(70, 0, 0, 0); d.Lab = K(255, 190, 150); d.Val = K(255, 240, 220);
-            d = N(l, "Gelo (claro)"); d.Top = K(235, 248, 255); d.Bot = K(180, 220, 245); d.Rad = 14; d.Bd = K(120, 180, 220); d.Gloss = true; d.Hdr = "x"; d.HdrA = Color.White; d.HdrB = K(200, 230, 250); d.HdrTx = K(20, 60, 100); d.HdrGlow = true; d.Pat = 2; d.PatC = KA(110, 255, 255, 255); d.Pill = KA(120, 255, 255, 255); d.Dot = K(60, 150, 220); d.Lab = K(50, 90, 130); d.Val = K(10, 40, 80);
-            d = N(l, "Ouro e preto"); d.Top = K(22, 20, 14); d.Bot = K(0, 0, 0); d.Rad = 2; d.Bd = K(212, 175, 55); d.BW = 2f; d.Inner = KA(120, 212, 175, 55); d.Hdr = "x"; d.HdrA = K(240, 210, 110); d.HdrB = K(150, 110, 30); d.HdrTx = K(30, 20, 0); d.HdrGlow = true; d.Pat = 3; d.PatC = KA(14, 212, 175, 55); d.Corner = K(240, 210, 110); d.CornerStyle = 1; d.Dot = K(212, 175, 55); d.Lab = K(210, 190, 140); d.Val = K(255, 225, 120);
-            d = N(l, "Camuflagem"); d.Top = K(74, 84, 48); d.Bot = K(40, 46, 26); d.Rad = 4; d.Bd = K(150, 160, 110); d.Hdr = "x"; d.HdrA = K(96, 108, 60); d.HdrB = K(54, 62, 34); d.HdrTx = K(235, 240, 210); d.Pat = 3; d.PatC = KA(40, 20, 24, 10); d.Line = KA(40, 0, 0, 0); d.Dot = K(200, 210, 120); d.Lab = K(210, 215, 180); d.Val = K(245, 248, 225);
+            d = N(l, "Ice (light)"); d.Top = K(235, 248, 255); d.Bot = K(180, 220, 245); d.Rad = 14; d.Bd = K(120, 180, 220); d.Gloss = true; d.Hdr = "x"; d.HdrA = Color.White; d.HdrB = K(200, 230, 250); d.HdrTx = K(20, 60, 100); d.HdrGlow = true; d.Pat = 2; d.PatC = KA(110, 255, 255, 255); d.Pill = KA(120, 255, 255, 255); d.Dot = K(60, 150, 220); d.Lab = K(50, 90, 130); d.Val = K(10, 40, 80);
+            d = N(l, "Gold and black"); d.Top = K(22, 20, 14); d.Bot = K(0, 0, 0); d.Rad = 2; d.Bd = K(212, 175, 55); d.BW = 2f; d.Inner = KA(120, 212, 175, 55); d.Hdr = "x"; d.HdrA = K(240, 210, 110); d.HdrB = K(150, 110, 30); d.HdrTx = K(30, 20, 0); d.HdrGlow = true; d.Pat = 3; d.PatC = KA(14, 212, 175, 55); d.Corner = K(240, 210, 110); d.CornerStyle = 1; d.Dot = K(212, 175, 55); d.Lab = K(210, 190, 140); d.Val = K(255, 225, 120);
+            d = N(l, "Camouflage"); d.Top = K(74, 84, 48); d.Bot = K(40, 46, 26); d.Rad = 4; d.Bd = K(150, 160, 110); d.Hdr = "x"; d.HdrA = K(96, 108, 60); d.HdrB = K(54, 62, 34); d.HdrTx = K(235, 240, 210); d.Pat = 3; d.PatC = KA(40, 20, 24, 10); d.Line = KA(40, 0, 0, 0); d.Dot = K(200, 210, 120); d.Lab = K(210, 215, 180); d.Val = K(245, 248, 225);
             d = N(l, "Matrix"); d.Top = d.Bot = K(0, 8, 2); d.Rad = 0; d.Bd = K(0, 180, 60); d.Hdr = "x"; d.HdrA = K(0, 60, 20); d.HdrB = K(0, 25, 8); d.HdrTx = K(120, 255, 150); d.Scan = true; d.Pat = 2; d.PatC = KA(60, 0, 255, 90); d.Dot = K(0, 255, 100); d.Lab = K(60, 200, 100); d.Val = K(170, 255, 190);
-            d = N(l, "Ondas do mar"); d.Top = K(0, 120, 170); d.Bot = K(0, 40, 90); d.Rad = 18; d.Bd = K(120, 220, 255); d.Gloss = true; d.Pat = 7; d.PatC = KA(50, 255, 255, 255); d.Dot = K(160, 240, 255); d.Pill = KA(50, 0, 0, 0); d.Lab = K(190, 230, 245); d.Val = Color.White;
-            d = N(l, "Café"); d.Top = K(92, 60, 40); d.Bot = K(52, 32, 20); d.Rad = 10; d.Bd = K(196, 150, 100); d.Hdr = "x"; d.HdrA = K(140, 96, 62); d.HdrB = K(92, 60, 40); d.HdrTx = K(255, 240, 220); d.Pat = 5; d.PatC = KA(40, 255, 220, 180); d.Zebra = KA(20, 255, 230, 200); d.Dot = K(210, 160, 110); d.Pill = KA(60, 0, 0, 0); d.Lab = K(225, 200, 170); d.Val = K(255, 245, 230);
-            d = N(l, "Lavanda (claro)"); d.Top = K(245, 238, 255); d.Bot = K(222, 208, 248); d.Rad = 12; d.Bd = K(170, 140, 220); d.Hdr = "x"; d.HdrA = K(200, 175, 245); d.HdrB = K(160, 125, 225); d.HdrTx = Color.White; d.Zebra = KA(18, 90, 40, 160); d.Dot = K(150, 110, 220); d.Pill = KA(30, 90, 40, 160); d.Lab = K(100, 80, 140); d.Val = K(50, 30, 90);
-            d = N(l, "Menta (claro)"); d.Top = K(236, 255, 247); d.Bot = K(198, 240, 222); d.Rad = 12; d.Bd = K(90, 190, 150); d.Hdr = "x"; d.HdrA = K(120, 220, 180); d.HdrB = K(60, 170, 130); d.HdrTx = Color.White; d.Pat = 2; d.PatC = KA(40, 40, 160, 110); d.Dot = K(40, 170, 120); d.Pill = KA(30, 0, 120, 80); d.Lab = K(40, 110, 80); d.Val = K(10, 60, 40);
-            d = N(l, "Céu de dia (claro)"); d.Top = K(120, 190, 250); d.Mid = K(170, 215, 252); d.Bot = K(230, 245, 255); d.Rad = 16; d.Bd = K(90, 150, 210); d.Gloss = true; d.Hdr = "x"; d.HdrA = Color.White; d.HdrB = K(200, 228, 252); d.HdrTx = K(20, 60, 110); d.HdrGlow = true; d.Dot = K(255, 190, 40); d.Pill = KA(110, 255, 255, 255); d.Lab = K(20, 60, 110); d.Val = K(5, 30, 70);
-            d = N(l, "Vinho"); d.Top = K(90, 10, 30); d.Bot = K(40, 0, 12); d.Rad = 8; d.Bd = K(200, 70, 100); d.Hdr = "x"; d.HdrA = K(160, 30, 60); d.HdrB = K(90, 10, 30); d.HdrTx = K(255, 225, 230); d.Pat = 3; d.PatC = KA(16, 255, 255, 255); d.Dot = K(255, 110, 140); d.Pill = KA(60, 0, 0, 0); d.Lab = K(240, 180, 195); d.Val = Color.White;
-            d = N(l, "Verde-limão (neon)"); d.Top = d.Bot = K(6, 10, 4); d.Rad = 6; d.Bd = K(170, 255, 0); d.Glow = K(170, 255, 0); d.Pat = 1; d.PatC = KA(22, 170, 255, 0); d.Corner = K(170, 255, 0); d.CornerStyle = 1; d.Dot = K(170, 255, 0); d.Lab = K(170, 210, 130); d.Val = K(230, 255, 200);
+            d = N(l, "Sea waves"); d.Top = K(0, 120, 170); d.Bot = K(0, 40, 90); d.Rad = 18; d.Bd = K(120, 220, 255); d.Gloss = true; d.Pat = 7; d.PatC = KA(50, 255, 255, 255); d.Dot = K(160, 240, 255); d.Pill = KA(50, 0, 0, 0); d.Lab = K(190, 230, 245); d.Val = Color.White;
+            d = N(l, "Coffee"); d.Top = K(92, 60, 40); d.Bot = K(52, 32, 20); d.Rad = 10; d.Bd = K(196, 150, 100); d.Hdr = "x"; d.HdrA = K(140, 96, 62); d.HdrB = K(92, 60, 40); d.HdrTx = K(255, 240, 220); d.Pat = 5; d.PatC = KA(40, 255, 220, 180); d.Zebra = KA(20, 255, 230, 200); d.Dot = K(210, 160, 110); d.Pill = KA(60, 0, 0, 0); d.Lab = K(225, 200, 170); d.Val = K(255, 245, 230);
+            d = N(l, "Lavender (light)"); d.Top = K(245, 238, 255); d.Bot = K(222, 208, 248); d.Rad = 12; d.Bd = K(170, 140, 220); d.Hdr = "x"; d.HdrA = K(200, 175, 245); d.HdrB = K(160, 125, 225); d.HdrTx = Color.White; d.Zebra = KA(18, 90, 40, 160); d.Dot = K(150, 110, 220); d.Pill = KA(30, 90, 40, 160); d.Lab = K(100, 80, 140); d.Val = K(50, 30, 90);
+            d = N(l, "Mint (light)"); d.Top = K(236, 255, 247); d.Bot = K(198, 240, 222); d.Rad = 12; d.Bd = K(90, 190, 150); d.Hdr = "x"; d.HdrA = K(120, 220, 180); d.HdrB = K(60, 170, 130); d.HdrTx = Color.White; d.Pat = 2; d.PatC = KA(40, 40, 160, 110); d.Dot = K(40, 170, 120); d.Pill = KA(30, 0, 120, 80); d.Lab = K(40, 110, 80); d.Val = K(10, 60, 40);
+            d = N(l, "Daytime sky (light)"); d.Top = K(120, 190, 250); d.Mid = K(170, 215, 252); d.Bot = K(230, 245, 255); d.Rad = 16; d.Bd = K(90, 150, 210); d.Gloss = true; d.Hdr = "x"; d.HdrA = Color.White; d.HdrB = K(200, 228, 252); d.HdrTx = K(20, 60, 110); d.HdrGlow = true; d.Dot = K(255, 190, 40); d.Pill = KA(110, 255, 255, 255); d.Lab = K(20, 60, 110); d.Val = K(5, 30, 70);
+            d = N(l, "Wine"); d.Top = K(90, 10, 30); d.Bot = K(40, 0, 12); d.Rad = 8; d.Bd = K(200, 70, 100); d.Hdr = "x"; d.HdrA = K(160, 30, 60); d.HdrB = K(90, 10, 30); d.HdrTx = K(255, 225, 230); d.Pat = 3; d.PatC = KA(16, 255, 255, 255); d.Dot = K(255, 110, 140); d.Pill = KA(60, 0, 0, 0); d.Lab = K(240, 180, 195); d.Val = Color.White;
+            d = N(l, "Lime green (neon)"); d.Top = d.Bot = K(6, 10, 4); d.Rad = 6; d.Bd = K(170, 255, 0); d.Glow = K(170, 255, 0); d.Pat = 1; d.PatC = KA(22, 170, 255, 0); d.Corner = K(170, 255, 0); d.CornerStyle = 1; d.Dot = K(170, 255, 0); d.Lab = K(170, 210, 130); d.Val = K(230, 255, 200);
             d = N(l, "RGB gamer"); d.Top = d.Bot = K(8, 8, 10); d.Rad = 8; d.Rgb = true; d.Bd = Color.White; d.BW = 2f; d.Bar = Color.White; d.BarPos = 2; d.Pat = 4; d.PatC = KA(14, 255, 255, 255); d.Dot = K(0, 229, 255); d.Lab = K(190, 190, 200); d.Val = Color.White;
             foreach (LD x in l) if (x.Hdr != null) x.Hdr = "GitHub.com/Buno-o";   // titulo padrao do topo (o usuario pode trocar)
             return l.ToArray();
@@ -1626,7 +1628,7 @@ namespace BunoTunner
             if (edit)
             {
                 using (SolidBrush b = new SolidBrush(cAccent)) g.FillRectangle(b, 1, 1, Width - 2, hdrR.Height);
-                DT(g, Lang.T("Arraste aqui para mover"), fl, hdrR, Color.White, StringAlignment.Center);
+                DT(g, "Drag here to move", fl, hdrR, Color.White, StringAlignment.Center);
             }
             for (int i = 0; i < rows.Count && i < rowR.Count; i++)
             {
@@ -1680,7 +1682,7 @@ namespace BunoTunner
             }
             if (edit)
             {
-                if (rows.Count == 0) DT(g, Lang.T("(vazio - adicione sensores no menu)"), fl, new Rectangle(8, hdrR.Height + 4, Width - 16, (int)(20 * s)), cLabel, StringAlignment.Near);
+                if (rows.Count == 0) DT(g, "(empty - add sensors in the menu)", fl, new Rectangle(8, hdrR.Height + 4, Width - 16, (int)(20 * s)), cLabel, StringAlignment.Near);
                 if (dropIdx >= 0 && rowDrag >= 0 && rowR.Count > 0)
                 {
                     int yy = dropIdx < rowR.Count ? rowR[dropIdx].Top : rowR[rowR.Count - 1].Bottom;
@@ -1690,7 +1692,7 @@ namespace BunoTunner
                 {
                     using (SolidBrush bb = new SolidBrush(cGood)) g.FillPath(bb, bp);
                 }
-                DT(g, Lang.T("Concluir"), fv, btnR, Color.White, StringAlignment.Center);
+                DT(g, "Done", fv, btnR, Color.White, StringAlignment.Center);
             }
         }
 
@@ -1758,34 +1760,34 @@ namespace BunoTunner
 
         public OverlayConfigForm()
         {
-            Text = "Overlay em jogos";
+            Text = "In-game overlay";
             Size = new Size(796, 616); KeyPreview = true;
             Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
 
-            chkOn = UI.Opt(body, "Ativar overlay", 8, 8, 91, false);
+            chkOn = UI.Opt(body, "Enable overlay", 8, 8, 91, false);
             cbMode = Combo(body, 100, 5, 128); cbMode.DropDownWidth = 340;
-            UI.Lbl(body, "Tamanho:", 300, 9); cbSize = Combo(body, 362, 5, 70);
+            UI.Lbl(body, "Size:", 300, 9); cbSize = Combo(body, 362, 5, 70);
             foreach (int v in Sizes) cbSize.Items.Add(v + "%");
-            UI.Lbl(body, "Opacidade:", 450, 9); cbOp = Combo(body, 520, 5, 70);
+            UI.Lbl(body, "Opacity:", 450, 9); cbOp = Combo(body, 520, 5, 70);
             foreach (int v in Ops) cbOp.Items.Add(v + "%");
             UI.Lbl(body, "Layout:", 608, 9); cbLay = Combo(body, 650, 5, 126); cbLay.DropDownWidth = 230;
             foreach (OverlayForm.LD x in OverlayForm.Layouts) cbLay.Items.Add(x.Name);
             cbLay.MaxDropDownItems = 30;
-                        cbMode.Items.Add("Somente em jogos (tela cheia ou janela sem borda)");
-            cbMode.Items.Add("Em qualquer programa que desenhe com DirectX");
-            cbMode.Items.Add("Sempre (para testar)");
-            UI.Lbl(body, "Atalho:", 8, 41);
-            btnKey = UI.Btn(body, "", 48, 36, 209, delegate { capturing = true; Overlay.PauseKey(true); btnKey.Text = "Pressione o atalho..."; });
-            btnKey.Text = "Mostrar/ocultar: " + Overlay.KeyName() + (Overlay.KeyOk ? "" : " (em uso!)");
-            UI.Lbl(body, "Título do topo:", 276, 41); txHdr = UI.Txt(body, 372, 36, 190, "");
-            chkValBox = UI.Opt(body, "Contorno do valor", 572, 38, 200, false);
+                        cbMode.Items.Add("Only in games (fullscreen or borderless)");
+            cbMode.Items.Add("In any program that renders with DirectX");
+            cbMode.Items.Add("Always (for testing)");
+            UI.Lbl(body, "Hotkey:", 8, 41);
+            btnKey = UI.Btn(body, "", 48, 36, 209, delegate { capturing = true; Overlay.PauseKey(true); btnKey.Text = "Press the shortcut..."; });
+            btnKey.Text = "Show/hide: " + Overlay.KeyName() + (Overlay.KeyOk ? "" : " (in use!)");
+            UI.Lbl(body, "Header title:", 276, 41); txHdr = UI.Txt(body, 372, 36, 190, "");
+            chkValBox = UI.Opt(body, "Value outline", 572, 38, 200, false);
             txHdr.Box.MaxLength = 24;
 
-            UI.Lbl(body, "Sensores disponíveis  (duplo clique ou arraste para a direita)", 8, 72, Xp.UiBold);
+            UI.Lbl(body, "Available sensors  (double-click or drag to the right)", 8, 72, Xp.UiBold);
             txSearch = UI.Txt(body, 8, 94, 220, "");
             cbGrp = Combo(body, 234, 94, 146);
             lvAv = new XpList(); lvAv.SetBounds(8, 124, 372, 332); lvAv.View = View.Details; lvAv.FullRowSelect = true; lvAv.HideSelection = false; lvAv.GridLines = true;
-            lvAv.Columns.Add("Sensor", 190); lvAv.Columns.Add("Grupo", 100); lvAv.Columns.Add("Valor", 62);
+            lvAv.Columns.Add("Sensor", 190); lvAv.Columns.Add("Group", 100); lvAv.Columns.Add("Value", 62);
             lvAv.BackColor = Xp.EditBg; lvAv.Font = Xp.Ui; lvAv.AllowDrop = true; UI.DoubleBuffer(lvAv);
             body.Controls.Add(lvAv);
 
@@ -1793,30 +1795,30 @@ namespace BunoTunner
             UI.Btn(body, "-", 388, 280, 34, delegate { RemSel(); });
             UI.Btn(body, "+T", 388, 320, 34, delegate { AddText(); });
 
-            UI.Lbl(body, "Ordem no overlay  (arraste ou Ctrl+Cima/Baixo)", 430, 72, Xp.UiBold);
+            UI.Lbl(body, "Order in the overlay  (drag or Ctrl+Up/Down)", 430, 72, Xp.UiBold);
             lbSel = new ListBox(); lbSel.SetBounds(430, 94, 346, 362); lbSel.DrawMode = DrawMode.OwnerDrawFixed; lbSel.ItemHeight = 24; lbSel.IntegralHeight = false;
             lbSel.BackColor = Xp.EditBg; lbSel.Font = Xp.Ui; lbSel.AllowDrop = true; UI.DoubleBuffer(lbSel);
             body.Controls.Add(lbSel);
 
             // ferramentas do item selecionado (lista da direita)
 
-            UI.Btn(body, "Restaurar padrão", 257, 470, 117, delegate
+            UI.Btn(body, "Restore defaults", 257, 470, 117, delegate
             {
-                if (Dlg.Show(this, "Restaurar todas as opções do overlay (itens, cores, nomes, tamanho, opacidade...) para o padrão?\nVocê pode desfazer com Ctrl+Z.", "Overlay em jogos", MessageBoxButtons.YesNo) == DialogResult.Yes) Overlay.ResetAll();
+                if (MessageBox.Show(this, "Restore all overlay options (items, colors, names, size, opacity...) to the defaults?\nYou can undo with Ctrl+Z.", "In-game overlay", MessageBoxButtons.YesNo) == DialogResult.Yes) Overlay.ResetAll();
             });
-            btnEdit = UI.Btn(body, "Editar na tela", 27, 498, 125, delegate { Overlay.SetEditing(!Overlay.Editing, Screen.FromControl(this)); });
-            UI.Btn(body, "Exportar...", 156, 498, 104, delegate { DoExport(); });
-            UI.Btn(body, "Importar...", 264, 498, 110, delegate { DoImport(); });
+            btnEdit = UI.Btn(body, "Edit on screen", 27, 498, 125, delegate { Overlay.SetEditing(!Overlay.Editing, Screen.FromControl(this)); });
+            UI.Btn(body, "Export...", 156, 498, 104, delegate { DoExport(); });
+            UI.Btn(body, "Import...", 264, 498, 110, delegate { DoImport(); });
 
-            UI.Lbl(body, "Temperatura em vermelho a partir de:", 430, 472);
+            UI.Lbl(body, "Red temperature from:", 430, 472);
             cbHot = Combo(body, 628, 467, 90);
-            cbHot.Items.Add("Desligado"); for (int t = 70; t <= 95; t += 5) cbHot.Items.Add(t + " °C");
+            cbHot.Items.Add("Off"); for (int t = 70; t <= 95; t += 5) cbHot.Items.Add(t + " °C");
 
-            UI.Lbl(body, "Fonte:", 430, 499); cbFont = Combo(body, 477, 494, 150); cbFont.DropDownWidth = 260; cbFont.MaxDropDownItems = 20;
+            UI.Lbl(body, "Font:", 430, 499); cbFont = Combo(body, 477, 494, 150); cbFont.DropDownWidth = 260; cbFont.MaxDropDownItems = 20;
             { List<string> fn = new List<string>(); foreach (FontFamily ff in FontFamily.Families) fn.Add(ff.Name); fn.Sort(StringComparer.CurrentCultureIgnoreCase); foreach (string f in fn) cbFont.Items.Add(f); }
-            chkBold = UI.Opt(body, "Valores em negrito", 640, 496, 150, false); chkOut = UI.Opt(body, "Contorno preto", 640, 518, 150, false);
-            chkCompact = UI.Opt(body, "Compacto", 640, 541, 150, false);
-            chkColName = UI.Opt(body, "Aplicar a cor também ao nome", 8, 535, 230, false); chkColName.Visible = false;   // substituido pela cor do nome por item (clique direito > Cor)
+            chkBold = UI.Opt(body, "Bold values", 640, 496, 150, false); chkOut = UI.Opt(body, "Black outline", 640, 518, 150, false);
+            chkCompact = UI.Opt(body, "Compact", 640, 541, 150, false);
+            chkColName = UI.Opt(body, "Also apply the color to the name", 8, 535, 230, false); chkColName.Visible = false;   // substituido pela cor do nome por item (clique direito > Cor)
 
             building = true;
             chkOn.Checked = Overlay.On;
@@ -1824,7 +1826,7 @@ namespace BunoTunner
             cbOp.SelectedIndex = Math.Max(0, Array.IndexOf(Ops, Overlay.Opac));
             cbMode.SelectedIndex = Overlay.Mode; cbLay.SelectedIndex = Overlay.Layout;
             chkCompact.Checked = Overlay.Compact; chkColName.Checked = Overlay.ColName; SyncLook();
-            cbGrp.Items.Add("Todos os grupos"); cbGrp.SelectedIndex = 0;
+            cbGrp.Items.Add("All groups"); cbGrp.SelectedIndex = 0;
             cbHot.SelectedIndex = Overlay.HotTemp <= 0 ? 0 : Math.Max(1, Math.Min(cbHot.Items.Count - 1, (Overlay.HotTemp - 70) / 5 + 1));
             building = false;
             FillAvail(); FillSel();
@@ -1836,10 +1838,10 @@ namespace BunoTunner
             cbMode.SelectedIndexChanged += delegate { if (building || cbMode.SelectedIndex < 0) return; Overlay.Mode = cbMode.SelectedIndex; Overlay.Commit(); };
             cbGrp.SelectedIndexChanged += delegate { if (!building) FillAvail(); };
             ContextMenuStrip cma = new ContextMenuStrip();
-            cma.Items.Add(Lang.T("Adicionar ao overlay"), null, delegate { AddSel(); });
-            cma.Items.Add(Lang.T("Adicionar linha de texto..."), null, delegate { AddText(); });
-            cma.Items.Add(Lang.T("Adicionar todos os resultados da busca"), null, delegate { foreach (ListViewItem it in lvAv.Items) { string k = (string)it.Tag; if (!Overlay.Items.Contains(k)) Overlay.Items.Add(k); } Overlay.Commit(); });
-            ToolStripMenuItem miUa = new ToolStripMenuItem(Lang.T("Unidade de medida")), miUaAll = new ToolStripMenuItem(Lang.T("Unidade de medida (todos deste tipo)"));
+            cma.Items.Add("Add to overlay", null, delegate { AddSel(); });
+            cma.Items.Add("Add text line...", null, delegate { AddText(); });
+            cma.Items.Add("Add all search results", null, delegate { foreach (ListViewItem it in lvAv.Items) { string k = (string)it.Tag; if (!Overlay.Items.Contains(k)) Overlay.Items.Add(k); } Overlay.Commit(); });
+            ToolStripMenuItem miUa = new ToolStripMenuItem("Unit of measure"), miUaAll = new ToolStripMenuItem("Unit of measure (all of this type)");
             cma.Items.Add(new ToolStripSeparator()); cma.Items.Add(miUa); cma.Items.Add(miUaAll);
             cma.Opening += delegate
             {
@@ -1881,19 +1883,19 @@ namespace BunoTunner
             };
             lbSel.DrawItem += DrawSel;
             ContextMenuStrip cm = new ContextMenuStrip();
-            cm.Items.Add(Lang.T("Cor..."), null, delegate { PickColor(); });
-            cm.Items.Add(Lang.T("Renomear..."), null, delegate { RenameSel(); });
-            cm.Items.Add(Lang.T("Aplicar esta cor a todos os itens"), null, delegate
+            cm.Items.Add("Color...", null, delegate { PickColor(); });
+            cm.Items.Add("Rename...", null, delegate { RenameSel(); });
+            cm.Items.Add("Apply this color to all items", null, delegate
             {
-                int i = SelIdx(); Color c; if (i < 0 || !Overlay.Colors.TryGetValue(Overlay.Items[i], out c)) { Dlg.Show(this, "Defina antes uma cor para o item selecionado.", "Overlay em jogos"); return; }
+                int i = SelIdx(); Color c; if (i < 0 || !Overlay.Colors.TryGetValue(Overlay.Items[i], out c)) { MessageBox.Show(this, "First set a color for the selected item.", "In-game overlay"); return; }
                 foreach (string k in Overlay.Items) Overlay.Colors[k] = c; Overlay.Commit();
             });
-            cm.Items.Add(Lang.T("Resetar cor e nome"), null, delegate { ResetSel(); });
-            ToolStripMenuItem miGr = new ToolStripMenuItem(Lang.T("Gráfico"));
+            cm.Items.Add("Reset color and name", null, delegate { ResetSel(); });
+            ToolStripMenuItem miGr = new ToolStripMenuItem("Graph");
             miGr.Click += delegate { ToggleGraph(); };
             cm.Items.Add(miGr);
             cm.Items.Add(new ToolStripSeparator());
-            ToolStripMenuItem miUs = new ToolStripMenuItem(Lang.T("Unidade de medida")), miUsAll = new ToolStripMenuItem(Lang.T("Unidade de medida (todos deste tipo)"));
+            ToolStripMenuItem miUs = new ToolStripMenuItem("Unit of measure"), miUsAll = new ToolStripMenuItem("Unit of measure (all of this type)");
             cm.Items.Add(miUs); cm.Items.Add(miUsAll);
             cm.Opening += delegate
             {
@@ -1903,7 +1905,7 @@ namespace BunoTunner
                 Sn.FillUnitMenu(miUs, us, false, delegate { Overlay.Commit(); }); Sn.FillUnitMenu(miUsAll, us, true, delegate { Overlay.Commit(); });
             };
             cm.Items.Add(new ToolStripSeparator());
-            cm.Items.Add(Lang.T("Remover do overlay"), null, delegate { RemSel(); });
+            cm.Items.Add("Remove from overlay", null, delegate { RemSel(); });
             lbSel.MouseDown += delegate(object o, MouseEventArgs e)
             {
                 downIdx = lbSel.IndexFromPoint(e.Location); downPt = e.Location;
@@ -1989,24 +1991,24 @@ namespace BunoTunner
         {
             using (SaveFileDialog sd = new SaveFileDialog())
             {
-                sd.Filter = Lang.T("Configuração do overlay (*.bto)|*.bto|Todos os arquivos|*.*"); try { sd.InitialDirectory = Instalacao.Dados; } catch (Exception) { } sd.FileName = "BunoTunner-overlay.bto"; sd.Title = Lang.T("Exportar configuração do overlay");   // v1.60: abre na pasta Dados
+                sd.Filter = "Overlay settings (*.bto)|*.bto|All files|*.*"; try { sd.InitialDirectory = Instalacao.Dados; } catch (Exception) { } sd.FileName = "BunoTunner-overlay.bto"; sd.Title = "Export overlay settings";   // v1.60: abre na pasta Dados
                 if (sd.ShowDialog(this) != DialogResult.OK) return;
-                try { File.WriteAllText(sd.FileName, Overlay.Export(), new UTF8Encoding(false)); Dlg.Show(this, "Configuração exportada.", "Overlay em jogos"); }
-                catch (Exception ex) { Dlg.Show(this, "Não consegui salvar: " + ex.Message, "Overlay em jogos"); }
+                try { File.WriteAllText(sd.FileName, Overlay.Export(), new UTF8Encoding(false)); MessageBox.Show(this, "Settings exported.", "In-game overlay"); }
+                catch (Exception ex) { MessageBox.Show(this, "Could not save: " + ex.Message, "In-game overlay"); }
             }
         }
         void DoImport()
         {
             using (OpenFileDialog od = new OpenFileDialog())
             {
-                od.Filter = Lang.T("Configuração do overlay (*.bto)|*.bto|Todos os arquivos|*.*"); try { od.InitialDirectory = Instalacao.Dados; } catch (Exception) { } od.Title = Lang.T("Importar configuração do overlay");   // v1.60: abre na pasta Dados
+                od.Filter = "Overlay settings (*.bto)|*.bto|All files|*.*"; try { od.InitialDirectory = Instalacao.Dados; } catch (Exception) { } od.Title = "Import overlay settings";   // v1.60: abre na pasta Dados
                 if (od.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
                     FileInfo fi = new FileInfo(od.FileName);
-                    if (fi.Length > 1024 * 1024) { Dlg.Show(this, "Arquivo grande demais para ser uma configuração do overlay.", "Overlay em jogos"); return; }
+                    if (fi.Length > 1024 * 1024) { MessageBox.Show(this, "File too large to be an overlay configuration.", "In-game overlay"); return; }
                     int n = Overlay.Import(File.ReadAllText(od.FileName));
-                    if (n == 0) Dlg.Show(this, "Esse arquivo não tem uma configuração valida do overlay.", "Overlay em jogos");
+                    if (n == 0) MessageBox.Show(this, "This file does not contain a valid overlay configuration.", "In-game overlay");
                     else
                     {
                         building = true;
@@ -2014,17 +2016,17 @@ namespace BunoTunner
                         chkCompact.Checked = Overlay.Compact; chkColName.Checked = Overlay.ColName; SyncLook();
                         cbHot.SelectedIndex = Overlay.HotTemp <= 0 ? 0 : Math.Max(1, Math.Min(cbHot.Items.Count - 1, (Overlay.HotTemp - 70) / 5 + 1));
                         building = false;
-                        btnKey.Text = "Mostrar/ocultar: " + Overlay.KeyName();
-                        Dlg.Show(this, "Configuração importada. Use Ctrl+Z para voltar a anterior.", "Overlay em jogos");
+                        btnKey.Text = "Show/hide: " + Overlay.KeyName();
+                        MessageBox.Show(this, "Settings imported. Press Ctrl+Z to go back to the previous ones.", "In-game overlay");
                     }
                 }
-                catch (Exception ex) { Dlg.Show(this, "Não consegui ler o arquivo: " + ex.Message, "Overlay em jogos"); }
+                catch (Exception ex) { MessageBox.Show(this, "Could not read the file: " + ex.Message, "In-game overlay"); }
             }
         }
 
         // ---- ferramentas do item selecionado ----
         int SelIdx() { int i = lbSel.SelectedIndex; return i >= 0 && i < Overlay.Items.Count ? i : -1; }
-        bool NeedSel() { if (SelIdx() >= 0) return true; Dlg.Show(this, "Selecione antes um item na lista da direita (Ordem no overlay).", "Overlay em jogos"); return false; }
+        bool NeedSel() { if (SelIdx() >= 0) return true; MessageBox.Show(this, "First select an item in the right-hand list (Order in overlay).", "In-game overlay"); return false; }
         void SyncLook()
         {
             int i = cbFont.Items.IndexOf(Overlay.FontName); cbFont.SelectedIndex = i >= 0 ? i : cbFont.Items.IndexOf("Segoe UI");
@@ -2036,7 +2038,7 @@ namespace BunoTunner
         void PickColor()
         {
             if (!NeedSel()) return;
-            int ch = ChoiceForm.Ask(this, Lang.T("Cor"), Lang.T("Qual cor deseja alterar?"), new string[] { Lang.T("Cor do nome"), Lang.T("Cor do valor"), Lang.T("Tudo") });
+            int ch = ChoiceForm.Ask(this, "Color", "Which color do you want to change?", new string[] { "Name color", "Value color", "All" });
             if (ch < 0) return;
             string k = Overlay.Items[SelIdx()]; Color cur; bool hasCur = ch == 0 ? Overlay.NameColors.TryGetValue(k, out cur) : Overlay.Colors.TryGetValue(k, out cur);
             if (!hasCur) cur = ch == 0 ? Color.FromArgb(165, 171, 184) : Color.FromArgb(240, 242, 246);
@@ -2064,7 +2066,7 @@ namespace BunoTunner
         {
             if (!NeedSel()) return;
             string k = Overlay.Items[SelIdx()]; string cur; if (!Overlay.Names.TryGetValue(k, out cur)) cur = Overlay.LabelOf(k);
-            string n = PromptForm.Ask(this, Lang.T("Renomear"), Lang.T("Nome que aparece no overlay (deixe vazio para voltar ao nome original):"), cur);
+            string n = PromptForm.Ask(this, "Rename", "Name shown in the overlay (leave empty to restore the original):", cur);
             if (n == null) return;
             Overlay.SetName(k, n == Overlay.LabelOf(k) ? "" : n);
         }
@@ -2096,8 +2098,8 @@ namespace BunoTunner
         void OnState()
         {
             if (IsDisposed) return;
-            btnEdit.Text = Overlay.Editing ? "Concluir edição" : "Editar na tela";
-            if (!capturing) btnKey.Text = "Mostrar/ocultar: " + Overlay.KeyName() + (Overlay.KeyOk ? "" : " (em uso!)");
+            btnEdit.Text = Overlay.Editing ? "Finish editing" : "Edit on screen";
+            if (!capturing) btnKey.Text = "Show/hide: " + Overlay.KeyName() + (Overlay.KeyOk ? "" : " (in use!)");
             building = true;
             int si = Array.IndexOf(Sizes, Overlay.Scale), oi = Array.IndexOf(Ops, Overlay.Opac);
             if (si >= 0) cbSize.SelectedIndex = si; if (oi >= 0) cbOp.SelectedIndex = oi;
@@ -2131,7 +2133,7 @@ namespace BunoTunner
             Rectangle swr = new Rectangle(e.Bounds.Left + 22, e.Bounds.Top + 6, 12, 12);
             using (SolidBrush sb = new SolidBrush(sw)) g.FillRectangle(sb, swr);
             using (Pen sp = new Pen(has ? fg : Xp.Dim)) g.DrawRectangle(sp, swr);
-            string nm; string shown = Lang.T(Overlay.LabelOf(key)); if (Overlay.Names.TryGetValue(key, out nm)) shown = nm + "  (" + shown + ")";
+            string nm; string shown = Overlay.LabelOf(key); if (Overlay.Names.TryGetValue(key, out nm)) shown = nm + "  (" + shown + ")";
             Rectangle tr = new Rectangle(e.Bounds.Left + 40, e.Bounds.Top, e.Bounds.Width - 116, e.Bounds.Height);
             TextRenderer.DrawText(g, shown, Xp.Ui, tr, fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             TextRenderer.DrawText(g, val, Xp.UiBold, new Rectangle(e.Bounds.Right - 80, e.Bounds.Top, 74, e.Bounds.Height), sel ? Xp.Hi : Xp.Dim, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
@@ -2146,10 +2148,10 @@ namespace BunoTunner
             lvAv.BeginUpdate(); lvAv.Items.Clear();
             foreach (string[] sp in Overlay.Specials)
             {
-                string sl = Lang.T(sp[1]);
-                if (grp != null && grp != Lang.T("Jogo")) continue;
-                if (q.Length > 0 && (sl + " fps api quadros").ToLowerInvariant().IndexOf(q) < 0) continue;
-                ListViewItem f = new ListViewItem(sl); f.SubItems.Add(Lang.T("Jogo")); f.SubItems.Add(""); f.Tag = sp[0];
+                string sl = sp[1];
+                if (grp != null && grp != "Game") continue;
+                if (q.Length > 0 && (sl + " fps api frames").ToLowerInvariant().IndexOf(q) < 0) continue;
+                ListViewItem f = new ListViewItem(sl); f.SubItems.Add("Game"); f.SubItems.Add(""); f.Tag = sp[0];
                 lvAv.Items.Add(f);
             }
             foreach (Sn s in SensorHub.AllSensors.ToArray())
@@ -2166,10 +2168,10 @@ namespace BunoTunner
             FillAvailMarks();
             if (cbGrp.Items.Count <= 1 || cbGrp.Tag == null || (int)cbGrp.Tag != SensorHub.AllSensors.Count)
             {
-                List<string> areas = new List<string>(); areas.Add(Lang.T("Jogo"));
+                List<string> areas = new List<string>(); areas.Add("Game");
                 foreach (Sn s in SensorHub.AllSensors.ToArray()) if (s.Area != null && !areas.Contains(s.Area)) areas.Add(s.Area);
                 string cur = cbGrp.SelectedIndex > 0 ? (string)cbGrp.SelectedItem : null;
-                building = true; cbGrp.Items.Clear(); cbGrp.Items.Add(Lang.T("Todos os grupos"));
+                building = true; cbGrp.Items.Clear(); cbGrp.Items.Add("All groups");
                 foreach (string a in areas) cbGrp.Items.Add(a);
                 cbGrp.SelectedIndex = cur != null && cbGrp.Items.Contains(cur) ? cbGrp.Items.IndexOf(cur) : 0;
                 cbGrp.Tag = SensorHub.AllSensors.Count; building = false;
@@ -2194,7 +2196,7 @@ namespace BunoTunner
         }
         void AddText()
         {
-            string t = PromptForm.Ask(this, Lang.T("Linha de texto"), Lang.T("Texto que aparece no overlay:"), "");
+            string t = PromptForm.Ask(this, "Text line", "Text shown in the overlay:", "");
             t = Util.SemSep(t).Trim();   // v1.66: mesma limpeza do nome do sensor ("~|~" no texto cortava a linha ao reabrir)
             if (t.Length == 0) return;
             int n = 1; string key; do { key = "@TXT" + n++; } while (Overlay.Items.Contains(key));

@@ -418,7 +418,7 @@ namespace BunoTunner
             msg = "";
             try
             {
-                if (!Environment.Is64BitOperatingSystem) { msg = "O driver embutido é apenas para Windows 64 bits."; return false; }
+                if (!Environment.Is64BitOperatingSystem) { msg = "The built-in driver is for 64-bit Windows only."; return false; }
                 string sd = SysDir(), drv = Path.Combine(sd, "drivers"); Dictionary<string, byte[]> f = Unpack();
                 if (!(ServiceExists("ImDisk") && File.Exists(Path.Combine(sd, "imdisk.exe"))))
                 {
@@ -427,21 +427,21 @@ namespace BunoTunner
                     if (!ServiceExists("ImDisk"))
                     {
                         int c; string o = Run2("sc.exe", "create ImDisk type= kernel start= demand error= normal binPath= \"\\SystemRoot\\System32\\drivers\\imdisk.sys\" DisplayName= \"ImDisk Virtual Disk Driver\"", 20000, out c);
-                        if (c != 0) { msg = "Falha ao registrar o driver ImDisk (código " + c + ").\n" + o; return false; }
+                        if (c != 0) { msg = "Failed to register the ImDisk driver (code " + c + ").\n" + o; return false; }
                     }
                 }
                 if (!ServiceExists("AWEAlloc"))
                 {
                     File.WriteAllBytes(Path.Combine(drv, "awealloc.sys"), f["awealloc.sys"]);
                     int c; string o = Run2("sc.exe", "create AWEAlloc type= kernel start= demand error= normal binPath= \"\\SystemRoot\\System32\\drivers\\awealloc.sys\" DisplayName= \"AWE Memory Allocation Driver\"", 20000, out c);
-                    if (c != 0) { msg = "Falha ao registrar o driver AWEAlloc (código " + c + ").\n" + o; return false; }
+                    if (c != 0) { msg = "Failed to register the AWEAlloc driver (code " + c + ").\n" + o; return false; }
                 }
                 bool a = StartSvc("AWEAlloc"), b = StartSvc("ImDisk");
-                if (!b) { msg = "O driver ImDisk foi instalado mas não iniciou. Se o Windows bloqueou (Isolamento de núcleo / Integridade de memória), reinicie o PC e tente de novo."; return false; }
-                msg = a ? "Driver ImDisk instalado e iniciado." : "Driver ImDisk instalado; o AWEAlloc (memória física) não iniciou, o modo virtual continua disponível.";
+                if (!b) { msg = "The ImDisk driver was installed but did not start. If Windows blocked it (Core isolation / Memory integrity), restart the PC and try again."; return false; }
+                msg = a ? "ImDisk driver installed and started." : "ImDisk driver installed; AWEAlloc (physical memory) did not start, virtual mode is still available.";
                 return true;
             }
-            catch (Exception ex) { msg = "Não foi possível instalar o driver: " + ex.Message; return false; }
+            catch (Exception ex) { msg = "Could not install the driver: " + ex.Message; return false; }
         }
         // roda um comando como SYSTEM (tarefa agendada temporaria): a conta SYSTEM tem o privilegio "Bloquear paginas na memoria" que o modo AWE exige
         static string RunSys(string exe, string args, int timeoutMs, out int code)
@@ -452,7 +452,7 @@ namespace BunoTunner
             string cmd = PastaSegura.Arquivo("xf-sys.cmd"), log = PastaSegura.Arquivo("xf-sys.log"); int c;
             File.WriteAllText(cmd, "@echo off\r\n\"" + exe + "\" " + args + " < nul > \"" + log + "\" 2>&1\r\n>> \"" + log + "\" echo EXITCODE=%errorlevel%\r\n", Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage));
             Run2("schtasks.exe", "/create /tn BunoTunnerXF /tr \"" + cmd + "\" /sc once /st 00:00 /ru SYSTEM /rl HIGHEST /f", 20000, out c);
-            if (c != 0) return "Não foi possível criar a tarefa do sistema (schtasks código " + c + ").";
+            if (c != 0) return "Could not create the system task (schtasks code " + c + ").";
             Run2("schtasks.exe", "/run /tn BunoTunnerXF", 20000, out c);
             string txt = ""; DateTime end = DateTime.Now.AddMilliseconds(timeoutMs);
             while (DateTime.Now < end)
@@ -483,12 +483,12 @@ namespace BunoTunner
                     p.ErrorDataReceived += delegate(object o, DataReceivedEventArgs e) { if (e.Data != null) lock (sb) sb.AppendLine(e.Data); };
                     p.BeginOutputReadLine(); p.BeginErrorReadLine();
                     try { p.StandardInput.Close(); } catch (Exception) { }
-                    if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch (Exception) { } lock (sb) return sb.ToString().Trim() + "\n(tempo esgotado)"; }
+                    if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch (Exception) { } lock (sb) return sb.ToString().Trim() + "\n(timed out)"; }
                     p.WaitForExit();
                     code = p.ExitCode; lock (sb) return sb.ToString().Trim();
                 }
             }
-            catch (Exception ex) { return "Erro ao executar " + exe + ": " + ex.Message; }
+            catch (Exception ex) { return "Error running " + exe + ": " + ex.Message; }
         }
         // RAM Disks ativos: { letra, tamanho em bytes, unidade }
         public static List<string[]> RamDisks()
@@ -525,8 +525,8 @@ namespace BunoTunner
         // ---- pastas que podem ir para o RAM Disk ----
         public class Target { public string Key, Name; public Target(string k, string n) { Key = k; Name = n; } }
         public static readonly Target[] Targets = {
-            new Target("chrome", "Cache do Google Chrome"), new Target("edge", "Cache do Microsoft Edge"), new Target("firefox", "Cache do Mozilla Firefox"),
-            new Target("ie", "Cache do Internet Explorer / Windows (INetCache)"), new Target("temp", "Pasta temporária do usuário (TEMP/TMP)") };
+            new Target("chrome", "Google Chrome cache"), new Target("edge", "Microsoft Edge cache"), new Target("firefox", "Mozilla Firefox cache"),
+            new Target("ie", "Internet Explorer / Windows cache (INetCache)"), new Target("temp", "User temporary folder (TEMP/TMP)") };
         static string LocalApp { get { return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); } }
         static List<string> Dirs(string key)
         {
@@ -641,17 +641,17 @@ namespace BunoTunner
             msg = "";
             string im = ImDisk();
             if (im == null || !ServiceExists("AWEAlloc") || (awe && !StartSvc("AWEAlloc"))) { if (!Install(out msg)) return false; im = ImDisk(); }
-            if (im == null) { msg = "O driver ImDisk não está instalado."; return false; }
+            if (im == null) { msg = "The ImDisk driver is not installed."; return false; }
             StartSvc("ImDisk");
-            if (DiskReady()) { msg = "Já existe um RAM Disk ativo (" + DiskLetter() + ":). Remova-o antes de criar outro."; return false; }
+            if (DiskReady()) { msg = "There is already an active RAM Disk (" + DiskLetter() + ":). Remove it before creating another one."; return false; }
             label = (label ?? "").Replace("\"", "").Replace("/", "").Trim(); if (label.Length == 0) label = "RAMDisk";
             string args = "-a -t " + (awe ? "file" : "vm") + " -s " + mb + "M -m " + letter + ":" + (awe ? " -o awe" : "");
             int code; string o = awe ? RunSys(im, args, 120000, out code) : Run2(im, args, 120000, out code);
-            if (code != 0) { msg = "O ImDisk não conseguiu criar o disco (código " + code + ").\n" + o; try { Run2(im, "-D -m " + letter + ":", 20000, out code); } catch (Exception) { } return false; }
+            if (code != 0) { msg = "ImDisk could not create the disk (code " + code + ").\n" + o; try { Run2(im, "-D -m " + letter + ":", 20000, out code); } catch (Exception) { } return false; }
             Settings.Set("xf.disk", letter);
             System.Threading.Thread.Sleep(800);
             int fc; string fo = Run2("format.com", letter + ": /fs:" + fs.ToLowerInvariant() + " /q /y /v:" + label, 180000, out fc);
-            if (fc != 0 || !Directory.Exists(letter + @":\")) { msg = "O disco foi criado mas a formatação falhou (código " + fc + ").\n" + fo; try { Run2(im, "-D -m " + letter + ":", 30000, out code); } catch (Exception) { } Settings.Set("xf.disk", ""); return false; }
+            if (fc != 0 || !Directory.Exists(letter + @":\")) { msg = "The disk was created but formatting failed (code " + fc + ").\n" + fo; try { Run2(im, "-D -m " + letter + ":", 30000, out code); } catch (Exception) { } Settings.Set("xf.disk", ""); return false; }
             string root = letter + @":\XFastRAM";
             try { Directory.CreateDirectory(root); } catch (Exception) { }
             List<string[]> links = new List<string[]>(); List<string> bad = new List<string>();
@@ -684,26 +684,26 @@ namespace BunoTunner
                     catch (Exception ex)
                     {
                         try { if (!Directory.Exists(dir) && Directory.Exists(bak)) Directory.Move(bak, dir); } catch (Exception) { }
-                        bad.Add(Path.GetFileName(dir) + ": " + ex.Message + " (feche o programa que usa essa pasta)");
+                        bad.Add(Path.GetFileName(dir) + ": " + ex.Message + " (close the program that uses this folder)");
                     }
                 }
             }
             SaveLinks(links); WriteRunOnce(links);
-            msg = "RAM Disk " + letter + ": criado com " + FmtMb(mb) + " (" + fs.ToUpperInvariant() + ", " + (awe ? "memória física" : "memória virtual") + ").";
-            if (links.Count > 0) msg += "\n" + links.Count + " pasta(s) de cache redirecionada(s).";
-            if (bad.Count > 0) msg += "\nNão foi possível redirecionar:\n- " + string.Join("\n- ", bad.ToArray());
+            msg = "RAM Disk " + letter + ": created with " + FmtMb(mb) + " (" + fs.ToUpperInvariant() + ", " + (awe ? "physical memory" : "virtual memory") + ").";
+            if (links.Count > 0) msg += "\n" + links.Count + " cache folder(s) redirected.";
+            if (bad.Count > 0) msg += "\nCould not redirect:\n- " + string.Join("\n- ", bad.ToArray());
             return true;
         }
         public static bool Remove(out string msg)
         {
             msg = ""; string l = DiskLetter();
             RevertAll();
-            if (l.Length == 0) { msg = "Redirecionamentos desfeitos."; return true; }
+            if (l.Length == 0) { msg = "Redirections undone."; return true; }
             string im = ImDisk(); int code = 0; string o = "";
             if (im != null && DiskReady()) o = Run2(im, "-D -m " + l + ":", 30000, out code);
             Settings.Set("xf.disk", "");
-            if (code != 0) { msg = "Redirecionamentos desfeitos, mas o ImDisk não removeu o disco " + l + ": (código " + code + ").\n" + o; return false; }
-            msg = "RAM Disk " + l + ": removido e memória devolvida ao Windows.";
+            if (code != 0) { msg = "Redirections undone, but ImDisk did not remove the disk " + l + ": (code " + code + ").\n" + o; return false; }
+            msg = "RAM Disk " + l + ": removed and memory given back to Windows.";
             return true;
         }
         public static string FmtMb(long mb) { return mb >= 1024 ? (mb / 1024.0).ToString("0.##", CultureInfo.InvariantCulture) + " GB" : mb + " MB"; }
@@ -715,11 +715,11 @@ namespace BunoTunner
         string text;
         SsdResultForm(string drive, int mb, long errs)
         {
-            Text = "Resultado do SSD"; Size = new Size(520, 340); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
+            Text = "SSD result"; Size = new Size(520, 340); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
             Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
-            UI.Lbl(body, "Drive " + drive + "   -   arquivo de teste de " + mb + " MB   -   " + Bench.SsdPasses + " passada(s), melhor valor", 10, 6, Xp.Ui, Xp.Dim);
-            UI.Lbl(body, "Teste", 14, 34, Xp.UiBold, Xp.GroupText); UI.Lbl(body, "Leitura (MB/s)", 150, 34, Xp.UiBold, Xp.GroupText); UI.Lbl(body, "Escrita (MB/s)", 330, 34, Xp.UiBold, Xp.GroupText);
-            StringBuilder sb = new StringBuilder("BunoTunner - SSD " + drive + " (" + mb + " MB)\r\nTeste\tLeitura MB/s\tEscrita MB/s\r\n");
+            UI.Lbl(body, "Drive " + drive + "   -   test file of " + mb + " MB   -   " + Bench.SsdPasses + " pass(es), best value", 10, 6, Xp.Ui, Xp.Dim);
+            UI.Lbl(body, "Test", 14, 34, Xp.UiBold, Xp.GroupText); UI.Lbl(body, "Read (MB/s)", 150, 34, Xp.UiBold, Xp.GroupText); UI.Lbl(body, "Write (MB/s)", 330, 34, Xp.UiBold, Xp.GroupText);
+            StringBuilder sb = new StringBuilder("BunoTunner - SSD " + drive + " (" + mb + " MB)\r\nTest\tRead MB/s\tWrite MB/s\r\n");
             for (int t = 0; t < 4; t++)
             {
                 int y = 62 + t * 42; bool rnd = t >= 2;
@@ -734,11 +734,11 @@ namespace BunoTunner
                 }
                 sb.Append("\r\n");
             }
-            string note = (errs > 0 ? errs + " erro(s) de verificação na leitura!  " : "") + Bench.SsdInfo;
+            string note = (errs > 0 ? errs + " verification error(s) while reading!  " : "") + Bench.SsdInfo;
             if (note.Length > 0) { Label ln = UI.Lbl(body, note, 14, 236, Xp.Ui, errs > 0 ? Xp.Bad : Xp.Dim); ln.AutoSize = false; ln.SetBounds(14, 236, 480, 32); sb.Append(note + "\r\n"); }
             text = sb.ToString();
-            UI.Btn(body, "Copiar", 300, 272, 90, delegate { try { Clipboard.SetText(text); } catch (Exception) { } });
-            UI.Btn(body, "Fechar", 400, 272, 90, delegate { Close(); });
+            UI.Btn(body, "Copy", 300, 272, 90, delegate { try { Clipboard.SetText(text); } catch (Exception) { } });
+            UI.Btn(body, "Close", 400, 272, 90, delegate { Close(); });
             KeyPreview = true; KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
         }
         public static void ShowIt(IWin32Window owner, string drive, int mb, long errs)
@@ -759,26 +759,26 @@ namespace BunoTunner
         {
             Text = "XFast RAM - RAM Disk"; Size = new Size(580, 586); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
             Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
-            Label info = UI.Lbl(body, "Reserva parte da memória RAM como um disco muito rápido (estilo ASRock XFast RAM). Funciona com qualquer geração de DDR e com processadores AMD e Intel. Ao reiniciar o Windows o disco e tudo o que está nele desaparecem e o sistema volta ao normal.", 8, 6, Xp.Ui, Xp.Dim);
+            Label info = UI.Lbl(body, "Reserves part of your RAM as a very fast disk (ASRock XFast RAM style). Works with any DDR generation and with AMD and Intel processors. When Windows restarts the disk and everything on it disappear and the system goes back to normal.", 8, 6, Xp.Ui, Xp.Dim);
             info.AutoSize = false; info.SetBounds(8, 6, 548, 50);
-            UI.Lbl(body, "Memória (total / livre):", 8, 64); lblMem = UI.Lbl(body, "-", 190, 64, Xp.UiBold, Xp.GroupText);
-            UI.Lbl(body, "Driver do RAM Disk (ImDisk):", 8, 86); lblDrv = UI.Lbl(body, "-", 190, 86, Xp.UiBold, Xp.GroupText);
-            UI.Lbl(body, "Tamanho do disco:", 8, 118); cbSize = Cmb(body, 190, 114, 120, true);
-            UI.Lbl(body, "Unidade:", 340, 118); cbLetter = Cmb(body, 400, 114, 70, false);
-            UI.Lbl(body, "Sistema de arquivos:", 8, 150); cbFs = Cmb(body, 190, 146, 120, false); cbFs.Items.AddRange(new object[] { "NTFS", "exFAT", "FAT32" }); cbFs.SelectedIndex = 0;
-            UI.Lbl(body, "Nome do disco:", 340, 150); txLabel = UI.Txt(body, 430, 146, 126, "RAMDisk");
-            UI.Lbl(body, "Tipo de alocação:", 8, 182); cbTech = Cmb(body, 190, 178, 366, false);
-            cbTech.Items.Add("Memória virtual (padrão; o Windows pode paginar)"); cbTech.Items.Add("Memória física (AWE; fica fixa na RAM)"); cbTech.SelectedIndex = 0;
-            UI.Lbl(body, "Mandar para o RAM Disk (desfeito ao remover ou reiniciar):", 8, 220, Xp.UiBold);
+            UI.Lbl(body, "Memory (total / free):", 8, 64); lblMem = UI.Lbl(body, "-", 190, 64, Xp.UiBold, Xp.GroupText);
+            UI.Lbl(body, "RAM Disk driver (ImDisk):", 8, 86); lblDrv = UI.Lbl(body, "-", 190, 86, Xp.UiBold, Xp.GroupText);
+            UI.Lbl(body, "Disk size:", 8, 118); cbSize = Cmb(body, 190, 114, 120, true);
+            UI.Lbl(body, "Drive:", 340, 118); cbLetter = Cmb(body, 400, 114, 70, false);
+            UI.Lbl(body, "File system:", 8, 150); cbFs = Cmb(body, 190, 146, 120, false); cbFs.Items.AddRange(new object[] { "NTFS", "exFAT", "FAT32" }); cbFs.SelectedIndex = 0;
+            UI.Lbl(body, "Disk name:", 340, 150); txLabel = UI.Txt(body, 430, 146, 126, "RAMDisk");
+            UI.Lbl(body, "Allocation type:", 8, 182); cbTech = Cmb(body, 190, 178, 366, false);
+            cbTech.Items.Add("Virtual memory (default; Windows may page it)"); cbTech.Items.Add("Physical memory (AWE; stays fixed in RAM)"); cbTech.SelectedIndex = 0;
+            UI.Lbl(body, "Send to the RAM Disk (undone on remove or reboot):", 8, 220, Xp.UiBold);
             chk = new XpOption[XFastRam.Targets.Length]; int y = 244;
             for (int i = 0; i < chk.Length; i++) { chk[i] = UI.Opt(body, XFastRam.Targets[i].Name, 20, y, 520, false); y += 24; }
-            Label hint = UI.Lbl(body, "Feche os navegadores antes de aplicar. A pasta TEMP vale para programas abertos depois (WinRAR, 7-Zip, instaladores...); alguns só pegam após sair e entrar no Windows.", 8, y + 4, Xp.Ui, Xp.Dim);
+            Label hint = UI.Lbl(body, "Close the browsers before applying. The TEMP folder applies to programs opened afterwards (WinRAR, 7-Zip, installers...); some only pick it up after signing out and in.", 8, y + 4, Xp.Ui, Xp.Dim);
             hint.AutoSize = false; hint.SetBounds(8, y + 4, 548, 36);
             y += 48;
-            btnApply = UI.Btn(body, "Criar / aplicar", 8, y, 150, delegate { DoApply(); });
-            btnRemove = UI.Btn(body, "Remover (desfazer tudo)", 164, y, 170, delegate { DoRemove(); });
-            btnInst = UI.Btn(body, "Instalar driver", 340, y, 110, delegate { DoInstall(); });
-            UI.Btn(body, "Fechar", 456, y, 100, delegate { Close(); });
+            btnApply = UI.Btn(body, "Create / apply", 8, y, 150, delegate { DoApply(); });
+            btnRemove = UI.Btn(body, "Remove (undo everything)", 164, y, 170, delegate { DoRemove(); });
+            btnInst = UI.Btn(body, "Install driver", 340, y, 110, delegate { DoInstall(); });
+            UI.Btn(body, "Close", 456, y, 100, delegate { Close(); });
             lblStatus = UI.Lbl(body, "", 8, y + 34, Xp.Ui, Xp.Dim); lblStatus.AutoSize = false; lblStatus.SetBounds(8, y + 34, 548, 76);
             KeyPreview = true; KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
             RefreshState(true);
@@ -788,7 +788,7 @@ namespace BunoTunner
             XFastRam.Mem(out totMb, out freeMb);
             lblMem.Text = XFastRam.FmtMb(totMb) + " / " + XFastRam.FmtMb(freeMb);
             bool im = XFastRam.DriverReady(), on = XFastRam.DiskReady();
-            lblDrv.Text = im ? Lang.T("Instalado") : Lang.T("Embutido no programa (instala ao criar)"); lblDrv.ForeColor = im ? Xp.Good : Xp.Dim;
+            lblDrv.Text = im ? "Installed" : "Built into the program (installs on create)"; lblDrv.ForeColor = im ? Xp.Good : Xp.Dim;
             btnInst.Enabled = !im;
             if (first)
             {
@@ -800,29 +800,29 @@ namespace BunoTunner
                 for (int i = 0; i < chk.Length; i++) chk[i].Checked = Settings.Get("xf.opt." + XFastRam.Targets[i].Key, i == 4 ? "0" : "1") == "1";
             }
             btnApply.Enabled = !on; btnRemove.Enabled = on || Settings.Get("xf.links", "") != "";
-            if (on) { lblStatus.ForeColor = Xp.Good; lblStatus.Text = Lang.T("RAM Disk ativo em") + " " + XFastRam.DiskLetter() + ": (" + XFastRam.FmtMb(XFastRam.DiskMb()) + ")"; }
-            else if (!im) { lblStatus.ForeColor = Xp.Dim; lblStatus.Text = Lang.T("O driver do RAM Disk (ImDisk, assinado) já vem dentro do programa e é instalado automaticamente na primeira vez que você criar o disco."); }
+            if (on) { lblStatus.ForeColor = Xp.Good; lblStatus.Text = "RAM Disk active at " + XFastRam.DiskLetter() + ": (" + XFastRam.FmtMb(XFastRam.DiskMb()) + ")"; }
+            else if (!im) { lblStatus.ForeColor = Xp.Dim; lblStatus.Text = "The RAM Disk driver (ImDisk, signed) is built into the program and is installed automatically the first time you create the disk."; }
         }
         void DoApply()
         {
             bool ok; long mb = XFastRam.ParseSizeMb(cbSize.Text); ok = mb > 0;
-            if (!ok || cbLetter.SelectedIndex < 0) { Dlg.Show(this, "Informe um tamanho válido (ex.: 2 GB ou 2048) e escolha a unidade.", "XFast RAM"); return; }
+            if (!ok || cbLetter.SelectedIndex < 0) { MessageBox.Show(this, "Enter a valid size (e.g. 2 GB or 2048) and choose the drive.", "XFast RAM"); return; }
             XFastRam.Mem(out totMb, out freeMb);
             bool awe = cbTech.SelectedIndex == 1; long limit = awe ? freeMb - 512 : totMb * 85 / 100;
-            if (mb < 16 || mb > limit) { Dlg.Show(this, "O tamanho precisa ficar entre 16 MB e " + XFastRam.FmtMb(Math.Max(16, limit)) + " (livre agora: " + XFastRam.FmtMb(freeMb) + ").", "XFast RAM"); return; }
-            if (mb > totMb / 2 && Dlg.Show(this, "O disco vai ocupar mais da metade da sua memória (" + XFastRam.FmtMb(mb) + " de " + XFastRam.FmtMb(totMb) + "). O Windows e os programas podem ficar lentos. Continuar?", "XFast RAM", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-            if (!XFastRam.DriverReady() && Dlg.Show(this, "Vai ser instalado o driver do RAM Disk (ImDisk, assinado) que já está embutido no programa. Continuar?", "XFast RAM", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            if (mb < 16 || mb > limit) { MessageBox.Show(this, "The size must be between 16 MB and " + XFastRam.FmtMb(Math.Max(16, limit)) + " (free now: " + XFastRam.FmtMb(freeMb) + ").", "XFast RAM"); return; }
+            if (mb > totMb / 2 && MessageBox.Show(this, "The disk will take more than half of your memory (" + XFastRam.FmtMb(mb) + " of " + XFastRam.FmtMb(totMb) + "). Windows and the programs may become slow. Continue?", "XFast RAM", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            if (!XFastRam.DriverReady() && MessageBox.Show(this, "The RAM Disk driver (ImDisk, signed) built into the program will be installed. Continue?", "XFast RAM", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             string fs = (string)cbFs.SelectedItem; if (fs == "FAT32" && mb > 32768) fs = "NTFS";
             List<string> keys = new List<string>();
             for (int i = 0; i < chk.Length; i++) { Settings.Set("xf.opt." + XFastRam.Targets[i].Key, chk[i].Checked ? "1" : "0"); if (chk[i].Checked) keys.Add(XFastRam.Targets[i].Key); }
             string letter = ((string)cbLetter.SelectedItem).Substring(0, 1), lab = txLabel.Text;
             Cursor = Cursors.WaitCursor; btnApply.Enabled = false; btnRemove.Enabled = false; btnInst.Enabled = false;
-            lblStatus.ForeColor = Xp.Dim; lblStatus.Text = Lang.T("Criando o RAM Disk... aguarde (pode levar alguns segundos).");
+            lblStatus.ForeColor = Xp.Dim; lblStatus.Text = "Creating the RAM Disk... please wait (may take a few seconds).";
             System.Threading.Thread th = new System.Threading.Thread(delegate()
             {
                 string m2; bool ok2;
-                try { ok2 = XFastRam.Apply(letter, mb, fs, lab, awe, keys, out m2); } catch (Exception ex) { ok2 = false; m2 = "Erro: " + ex.Message; }
-                try { BeginInvoke(new Action(delegate { Cursor = Cursors.Default; RefreshState(false); lblStatus.ForeColor = ok2 ? Xp.Good : Xp.Bad; lblStatus.Text = Lang.T(m2); })); } catch (Exception) { }
+                try { ok2 = XFastRam.Apply(letter, mb, fs, lab, awe, keys, out m2); } catch (Exception ex) { ok2 = false; m2 = "Error: " + ex.Message; }
+                try { BeginInvoke(new Action(delegate { Cursor = Cursors.Default; RefreshState(false); lblStatus.ForeColor = ok2 ? Xp.Good : Xp.Bad; lblStatus.Text = m2; })); } catch (Exception) { }
             });
             th.IsBackground = true; th.Start();
         }
@@ -830,13 +830,13 @@ namespace BunoTunner
         {
             Cursor = Cursors.WaitCursor; string msg; bool done;
             try { done = XFastRam.Install(out msg); } finally { Cursor = Cursors.Default; }
-            RefreshState(false); lblStatus.ForeColor = done ? Xp.Good : Xp.Bad; lblStatus.Text = Lang.T(msg);
+            RefreshState(false); lblStatus.ForeColor = done ? Xp.Good : Xp.Bad; lblStatus.Text = msg;
         }
         void DoRemove()
         {
             Cursor = Cursors.WaitCursor; string msg; bool done;
             try { done = XFastRam.Remove(out msg); } finally { Cursor = Cursors.Default; }
-            RefreshState(false); lblStatus.ForeColor = done ? Xp.Good : Xp.Bad; lblStatus.Text = Lang.T(msg);
+            RefreshState(false); lblStatus.ForeColor = done ? Xp.Good : Xp.Bad; lblStatus.Text = msg;
             cbLetter.Items.Clear(); foreach (string l in XFastRam.FreeLetters()) cbLetter.Items.Add(l + ":"); int r = cbLetter.Items.IndexOf("R:"); cbLetter.SelectedIndex = r >= 0 ? r : (cbLetter.Items.Count > 0 ? 0 : -1);
         }
     }

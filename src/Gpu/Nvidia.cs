@@ -120,9 +120,9 @@ namespace BunoTunner
 
         public static string Err(int code)
         {
-            if (code == -999) return "recurso inexistente neste driver";
-            if (code == -998) return "nvml.dll não encontrada";
-            try { return Marshal.PtrToStringAnsi(nvmlErrorString(code)) + " (" + code + ")"; } catch (Exception) { return "erro " + code; }
+            if (code == -999) return "feature not present in this driver";
+            if (code == -998) return "nvml.dll not found";
+            try { return Marshal.PtrToStringAnsi(nvmlErrorString(code)) + " (" + code + ")"; } catch (Exception) { return "error " + code; }
         }
 
         public static bool Init()
@@ -239,7 +239,7 @@ namespace BunoTunner
             {
                 case 2: return "Kepler"; case 3: return "Maxwell"; case 4: return "Pascal"; case 5: return "Volta";
                 case 6: return "Turing"; case 7: return "Ampere"; case 8: return "Ada Lovelace"; case 9: return "Hopper";
-                case 10: return "Blackwell"; default: return "Código " + a.Value;
+                case 10: return "Blackwell"; default: return "Code " + a.Value;
             }
         }
         public static string Compute(IntPtr h)
@@ -277,19 +277,19 @@ namespace BunoTunner
             try
             {
                 ulong r;
-                if (nvmlDeviceGetCurrentClocksThrottleReasons(h, out r) != 0) return "Indisponível";
-                if (r == 0) return "Nenhuma";
+                if (nvmlDeviceGetCurrentClocksThrottleReasons(h, out r) != 0) return "Unavailable";
+                if (r == 0) return "None";
                 List<string> l = new List<string>();
-                if ((r & 0x1) != 0) l.Add("ociosa (normal)");
-                if ((r & 0x2) != 0) l.Add("clock de aplicativo");
-                if ((r & 0x4) != 0) l.Add("limite de potência (SW)");
-                if ((r & 0x8) != 0) l.Add("slowdown de hardware");
-                if ((r & 0x20) != 0) l.Add("limite térmico (SW)");
-                if ((r & 0x40) != 0) l.Add("limite térmico (HW)");
-                if ((r & 0x80) != 0) l.Add("freio de energia (HW)");
-                return l.Count == 0 ? "Código " + r : string.Join(", ", l.ToArray());
+                if ((r & 0x1) != 0) l.Add("idle (normal)");
+                if ((r & 0x2) != 0) l.Add("application clock");
+                if ((r & 0x4) != 0) l.Add("power limit (SW)");
+                if ((r & 0x8) != 0) l.Add("hardware slowdown");
+                if ((r & 0x20) != 0) l.Add("thermal limit (SW)");
+                if ((r & 0x40) != 0) l.Add("thermal limit (HW)");
+                if ((r & 0x80) != 0) l.Add("power brake (HW)");
+                return l.Count == 0 ? "Code " + r : string.Join(", ", l.ToArray());
             }
-            catch (Exception) { return "Indisponível"; }
+            catch (Exception) { return "Unavailable"; }
         }
 
         // API nova (R535+): offsets por tipo de clock (0 = nucleo, 2 = memoria) no estado P0
@@ -376,12 +376,12 @@ namespace BunoTunner
             try
             {
                 IntPtr pi = QueryInterface(0x0150E828);
-                if (pi == IntPtr.Zero) { err = "NvAPI indisponível"; return false; }
+                if (pi == IntPtr.Zero) { err = "NvAPI unavailable"; return false; }
                 D0 init = (D0)Marshal.GetDelegateForFunctionPointer(pi, typeof(D0));
                 int r = init();
-                if (r != 0) { err = "NvAPI_Initialize erro " + r; return false; }
+                if (r != 0) { err = "NvAPI_Initialize error " + r; return false; }
                 IntPtr pe = QueryInterface(0xE5AC921F), ps = QueryInterface(0x0F4DAE6B);
-                if (pe == IntPtr.Zero || ps == IntPtr.Zero) { err = "NvAPI sem SetPstates20"; return false; }
+                if (pe == IntPtr.Zero || ps == IntPtr.Zero) { err = "NvAPI without SetPstates20"; return false; }
                 enumGpu = (DEnum)Marshal.GetDelegateForFunctionPointer(pe, typeof(DEnum));
                 setP20 = (DSet)Marshal.GetDelegateForFunctionPointer(ps, typeof(DSet));
                 ready = true;
@@ -394,10 +394,10 @@ namespace BunoTunner
         {
             switch (r)
             {
-                case -1: return "erro genérico"; case -3: return "sem implementação"; case -5: return "argumento inválido";
-                case -9: return "versão de estrutura incompatível"; case -104: return "não suportado nesta GPU/notebook";
-                case -6: return "sem driver NVIDIA"; case -8: return "GPU não encontrada"; case -110: return "acesso negado (rode como administrador)";
-                default: return "código " + r;
+                case -1: return "generic error"; case -3: return "not implemented"; case -5: return "invalid argument";
+                case -9: return "incompatible structure version"; case -104: return "not supported on this GPU/laptop";
+                case -6: return "no NVIDIA driver"; case -8: return "GPU not found"; case -110: return "access denied (run as administrator)";
+                default: return "code " + r;
             }
         }
 
@@ -457,7 +457,7 @@ namespace BunoTunner
             {
                 for (int i = 0; i < 64 * IntPtr.Size; i++) Marshal.WriteByte(handles, i, 0);
                 uint cnt = 0; int r = enumGpu(handles, ref cnt);
-                if (r != 0 || gpuIndex < 0 || gpuIndex >= (int)cnt) { err = "NvAPI EnumGPUs erro " + r; return IntPtr.Zero; }
+                if (r != 0 || gpuIndex < 0 || gpuIndex >= (int)cnt) { err = "NvAPI EnumGPUs error " + r; return IntPtr.Zero; }
                 return Marshal.ReadIntPtr(handles, gpuIndex * IntPtr.Size);
             }
             finally { Marshal.FreeHGlobal(handles); }
@@ -466,7 +466,7 @@ namespace BunoTunner
         public static int? GetBoost(int gpuIndex, out string err)
         {
             if (!InitVolt(out err)) return null;
-            if (vGet == null) { err = "o driver não tem o controle de Voltage Boost"; return null; }
+            if (vGet == null) { err = "the driver has no Voltage Boost control"; return null; }
             IntPtr gpu = Phys(gpuIndex, out err); if (gpu == IntPtr.Zero) return null;
             IntPtr b = Marshal.AllocHGlobal(40);
             try
@@ -474,7 +474,7 @@ namespace BunoTunner
                 for (int i = 0; i < 40; i += 4) Marshal.WriteInt32(b, i, 0);
                 Marshal.WriteInt32(b, 0, 40 | (1 << 16));
                 int r = vGet(gpu, b);
-                if (r != 0) { err = "NvAPI erro " + r + " (" + Name(r) + ")"; return null; }
+                if (r != 0) { err = "NvAPI error " + r + " (" + Name(r) + ")"; return null; }
                 return Marshal.ReadInt32(b, 4);
             }
             catch (Exception ex) { err = ex.Message; return null; }
@@ -484,7 +484,7 @@ namespace BunoTunner
         {
             string err;
             if (!InitVolt(out err)) return err;
-            if (vSet == null) return "o driver não tem o controle de Voltage Boost";
+            if (vSet == null) return "the driver has no Voltage Boost control";
             IntPtr gpu = Phys(gpuIndex, out err); if (gpu == IntPtr.Zero) return err;
             IntPtr b = Marshal.AllocHGlobal(40);
             try
@@ -492,7 +492,7 @@ namespace BunoTunner
                 for (int i = 0; i < 40; i += 4) Marshal.WriteInt32(b, i, 0);
                 Marshal.WriteInt32(b, 0, 40 | (1 << 16)); Marshal.WriteInt32(b, 4, Math.Max(0, Math.Min(100, pct)));
                 int r = vSet(gpu, b);
-                return r == 0 ? null : "NvAPI erro " + r + " (" + Name(r) + ")";
+                return r == 0 ? null : "NvAPI error " + r + " (" + Name(r) + ")";
             }
             catch (Exception ex) { return ex.Message; }
             finally { Marshal.FreeHGlobal(b); }
@@ -529,7 +529,7 @@ namespace BunoTunner
                 for (int i = 0; i < INFO_SIZE; i += 8) Marshal.WriteInt64(info, i, 0);
                 uint cnt = 0;
                 int r = enumGpu(handles, ref cnt);
-                if (r != 0 || gpuIndex >= (int)cnt) return "NvAPI EnumGPUs erro " + r;
+                if (r != 0 || gpuIndex >= (int)cnt) return "NvAPI EnumGPUs error " + r;
                 IntPtr gpu = Marshal.ReadIntPtr(handles, gpuIndex * IntPtr.Size);
                 Marshal.WriteInt32(info, 0, INFO_SIZE | (2 << 16)); // versao 2
                 Marshal.WriteInt32(info, 8, 1);                      // numPstates
@@ -548,7 +548,7 @@ namespace BunoTunner
                     Marshal.WriteInt32(info, 0, 7316 | (1 << 16));
                     r = setP20(gpu, info);
                 }
-                return r == 0 ? null : "NvAPI SetPstates20 erro " + r + " (" + Name(r) + ")";
+                return r == 0 ? null : "NvAPI SetPstates20 error " + r + " (" + Name(r) + ")";
             }
             catch (Exception ex) { return "NvAPI: " + ex.Message; }
             finally { Marshal.FreeHGlobal(handles); Marshal.FreeHGlobal(info); }
@@ -569,10 +569,10 @@ namespace BunoTunner
             int mn, mx;
             bool known = Nvml.GpcRange(g.H, out mn, out mx);
             Core = new OcCap(); Core.Ok = true; Core.Unit = "MHz"; Core.Min = mn; Core.Max = mx; Core.Cur = Nvml.GpcOffset(g.H) ?? 0;
-            if (!known) Core.Why = "o driver não informa a faixa (comum em notebooks); valores acima do limite serão recusados";
+            if (!known) Core.Why = "the driver does not report the range (common on laptops); values above the limit will be rejected";
             known = Nvml.MemRange(g.H, out mn, out mx);
             Mem = new OcCap(); Mem.Ok = true; Mem.Unit = "MHz"; Mem.Min = mn / Gpu.MemFactor; Mem.Max = mx / Gpu.MemFactor; Mem.Cur = (Nvml.MemOffset(g.H) ?? 0) / Gpu.MemFactor;
-            if (!known) Mem.Why = "o driver não informa a faixa (comum em notebooks); valores acima do limite serão recusados";
+            if (!known) Mem.Why = "the driver does not report the range (common on laptops); values above the limit will be rejected";
             Power = new OcCap(); Power.Unit = "W";
             uint pmn, pmx;
             defPowerMw = Nvml.PowerDefault(g.H) ?? 0;
@@ -585,8 +585,8 @@ namespace BunoTunner
                 uint? pl = Nvml.PowerLimit(g.H);
                 Power.Cur = pl.HasValue ? (int)(pl.Value / 1000) : Power.Max;
             }
-            else Power.Why = pr && !prSane ? "limite de potência não informado pelo driver (comum em notebooks: o fabricante controla o TDP)"
-                                           : "limite de potência fixo nesta placa (normal em notebooks: o fabricante trava o TDP)";
+            else Power.Why = pr && !prSane ? "power limit not reported by the driver (common on laptops: the maker controls the TDP)"
+                                           : "fixed power limit on this card (normal on laptops: the manufacturer locks the TDP)";
             Temp = new OcCap(); Temp.Unit = "\u00B0C";
             uint? tmin = Nvml.TempThr(g.H, 4), tmax = Nvml.TempThr(g.H, 6), tcur = Nvml.TempThr(g.H, 5);
             if (tcur.HasValue)
@@ -596,35 +596,35 @@ namespace BunoTunner
                 if ((int)tcur.Value < Temp.Min) Temp.Min = (int)tcur.Value;
                 Temp.Cur = (int)tcur.Value; Temp.Def = Temp.Cur; defTemp = Temp.Cur;
             }
-            else Temp.Why = "limite de temperatura não ajustável nesta placa";
+            else Temp.Why = "temperature limit not adjustable on this card";
         }
         static string Hint(string r)
         {
-            if (r.StartsWith("FALHOU"))
-                return r + "  |  Dica: em notebooks o fabricante (BIOS/vBIOS) pode bloquear o overclock; atualize o driver NVIDIA e tente valores menores. A seção \"Travar clock\" costuma funcionar mesmo assim.";
+            if (r.StartsWith("FAILED"))
+                return r + "  |  Tip: on laptops the manufacturer (BIOS/vBIOS) may block overclocking; update the NVIDIA driver and try smaller values. The \"Lock clock\" section usually works anyway.";
             return r;
         }
         public override string SetCore(int v)
         {
             string r = Hint(g.SetClockOffset(true, v));
             int? rc = Nvml.GpcOffset(g.H);
-            return r.StartsWith("OK") && rc.HasValue ? r + "  [driver le " + rc.Value + "]" : r;
+            return r.StartsWith("OK") && rc.HasValue ? r + "  [driver reads " + rc.Value + "]" : r;
         }
         public override string SetMem(int v)
         {
             string r = Hint(g.SetClockOffset(false, v));
             int? rm = Nvml.MemOffset(g.H);
-            return r.StartsWith("OK") && rm.HasValue ? r + "  [driver le " + (rm.Value / Gpu.MemFactor) + "]" : r;
+            return r.StartsWith("OK") && rm.HasValue ? r + "  [driver reads " + (rm.Value / Gpu.MemFactor) + "]" : r;
         }
         public override string SetPower(int v)
         {
-            if (!Power.Ok) return "não suportado nesta placa";
+            if (!Power.Ok) return "not supported on this card";
             int r = Nvml.SetPower(g.H, (uint)(v * 1000));
             return r == 0 ? "OK" : Nvml.Err(r);
         }
         public override string SetTemp(int v)
         {
-            if (!Temp.Ok) return "não suportado nesta placa";
+            if (!Temp.Ok) return "not supported on this card";
             int r = Nvml.SetTempThr(g.H, 5, v);
             return r == 0 ? "OK" : Nvml.Err(r);
         }
@@ -640,19 +640,19 @@ namespace BunoTunner
         {
             List<VoltCtl> l = new List<VoltCtl>();
             VoltCtl c = new VoltCtl(); c.Key = "boost"; c.Name = "Voltage Boost"; c.Unit = "%"; c.Min = 0; c.Max = 100; c.Def = 0;
-            c.Tip = "Deixa a placa usar os degraus mais altos da curva de tensão (o mesmo \"Core Voltage %\" do Afterburner). Não fixa uma tensão.";
+            c.Tip = "Lets the card use the highest steps of the voltage curve (the same \"Core Voltage %\" as Afterburner). It doesn't lock a voltage.";
             string e; int? b = NvApi.GetBoost(g.NvApiIndex, out e);
-            if (b.HasValue) { c.Ok = true; c.Cur = Math.Max(0, Math.Min(100, b.Value)); } else c.Why = e ?? "não suportado";
+            if (b.HasValue) { c.Ok = true; c.Cur = Math.Max(0, Math.Min(100, b.Value)); } else c.Why = e ?? GpuOc.NotSup;
             l.Add(c);
             return l;
         }
         public override string SetVolts(List<KeyValuePair<string, int>> v)
         {
             foreach (KeyValuePair<string, int> k in v)
-                if (k.Key == "boost") { string e = NvApi.SetBoost(g.NvApiIndex, k.Value); return e == null ? "OK (NvAPI)" : "Falhou: " + e; }
-            return "não suportado";
+                if (k.Key == "boost") { string e = NvApi.SetBoost(g.NvApiIndex, k.Value); return e == null ? "OK (NvAPI)" : "Failed: " + e; }
+            return GpuOc.NotSup;
         }
-        public override string ResetVolts() { string e = NvApi.SetBoost(g.NvApiIndex, 0); return e == null ? "OK" : "Falhou: " + e; }
+        public override string ResetVolts() { string e = NvApi.SetBoost(g.NvApiIndex, 0); return e == null ? "OK" : "Failed: " + e; }
         public override double? CoreVolt() { return NvApi.CoreVolt(g.NvApiIndex); }
     }
 }

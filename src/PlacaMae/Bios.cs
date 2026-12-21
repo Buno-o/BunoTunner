@@ -50,7 +50,7 @@ namespace BunoTunner
     static class MoboWeb
     {
         public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";   // v1.55: versao atual do Chrome
-        public const string WikiUA = "BunoTunner/1.68 (https://github.com/Buno-o/BunoTunner)";
+        public const string WikiUA = "BunoTunner/1.69 (https://github.com/Buno-o/BunoTunner)";
         static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
@@ -72,13 +72,13 @@ namespace BunoTunner
                     using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8))
                     {
                         string t = sr.ReadToEnd();
-                        Diag.Net(Host(url), "ok" + (tent > 1 ? " (2ª tentativa)" : ""));
+                        Diag.Net(Host(url), "ok" + (tent > 1 ? " (2nd attempt)" : ""));
                         return t;
                     }
                 }
                 catch (Exception ex)
                 {
-                    Diag.Net(Host(url), Why(ex) + (tent > 1 ? " (2ª tentativa)" : ""));
+                    Diag.Net(Host(url), Why(ex) + (tent > 1 ? " (2nd attempt)" : ""));
                     if (!SemConexao(ex)) return null;
                     if (tent == 2) SemResposta = true;
                 }
@@ -127,7 +127,7 @@ namespace BunoTunner
         // v1.55: alguns sites (MSI, protegida pela Akamai) recusam (403) pedidos que nao parecem vir do navegador.
         // Tenta 1) como o navegador pede (cabecalhos completos e Referer), 2) com a identificacao do BunoTunner, 3) do jeito antigo.
         // So passa para o proximo jeito quando o site RECUSOU o pedido (401/403/406/429); o relatorio mostra qual funcionou.
-        static readonly string[] Modes = { "como navegador", "como BunoTunner", "padrão" };
+        static readonly string[] Modes = { "as a browser", "as BunoTunner", "default" };
         static void Browserish(HttpWebRequest rq, bool api, string referer)
         {
             rq.Headers["Accept-Language"] = "en-US,en;q=0.9";
@@ -166,14 +166,14 @@ namespace BunoTunner
                 {
                     last = ex;
                     int c = Code(ex);
-                    Diag.Net(Host(url), Modes[mode] + ": " + Why(ex) + (repetiu ? " (2ª tentativa)" : ""));
+                    Diag.Net(Host(url), Modes[mode] + ": " + Why(ex) + (repetiu ? " (2nd attempt)" : ""));
                     try { if (ex.Response != null) ex.Response.Close(); } catch (Exception) { }
                     // v1.62: o site nao respondeu -> tenta mais uma vez do mesmo jeito; na 2a falha, desiste
                     if (SemConexao(ex)) { if (!repetiu) { repetiu = true; mode--; continue; } SemResposta = true; break; }
                     if (c != 401 && c != 403 && c != 406 && c != 429) break;
                 }
             }
-            throw last ?? new WebException("sem resposta");
+            throw last ?? new WebException("no response");
         }
         public static string GetApi(string url, string referer, int ms)
         {
@@ -215,13 +215,13 @@ namespace BunoTunner
         public static void OpenUrl(IWin32Window owner, string url)
         {
             try { ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Proc.Open(psi); }
-            catch (Exception ex) { Dlg.Show(owner, Lang.Pick("Não foi possível abrir o navegador: ", "Could not open the browser: ") + ex.Message, "BunoTunner"); }
+            catch (Exception ex) { MessageBox.Show(owner, "Could not open the browser: " + ex.Message, "BunoTunner"); }
         }
         public static void Reveal(string file) { try { Proc.Open("explorer.exe", "/select,\"" + file + "\""); } catch (Exception) { } }
         public static string Safe(string s)
         {
             string r = Regex.Replace(s ?? "", @"[\\/:*?""<>|]+", "_").Trim().Trim('.');
-            return r.Length > 0 ? r : "placa";
+            return r.Length > 0 ? r : "motherboard";
         }
         static string Esc(string s) { return Uri.EscapeDataString(s ?? ""); }
         public static string Domain(string brand)
@@ -569,7 +569,7 @@ namespace BunoTunner
             string name = "";
             try { string p = new Uri(f.Url).AbsolutePath; name = Uri.UnescapeDataString(p.Substring(p.LastIndexOf('/') + 1)); } catch (Exception) { }
             name = Safe(name);
-            if (name == "placa" || name.IndexOf('.') < 0) name = Safe(d.Model + "_BIOS_" + f.Version) + ".zip";
+            if (name == "motherboard" || name.IndexOf('.') < 0) name = Safe(d.Model + "_BIOS_" + f.Version) + ".zip";
             string dst = Path.Combine(BiosDir(d), name), part = dst + ".part";
             using (HttpWebResponse rs = Open(f.Url, 30000, false, RefererFor(f.Url)))   // v1.55: mesmo cuidado do 403 no download
             using (Stream st = rs.GetResponseStream())
@@ -585,7 +585,7 @@ namespace BunoTunner
                         log(total > 0 ? (have * 100 / total) + "%  (" + Mb(have) + " / " + Mb(total) + ")" : Mb(have));
                     }
                 }
-                if (total > 0 && have < total) throw new IOException(Lang.Pick("o download parou no meio", "the download stopped midway"));
+                if (total > 0 && have < total) throw new IOException("the download stopped midway");
             }
             if (File.Exists(dst)) File.Delete(dst);
             File.Move(part, dst);

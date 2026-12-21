@@ -2,11 +2,9 @@
 
 Portable (no installation) Windows utility with a Windows XP look: fan control, GPU overclocking (NVIDIA/AMD/Intel), sensors, benchmark, RAM timings, process affinity, uninstaller, storage health (S.M.A.R.T.), internet test and Windows optimizations.
 
-Utilitario portatil (sem instalacao) para Windows, com visual estilo Windows XP: ventoinhas, overclock de GPU, sensores, benchmark, timings de RAM, afinidade de processos, desinstalador, saude de armazenamento (S.M.A.R.T.), teste de internet e otimizacoes do Windows.
-
 ## Download
 
-**[Download the latest version / Baixar a versao mais recente (BunoTunner.exe)](https://github.com/Buno-o/BunoTunner/releases/latest/download/BunoTunner.exe)**
+**[Download the latest version (BunoTunner.exe)](https://github.com/Buno-o/BunoTunner/releases/latest/download/BunoTunner.exe)**
 
 All versions: [Releases](https://github.com/Buno-o/BunoTunner/releases)
 
@@ -33,14 +31,14 @@ BunoTunner does not collect, store or send personal data and has no telemetry. I
 - **Internet test**: downloads/uploads test data to the speed-test server.
 - Donation buttons open PayPal / LivePix in your browser.
 
-## Building from source / Como compilar
+## Building from source
 
-1. Put the LibreHardwareMonitor DLLs (0.9.6) in the `libs` folder (see `libs/COLOQUE-AS-DLLS-AQUI.txt`).
+1. Put the LibreHardwareMonitor DLLs (0.9.6) in the `libs` folder (see `libs/PUT-THE-DLLS-HERE.txt`).
 2. Run `build.bat` (uses the `csc.exe` that ships with Windows).
 
-Source layout / Organizacao do codigo: `src/` (one folder per area: `Principal`, `Gpu`, `Sensores`, `Ventoinhas`, `Memoria`, `Discos`, `PlacaMae`, `Benchmark`, `Afinidade`, `Desinstalador`, `Internet`, `Otimizacoes`, `Diagnostico`). Images (PNG), shaders, the translation table (`Traducao.txt`) and other files live in `src/Recursos/` and are embedded into the single `BunoTunner.exe` by `build.bat` (list prepared by `tools/recursos.ps1`, which also compresses the LibreHardwareMonitor DLLs). Quick tests: run `testes.cmd` after `build.bat`.
+Source layout: `src/` (one folder per area: `Principal`, `Gpu`, `Sensores`, `Ventoinhas`, `Memoria`, `Discos`, `PlacaMae`, `Benchmark`, `Afinidade`, `Desinstalador`, `Internet`, `Otimizacoes`, `Diagnostico`). Images (PNG), shaders and other files live in `src/Recursos/` and are embedded into the single `BunoTunner.exe` by `build.bat` (list prepared by `tools/recursos.ps1`, which also compresses the LibreHardwareMonitor DLLs). Quick tests: run `testes.cmd` after `build.bat`.
 
-Full details and version history in `LEIA-ME.txt`.
+Full details and version history in `README.txt`.
 
 ## License
 

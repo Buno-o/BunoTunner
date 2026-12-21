@@ -28,42 +28,6 @@ using Th = System.Threading;
 namespace BunoTunner
 {
     // ------------------------------------------------------------------
-    //  Idiomas: padrao = idioma do Windows (portugues ou ingles); o texto original do programa e em portugues.
-    //  A traducao e feita por frases/trechos (do maior para o menor), so na hora de mostrar:
-    //  rotulos, botoes, titulos de janela, dicas, menus, listas, caixas de mensagem e textos que mudam durante o uso.
-    // ------------------------------------------------------------------
-    class LTip : ToolTip
-    {
-        readonly Dictionary<Control, string> src = new Dictionary<Control, string>();
-        public LTip() { Lang.Tips.Add(this); }
-        public new void SetToolTip(Control c, string s)
-        {
-            if (c == null) return;
-            if (!src.ContainsKey(c)) { Control cc = c; c.Disposed += delegate { src.Remove(cc); }; }
-            src[c] = s;
-            base.SetToolTip(c, Lang.T(s));
-        }
-        public void Retranslate()
-        {
-            foreach (KeyValuePair<Control, string> kv in new List<KeyValuePair<Control, string>>(src)) base.SetToolTip(kv.Key, Lang.T(kv.Value));
-        }
-    }
-
-    // MessageBox com o texto/titulo traduzidos
-    static class Dlg
-    {
-        public static DialogResult Show(string text) { return MessageBox.Show(Lang.T(text)); }
-        public static DialogResult Show(string text, string caption) { return MessageBox.Show(Lang.T(text), Lang.T(caption)); }
-        public static DialogResult Show(string text, string caption, MessageBoxButtons b) { return MessageBox.Show(Lang.T(text), Lang.T(caption), b); }
-        public static DialogResult Show(string text, string caption, MessageBoxButtons b, MessageBoxIcon i) { return MessageBox.Show(Lang.T(text), Lang.T(caption), b, i); }
-        public static DialogResult Show(IWin32Window o, string text) { return MessageBox.Show(o, Lang.T(text)); }
-        public static DialogResult Show(IWin32Window o, string text, string caption) { return MessageBox.Show(o, Lang.T(text), Lang.T(caption)); }
-        public static DialogResult Show(IWin32Window o, string text, string caption, MessageBoxButtons b) { return MessageBox.Show(o, Lang.T(text), Lang.T(caption), b); }
-        public static DialogResult Show(IWin32Window o, string text, string caption, MessageBoxButtons b, MessageBoxIcon i) { return MessageBox.Show(o, Lang.T(text), Lang.T(caption), b, i); }
-    }
-
-
-    // ------------------------------------------------------------------
     //  Controles desenhados no estilo XP
     // ------------------------------------------------------------------
     class XpButton : Control
@@ -501,7 +465,6 @@ namespace BunoTunner
         void ShowFor(Control c)
         {
             string t; if (!texts.TryGetValue(c, out t)) return;
-            t = Lang.T(t);
             string head, body; Split(t, out head, out body);
             Size sz = Measure(head, body, BmpOf(c));
             Rectangle wa = Screen.FromControl(c).WorkingArea;
@@ -1109,7 +1072,7 @@ namespace BunoTunner
         Rectangle MinR { get { return new Rectangle(Width - 51, 5, 21, 21); } }
 
         void ApplyPadding() { Padding = new Padding(4, TB, 4, 4); }
-        protected override void OnLoad(EventArgs e) { base.OnLoad(e); Xp.Apply(this); Lang.Apply(this, null); ApplyGlass(); }
+        protected override void OnLoad(EventArgs e) { base.OnLoad(e); Xp.Apply(this); ApplyGlass(); }
         public void RefreshFrame() { ApplyPadding(); UpdateRegion(); ApplyGlass(); Invalidate(); }
         // tema Frutiger Aero: janela translucida (ve-se a area de trabalho por tras) + desfoque do DWM quando o Windows suportar
         [StructLayout(LayoutKind.Sequential)] struct DwmBB { public int Flags, Enable; public IntPtr Rgn; public int Trans; }
@@ -1471,7 +1434,7 @@ namespace BunoTunner
             for (int i = 0; i <= 4; i++)
             {
                 int x = pl.Left + pl.Width * i / 4;
-                string lab = i == 4 ? "agora" : "-" + Secs(window * (4 - i) / 4.0 * PeriodMs / 1000.0);
+                string lab = i == 4 ? "now" : "-" + Secs(window * (4 - i) / 4.0 * PeriodMs / 1000.0);
                 TextRenderer.DrawText(g, lab, Font, new Point(x - 14, pl.Bottom + 4), Xp.GraphText);
             }
 
@@ -1517,14 +1480,14 @@ namespace BunoTunner
                 float x = pl.Right - k * step;
                 using (Pen hp = new Pen(Color.FromArgb(170, 210, 210, 210))) g.DrawLine(hp, x, pl.Top, x, pl.Bottom);
                 List<string> rows = new List<string>(); List<Color> cols = new List<Color>();
-                rows.Add(k == 0 ? "agora" : "-" + Secs(k * PeriodMs / 1000.0)); cols.Add(Color.Yellow);
+                rows.Add(k == 0 ? "now" : "-" + Secs(k * PeriodMs / 1000.0)); cols.Add(Color.Yellow);
                 foreach (Series s in Items)
                     if (k < s.V.Count) { rows.Add(s.Sn.Name + ": " + Num(s.Sn.Conv(s.V[s.V.Count - 1 - k])) + " " + s.Sn.UName); cols.Add(s.Color); }
                 DrawBox(g, pl, (int)x + 10, pl.Bottom - rows.Count * 14 - 12, rows, cols);
             }
-            if (Paused) TextRenderer.DrawText(g, Lang.T("PAUSADO"), Xp.UiBold, new Point(pl.Right - 70, pl.Top + 4), Color.Yellow);
+            if (Paused) TextRenderer.DrawText(g, "PAUSED", Xp.UiBold, new Point(pl.Right - 70, pl.Top + 4), Color.Yellow);
             if (Items.Count == 0)
-                TextRenderer.DrawText(g, Lang.T("Marque sensores na lista (ou use 'Essenciais') para ver o gráfico"), Font, new Point(pl.Left + 20, pl.Top + pl.Height / 2), Xp.GraphText);
+                TextRenderer.DrawText(g, "Check sensors in the list (or use 'Essentials') to see the graph", Font, new Point(pl.Left + 20, pl.Top + pl.Height / 2), Xp.GraphText);
         }
     }
 
@@ -1559,7 +1522,7 @@ namespace BunoTunner
             Controls.Add(l);
             tx.SetBounds(14, 86, 372, tx.Height); tx.Text = def; Controls.Add(tx);
             UI.Btn(this, "OK", 220, 118, 80, delegate { Commit(); });
-            UI.Btn(this, "Cancelar", 306, 118, 80, delegate { Close(); });
+            UI.Btn(this, "Cancel", 306, 118, 80, delegate { Close(); });
             tx.Box.KeyDown += delegate(object o, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Commit(); }
@@ -1587,7 +1550,7 @@ namespace BunoTunner
             Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; rs.Clear(); int x = 0;
             for (int i = 0; i < Tabs.Length; i++)
             {
-                string t = Lang.T(Tabs[i]); Font f = i == sel ? Xp.UiBold : Xp.Ui;
+                string t = Tabs[i]; Font f = i == sel ? Xp.UiBold : Xp.Ui;
                 int w = TextRenderer.MeasureText(t, Xp.UiBold).Width + 22;
                 Rectangle r = new Rectangle(x, i == sel ? 0 : 3, w, Height - (i == sel ? 0 : 3));
                 rs.Add(r);
@@ -1635,7 +1598,7 @@ namespace BunoTunner
                 for (int i = 0; i <= 4; i++) TextRenderer.DrawText(g, (mx * (4 - i) / 4).ToString("0"), f, new Point(2, r.Y + r.Height * i / 4 - 6), Xp.GraphText);
                 string[] lab = { "4K", "32K", "256K", "2M", "16M", "128M" }; int[] idx = { 0, 3, 6, 9, 12, 15 };
                 for (int i = 0; i < lab.Length; i++) TextRenderer.DrawText(g, lab[i], f, new Point(r.X + r.Width * idx[i] / 16 - 8, r.Bottom + 1), Xp.GraphText);
-                if (Ns.Count == 0) TextRenderer.DrawText(g, Lang.T("ns x tamanho do bloco"), f, new Point(r.X + 8, r.Y + 4), Xp.GraphText);
+                if (Ns.Count == 0) TextRenderer.DrawText(g, "ns x block size", f, new Point(r.X + 8, r.Y + 4), Xp.GraphText);
             }
             if (Ns.Count > 1)
             {
@@ -1671,10 +1634,9 @@ namespace BunoTunner
         {
             foreach (ToolStripItem x in m.Items) if (x.Tag is string && (string)x.Tag == "xpcopy") return;
             if (m.Items.Count > 0) { ToolStripSeparator sp = new ToolStripSeparator(); sp.Tag = "xpcopy"; m.Items.Add(sp); }
-            ToolStripItem it = m.Items.Add("Copiar linha selecionada", null, delegate { CopySelected(); });
+            ToolStripItem it = m.Items.Add("Copy selected row", null, delegate { CopySelected(); });
             it.Tag = "xpcopy";
             m.Opening += delegate { it.Enabled = SelectedItems.Count > 0; };
-            Lang.Menu(m);
         }
 
         public void CopySelected()

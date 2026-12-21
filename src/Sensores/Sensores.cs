@@ -45,16 +45,16 @@ namespace BunoTunner
             get
             {
                 if (IsGpu) return "GPU";
-                if (Group.StartsWith("Processador")) return "CPU";
-                if (Group.StartsWith("Placa-mãe")) return "Placa-mãe";
-                if (Group.StartsWith("Memória RAM")) return "Memória RAM";
-                if (Group.StartsWith("Armazenamento")) return "Discos";
+                if (Group.StartsWith("Processor")) return "CPU";
+                if (Group.StartsWith("Motherboard")) return "Motherboard";
+                if (Group.StartsWith("RAM")) return "RAM";
+                if (Group.StartsWith("Storage")) return "Disks";
                 if (Group.StartsWith("Cooler")) return "Coolers";
-                if (Group.StartsWith("Rede")) return "Rede";
-                return "Outros";
+                if (Group.StartsWith("Network")) return "Network";
+                return "Others";
             }
         }
-        public bool InArea(string a) { if (a == "Ventoinhas") return Type == "Fan" || Type == "Control"; return Area == a; }
+        public bool InArea(string a) { if (a == "Fans") return Type == "Fan" || Type == "Control"; return Area == a; }
         // exclui "distancia ate o TjMax", limites e alarmes (nao sao temperaturas reais)
         public bool IsRealTemp
         {
@@ -97,17 +97,17 @@ namespace BunoTunner
             {
                 switch (Type)
                 {
-                    case "Temperature": return "Temperatura";
-                    case "Load": case "Level": return "Uso (%)";
+                    case "Temperature": return "Temperature";
+                    case "Load": case "Level": return "Usage (%)";
                     case "Clock": case "Frequency": return "Clock";
-                    case "Power": case "Energy": return "Potência";
-                    case "Voltage": return "Voltagem";
-                    case "Current": return "Corrente";
-                    case "Fan": return "Ventoinha";
-                    case "Control": return "Controle (%)";
-                    case "Data": case "SmallData": return "Memória/Dados";
-                    case "Throughput": return "Taxa de dados";
-                    default: return "Outros";
+                    case "Power": case "Energy": return "Power";
+                    case "Voltage": return "Voltage";
+                    case "Current": return "Current";
+                    case "Fan": return "Fan";
+                    case "Control": return "Control (%)";
+                    case "Data": case "SmallData": return "Memory/Data";
+                    case "Throughput": return "Data rate";
+                    default: return "Others";
                 }
             }
         }
@@ -244,7 +244,7 @@ namespace BunoTunner
             if (!perType)
             {
                 root.DropDownItems.Add(new ToolStripSeparator());
-                ToolStripMenuItem d0 = new ToolStripMenuItem(Lang.T("Usar o padrão do tipo"));
+                ToolStripMenuItem d0 = new ToolStripMenuItem("Use the type default");
                 d0.Click += delegate { foreach (Sn x in sel) ClearUnit(x); if (after != null) after(); };
                 root.DropDownItems.Add(d0);
             }
@@ -272,7 +272,7 @@ namespace BunoTunner
         }
         static string Kb(string v) { return (string.IsNullOrEmpty(v) || v == "0") ? null : v + " KB"; }
         static string Mhz(string v) { return string.IsNullOrEmpty(v) ? null : v + " MHz"; }
-        static string YesNo(string v) { return v == null ? null : (v.ToLower() == "true" ? "sim" : "não"); }
+        static string YesNo(string v) { return v == null ? null : (v.ToLower() == "true" ? "yes" : "no"); }
 
         public static List<string[]> Collect()
         {
@@ -289,31 +289,31 @@ namespace BunoTunner
                     {
                         i++;
                         string pre = n > 1 ? "CPU " + i + " - " : "";
-                        add(pre + "Nome", P(mo, "Name"));
-                        add(pre + "Fabricante", P(mo, "Manufacturer"));
-                        add(pre + "Família / modelo / stepping", P(mo, "Description"));
-                        add(pre + "Arquitetura", Arch(P(mo, "Architecture")));
-                        add(pre + "Soquete", P(mo, "SocketDesignation"));
-                        add(pre + "Núcleos físicos", P(mo, "NumberOfCores"));
-                        add(pre + "Threads (processadores lógicos)", P(mo, "NumberOfLogicalProcessors"));
+                        add(pre + "Name", P(mo, "Name"));
+                        add(pre + "Manufacturer", P(mo, "Manufacturer"));
+                        add(pre + "Family / model / stepping", P(mo, "Description"));
+                        add(pre + "Architecture", Arch(P(mo, "Architecture")));
+                        add(pre + "Socket", P(mo, "SocketDesignation"));
+                        add(pre + "Physical cores", P(mo, "NumberOfCores"));
+                        add(pre + "Threads (logical processors)", P(mo, "NumberOfLogicalProcessors"));
                         int cv, tv;
                         if (int.TryParse(P(mo, "NumberOfCores"), out cv)) coresSum += cv;
                         if (int.TryParse(P(mo, "NumberOfLogicalProcessors"), out tv)) thrSum += tv;
                         if (i == 1) CpuId.Socket = P(mo, "SocketDesignation") ?? "";
-                        add(pre + "Clock base", Mhz(P(mo, "MaxClockSpeed")));
-                        add(pre + "Clock atual (WMI)", Mhz(P(mo, "CurrentClockSpeed")));
-                        add(pre + "Clock externo (BCLK)", Mhz(P(mo, "ExtClock")));
+                        add(pre + "Base clock", Mhz(P(mo, "MaxClockSpeed")));
+                        add(pre + "Current clock (WMI)", Mhz(P(mo, "CurrentClockSpeed")));
+                        add(pre + "External clock (BCLK)", Mhz(P(mo, "ExtClock")));
                         add(pre + "Cache L2", Kb(P(mo, "L2CacheSize")));
                         add(pre + "Cache L3", Kb(P(mo, "L3CacheSize")));
                         string aw = P(mo, "AddressWidth");
-                        add(pre + "Largura de endereço", aw == null ? null : aw + " bits");
-                        add(pre + "ID do processador", P(mo, "ProcessorId"));
-                        add(pre + "Revisão", P(mo, "Revision"));
+                        add(pre + "Address width", aw == null ? null : aw + " bits");
+                        add(pre + "Processor ID", P(mo, "ProcessorId"));
+                        add(pre + "Revision", P(mo, "Revision"));
                         mo.Dispose();
                     }
                 }
             }
-            catch (Exception ex) { add("Aviso", "WMI indisponível: " + ex.Message); }
+            catch (Exception ex) { add("Warning", "WMI unavailable: " + ex.Message); }
 
             if (l.Count <= 1)
             {
@@ -323,16 +323,16 @@ namespace BunoTunner
                     {
                         if (k != null)
                         {
-                            add("Nome", Convert.ToString(k.GetValue("ProcessorNameString")).Trim());
-                            add("Identificador", Convert.ToString(k.GetValue("Identifier")));
-                            add("Fabricante", Convert.ToString(k.GetValue("VendorIdentifier")));
+                            add("Name", Convert.ToString(k.GetValue("ProcessorNameString")).Trim());
+                            add("Identifier", Convert.ToString(k.GetValue("Identifier")));
+                            add("Manufacturer", Convert.ToString(k.GetValue("VendorIdentifier")));
                             object mhz = k.GetValue("~MHz");
-                            if (mhz != null) add("Clock base", mhz + " MHz");
+                            if (mhz != null) add("Base clock", mhz + " MHz");
                         }
                     }
                 }
                 catch (Exception) { }
-                add("Threads (processadores lógicos)", Bench.LogicalAll.ToString());
+                add("Threads (logical processors)", Bench.LogicalAll.ToString());
             }
 
             string[] fn = { "MMX", "SSE", "SSE2", "SSE3", "SSSE3", "SSE4.1", "SSE4.2", "AVX", "AVX2", "AVX-512" };
@@ -342,17 +342,17 @@ namespace BunoTunner
             {
                 for (int i = 0; i < fn.Length; i++)
                     if (IsProcessorFeaturePresent(fid[i])) { if (sb.Length > 0) sb.Append(", "); sb.Append(fn[i]); }
-                add("Conjuntos de instruções", sb.ToString());
+                add("Instruction sets", sb.ToString());
             }
             catch (Exception) { }
 
             CpuId.Cores = coresSum; if (thrSum > 0) CpuId.Threads = thrSum;
-            add("--- Recursos e segurança (ligado / desligado) ---", " ");
+            add("--- Features and security (on / off) ---", " ");
             if (thrSum > 0 && coresSum > 0)
-                add("Hyper-Threading / SMT", thrSum > coresSum ? "Ligado (" + coresSum + " núcleos, " + thrSum + " threads)" : "Desligado (1 thread por núcleo)");
+                add("Hyper-Threading / SMT", thrSum > coresSum ? "On (" + coresSum + " cores, " + thrSum + " threads)" : "Off (1 thread per core)");
             // v1.66: valor estranho do WMI nao derruba mais a lista (o resto continua aparecendo)
-            try { l.AddRange(Platform.Fast()); } catch (Exception ex) { add("Aviso", "Falha ao ler os recursos da plataforma: " + ex.Message); }
-            try { l.AddRange(Platform.Slow()); } catch (Exception ex) { add("Aviso", "Falha ao ler os recursos da plataforma (WMI): " + ex.Message); }
+            try { l.AddRange(Platform.Fast()); } catch (Exception ex) { add("Warning", "Failed to read the platform resources: " + ex.Message); }
+            try { l.AddRange(Platform.Slow()); } catch (Exception ex) { add("Warning", "Failed to read the platform resources (WMI): " + ex.Message); }
             return l;
         }
     }
@@ -469,18 +469,18 @@ namespace BunoTunner
         static string GuessVendor(string n)
         {
             string b = Brands.Gpu(n, "");
-            return b.Length > 0 ? b : "Outro";
+            return b.Length > 0 ? b : "Other";
         }
         // true se o driver de sensores esta lendo temperatura real da CPU (e nao so a zona termica do Windows)
         public static bool CpuDriverOk()
         {
             foreach (Sn s in PcSensors)
-                if (s.Group.StartsWith("Processador") && !s.Group.Contains("Zona térmica") && s.IsRealTemp && s.Seen) return true;
+                if (s.Group.StartsWith("Processor") && !s.Group.Contains("Thermal zone") && s.IsRealTemp && s.Seen) return true;
             return false;
         }
         public static float? CpuTemp()
         {
-            Sn s = Pick("Processador", "Temperature", "CPU Package", "Package", "Tdie", "CCD", "Core Max", "Core Average", "Tctl", "Core", "");
+            Sn s = Pick("Processor", "Temperature", "CPU Package", "Package", "Tdie", "CCD", "Core Max", "Core Average", "Tctl", "Core", "");
             return s != null ? s.Last : null;
         }
 
@@ -489,17 +489,17 @@ namespace BunoTunner
         {
             switch (t)
             {
-                case "Cpu": return "Processador";
-                case "Motherboard": return "Placa-mãe";
-                case "SuperIO": return "Placa-mãe (Super I/O)";
-                case "Memory": return "Memória RAM";
-                case "Storage": return "Armazenamento (HD/SSD)";
+                case "Cpu": return "Processor";
+                case "Motherboard": return "Motherboard";
+                case "SuperIO": return "Motherboard (Super I/O)";
+                case "Memory": return "RAM";
+                case "Storage": return "Storage (HDD/SSD)";
                 case "Cooler": return "Cooler / Water cooler";
-                case "Network": return "Rede";
-                case "Controller": return "Controladora";
-                case "Battery": return "Bateria";
-                case "Psu": return "Fonte";
-                case "EmbeddedController": return "Controlador embarcado";
+                case "Network": return "Network";
+                case "Controller": return "Controller";
+                case "Battery": return "Battery";
+                case "Psu": return "Power supply";
+                case "EmbeddedController": return "Embedded controller";
                 default: return t;
             }
         }
@@ -531,9 +531,9 @@ namespace BunoTunner
             string t; lock (gtype) gtype.TryGetValue(g, out t);
             if (t == null)
             {
-                if (g.StartsWith("Placa-mãe (Super I/O) - ")) t = "SuperIO";
-                else if (g.StartsWith("Controlador embarcado - ")) t = "EmbeddedController";
-                else if (g.StartsWith("Placa-mãe - ") && g.IndexOf(" > ") > 0)   // subitem da placa-mae (o LHM so coloca ali o Super I/O e o EC)
+                if (g.StartsWith("Motherboard (Super I/O) - ")) t = "SuperIO";
+                else if (g.StartsWith("Embedded controller - ")) t = "EmbeddedController";
+                else if (g.StartsWith("Motherboard - ") && g.IndexOf(" > ") > 0)   // subitem da placa-mae (o LHM so coloca ali o Super I/O e o EC)
                     t = Regex.IsMatch(g.Substring(g.LastIndexOf(" > ") + 3), @"(^|\s)EC(\s|$)|Embedded", RegexOptions.IgnoreCase) ? "EmbeddedController" : "SuperIO";
                 else return null;
             }
@@ -570,18 +570,18 @@ namespace BunoTunner
                 LHM.Computer pc0 = pc;
                 Action<string> on = delegate(string pn) { try { PropertyInfo pi = pc0.GetType().GetProperty(pn); if (pi != null && pi.CanWrite) pi.SetValue(pc0, true, null); } catch (Exception) { } };
                 on("IsMotherboardEnabled");
-                Startup.Mark("LHM configurado");
+                Startup.Mark("LHM configured");
                 pc.Open();
-                Startup.Mark("LHM aberto + placa-mãe (Super I/O)");
+                Startup.Mark("LHM opened + motherboard (Super I/O)");
                 on("IsCpuEnabled"); Startup.Mark("LHM: CPU");
                 on("IsGpuEnabled"); Startup.Mark("LHM: GPU");
-                on("IsControllerEnabled"); Startup.Mark("LHM: controladoras (coolers/hubs)");
+                on("IsControllerEnabled"); Startup.Mark("LHM: controllers (coolers/hubs)");
                 hwList = new List<LHM.IHardware>(pc.Hardware);
             }
             catch (Exception ex) { Error = ex.Message; pc = null; }
 
             Nvml.Init();
-            Startup.Mark("NVML iniciado");
+            Startup.Mark("NVML started");
             List<IntPtr> devs = Nvml.Devices();
             bool[] used = new bool[devs.Count];
 
@@ -590,7 +590,7 @@ namespace BunoTunner
                 // uma leitura ANTES de listar: o LibreHardwareMonitor so ativa os sensores de RPM das ventoinhas da placa-mãe
                 // depois da primeira leitura (antes disso so existiam os de controle em %)
                 foreach (LHM.IHardware h in pc.Hardware) { try { UpdateRec(h); } catch (Exception) { } }
-                Startup.Mark("primeira leitura do LHM (ativa RPM das ventoinhas)");
+                Startup.Mark("first LHM reading (enables fan RPM)");
                 foreach (LHM.IHardware h in pc.Hardware)
                 {
                     string t = h.HardwareType.ToString();
@@ -636,7 +636,7 @@ namespace BunoTunner
                                 bool dup = false; foreach (Gpu eg in Gpus) if (Util.SameName(eg.Name, vn)) dup = true;
                                 if (!dup && (none || (vb != "NVIDIA" && vb != "AMD" && vb != "Intel" && vb.Length > 0)))
                                 {
-                                    Gpu ng = new Gpu(); ng.Name = vn; ng.Vendor = vb.Length > 0 ? vb : "Outro"; Gpus.Add(ng);
+                                    Gpu ng = new Gpu(); ng.Name = vn; ng.Vendor = vb.Length > 0 ? vb : "Other"; Gpus.Add(ng);
                                 }
                             }
                             vm.Dispose();
@@ -650,14 +650,14 @@ namespace BunoTunner
                 if (BoardFix.Renamed > 0)
                 {
                     int mig = BoardFix.MigrateSettings();
-                    Diag.Note("Sensores: " + BoardFix.Board + " (Nuvoton NCT6687D) com os nomes e fatores do mapa B550A_PRO (o LibreHardwareMonitor 0.9.6 não reconhece a placa): " + BoardFix.Renamed + " sensor(es) corrigido(s)" + (mig > 0 ? ", " + mig + " configuração(ões) migrada(s) para os nomes novos" : ""));
+                    Diag.Note("Sensors: " + BoardFix.Board + " (Nuvoton NCT6687D) with the names and factors of the B550A_PRO map (LibreHardwareMonitor 0.9.6 does not recognize the motherboard): " + BoardFix.Renamed + " sensor(s) corrected" + (mig > 0 ? ", " + mig + " setting(s) migrated to the new names" : ""));
                 }
             }
             catch (Exception) { }
             foreach (Gpu g in Gpus) if (string.IsNullOrEmpty(g.Name) || g.Name.Trim().Length == 0) g.Name = FallbackGpuName(g);
-            Startup.Mark("GPUs listadas");
+            Startup.Mark("GPUs listed");
             foreach (Gpu g in Gpus) g.AttachOc();
-            Startup.Mark("OC das GPUs (NVML/ADL/IGCL)");
+            Startup.Mark("GPU OC (NVML/ADL/IGCL)");
             try
             {
                 WinGpu.Init();
@@ -665,11 +665,12 @@ namespace BunoTunner
                 foreach (Gpu g in Gpus) { g.Win = WinGpu.Find(g, usedAd); if (g.Win != null) usedAd.Add(g.Win); }
             }
             catch (Exception) { }
-            Startup.Mark("GPUs no Windows (leitura genérica de reserva)");
+            Startup.Mark("GPUs in Windows (generic fallback reading)");
             foreach (Gpu g in Gpus) GpuSensors.AddRange(g.Virtual());
 
             foreach (Sn gs in GpuSensors) gs.IsGpu = true;
             all.AddRange(GpuSensors);
+            PcSensors.AddRange(WinMem.Sensors());   // v1.69: uso de RAM direto do Windows, desde a abertura e sem depender da leitura dos pentes
             all.AddRange(PcSensors);
             LoadAlerts();
             running = true;
@@ -677,48 +678,79 @@ namespace BunoTunner
             worker.IsBackground = true;
             worker.Name = "BunoSensors";
             worker.Start();
-            Startup.Mark("sensores prontos (fase 1)");
+            Startup.Mark("sensors ready (phase 1)");
             Th.Thread p2 = new Th.Thread(Phase2);
             p2.IsBackground = true; p2.Name = "BunoSensors2"; p2.Start();
         }
 
         // Fase 2 (em segundo plano): discos (SMART), rede, bateria, fonte e zonas ACPI -> a janela abre sem esperar por eles
+        static void On(string pn) { try { PropertyInfo pi = pc.GetType().GetProperty(pn); if (pi != null && pi.CanWrite) pi.SetValue(pc, true, null); } catch (Exception) { } }
         static void Phase2()
         {
             try
             {
-                foreach (string pn in new string[] { "IsMemoryEnabled", "IsStorageEnabled", "IsNetworkEnabled", "IsBatteryEnabled", "IsPsuEnabled" })
+                foreach (string pn in new string[] { "IsStorageEnabled", "IsNetworkEnabled", "IsBatteryEnabled", "IsPsuEnabled" })
                 {
-                    try { PropertyInfo pi = pc.GetType().GetProperty(pn); if (pi != null && pi.CanWrite) pi.SetValue(pc, true, null); } catch (Exception) { }
-                    Startup.Mark("fase 2: " + pn);
+                    if (pc != null) On(pn);
+                    Startup.Mark("phase 2: " + pn);
                 }
-                List<Sn> add = new List<Sn>();
-                List<LHM.IHardware> nh = new List<LHM.IHardware>(hwList);
-                foreach (LHM.IHardware h in pc.Hardware)
-                {
-                    if (hwList.Contains(h)) continue;
-                    nh.Add(h);
-                    Collect(h, Kind(h.HardwareType.ToString()) + " - " + h.Name, add);
-                }
+                List<Sn> zones = new List<Sn>();
                 AcpiTemp.Refresh();
                 foreach (string zn in AcpiTemp.Names())
                 {
                     Sn z = new Sn(); string nn = zn;
-                    z.Group = "Processador - Zona térmica (Windows/ACPI)"; z.Name = "Zona " + zn; z.Type = "Temperature";
+                    z.Group = "Processor - Thermal zone (Windows/ACPI)"; z.Name = "Zone " + zn; z.Type = "Temperature";
                     z.Get = delegate { return AcpiTemp.Get(nn); };
-                    add.Add(z);
+                    zones.Add(z);
                 }
-                // copia e troca: quem esta lendo as listas nunca ve uma lista sendo alterada
-                lock (scanLk)
-                {
-                    List<Sn> np = new List<Sn>(PcSensors); np.AddRange(add);
-                    List<Sn> na = new List<Sn>(all); na.AddRange(add);
-                    foreach (Sn x in add) LoadAlertFor(x);
-                    hwList = nh; all = na; PcSensors = np;
-                }
-                Startup.Mark("fase 2 concluída (+" + add.Count + " sensores)");
+                Startup.Mark("phase 2 finished (+" + AddNew(zones) + " sensors)");
             }
-            catch (Exception ex) { Startup.Mark("fase 2 erro: " + ex.Message); }
+            catch (Exception ex) { Startup.Mark("phase 2 error: " + ex.Message); }
+            try { MemoryPhase(); } catch (Exception ex) { Startup.Mark("memory sticks error: " + ex.Message); }
+        }
+        // junta os aparelhos novos do LHM (e os sensores extras) nas listas. Copia e troca: quem esta lendo nunca ve uma lista sendo alterada
+        static int AddNew(List<Sn> extra)
+        {
+            List<Sn> add = new List<Sn>();
+            lock (scanLk)
+            {
+                List<LHM.IHardware> nh = new List<LHM.IHardware>(hwList);
+                if (pc != null)
+                    foreach (LHM.IHardware h in pc.Hardware)
+                    {
+                        string t = h.HardwareType.ToString();
+                        if (hwList.Contains(h) || WinMem.Replaces(t, h.Name)) continue;
+                        try { Collect(h, Kind(t) + " - " + h.Name, add); nh.Add(h); } catch (Exception) { }
+                    }
+                if (extra != null) add.AddRange(extra);
+                if (add.Count == 0) return 0;
+                List<Sn> np = new List<Sn>(PcSensors); np.AddRange(add);
+                List<Sn> na = new List<Sn>(all); na.AddRange(add);
+                foreach (Sn x in add) LoadAlertFor(x);
+                hwList = nh; all = na; PcSensors = np;
+            }
+            return add.Count;
+        }
+        // v1.69: pentes de memoria (SPD pelo SMBus) por ultimo: se outro programa estiver com o SMBus preso, so eles esperam. Antes a
+        // biblioteca esperava para sempre aqui e o uso de RAM, os discos e a rede nao apareciam
+        static void MemoryPhase()
+        {
+            if (pc == null) return;
+            bool noted = false;
+            for (int i = 0; i < 40 && running; i++)
+            {
+                using (Smbus b = Smbus.Take(3000))
+                    if (b != null)
+                    {
+                        On("IsMemoryEnabled");
+                        Startup.Mark("memory sticks read (+" + AddNew(null) + " sensors)");
+                        break;
+                    }
+                if (!noted) { noted = true; Startup.Mark("memory sticks: SMBus busy with another program, trying again"); Diag.Note("Memory sticks: the SMBus is in use by another program (RGB or monitoring); trying again every 15 s"); }
+                Th.Thread.Sleep(15000);
+            }
+            // o LHM repete a busca dos pentes por ~10 s quando nao acha de primeira
+            for (int i = 0; i < 2 && running; i++) { Th.Thread.Sleep(8000); if (running) AddNew(null); }
         }
 
         // sensores que o LibreHardwareMonitor so ativa depois (ex.: RPM de uma ventoinha que estava parada): entram na lista sozinhos
@@ -793,6 +825,12 @@ namespace BunoTunner
                 if (!running) return;
                 string t = h.HardwareType.ToString();
                 if (!slow && (t == "Storage" || t == "Network")) continue;
+                if (t == "Memory")
+                {
+                    // v1.69: pente lido so com a trava do SMBus na mao; ocupada = fica o ultimo valor (antes parava TODOS os sensores)
+                    using (Smbus b = Smbus.Take(30)) if (b != null) { try { UpdateRec(h); } catch (Exception) { } }
+                    continue;
+                }
                 try { UpdateRec(h); } catch (Exception) { }
             }
             try { WinGpu.Poll(Gpus); } catch (Exception) { }   // leitura generica do Windows (so quando alguma placa precisa)
@@ -804,7 +842,7 @@ namespace BunoTunner
             foreach (Sn s in all)
             {
                 if (!s.AlertAbove.HasValue || !s.Last.HasValue || s.Last.Value <= s.AlertAbove.Value) continue;
-                txt = "ALERTA: " + s.Name + " = " + s.Fmt(s.Last) + " (limite " + s.Conv(s.AlertAbove.Value).ToString("0.##") + " " + s.UName + ")";
+                txt = "ALERT: " + s.Name + " = " + s.Fmt(s.Last) + " (limit " + s.Conv(s.AlertAbove.Value).ToString("0.##") + " " + s.UName + ")";
                 if ((now - s.LastBeep).TotalSeconds > 15)
                 {
                     s.LastBeep = now;
@@ -889,9 +927,9 @@ namespace BunoTunner
         public static string Status()
         {
             bool admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
-            return "Administrador: " + (admin ? "sim" : "NÃO (rode como administrador)") +
-                   "   |   NVML: " + (Nvml.Available ? "ok" : "indisponível") +
-                   "   |   LibreHardwareMonitor: " + (pc != null ? "ok" : "erro - " + Error);
+            return "Administrator: " + (admin ? "yes" : "NO (run as administrator)") +
+                   "   |   NVML: " + (Nvml.Available ? "ok" : "unavailable") +
+                   "   |   LibreHardwareMonitor: " + (pc != null ? "ok" : "error - " + Error);
         }
 
         public static void Close()
@@ -901,7 +939,13 @@ namespace BunoTunner
             try { if (worker != null) parou = worker.Join(2500); } catch (Exception) { }
             // v1.66: se a leitura ainda esta no meio de uma chamada do NVML, nao desliga o NVML junto (o processo esta fechando de qualquer jeito)
             if (parou) Nvml.Shutdown();
-            if (pc != null) { try { pc.Close(); } catch (Exception) { } }
+            if (pc != null)
+            {
+                // v1.69: com limite de tempo (a biblioteca do SPD pode estar presa no SMBus): o programa sempre fecha
+                Th.Thread c = new Th.Thread(delegate() { try { pc.Close(); } catch (Exception) { } });
+                c.IsBackground = true; c.Start();
+                try { c.Join(4000); } catch (Exception) { }
+            }
         }
     }
 

@@ -139,21 +139,21 @@ namespace BunoTunner
             p.Name = Safe(p.Name);
             // v1.59: a tarefa (que roda como administrador sem perguntar) usa a copia protegida em Arquivos de Programas
             string exe = Instalacao.ParaTarefa(), task = @"BunoTunner\OC - " + p.Name, err;
-            if (exe == null) return Lang.T(Instalacao.PrecisaInstalar);
+            if (exe == null) return Instalacao.PrecisaInstalar;
             bool viaTask = CreateTask(task, exe, p.Args(), out err);
             string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             string lnk = Path.Combine(desk, p.Name + ".lnk");
             string sch = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem ? "System32" : "Sysnative", "schtasks.exe");
             try
             {
-                if (viaTask) MakeLnk(lnk, sch, "/run /tn \"" + task + "\"", Path.GetDirectoryName(exe), IconPath(), "BunoTunner: aplicar o OC " + p.Name + " (" + p.Summary() + ")", "BunoTunner.OC." + Regex.Replace(p.Name, @"[^A-Za-z0-9]", ""), true);
-                else MakeLnk(lnk, exe, p.Args(), Path.GetDirectoryName(exe), IconPath(), "BunoTunner: aplicar o OC " + p.Name + " (" + p.Summary() + ")", "BunoTunner.OC." + Regex.Replace(p.Name, @"[^A-Za-z0-9]", ""), false);
+                if (viaTask) MakeLnk(lnk, sch, "/run /tn \"" + task + "\"", Path.GetDirectoryName(exe), IconPath(), "BunoTunner: apply the OC " + p.Name + " (" + p.Summary() + ")", "BunoTunner.OC." + Regex.Replace(p.Name, @"[^A-Za-z0-9]", ""), true);
+                else MakeLnk(lnk, exe, p.Args(), Path.GetDirectoryName(exe), IconPath(), "BunoTunner: apply the OC " + p.Name + " (" + p.Summary() + ")", "BunoTunner.OC." + Regex.Replace(p.Name, @"[^A-Za-z0-9]", ""), false);
             }
-            catch (Exception ex) { return Lang.T("Não foi possível criar o atalho") + ": " + ex.Message; }
+            catch (Exception ex) { return "Could not create the shortcut: " + ex.Message; }
             ok = true;
-            return Lang.T("Atalho criado na área de trabalho") + ": \"" + p.Name + "\" (" + p.Summary() + "). " +
-                   (viaTask ? Lang.T("Um clique aplica o OC sem pedir permissão. Botão direito no atalho: Fixar na barra de tarefas / Fixar em Iniciar.")
-                            : Lang.T("Não consegui criar a tarefa agendada, então o Windows vai pedir permissão (UAC) a cada uso.") + " (" + err + ")");
+            return "Shortcut created on the desktop: \"" + p.Name + "\" (" + p.Summary() + "). " +
+                   (viaTask ? "One click applies the OC without asking for permission. Right-click the shortcut: Pin to taskbar / Pin to Start."
+                            : "Could not create the scheduled task, so Windows will ask for permission (UAC) on each use. (" + err + ")");
         }
 
         static bool CreateTask(string task, string exe, string args, out string err)
@@ -164,7 +164,7 @@ namespace BunoTunner
                 string user = WindowsIdentity.GetCurrent().Name;
                 Func<string, string> x = delegate(string s) { return System.Security.SecurityElement.Escape(s); };
                 string xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
-                    "<RegistrationInfo><Description>BunoTunner - atalho de overclock (aplica e fecha)</Description></RegistrationInfo>\r\n" +
+                    "<RegistrationInfo><Description>BunoTunner - overclock shortcut (applies and closes)</Description></RegistrationInfo>\r\n" +
                     "<Principals><Principal id=\"Author\"><UserId>" + x(user) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\r\n" +
                     "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>" +
                     "<AllowHardTerminate>true</AllowHardTerminate><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden>" +
@@ -269,15 +269,15 @@ namespace BunoTunner
         {
             bad = false;
             GpuOc oc = g == null ? null : g.Oc;
-            if (oc == null) { bad = true; return Lang.T("Overclock indisponível para esta GPU.") + (g != null ? " " + g.OcWhy : ""); }
+            if (oc == null) { bad = true; return "Overclock unavailable for this GPU." + (g != null ? " " + g.OcWhy : ""); }
             try { oc.Refresh(); } catch (Exception) { }
             List<string> lines = new List<string>(); bool b = false;
-            Action<string, string> add = delegate(string k, string r) { lines.Add(k + ": " + r); if (!GpuOc.IsOk(r) && !r.StartsWith("não suportado")) b = true; };
+            Action<string, string> add = delegate(string k, string r) { lines.Add(k + ": " + r); if (!GpuOc.IsOk(r) && !r.StartsWith(GpuOc.NotSup)) b = true; };
             if (p.Core.HasValue && oc.Core.Ok) add("Core", oc.SetCore(p.Core.Value));
             if (p.Mem.HasValue && oc.Mem.Ok) add("Mem", oc.SetMem(p.Mem.Value));
             if (p.Pow.HasValue && oc.Power.Ok) { string r = oc.SetPower(p.Pow.Value); if (GpuOc.IsOk(r)) oc.Power.Cur = p.Pow.Value; add("TDP", r); }
             if (p.Temp.HasValue && oc.Temp.Ok) { string r = oc.SetTemp(p.Temp.Value); if (GpuOc.IsOk(r)) oc.Temp.Cur = p.Temp.Value; add("Temp", r); }
-            if (lines.Count == 0) lines.Add(Lang.T("Nenhum ajuste disponível nesta placa."));
+            if (lines.Count == 0) lines.Add("No adjustments available on this card.");
             bad = b;
             return string.Join("\n", lines.ToArray());
         }
@@ -315,12 +315,12 @@ namespace BunoTunner
                 catch (Exception) { }
                 foreach (Gpu g in gs) g.AttachOc();
                 Gpu t = Pick(gs, p.Gpu);
-                msg = t == null ? Lang.T("Nenhuma placa de vídeo com overclock disponível foi encontrada.") : ApplyTo(t, p, out bad);
+                msg = t == null ? "No graphics card with overclock available was found." : ApplyTo(t, p, out bad);
                 if (t != null) msg = t.Name + "\n" + msg;
             }
             catch (Exception ex) { msg = ex.Message; }
             try { Nvml.Shutdown(); } catch (Exception) { }
-            Notify(Lang.T(bad ? "OC aplicado com avisos" : "OC aplicado") + ": " + p.Name, msg, bad);
+            Notify((bad ? "OC applied with warnings" : "OC applied") + ": " + p.Name, msg, bad);
             return bad ? 1 : 0;
         }
 

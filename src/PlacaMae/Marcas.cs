@@ -203,16 +203,16 @@ namespace BunoTunner
             using (Font fb = new Font(Xp.Ui.FontFamily, 15f), fs = new Font(Xp.Ui.FontFamily, 9f), fsb = new Font(Xp.Ui.FontFamily, 9f, FontStyle.Bold))
             {
                 int kw = Math.Min(180, colW / 3);
-                TextRenderer.DrawText(g, Lang.T("Fabricante:"), fb, new Rectangle(lx, 10, kw, 36), Xp.Text, tf);
+                TextRenderer.DrawText(g, "Manufacturer:", fb, new Rectangle(lx, 10, kw, 36), Xp.Text, tf);
                 TextRenderer.DrawText(g, Brand.Length > 0 ? Brand : "-", fb, new Rectangle(lx + kw, 10, colW - kw, 36), Xp.Text, tf);
-                TextRenderer.DrawText(g, Lang.T("Nome:"), fb, new Rectangle(lx, 52, kw, 36), Xp.Text, tf);
+                TextRenderer.DrawText(g, "Name:", fb, new Rectangle(lx, 52, kw, 36), Xp.Text, tf);
                 TextRenderer.DrawText(g, Model.Length > 0 ? Model : "-", fb, new Rectangle(lx + kw, 52, colW - kw, 36), Xp.Text, tf);
                 // principais informacoes: grade de 2 colunas x 3 linhas
                 int half = colW / 2, y0 = 104;
                 for (int i = 0; i < Info.Count && i < 6; i++)
                 {
                     int x = lx + (i % 2) * half, y = y0 + (i / 2) * 26, lw = Math.Min(118, half / 2);
-                    TextRenderer.DrawText(g, Lang.T(Info[i][0]) + ":", fs, new Rectangle(x, y, lw, 20), Xp.Dim, tf);
+                    TextRenderer.DrawText(g, (Info[i][0]) + ":", fs, new Rectangle(x, y, lw, 20), Xp.Dim, tf);
                     TextRenderer.DrawText(g, Info[i][1], fsb, new Rectangle(x + lw, y, half - lw - 8, 20), Xp.GroupText, tf);
                 }
             }
@@ -227,7 +227,7 @@ namespace BunoTunner
                     if (r.Length > 1 && string.Equals(r[0], keyLabel[i], StringComparison.OrdinalIgnoreCase))
                     {
                         string v = (r[1] ?? "").Trim();
-                        if (v.Length > 0 && v != "-" && !v.StartsWith("Indisponível")) o.Add(new string[] { keyLabel[i + 1], v });
+                        if (v.Length > 0 && v != "-" && !Platform.Is(v, Platform.NA)) o.Add(new string[] { keyLabel[i + 1], v });
                         break;
                     }
             return o;

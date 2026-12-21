@@ -88,7 +88,7 @@ namespace BunoTunner
             {
                 IntPtr lib = FindLib();
                 LibFound = lib != IntPtr.Zero;   // v1.56: a DLL pode estar so no DriverStore (o relatorio olhava so o System32)
-                if (lib == IntPtr.Zero) { Error = "ControlLib.dll não encontrada (instale o driver Intel Arc / Graphics mais recente)"; return false; }
+                if (lib == IntPtr.Zero) { Error = "ControlLib.dll not found (install the latest Intel Arc / Graphics driver)"; return false; }
                 DInit init = Fn<DInit>(lib, "ctlInit");
                 DEnum en = Fn<DEnum>(lib, "ctlEnumerateDevices");
                 GetProps = Fn<DProps>(lib, "ctlOverclockGetProperties");
@@ -106,7 +106,7 @@ namespace BunoTunner
                 SetTemp2 = Fn<DSetD>(lib, "ctlOverclockTemperatureLimitSetV2"); GetTemp2 = Fn<DGetD>(lib, "ctlOverclockTemperatureLimitGetV2");
                 SetVolt = Fn<DSetD>(lib, "ctlOverclockGpuVoltageOffsetSet"); GetVolt = Fn<DGetD>(lib, "ctlOverclockGpuVoltageOffsetGet");
                 SetVolt2 = Fn<DSetD>(lib, "ctlOverclockGpuMaxVoltageOffsetSetV2"); GetVolt2 = Fn<DGetD>(lib, "ctlOverclockGpuMaxVoltageOffsetGetV2");
-                if (init == null || en == null) { Error = "IGCL incompleta"; return false; }
+                if (init == null || en == null) { Error = "IGCL incomplete"; return false; }
 
                 IntPtr args = Marshal.AllocHGlobal(64);
                 for (int i = 0; i < 64; i += 8) Marshal.WriteInt64(args, i, 0);
@@ -115,10 +115,10 @@ namespace BunoTunner
                 Marshal.WriteInt32(args, 8, 0x00010000);  // AppVersion 1.0
                 uint r = init(args, out api);
                 Marshal.FreeHGlobal(args);
-                if (r != 0 || api == IntPtr.Zero) { Error = "ctlInit erro 0x" + r.ToString("X"); return false; }
+                if (r != 0 || api == IntPtr.Zero) { Error = "ctlInit error 0x" + r.ToString("X"); return false; }
                 uint n = 0;
                 r = en(api, ref n, IntPtr.Zero);
-                if (r != 0 || n == 0 || n > 16) { Error = "nenhum dispositivo Intel (ctlEnumerateDevices 0x" + r.ToString("X") + ")"; return false; }
+                if (r != 0 || n == 0 || n > 16) { Error = "no Intel device (ctlEnumerateDevices 0x" + r.ToString("X") + ")"; return false; }
                 IntPtr arr = Marshal.AllocHGlobal((int)n * IntPtr.Size);
                 try
                 {
@@ -150,7 +150,7 @@ namespace BunoTunner
         {
             why = "";
             if (!Init()) { why = Error; return null; }
-            if (GetProps == null) { why = "IGCL sem Overclock"; return null; }
+            if (GetProps == null) { why = "IGCL without Overclock"; return null; }
             foreach (IntPtr d in devs)
             {
                 if (usedDev.Contains(d)) continue;
@@ -176,7 +176,7 @@ namespace BunoTunner
                 catch (Exception ex) { why = "IGCL: " + ex.Message; }
                 finally { Marshal.FreeHGlobal(buf); }
             }
-            if (why.Length == 0) why = "o driver Intel não liberou overclock para esta GPU (só Arc dedicadas; gráficos integrados não tem)";
+            if (why.Length == 0) why = "the Intel driver did not enable overclocking for this GPU (dedicated Arc only; integrated graphics do not have it)";
             return null;
         }
     }
@@ -238,9 +238,9 @@ namespace BunoTunner
                 if (Temp.Ok && gT != null && gT(dev, out v) == 0) Temp.Cur = (int)Math.Round(v);
             }
             catch (Exception) { }
-            string why = "este ajuste não e exposto pelo driver Intel desta GPU";
+            string why = "this setting is not exposed by this GPU's Intel driver";
             if (!Core.Ok) Core.Why = why; if (!Mem.Ok) Mem.Why = why; if (!Power.Ok) Power.Why = why; if (!Temp.Ok) Temp.Why = why;
-            Note = "Intel IGCL (experimental): o driver Intel valida os limites; valores fora da faixa são recusados.";
+            Note = "Intel IGCL (experimental): the Intel driver validates the limits; out-of-range values are rejected.";
             TryFan();
         }
 
@@ -274,10 +274,10 @@ namespace BunoTunner
         string Do(Igcl.DSetD f, double v, string nome)
         {
             string w = Waiver();
-            if (w != null) return "Falhou: " + w;
-            if (f == null) return "Falhou: função ausente";
-            try { uint r = f(dev, v); return r == 0 ? "OK (IGCL)" : "Falhou: " + nome + " erro 0x" + r.ToString("X"); }
-            catch (Exception ex) { return "Falhou: " + ex.Message; }
+            if (w != null) return "Failed: " + w;
+            if (f == null) return "Failed: function missing";
+            try { uint r = f(dev, v); return r == 0 ? "OK (IGCL)" : "Failed: " + nome + " error 0x" + r.ToString("X"); }
+            catch (Exception ex) { return "Failed: " + ex.Message; }
         }
         // usa a funcao V2 quando o driver tem (Arc B-series e drivers novos); se ela falhar, tenta a antiga
         string Do2(Igcl.DSetD f2, Igcl.DSetD f1, double v, string nome)
@@ -285,15 +285,15 @@ namespace BunoTunner
             if (f2 != null) { string r = Do(f2, v, nome + "V2"); if (GpuOc.IsOk(r) || f1 == null) return r; }
             return Do(f1, v, nome);
         }
-        public override string SetCore(int v) { return Core.Ok ? Do2(Igcl.SetGpuF2, Igcl.SetGpuF, v, "GpuFrequencyOffset") : "não suportado"; }
+        public override string SetCore(int v) { return Core.Ok ? Do2(Igcl.SetGpuF2, Igcl.SetGpuF, v, "GpuFrequencyOffset") : GpuOc.NotSup; }
         public override string SetMem(int v)
         {
-            if (!Mem.Ok) return "não suportado";
-            if (memSpeed) { string r = Do(Igcl.SetVramSpd2, v * mScale, "VramMemSpeedLimitV2"); return GpuOc.IsOk(r) ? r + " (vale após reiniciar o PC)" : r; }
+            if (!Mem.Ok) return GpuOc.NotSup;
+            if (memSpeed) { string r = Do(Igcl.SetVramSpd2, v * mScale, "VramMemSpeedLimitV2"); return GpuOc.IsOk(r) ? r + " (takes effect after restarting the PC)" : r; }
             return Do(Igcl.SetVramF, v, "VramFrequencyOffset");
         }
-        public override string SetPower(int v) { return Power.Ok ? Do2(Igcl.SetPow2, Igcl.SetPow, v * pScale, "PowerLimit") : "não suportado"; }
-        public override string SetTemp(int v) { return Temp.Ok ? Do2(Igcl.SetTemp2, Igcl.SetTemp, v, "TemperatureLimit") : "não suportado"; }
+        public override string SetPower(int v) { return Power.Ok ? Do2(Igcl.SetPow2, Igcl.SetPow, v * pScale, "PowerLimit") : GpuOc.NotSup; }
+        public override string SetTemp(int v) { return Temp.Ok ? Do2(Igcl.SetTemp2, Igcl.SetTemp, v, "TemperatureLimit") : GpuOc.NotSup; }
         // offset de tensao do nucleo (ctl_oc_properties_t.gpuVoltageOffset, logo depois do gpuFrequencyOffset)
         public override List<VoltCtl> Volts()
         {
@@ -307,11 +307,11 @@ namespace BunoTunner
                 if (Igcl.GetProps(dev, buf) != 0) return l;
                 double mn, mx, df; int u;
                 if (!Igcl.Info(buf, 56, out mn, out mx, out df, out u) || mx <= mn) return l;
-                VoltCtl c = new VoltCtl(); c.Key = "v"; c.Name = "Offset de tensão"; c.Unit = u == 11 ? "%" : "mV"; c.Ok = true;
+                VoltCtl c = new VoltCtl(); c.Key = "v"; c.Name = "Voltage offset"; c.Unit = u == 11 ? "%" : "mV"; c.Ok = true;
                 c.Min = (int)Math.Round(mn); c.Max = (int)Math.Round(mx); c.Def = (int)Math.Round(df); c.Cur = c.Def;
                 double v; Igcl.DGetD gv = Igcl.GetVolt2 ?? Igcl.GetVolt;
                 try { if (gv != null && gv(dev, out v) == 0) c.Cur = Math.Max(c.Min, Math.Min(c.Max, (int)Math.Round(v))); } catch (Exception) { }
-                c.Tip = "Mesmo controle \"Voltage Offset\" do Intel Graphics Software / Arc Control. Unidade e faixa vêm do driver.";
+                c.Tip = "Same \"Voltage Offset\" control as Intel Graphics Software / Arc Control. Units and range come from the driver.";
                 l.Add(c);
             }
             catch (Exception) { }
@@ -321,7 +321,7 @@ namespace BunoTunner
         public override string SetVolts(List<KeyValuePair<string, int>> v)
         {
             foreach (KeyValuePair<string, int> k in v) if (k.Key == "v") return Do2(Igcl.SetVolt2, Igcl.SetVolt, k.Value, "GpuVoltageOffset");
-            return "não suportado";
+            return GpuOc.NotSup;
         }
         public override string ResetVolts()
         {
@@ -329,33 +329,33 @@ namespace BunoTunner
             List<KeyValuePair<string, int>> v = new List<KeyValuePair<string, int>>(); v.Add(new KeyValuePair<string, int>("v", l[0].Def));
             return SetVolts(v);
         }
-        public override string VoltNote() { return "O driver Intel não liberou o offset de tensão para esta placa (atualize o driver; só Arc dedicadas)."; }
+        public override string VoltNote() { return "The Intel driver didn't expose the voltage offset for this card (update the driver; dedicated Arc only)."; }
         public override string ResetAll()
         {
             try { if (Igcl.ResetDef != null && Igcl.ResetDef(dev) == 0) return "OK"; } catch (Exception) { }
             string a = SetCore(0), b = memSpeed ? (Mem.Ok ? SetMem(Mem.Def) : "") : SetMem(0);
             if (Power.Ok) SetPower(Power.Def); if (Temp.Ok) SetTemp(Temp.Def);
-            return GpuOc.IsOk(a) || GpuOc.IsOk(b) ? "OK" : "Falhou";
+            return GpuOc.IsOk(a) || GpuOc.IsOk(b) ? "OK" : "Failed";
         }
         public override string SetFan(int pct)
         {
             TryFan();
-            if (fan == IntPtr.Zero) return "A placa Intel não expõe controle de ventoinha.";
+            if (fan == IntPtr.Zero) return "The Intel card does not expose fan control.";
             IntPtr p = Marshal.AllocHGlobal(32);
             try
             {
                 for (int i = 0; i < 32; i += 8) Marshal.WriteInt64(p, i, 0);
                 Marshal.WriteInt32(p, 0, 16); Marshal.WriteInt32(p, 8, pct); Marshal.WriteInt32(p, 12, 1); // 1 = percentual
                 uint r = Igcl.FanFixed(fan, p);
-                return r == 0 ? "OK (IGCL): ventoinha em " + pct + "%" : "Falhou: ctlFanSetFixedSpeedMode erro 0x" + r.ToString("X");
+                return r == 0 ? "OK (IGCL): fan at " + pct + "%" : "Failed: ctlFanSetFixedSpeedMode error 0x" + r.ToString("X");
             }
-            catch (Exception ex) { return "Falhou: " + ex.Message; }
+            catch (Exception ex) { return "Failed: " + ex.Message; }
             finally { Marshal.FreeHGlobal(p); }
         }
         public override string FanAuto()
         {
-            if (fan == IntPtr.Zero || Igcl.FanDefault == null) return "Falhou";
-            try { return Igcl.FanDefault(fan) == 0 ? "OK" : "Falhou"; } catch (Exception) { return "Falhou"; }
+            if (fan == IntPtr.Zero || Igcl.FanDefault == null) return "Failed";
+            try { return Igcl.FanDefault(fan) == 0 ? "OK" : "Failed"; } catch (Exception) { return "Failed"; }
         }
         public override int? FanPct()
         {

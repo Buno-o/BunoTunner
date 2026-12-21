@@ -115,10 +115,10 @@ namespace BunoTunner
             switch (id)
             {
                 case 19: return "CPU/cache";
-                case 17: return Lang.Pick("PCIe (placa de vídeo/riser)", "PCIe (graphics card/riser)");
-                case 47: return Lang.Pick("memória ECC", "ECC memory");
+                case 17: return "PCIe (graphics card/riser)";
+                case 47: return "ECC memory";
                 case 18: return "fatal";
-                default: return Lang.Pick("outro", "other");
+                default: return "other";
             }
         }
         // "3 erros corrigidos de CPU/cache (WHEA ID 19)" / "1 de CPU/cache (ID 19), 2 de PCIe (ID 17)"
@@ -130,11 +130,11 @@ namespace BunoTunner
             if (order.Count == 1)
             {
                 int id = order[0], n = by[id];
-                if (id == 18) return Lang.Pick(n + " erro(s) fatal(is) de hardware (WHEA ID 18)", n + " fatal hardware error(s) (WHEA ID 18)");
-                return Lang.Pick(n + " erro(s) corrigido(s) de " + Kind(id) + " (WHEA ID " + id + ")", n + " corrected " + Kind(id) + " error(s) (WHEA ID " + id + ")");
+                if (id == 18) return (n + " fatal hardware error(s) (WHEA ID 18)");
+                return (n + " corrected " + Kind(id) + " error(s) (WHEA ID " + id + ")");
             }
             List<string> l = new List<string>();
-            foreach (int id in order) l.Add(Lang.Pick(by[id] + " de " + Kind(id) + " (ID " + id + ")", by[id] + " " + Kind(id) + " (ID " + id + ")"));
+            foreach (int id in order) l.Add((by[id] + " " + Kind(id) + " (ID " + id + ")"));
             return string.Join(", ", l.ToArray());
         }
         public static string Kinds()
@@ -185,8 +185,7 @@ namespace BunoTunner
             if (Settings.Get(K, "") == v) Clear();   // (se um teste novo comecou enquanto procurava, o marcador dele fica)
             if (!achou) return null;   // programa fechado a forca (ou log ilegivel): so apaga o marcador
             DateTime lt = last.ToLocalTime();
-            return Lang.Pick("O último teste (" + name + ") não terminou: o PC reiniciou/desligou sozinho às " + lt.ToString("HH:mm") + " de " + lt.ToString("dd/MM") + ". Isso costuma ser instabilidade (overclock/undervolt), fonte ou temperatura.",
-                "The last test (" + name + ") did not finish: the PC restarted/shut down on its own at " + lt.ToString("HH:mm") + " on " + lt.ToString("dd/MM") + ". This is usually instability (overclock/undervolt), the power supply or temperature.");
+            return "The last test (" + name + ") did not finish: the PC restarted/shut down on its own at " + lt.ToString("HH:mm") + " on " + lt.ToString("MMM d", CultureInfo.InvariantCulture) + ". This is usually instability (overclock/undervolt), the power supply or temperature.";
         }
     }
 }

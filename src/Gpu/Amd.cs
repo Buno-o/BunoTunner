@@ -74,7 +74,7 @@ namespace BunoTunner
                 // v1.66: pelo caminho completo do System32 (so o nome deixava o Windows procurar primeiro na pasta do .exe)
                 IntPtr lib = LoadLibrary(SysDll.Caminho("atiadlxx.dll"));
                 if (lib == IntPtr.Zero) lib = LoadLibrary(SysDll.Caminho("atiadlxy.dll"));
-                if (lib == IntPtr.Zero) { Error = "atiadlxx.dll não encontrada (instale o driver Radeon/Adrenalin)"; return false; }
+                if (lib == IntPtr.Zero) { Error = "atiadlxx.dll not found (install the Radeon/Adrenalin driver)"; return false; }
                 DCreate create = Fn<DCreate>(lib, "ADL2_Main_Control_Create");
                 fNum = Fn<DNum>(lib, "ADL2_Adapter_NumberOfAdapters_Get");
                 fInfo = Fn<DInfo>(lib, "ADL2_Adapter_AdapterInfo_Get");
@@ -93,12 +93,12 @@ namespace BunoTunner
                 fOdnSysGet = Fn<DPtr>(lib, "ADL2_OverdriveN_SystemClocks_Get"); fOdnSysSet = Fn<DPtr>(lib, "ADL2_OverdriveN_SystemClocks_Set");
                 fOdnMemGet = Fn<DPtr>(lib, "ADL2_OverdriveN_MemoryClocks_Get"); fOdnMemSet = Fn<DPtr>(lib, "ADL2_OverdriveN_MemoryClocks_Set");
                 fOdnPowGet = Fn<DPtr>(lib, "ADL2_OverdriveN_PowerLimit_Get"); fOdnPowSet = Fn<DPtr>(lib, "ADL2_OverdriveN_PowerLimit_Set");
-                if (create == null || fNum == null || fInfo == null) { Error = "ADL incompleta"; return false; }
+                if (create == null || fNum == null || fInfo == null) { Error = "ADL incomplete"; return false; }
                 int r = create(alloc, 0, out ctx);   // 0 = tambem adaptadores sem monitor ligado
                 if (r != 0 || ctx == IntPtr.Zero) { ctx = IntPtr.Zero; r = create(alloc, 1, out ctx); }
-                if (r != 0 || ctx == IntPtr.Zero) { Error = "ADL2_Main_Control_Create erro " + r; return false; }
+                if (r != 0 || ctx == IntPtr.Zero) { Error = "ADL2_Main_Control_Create error " + r; return false; }
                 int n;
-                if (fNum(ctx, out n) != 0 || n <= 0) { Error = "nenhum adaptador ADL"; return false; }
+                if (fNum(ctx, out n) != 0 || n <= 0) { Error = "no ADL adapter"; return false; }
                 int stride = INFO_SIZE_DEFAULT;
                 StringBuilder seen = new StringBuilder();
                 for (int attempt = 0; attempt < 2; attempt++)
@@ -109,7 +109,7 @@ namespace BunoTunner
                     {
                         for (int i = 0; i + 8 <= total; i += 8) Marshal.WriteInt64(buf, i, 0);
                         int ir = fInfo(ctx, buf, n * stride);
-                        if (ir != 0) { Error = "AdapterInfo_Get falhou (" + ir + ")"; return false; }
+                        if (ir != 0) { Error = "AdapterInfo_Get failed (" + ir + ")"; return false; }
                         int sz = Marshal.ReadInt32(buf, 0);   // iSize da propria estrutura
                         if (attempt == 0 && sz >= 1000 && sz <= 4000 && sz != stride) { stride = sz; continue; }
                         HashSet<int> seenBus = new HashSet<int>();
@@ -134,7 +134,7 @@ namespace BunoTunner
                     }
                     finally { Marshal.FreeHGlobal(buf); }
                 }
-                if (Adapters.Count == 0) Error = "nenhum adaptador AMD no ADL (" + n + " adaptador(es):" + seen + ")";
+                if (Adapters.Count == 0) Error = "no AMD adapter in ADL (" + n + " adapter(s):" + seen + ")";
                 ok = Adapters.Count > 0;
             }
             catch (Exception ex) { Error = "ADL: " + ex.Message; ok = false; }
@@ -152,7 +152,7 @@ namespace BunoTunner
             foreach (Ad a in Adapters)
                 if (!usedAd.Contains(a.Index) && n.Length > 0 && (Norm(a.Name).Contains(n) || n.Contains(Norm(a.Name)))) { pick = a; break; }
             if (pick == null) foreach (Ad a in Adapters) if (!usedAd.Contains(a.Index)) { pick = a; break; }
-            if (pick == null) { why = "adaptador AMD não encontrado no ADL"; return null; }
+            if (pick == null) { why = "AMD adapter not found in ADL"; return null; }
             usedAd.Add(pick.Index);
             AmdOc oc = new AmdOc(pick);
             oc.Refresh();
@@ -196,7 +196,7 @@ namespace BunoTunner
                 catch (Exception) { }
                 o = new Od8();
             }
-            if (fInitGet == null || fCurGet == null) return "ADL sem Overdrive8";
+            if (fInitGet == null || fCurGet == null) return "ADL without Overdrive8";
             IntPtr init = Marshal.AllocHGlobal(BUF), cur = Marshal.AllocHGlobal(BUF);
             try
             {
@@ -211,7 +211,7 @@ namespace BunoTunner
                     if (rc == 0 && cnt >= 10 && cnt <= 100) break;
                     rc = rc == 0 ? -2 : rc;
                 }
-                if (rc != 0) return "Overdrive8_Init_Setting_Get erro " + rc;
+                if (rc != 0) return "Overdrive8_Init_Setting_Get error " + rc;
                 o.Count = Math.Min(cnt, 60); o.RawCount = cnt;
                 for (int i = 0; i < BUF; i += 8) Marshal.WriteInt64(cur, i, 0);
                 Marshal.WriteInt32(cur, 0, cnt);
@@ -233,7 +233,7 @@ namespace BunoTunner
         // todos os itens levam o valor atual; so os pedidos vao com requested = 1
         public static string SetOd8(Ad a, Od8 od, int[] ids, int[] vals)
         {
-            if (fSet == null) return "ADL sem Overdrive8_Setting_Set";
+            if (fSet == null) return "ADL without Overdrive8_Setting_Set";
             IntPtr set = Marshal.AllocHGlobal(BUF), cur = Marshal.AllocHGlobal(BUF);
             try
             {
@@ -250,7 +250,7 @@ namespace BunoTunner
                     Marshal.WriteInt32(set, 4 + ids[i] * 12 + 4, 1);
                 }
                 int rc = fSet(ctx, a.Index, set, cur);
-                return rc == 0 ? null : "Overdrive8_Setting_Set erro " + rc;
+                return rc == 0 ? null : "Overdrive8_Setting_Set error " + rc;
             }
             catch (Exception ex) { return "ADL: " + ex.Message; }
             finally { Marshal.FreeHGlobal(set); Marshal.FreeHGlobal(cur); }
@@ -263,13 +263,13 @@ namespace BunoTunner
         public static string OdnCaps(Ad a, out Odn c)
         {
             c = new Odn();
-            if (fOdnCaps == null) return "ADL sem OverdriveN";
+            if (fOdnCaps == null) return "ADL without OverdriveN";
             IntPtr p = Marshal.AllocHGlobal(256);
             try
             {
                 for (int i = 0; i < 256; i += 8) Marshal.WriteInt64(p, i, 0);
                 int r = fOdnCaps(ctx, a.Index, p);
-                if (r != 0) return "OverdriveN_Capabilities_Get erro " + r;
+                if (r != 0) return "OverdriveN_Capabilities_Get error " + r;
                 c.Levels = Marshal.ReadInt32(p, 0);
                 for (int k = 0; k < 5; k++)
                 {
@@ -278,7 +278,7 @@ namespace BunoTunner
                     c.Pow[k] = Marshal.ReadInt32(p, 64 + k * 4);
                     c.Temp[k] = Marshal.ReadInt32(p, 84 + k * 4);
                 }
-                return c.Levels > 0 && c.Levels <= 16 ? null : "OverdriveN sem niveis";
+                return c.Levels > 0 && c.Levels <= 16 ? null : "OverdriveN without levels";
             }
             catch (Exception ex) { return "ADL: " + ex.Message; }
             finally { Marshal.FreeHGlobal(p); }
@@ -288,14 +288,14 @@ namespace BunoTunner
         public static int[] OdnLevels(Ad a, bool mem, int levels, int mode, out string err)
         {
             err = null; DPtr f = mem ? fOdnMemGet : fOdnSysGet;
-            if (f == null) { err = "ADL sem OverdriveN"; return null; }
+            if (f == null) { err = "ADL without OverdriveN"; return null; }
             int size = 12 + levels * 12; IntPtr p = Marshal.AllocHGlobal(size);
             try
             {
                 for (int i = 0; i < size; i += 4) Marshal.WriteInt32(p, i, 0);
                 Marshal.WriteInt32(p, 0, size); Marshal.WriteInt32(p, 4, mode); Marshal.WriteInt32(p, 8, levels);
                 int r = f(ctx, a.Index, p);
-                if (r != 0) { err = (mem ? "MemoryClocks_Get" : "SystemClocks_Get") + " erro " + r; return null; }
+                if (r != 0) { err = (mem ? "MemoryClocks_Get" : "SystemClocks_Get") + " error " + r; return null; }
                 int n = Math.Min(levels, Marshal.ReadInt32(p, 8));
                 int[] v = new int[n * 3];
                 for (int i = 0; i < n * 3; i++) v[i] = Marshal.ReadInt32(p, 12 + i * 4);
@@ -307,14 +307,14 @@ namespace BunoTunner
         public static string OdnSetLevels(Ad a, bool mem, int[] v)
         {
             DPtr f = mem ? fOdnMemSet : fOdnSysSet;
-            if (f == null) return "ADL sem OverdriveN";
+            if (f == null) return "ADL without OverdriveN";
             int n = v.Length / 3, size = 12 + n * 12; IntPtr p = Marshal.AllocHGlobal(size);
             try
             {
                 Marshal.WriteInt32(p, 0, size); Marshal.WriteInt32(p, 4, 3); Marshal.WriteInt32(p, 8, n);
                 for (int i = 0; i < v.Length; i++) Marshal.WriteInt32(p, 12 + i * 4, v[i]);
                 int r = f(ctx, a.Index, p);
-                return r == 0 ? null : (mem ? "MemoryClocks_Set" : "SystemClocks_Set") + " erro " + r;
+                return r == 0 ? null : (mem ? "MemoryClocks_Set" : "SystemClocks_Set") + " error " + r;
             }
             catch (Exception ex) { return "ADL: " + ex.Message; }
             finally { Marshal.FreeHGlobal(p); }
@@ -323,13 +323,13 @@ namespace BunoTunner
         public static string OdnPower(Ad a, bool set, ref int tdp, ref int temp)
         {
             DPtr f = set ? fOdnPowSet : fOdnPowGet;
-            if (f == null) return "ADL sem OverdriveN";
+            if (f == null) return "ADL without OverdriveN";
             IntPtr p = Marshal.AllocHGlobal(12);
             try
             {
                 Marshal.WriteInt32(p, 0, set ? 3 : 0); Marshal.WriteInt32(p, 4, tdp); Marshal.WriteInt32(p, 8, temp);
                 int r = f(ctx, a.Index, p);
-                if (r != 0) return "PowerLimit erro " + r;
+                if (r != 0) return "PowerLimit error " + r;
                 if (!set) { tdp = Marshal.ReadInt32(p, 4); temp = Marshal.ReadInt32(p, 8); }
                 return null;
             }
@@ -346,14 +346,14 @@ namespace BunoTunner
             {
                 Marshal.WriteInt32(p, 0, 1); Marshal.WriteInt32(p, 4, pct); Marshal.WriteInt32(p, 8, 0); Marshal.WriteInt32(p, 12, 0);
                 int rc = fFanSet6(ctx, a.Index, p);
-                return rc == 0 ? null : "Overdrive6_FanSpeed_Set erro " + rc;
+                return rc == 0 ? null : "Overdrive6_FanSpeed_Set error " + rc;
             }
             catch (Exception ex) { return "ADL: " + ex.Message; }
             finally { Marshal.FreeHGlobal(p); }
         }
         public static string FanReset6(Ad a)
         {
-            try { if (fFanReset6 == null) return "sem reset"; int rc = fFanReset6(ctx, a.Index); return rc == 0 ? null : "Overdrive6_FanSpeed_Reset erro " + rc; }
+            try { if (fFanReset6 == null) return "no reset"; int rc = fFanReset6(ctx, a.Index); return rc == 0 ? null : "Overdrive6_FanSpeed_Reset error " + rc; }
             catch (Exception ex) { return "ADL: " + ex.Message; }
         }
         public static int? FanGet6(Ad a)
@@ -397,15 +397,15 @@ namespace BunoTunner
             if (ad.Od == 8) { e = Adl.ReadOd8(ad, out od); od8 = e == null; }
             odn = false;
             if (!od8 && ad.Od == 7 && Adl.HasOdn) odn = OdnLoad(out e);
-            string why = ad.Od == 8 ? "o driver não liberou este ajuste (" + (e ?? "feature desligada no Adrenalin") + ")"
-                : ad.Od == 7 ? "o driver não liberou o OverdriveN (" + (e ?? "ative \"Ajuste manual\" no AMD Adrenalin") + ")"
-                : ad.Od == 0 ? "Overdrive indisponível nesta placa/driver (ative \"Ajuste manual\" no AMD Adrenalin)"
-                : "esta placa usa Overdrive " + ad.Od + " (GCN antiga): ajuste de clocks só no AMD Adrenalin; a ventoinha funciona se o driver permitir";
+            string why = ad.Od == 8 ? "the driver did not enable this setting (" + (e ?? "feature turned off in Adrenalin") + ")"
+                : ad.Od == 7 ? "the driver did not allow OverdriveN (" + (e ?? "enable \"Manual tuning\" in AMD Adrenalin") + ")"
+                : ad.Od == 0 ? "Overdrive unavailable on this card/driver (enable \"Manual tuning\" in AMD Adrenalin)"
+                : "this card uses Overdrive " + ad.Od + " (old GCN): clock adjustment only in AMD Adrenalin; the fan works if the driver allows it";
             if (odn)
             {
                 Backend = "AMD (ADL OverdriveN)";
                 CanFan = Adl.HasFan6;
-                Note = "OverdriveN (Polaris/Vega): núcleo e memória = offset no nível mais alto; potência em % relativo ao padrão.";
+                Note = "OverdriveN (Polaris/Vega): core and memory = offset on the highest level; power in % relative to the default.";
             }
             else if (od8)
             {
@@ -416,12 +416,11 @@ namespace BunoTunner
                 OcCap fan = Range(od, Adl.ID_FAN_MIN, false, "%");
                 CanFan = fan.Ok || HasCurve();   // v1.57: RX 6000+ = curva de 5 pontos
                 FanInfo = HasCurve()
-                    ? Lang.Pick("curva de 5 pontos liberada pelo driver (velocidade " + od.Min[FC_S1] + "–" + od.Max[FC_S1] + "%, temperatura " + od.Min[FC_T1] + "–" + od.Max[FC_T1 + 8] + " °C)",
-                                "5-point curve enabled by the driver (speed " + od.Min[FC_S1] + "–" + od.Max[FC_S1] + "%, temperature " + od.Min[FC_T1] + "–" + od.Max[FC_T1 + 8] + " °C)")
-                    : fan.Ok ? Lang.Pick("velocidade mínima liberada pelo driver", "minimum speed enabled by the driver")
-                    : Lang.Pick("curva de ventoinha não liberada pelo driver (ative \"Ajuste manual\" no AMD Adrenalin)", "fan curve not enabled by the driver (turn on \"Manual tuning\" in AMD Adrenalin)");
-                if (HasZero()) FanInfo += Lang.Pick(" · parada em repouso (Zero RPM): ", " · stop at idle (Zero RPM): ") + (od.Cur[Adl.ID_FAN_ZERO] != 0 ? Lang.Pick("ligada", "on") : Lang.Pick("desligada", "off"));
-                Note = "Overdrive8: núcleo = clock máximo; memória = clock máximo (MHz reais); potência em % relativo ao padrão.";
+                    ? "5-point curve enabled by the driver (speed " + od.Min[FC_S1] + "–" + od.Max[FC_S1] + "%, temperature " + od.Min[FC_T1] + "–" + od.Max[FC_T1 + 8] + " °C)"
+                    : fan.Ok ? "minimum speed enabled by the driver"
+                    : "fan curve not enabled by the driver (turn on \"Manual tuning\" in AMD Adrenalin)";
+                if (HasZero()) FanInfo += " · stop at idle (Zero RPM): " + (od.Cur[Adl.ID_FAN_ZERO] != 0 ? "on" : "off");
+                Note = "Overdrive8: core = max clock; memory = max clock (real MHz); power in % relative to default.";
             }
             else
             {
@@ -451,20 +450,20 @@ namespace BunoTunner
                 if (mx <= mn || Math.Abs(mn) > 5000 || Math.Abs(mx) > 5000) continue;
                 VoltCtl c = new VoltCtl(); c.Key = id.ToString(); c.Unit = "mV"; c.Ok = true;
                 c.Min = mn; c.Max = mx; c.Def = Math.Max(mn, Math.Min(mx, o.Def[id])); c.Cur = Math.Max(mn, Math.Min(mx, o.Cur[id]));
-                c.Name = id == 37 ? "Offset de tensão" : id == 46 ? "Tensão máxima" : id >= 3 && id <= 7 ? "Ponto de tensão V" + ((id - 1) / 2) : "Offset da zona " + (id - 38);
-                c.Tip = id == 37 ? "Offset sobre a curva de tensão do driver (negativo = undervolt). Igual ao \"Offset de tensão\" do AMD Adrenalin." : id == 46 ? "Teto de tensão do núcleo. Igual à \"Tensão máxima\" do AMD Adrenalin." : "";
+                c.Name = id == 37 ? "Voltage offset" : id == 46 ? "Maximum voltage" : id >= 3 && id <= 7 ? "Voltage point V" + ((id - 1) / 2) : "Zone offset " + (id - 38);
+                c.Tip = id == 37 ? "Offset over the driver's voltage curve (negative = undervolt). Same as \"Voltage Offset\" in AMD Adrenalin." : id == 46 ? "Core voltage ceiling. Same as \"Max Voltage\" in AMD Adrenalin." : "";
                 l.Add(c);
             }
             return l;
         }
         public override string SetVolts(List<KeyValuePair<string, int>> v)
         {
-            if (ad.Od != 8) return "não suportado";
-            Adl.Od8 o; string e = Adl.ReadOd8(ad, out o); if (e != null) return "Falhou: " + e;
+            if (ad.Od != 8) return GpuOc.NotSup;
+            Adl.Od8 o; string e = Adl.ReadOd8(ad, out o); if (e != null) return "Failed: " + e;
             int[] ids = new int[v.Count], vals = new int[v.Count];
-            for (int i = 0; i < v.Count; i++) { int id; if (!int.TryParse(v[i].Key, out id)) return "não suportado"; ids[i] = id; vals[i] = v[i].Value; }
+            for (int i = 0; i < v.Count; i++) { int id; if (!int.TryParse(v[i].Key, out id)) return GpuOc.NotSup; ids[i] = id; vals[i] = v[i].Value; }
             string r = Adl.SetOd8(ad, o, ids, vals);
-            return r == null ? "OK (ADL)" : "Falhou: " + r;
+            return r == null ? "OK (ADL)" : "Failed: " + r;
         }
         public override string ResetVolts()
         {
@@ -474,7 +473,7 @@ namespace BunoTunner
         }
         public override string VoltNote()
         {
-            return ad.Od == 8 ? "O driver AMD não liberou controle de tensão para esta placa (ative \"Ajuste manual\" no AMD Adrenalin)." : "Nesta placa (Overdrive " + ad.Od + ") a tensão só pode ser ajustada no AMD Adrenalin.";
+            return ad.Od == 8 ? "The AMD driver did not allow voltage control for this graphics card (enable \"Manual tuning\" in AMD Adrenalin)." : "On this graphics card (Overdrive " + ad.Od + ") the voltage can only be adjusted in AMD Adrenalin.";
         }
 
         // ---------- OverdriveN (RX 400/500, Vega) ----------
@@ -504,35 +503,35 @@ namespace BunoTunner
         }
         string OdnClock(bool mem, int offMhz)
         {
-            int[] def = mem ? defMem : defSys; if (def == null) return "não suportado";
+            int[] def = mem ? defMem : defSys; if (def == null) return GpuOc.NotSup;
             string e; int[] cur = Adl.OdnLevels(ad, mem, caps.Levels, 0, out e);
             if (cur == null) cur = (int[])def.Clone();
             int[] lim = mem ? caps.MemR : caps.Eng;
             int v = Math.Max(lim[1], Math.Min(lim[2], TopClk(def) + offMhz * 100));
             cur[cur.Length - 3] = v;
             e = Adl.OdnSetLevels(ad, mem, cur);
-            return e == null ? "OK (ADL OverdriveN)" : "Falhou: " + e + " (confira se o ajuste manual esta liberado no AMD Adrenalin)";
+            return e == null ? "OK (ADL OverdriveN)" : "Failed: " + e + " (check that manual tuning is enabled in AMD Adrenalin)";
         }
         string OdnPow(int? tdp, int? tmp)
         {
             int t = 0, m = 0; string e = Adl.OdnPower(ad, false, ref t, ref m);
-            if (e != null) return "Falhou: " + e;
+            if (e != null) return "Failed: " + e;
             if (tdp.HasValue) t = tdp.Value; if (tmp.HasValue) m = tmp.Value;
             e = Adl.OdnPower(ad, true, ref t, ref m);
-            return e == null ? "OK (ADL OverdriveN)" : "Falhou: " + e;
+            return e == null ? "OK (ADL OverdriveN)" : "Failed: " + e;
         }
 
         string One(int id, int value)
         {
-            if (!od8) return "Falhou: Overdrive8 indisponível";
+            if (!od8) return "Failed: Overdrive8 unavailable";
             string e = Adl.SetOd8(ad, od, new int[] { id }, new int[] { value });
             if (e == null && id < od.Count) od.Cur[id] = value;
-            return e == null ? "OK (ADL)" : "Falhou: " + e + " (confira se o ajuste manual esta liberado no AMD Adrenalin)";
+            return e == null ? "OK (ADL)" : "Failed: " + e + " (check that manual tuning is enabled in AMD Adrenalin)";
         }
-        public override string SetCore(int v) { if (!Core.Ok) return "não suportado"; if (odn) return OdnClock(false, v); return One(Adl.ID_GFX_MAX, od.Def[Adl.ID_GFX_MAX] + v); }
-        public override string SetMem(int v) { if (!Mem.Ok) return "não suportado"; if (odn) return OdnClock(true, v); return One(Adl.ID_UCLK_MAX, od.Def[Adl.ID_UCLK_MAX] + v); }
-        public override string SetPower(int v) { if (!Power.Ok) return "não suportado"; if (odn) return OdnPow(v, null); return One(Adl.ID_POWER, v); }
-        public override string SetTemp(int v) { if (!Temp.Ok) return "não suportado"; if (odn) return OdnPow(null, v); return One(Adl.ID_TEMP_MAX, v); }
+        public override string SetCore(int v) { if (!Core.Ok) return GpuOc.NotSup; if (odn) return OdnClock(false, v); return One(Adl.ID_GFX_MAX, od.Def[Adl.ID_GFX_MAX] + v); }
+        public override string SetMem(int v) { if (!Mem.Ok) return GpuOc.NotSup; if (odn) return OdnClock(true, v); return One(Adl.ID_UCLK_MAX, od.Def[Adl.ID_UCLK_MAX] + v); }
+        public override string SetPower(int v) { if (!Power.Ok) return GpuOc.NotSup; if (odn) return OdnPow(v, null); return One(Adl.ID_POWER, v); }
+        public override string SetTemp(int v) { if (!Temp.Ok) return GpuOc.NotSup; if (odn) return OdnPow(null, v); return One(Adl.ID_TEMP_MAX, v); }
 
         public override string ResetAll()
         {
@@ -541,9 +540,9 @@ namespace BunoTunner
                 string e1 = defSys != null ? Adl.OdnSetLevels(ad, false, defSys) : null, e2 = defMem != null ? Adl.OdnSetLevels(ad, true, defMem) : null;
                 int t = defTdp, m = defTmp; string e3 = Power.Ok || Temp.Ok ? Adl.OdnPower(ad, true, ref t, ref m) : null;
                 string en = e1 ?? e2 ?? e3;
-                return en == null ? "OK" : "Falhou: " + en;
+                return en == null ? "OK" : "Failed: " + en;
             }
-            if (!od8) return "Falhou";
+            if (!od8) return "Failed";
             List<int> ids = new List<int>(), vals = new List<int>();
             int[] all = { Adl.ID_GFX_MAX, Adl.ID_UCLK_MAX, Adl.ID_POWER, Adl.ID_TEMP_MAX, Adl.ID_FAN_MIN };
             foreach (int id in all) if (id < od.Count && od.Max[id] > od.Min[id]) { ids.Add(id); vals.Add(od.Def[id]); }
@@ -554,7 +553,7 @@ namespace BunoTunner
                 lastFan = -1;
             }
             string e = Adl.SetOd8(ad, od, ids.ToArray(), vals.ToArray());
-            return e == null ? "OK" : "Falhou: " + e;
+            return e == null ? "OK" : "Failed: " + e;
         }
 
         public override string SetFan(int pct)
@@ -563,15 +562,15 @@ namespace BunoTunner
             {
                 int v = Math.Max(od.Min[Adl.ID_FAN_MIN], Math.Min(od.Max[Adl.ID_FAN_MIN], pct));
                 string e = Adl.SetOd8(ad, od, new int[] { Adl.ID_FAN_MIN }, new int[] { v });
-                return e == null ? "OK (ADL Overdrive8): velocidade mínima da ventoinha em " + v + "% (a placa pode subir se esquentar)" : "Falhou: " + e;
+                return e == null ? "OK (ADL Overdrive8): minimum fan speed at " + v + "% (the card may go higher if it heats up)" : "Failed: " + e;
             }
             if (HasCurve()) return CurveFixed(pct);   // v1.57: RX 6000+
             if (ad.Od == 6 && Adl.HasFan6)
             {
                 string e = Adl.FanSet6(ad, pct);
-                return e == null ? "OK (ADL Overdrive6): ventoinha em " + pct + "%" : "Falhou: " + e;
+                return e == null ? "OK (ADL Overdrive6): fan at " + pct + "%" : "Failed: " + e;
             }
-            return "Esta placa AMD não aceitou controle de ventoinha pelo ADL.";
+            return "This AMD card did not accept fan control through ADL.";
         }
 
         // ---------- v1.57: Overdrive 8 das RX 6000+ (RDNA2/3): curva de 5 pontos (temperatura x velocidade) + "parar em repouso" ----------
@@ -589,15 +588,15 @@ namespace BunoTunner
         string CurveFixed(int pct)
         {
             if (lastFan >= 0 && Math.Abs(pct - lastFan) < 2 && (DateTime.Now - lastFanAt).TotalSeconds < 15)
-                return "OK (ADL Overdrive8): curva da ventoinha em " + lastFan + "%";   // nao regrava o driver a cada segundo
+                return "OK (ADL Overdrive8): fan curve on " + lastFan + "%";   // nao regrava o driver a cada segundo
             List<int> ids = new List<int>(), vals = new List<int>();
             for (int k = 0; k < 5; k++) { int sid = FC_S1 + 2 * k; ids.Add(sid); vals.Add(Math.Max(od.Min[sid], Math.Min(od.Max[sid], pct))); }
             if (HasZero() && pct > 0) { ids.Add(Adl.ID_FAN_ZERO); vals.Add(od.Min[Adl.ID_FAN_ZERO]); }
             string e = Adl.SetOd8(ad, od, ids.ToArray(), vals.ToArray());
-            if (e != null) return "Falhou: " + e + " (confira se o ajuste manual esta liberado no AMD Adrenalin)";
+            if (e != null) return "Failed: " + e + " (check that manual tuning is enabled in AMD Adrenalin)";
             for (int i = 0; i < ids.Count; i++) if (ids[i] < od.Count) od.Cur[ids[i]] = vals[i];
             lastFan = pct; lastFanAt = DateTime.Now;
-            return "OK (ADL Overdrive8): curva da ventoinha em " + pct + "% nos 5 pontos";
+            return "OK (ADL Overdrive8): fan curve on " + pct + "% on all 5 points";
         }
         // volta a curva e o "parar em repouso" do driver
         string CurveDefault()
@@ -606,7 +605,7 @@ namespace BunoTunner
             for (int k = 0; k < 5; k++) { ids.Add(FC_T1 + 2 * k); vals.Add(od.Def[FC_T1 + 2 * k]); ids.Add(FC_S1 + 2 * k); vals.Add(od.Def[FC_S1 + 2 * k]); }
             if (HasZero()) { ids.Add(Adl.ID_FAN_ZERO); vals.Add(od.Def[Adl.ID_FAN_ZERO]); }
             string e = Adl.SetOd8(ad, od, ids.ToArray(), vals.ToArray());
-            if (e != null) return "Falhou: " + e;
+            if (e != null) return "Failed: " + e;
             for (int i = 0; i < ids.Count; i++) if (ids[i] < od.Count) od.Cur[ids[i]] = vals[i];
             lastFan = -1;
             return "OK";
@@ -616,11 +615,11 @@ namespace BunoTunner
             if (od8 && od.Max[Adl.ID_FAN_MIN] > od.Min[Adl.ID_FAN_MIN])
             {
                 string e = Adl.SetOd8(ad, od, new int[] { Adl.ID_FAN_MIN }, new int[] { od.Def[Adl.ID_FAN_MIN] });
-                return e == null ? "OK" : "Falhou: " + e;
+                return e == null ? "OK" : "Failed: " + e;
             }
             if (HasCurve()) return CurveDefault();   // v1.57
-            if (ad.Od == 6) { string e = Adl.FanReset6(ad); return e == null ? "OK" : "Falhou: " + e; }
-            return "Falhou";
+            if (ad.Od == 6) { string e = Adl.FanReset6(ad); return e == null ? "OK" : "Failed: " + e; }
+            return "Failed";
         }
         public override int? FanPct()
         {

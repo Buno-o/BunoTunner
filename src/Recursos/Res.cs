@@ -1,7 +1,7 @@
 // =====================================================================
 //  BunoTunner  -  controle de ventoinhas / OC / sensores (visual Windows XP)
 //  Compila com o csc.exe que ja vem no Windows (C# 5, .NET Framework 4.x): veja build.bat
-//  Le os arquivos embutidos no .exe (imagens, icones, shaders, traducao) da pasta src/Recursos
+//  Le os arquivos embutidos no .exe (imagens, icones, shaders) da pasta src/Recursos
 // =====================================================================
 using System;
 using System.Collections.Generic;

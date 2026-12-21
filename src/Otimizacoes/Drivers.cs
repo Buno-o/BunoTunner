@@ -107,14 +107,14 @@ namespace BunoTunner
                                 if ((pct / 10 != lastPct / 10 && pct < 100) || (DateTime.UtcNow - lastLog).TotalSeconds >= 30)
                                 {
                                     double sec = Math.Max(1, (DateTime.UtcNow - t0).TotalSeconds), bps = (have - startBytes) / sec;
-                                    string eta = bps > 0 ? ", faltam ~" + Math.Max(1, (int)Math.Ceiling((total - have) / bps / 60)) + " min" : "";
-                                    log("      " + pct + "%  (" + (have / 1048576) + " de " + (total / 1048576) + " MB, " + (bps * 8 / 1e6).ToString("0.0") + " Mbps" + eta + ")");
+                                    string eta = bps > 0 ? ", about " + Math.Max(1, (int)Math.Ceiling((total - have) / bps / 60)) + " min left" : "";
+                                    log("      " + pct + "%  (" + (have / 1048576) + " of " + (total / 1048576) + " MB, " + (bps * 8 / 1e6).ToString("0.0") + " Mbps" + eta + ")");
                                     lastPct = pct; lastLog = DateTime.UtcNow;
                                 }
                             }
                         }
                     }
-                    if (total > 0 && have < total) throw new WebException("download incompleto", WebExceptionStatus.ReceiveFailure);
+                    if (total > 0 && have < total) throw new WebException("incomplete download", WebExceptionStatus.ReceiveFailure);
                     return;
                 }
                 catch (WebException ex)
@@ -123,13 +123,13 @@ namespace BunoTunner
                     if (er != null && (int)er.StatusCode == 416) { try { File.Delete(file); } catch (Exception) { } }   // pedaco invalido: recomeca
                     Net.Close(ex);   // v1.59: fecha a resposta de erro antes de tentar de novo (prendia a conexao)
                     if (++tries > 5) throw;
-                    if (log != null) log("      conexão caiu (" + ex.Message + "); tentando continuar de onde parou...");
+                    if (log != null) log("      connection dropped (" + ex.Message + "); trying to continue from where it stopped...");
                     if (!WaitNet(180)) throw;
                 }
                 catch (IOException)
                 {
                     if (++tries > 5) throw;
-                    if (log != null) log("      conexão interrompida; tentando continuar de onde parou...");
+                    if (log != null) log("      connection interrupted; trying to continue from where it stopped...");
                     if (!WaitNet(180)) throw;
                 }
             }
@@ -190,7 +190,7 @@ namespace BunoTunner
                 using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT DeviceID, DriverVersion, DriverProviderName, DriverDate FROM Win32_PnPSignedDriver"))
                     foreach (ManagementObject o in Wmi.Each(q)) using (o) { string id = Convert.ToString(o["DeviceID"]); if (!string.IsNullOrEmpty(id)) drv[id] = new string[] { Convert.ToString(o["DriverVersion"]) ?? "", Convert.ToString(o["DriverProviderName"]) ?? "", Convert.ToString(o["DriverDate"]) ?? "" }; }
             }
-            catch (Exception ex) { log("  (lista de drivers instalados falhou: " + ex.Message + ")"); }
+            catch (Exception ex) { log("  (list of installed drivers failed: " + ex.Message + ")"); }
             List<Dev> l = new List<Dev>(); Dictionary<string, Dev> byChip = new Dictionary<string, Dev>(StringComparer.OrdinalIgnoreCase);
             try
             {
@@ -224,7 +224,7 @@ namespace BunoTunner
                             byChip[d.Query] = d; l.Add(d);
                         }
             }
-            catch (Exception ex) { log("  (lista de dispositivos falhou: " + ex.Message + ")"); }
+            catch (Exception ex) { log("  (device list failed: " + ex.Message + ")"); }
             l.Sort(delegate(Dev a, Dev b) { int pa = a.Err != 0 ? 0 : 1, pb = b.Err != 0 ? 0 : 1; return pa != pb ? pa.CompareTo(pb) : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); });
             return l;
         }
@@ -308,7 +308,7 @@ namespace BunoTunner
                     rows.Add(new string[] { gid.Groups[1].Value, Txt(cells[1].Groups[1].Value), Txt(cells[2].Groups[1].Value), Txt(cells[3].Groups[1].Value), Txt(cells[4].Groups[1].Value), Txt(cells[5].Groups[1].Value), size });
                 }
             }
-            else if (html.IndexOf("ctl00_catalogBody_noResultText", StringComparison.Ordinal) < 0) { err = "resposta inesperada do catálogo"; return null; }
+            else if (html.IndexOf("ctl00_catalogBody_noResultText", StringComparison.Ordinal) < 0) { err = "unexpected response from the catalog"; return null; }
             lock (ck) cache[q] = new KeyValuePair<DateTime, List<string[]>>(DateTime.UtcNow, rows);
             return rows;
         }
@@ -355,11 +355,11 @@ namespace BunoTunner
                 string r = Get(Base + "DownloadDialog.aspx", "updateIDs=" + Uri.EscapeDataString(json), 30000).Replace("www.download.windowsupdate", "download.windowsupdate");
                 Match u = Regex.Match(r, @"downloadInformation\[0\]\.files\[0\]\.url\s*=\s*'([^']*)'");
                 Match g = Regex.Match(r, @"downloadInformation\[0\]\.files\[0\]\.digest\s*=\s*'([^']*)'");
-                if (!u.Success) { err = "o catálogo não informou o link"; return false; }
+                if (!u.Success) { err = NoLink; return false; }
                 c.Url = u.Groups[1].Value; c.Digest = g.Success ? g.Groups[1].Value : "";
-                if (!c.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !c.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) { err = "link inválido"; return false; }
+                if (!c.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !c.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) { err = "invalid link"; return false; }
                 Uri h = new Uri(c.Url);
-                if (!(h.Host.EndsWith(".windowsupdate.com", StringComparison.OrdinalIgnoreCase) || h.Host.EndsWith(".microsoft.com", StringComparison.OrdinalIgnoreCase))) { err = "link fora dos servidores da Microsoft"; return false; }
+                if (!(h.Host.EndsWith(".windowsupdate.com", StringComparison.OrdinalIgnoreCase) || h.Host.EndsWith(".microsoft.com", StringComparison.OrdinalIgnoreCase))) { err = "link outside Microsoft's servers"; return false; }
                 if (c.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) c.Url = "https://" + c.Url.Substring(7);
                 return true;
             }
@@ -399,20 +399,22 @@ namespace BunoTunner
             Settings.Set("drv.recusados", string.Join(";", l.ToArray()));
         }
 
+        // comeco do resultado: motivos que nao mudam (o pacote nao aparece de novo para o dispositivo) e os que contam como falha
+        const string SkId = "skipped (the package does not mention the ID ", SkProv = "skipped (driver from a different manufacturer: installed \"", SkDate = "skipped (the package driver, dated ",
+                     SkVer = "skipped (the package version ", NoLink = "the catalog did not give the link", SkLink = "skipped (" + NoLink, SkKept = "added, but Windows kept the current driver (considered better)";
+        public const string RFail = "FAILED", RBlock = "BLOCKED";
         // baixa, confere e instala. Devolve a linha do resultado.
         public static string Install(Cand c, Action<string> log, out bool ok, out bool reboot)
         {
             string r = Install1(c, log, out ok, out reboot);
-            if (r.StartsWith("pulado (o pacote não cita") || r.StartsWith("pulado (fabricante") || r.StartsWith("pulado (driver do pacote") ||
-                r.StartsWith("pulado (versão do pacote") || r.StartsWith("pulado (o catálogo não informou o link") || r.StartsWith("adicionado, mas o Windows manteve"))
-                Refuse(c);
+            foreach (string m in new string[] { SkId, SkProv, SkDate, SkVer, SkLink, SkKept }) if (r.StartsWith(m)) { Refuse(c); break; }
             return r;
         }
         static string Install1(Cand c, Action<string> log, out bool ok, out bool reboot)
         {
             ok = false; reboot = false;
             string err;
-            if (!Links(c, out err)) return "pulado (" + err + ")";
+            if (!Links(c, out err)) return "skipped (" + err + ")";
             string dir = Path.Combine(Path.GetTempPath(), "BunoTunner_cat_" + c.Guid.Substring(0, 8));
             try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (Exception) { }
             Directory.CreateDirectory(dir);
@@ -429,13 +431,13 @@ namespace BunoTunner
                 string b64 = Convert.ToBase64String(hb);
                 Match nm = Regex.Match(Path.GetFileName(file), "_([0-9a-fA-F]{40})\\.", RegexOptions.IgnoreCase);
                 bool digestOk = c.Digest.Length > 0 && c.Digest == b64, nameOk = nm.Success && nm.Groups[1].Value.ToLowerInvariant() == sha1;
-                if (!digestOk && !nameOk) return "BLOQUEADO: hash SHA-1 diferente do informado pelo catálogo";
-                if ((c.Digest.Length > 0 && !digestOk) || (nm.Success && !nameOk)) return "BLOQUEADO: hash SHA-1 não confere";
+                if (!digestOk && !nameOk) return RBlock + ": SHA-1 hash differs from the one given by the catalog";
+                if ((c.Digest.Length > 0 && !digestOk) || (nm.Success && !nameOk)) return RBlock + ": SHA-1 hash does not match";
 
                 // 2) assinatura digital do pacote (tem que ser valida e da Microsoft)
                 int pc;
                 string sig = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"$s=Get-AuthenticodeSignature -LiteralPath '" + file.Replace("'", "''") + "'; $s.Status.ToString()+'|'+$s.SignerCertificate.Subject\"", 120000, out pc).Trim();
-                if (!sig.StartsWith("Valid|") || sig.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) < 0) return "BLOQUEADO: assinatura do pacote inválida (" + (sig.Length > 80 ? sig.Substring(0, 80) : sig) + ")";
+                if (!sig.StartsWith("Valid|") || sig.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) < 0) return RBlock + ": invalid package signature (" + (sig.Length > 80 ? sig.Substring(0, 80) : sig) + ")";
 
                 // 3) extrai e procura o .inf que cita o ID deste dispositivo
                 string ex = Path.Combine(dir, "x"); Directory.CreateDirectory(ex);
@@ -452,28 +454,28 @@ namespace BunoTunner
                     if (infProv.StartsWith("%") && infProv.EndsWith("%")) infProv = Ini(lines, "Strings", infProv.Trim('%'));
                     inf = f; break;
                 }
-                if (inf == null) return "pulado (o pacote não cita o ID " + c.D.Query + ")";
+                if (inf == null) return SkId + c.D.Query + ")";
                 if (c.D.Err == 0 && c.D.Inbox && c.D.CurProv.Length > 0)
                 {
                     // generico do Windows -> driver do fabricante: so se o pacote for mais novo (pela data do driver)
                     if (c.D.CurDate != DateTime.MinValue && infDate != DateTime.MinValue && infDate <= c.D.CurDate)
-                        return "pulado (driver do pacote, de " + infDate.ToString("dd/MM/yyyy") + ", não é mais novo que o atual, de " + c.D.CurDate.ToString("dd/MM/yyyy") + ")";
+                        return SkDate + infDate.ToString("yyyy-MM-dd") + ", is not newer than the current one, dated " + c.D.CurDate.ToString("yyyy-MM-dd") + ")";
                 }
                 else if (c.D.Err == 0)
                 {
-                    if (c.D.CurVer.Length > 0 && Ver(infVer) <= Ver(c.D.CurVer)) return "pulado (versão do pacote " + infVer + " não é mais nova que " + c.D.CurVer + ")";
+                    if (c.D.CurVer.Length > 0 && Ver(infVer) <= Ver(c.D.CurVer)) return SkVer + infVer + " is not newer than " + c.D.CurVer + ")";
                     if (c.D.CurProv.Length > 0 && infProv.Length > 0 && !infProv.Equals(c.D.CurProv, StringComparison.OrdinalIgnoreCase))
-                        return "pulado (fabricante do driver diferente: instalado \"" + c.D.CurProv + "\", pacote \"" + infProv + "\")";
+                        return SkProv + c.D.CurProv + "\", package \"" + infProv + "\")";
                 }
 
                 // 4) instala pelo pnputil (o Windows confere de novo o catalogo assinado do driver)
                 string o = Proc.Run(Sys("pnputil.exe"), "/add-driver \"" + inf + "\" /install", 600000, out pc);
-                if (pc == 0 || pc == 3010) { ok = true; reboot = pc == 3010; return "instalado " + infVer + (reboot ? " (reinicie)" : ""); }
-                if (pc == 259) return "adicionado, mas o Windows manteve o driver atual (considerado melhor)";
+                if (pc == 0 || pc == 3010) { ok = true; reboot = pc == 3010; return "installed " + infVer + (reboot ? " (restart needed)" : ""); }
+                if (pc == 259) return SkKept;
                 string last = ""; foreach (string ln in o.Split('\n')) if (ln.Trim().Length > 0) last = ln.Trim();
-                return "FALHOU (pnputil " + pc + "): " + last;
+                return RFail + " (pnputil " + pc + "): " + last;
             }
-            catch (Exception exn) { return "FALHOU: " + exn.Message; }
+            catch (Exception exn) { return RFail + ": " + exn.Message; }
             finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
         }
     }
@@ -494,12 +496,12 @@ namespace BunoTunner
             string hex = "0x" + hr.ToString("X8"), hint = "";
             switch ((uint)hr)
             {
-                case 0x80070422: hint = "O serviço Windows Update esta desativado."; break;
-                case 0x8024402C: case 0x80072EE7: case 0x80072EFD: case 0x80072EE2: case 0x8024401C: hint = "Sem acesso ao servidor do Windows Update (internet, DNS, proxy ou firewall)."; break;
-                case 0x80240438: case 0x8024001E: hint = "O serviço Windows Update não está pronto; reinicie o Windows e tente de novo."; break;
-                case 0x80070005: hint = "Acesso negado; execute o programa como administrador."; break;
-                case 0x80240024: hint = "O Windows Update não tem drivers para oferecer."; break;
-                case 0x8024A105: case 0x80244022: case 0x80244010: hint = "O servidor do Windows Update esta ocupado; tente em alguns minutos."; break;
+                case 0x80070422: hint = "The Windows Update service is disabled."; break;
+                case 0x8024402C: case 0x80072EE7: case 0x80072EFD: case 0x80072EE2: case 0x8024401C: hint = "No access to the Windows Update server (internet, DNS, proxy or firewall)."; break;
+                case 0x80240438: case 0x8024001E: hint = "The Windows Update service is not ready; restart Windows and try again."; break;
+                case 0x80070005: hint = "Access denied; run the program as administrator."; break;
+                case 0x80240024: hint = "Windows Update has no drivers to offer."; break;
+                case 0x8024A105: case 0x80244022: case 0x80244010: hint = "The Windows Update server is busy; try again in a few minutes."; break;
             }
             return ex.Message.Trim() + " (" + hex + ")" + (hint.Length > 0 ? " - " + hint : "");
         }
@@ -510,7 +512,7 @@ namespace BunoTunner
             int c;
             if (WuStartType() == 4)   // v1.66: pelo numero (4 = desativado), que nao depende do idioma do Windows
             {
-                log("  O serviço Windows Update está desativado; ativando para esta operação...");
+                log("  The Windows Update service is disabled; enabling it for this operation...");
                 Proc.Run("sc.exe", "config wuauserv start= demand", 15000, out c);
             }
             Proc.Run("sc.exe", "start wuauserv", 15000, out c);
@@ -560,21 +562,21 @@ namespace BunoTunner
                     {
                         total++;
                         object sg = o["IsSigned"];
-                        if (sg is bool && !(bool)sg) { unsigned++; log("  Sem assinatura: " + S(o["DeviceName"])); }
+                        if (sg is bool && !(bool)sg) { unsigned++; log("  Unsigned: " + S(o["DeviceName"])); }
                     }
             }
-            catch (Exception ex) { log("  (inventário WMI falhou: " + ex.Message + ")"); }
+            catch (Exception ex) { log("  (WMI inventory failed: " + ex.Message + ")"); }
             try
             {
                 using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0"))
                     foreach (ManagementBaseObject o in Wmi.Each(s))
                     {
                         bad++;
-                        log("  Com problema (código " + S(o["ConfigManagerErrorCode"]) + "): " + S(o["Name"]));
+                        log("  Problem (code " + S(o["ConfigManagerErrorCode"]) + "): " + S(o["Name"]));
                     }
             }
             catch (Exception) { }
-            log("Dispositivos com driver: " + total + "   sem assinatura: " + unsigned + "   com problema: " + bad);
+            log("Devices with a driver: " + total + "   unsigned: " + unsigned + "   with problems: " + bad);
         }
 
         public class Found { public object Upd; public string Title, Maker, Cls, Date; }
@@ -588,11 +590,11 @@ namespace BunoTunner
                 DateTime started = DateTime.Now;
                 ToFile("=== " + started.ToString("yyyy-MM-dd HH:mm:ss") + " ===");
                 Action<string> L = delegate(string s) { ToFile(s); log(s); };
-                L("1/7  Analisando os dispositivos do sistema...");
+                L("1/7  Analyzing the system devices...");
                 Inventory(L);
 
                 // ---- Windows Update ----
-                L("2/7  Procurando drivers mais novos no Windows Update (pode levar alguns minutos)...");
+                L("2/7  Looking for newer drivers on Windows Update (may take a few minutes)...");
                 List<Found> list = new List<Found>();
                 object session = null;
                 try
@@ -609,7 +611,7 @@ namespace BunoTunner
                             sr = Cm(searcher, "Search", "IsInstalled=0 and Type='Driver' and IsHidden=0");
                             break;
                         }
-                        catch (Exception ex) { lastErr = Why(ex); L("  Busca falhou (" + (sv == 2 ? "Windows Update" : "servidor padrão") + "): " + lastErr); sr = null; }
+                        catch (Exception ex) { lastErr = Why(ex); L("  Search failed (" + (sv == 2 ? "Windows Update" : "default server") + "): " + lastErr); sr = null; }
                     }
                     if (sr != null)
                     {
@@ -624,13 +626,13 @@ namespace BunoTunner
                             L("  " + f.Title + (f.Date.Length > 0 ? "  [" + f.Date + "]" : ""));
                         }
                     }
-                    else L("  Windows Update indisponível agora: " + lastErr + ". Seguindo com o catálogo.");
+                    else L("  Windows Update unavailable now: " + lastErr + ". Continuing with the catalog.");
                 }
-                catch (Exception ex) { L("  Windows Update indisponível: " + Why(ex) + ". Seguindo com o catálogo."); }
+                catch (Exception ex) { L("  Windows Update unavailable: " + Why(ex) + ". Continuing with the catalog."); }
                 L("  Windows Update: " + list.Count + " driver(s).");
 
                 // ---- Catalogo do Microsoft Update, dispositivo por dispositivo ----
-                L("3/7  Procurando no Catálogo do Microsoft Update, pelo ID de hardware de cada dispositivo...");
+                L("3/7  Searching the Microsoft Update Catalog by the hardware ID of each device...");
                 List<MuCatalog.Dev> devs = MuCatalog.Devices(L);
                 List<MuCatalog.Cand> cat = new List<MuCatalog.Cand>();
                 HashSet<string> wuTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach (Found f in list) wuTitles.Add(f.Title);
@@ -638,7 +640,7 @@ namespace BunoTunner
                 int asked = 0, fails = 0, fromCache = 0, refusedN = 0, next = -1; bool giveUp = false; object lk = new object();
                 int nDev = devs.Count;
                 foreach (MuCatalog.Dev d in devs) if (MuCatalog.Cached(d.Query)) fromCache++;
-                L("  " + nDev + " chip(s) para consultar" + (fromCache > 0 ? " (" + fromCache + " já no cache de 24 h)" : "") + ".");
+                L("  " + nDev + " chip(s) to look up" + (fromCache > 0 ? " (" + fromCache + " already in the 24 h cache)" : "") + ".");
                 Th.Thread[] ws = new Th.Thread[Math.Min(6, Math.Max(1, nDev))];
                 for (int w = 0; w < ws.Length; w++)
                 {
@@ -654,12 +656,12 @@ namespace BunoTunner
                             lock (lk)
                             {
                                 asked++;
-                                if (asked % 20 == 0) L("  ... " + asked + " de " + nDev + " consultados");
-                                if (e != null) { fails++; if (fails >= 8 && cat.Count == 0 && fails * 2 > asked) { giveUp = true; L("  Catálogo inacessível (" + e + "). Pulando esta etapa."); } continue; }
+                                if (asked % 20 == 0) L("  ... " + asked + " of " + nDev + " checked");
+                                if (e != null) { fails++; if (fails >= 8 && cat.Count == 0 && fails * 2 > asked) { giveUp = true; L("  Catalog unreachable (" + e + "). Skipping this step."); } continue; }
                                 if (c == null || wuTitles.Contains(c.Title)) continue;
                                 if (MuCatalog.Refused(c)) { refusedN++; continue; }   // ja foi recusado antes (nao serve para este PC)
                                 cat.Add(c);
-                                L("  " + d.Name + (d.Same > 1 ? " (+" + (d.Same - 1) + " igual)" : "") + (d.Err != 0 ? " [com problema " + d.Err + "]" : "") + ": " + (d.CurVer.Length > 0 ? d.CurVer + (d.Inbox ? " (genérico do Windows)" : "") : "sem driver") + " -> " + c.Version + "  (" + c.Title + ")");
+                                L("  " + d.Name + (d.Same > 1 ? " (+" + (d.Same - 1) + " identical)" : "") + (d.Err != 0 ? " [with problem " + d.Err + "]" : "") + ": " + (d.CurVer.Length > 0 ? d.CurVer + (d.Inbox ? " (Windows generic)" : "") : "no driver") + " -> " + c.Version + "  (" + c.Title + ")");
                             }
                         }
                     });
@@ -668,25 +670,25 @@ namespace BunoTunner
                 foreach (Th.Thread t in ws) t.Join();
                 MuCatalog.SaveCache();
                 cat.Sort(delegate(MuCatalog.Cand x, MuCatalog.Cand y) { return string.Compare(x.D.Name, y.D.Name, StringComparison.OrdinalIgnoreCase); });
-                L("  Catálogo: " + cat.Count + " driver(s) mais novo(s) em " + asked + " dispositivo(s) consultado(s)." + (refusedN > 0 ? " " + refusedN + " já recusado(s) antes (não servem para este PC) ficaram de fora." : ""));
+                L("  Catalog: " + cat.Count + " newer driver(s) in " + asked + " device(s) checked." + (refusedN > 0 ? " " + refusedN + " already refused before (not suitable for this PC) were left out." : ""));
 
                 int total = list.Count + cat.Count;
-                if (total == 0) { result = "Todos os drivers já estão na versão mais nova disponível no Windows Update e no Catálogo da Microsoft."; L(result); done(result); return; }
-                if (!install) { result = "Verificação concluída: " + total + " driver(s) podem ser atualizados (" + list.Count + " do Windows Update, " + cat.Count + " do Catálogo)."; done(result); return; }
+                if (total == 0) { result = "All drivers are already on the newest version available on Windows Update and in the Microsoft Catalog."; L(result); done(result); return; }
+                if (!install) { result = "Check finished: " + total + " driver(s) can be updated (" + list.Count + " from Windows Update, " + cat.Count + " from the Catalog)."; done(result); return; }
 
                 StringBuilder sb = new StringBuilder();
                 foreach (Found f in list) sb.AppendLine("- " + f.Title + (f.Date.Length > 0 ? " (" + f.Date + ")" : ""));
                 foreach (MuCatalog.Cand c in cat) sb.AppendLine("- " + c.D.Name + ": " + c.Version + " (" + (c.Size > 0 ? (c.Size / 1048576.0).ToString("0.0") + " MB" : "?") + ")");
-                if (!confirm(sb.ToString())) { result = "Cancelado pelo usuário. Nada foi instalado."; L(result); done(result); return; }
+                if (!confirm(sb.ToString())) { result = "Cancelled by the user. Nothing was installed."; L(result); done(result); return; }
 
-                L("4/7  Criando ponto de restauração do sistema...");
-                string rp = Ps("try { $w=$null; Checkpoint-Computer -Description 'BunoTunner - antes de atualizar drivers' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningAction SilentlyContinue -WarningVariable w; if ($w) { 'JA' } else { 'OK' } } catch { 'FALHA' }", 180000).Trim();
-                L(rp.EndsWith("OK") ? "  Ponto de restauração criado." : rp.EndsWith("JA") ? "  Já existe um ponto de restauração das últimas 24 h (o Windows só cria um por dia); ele vale como ponto de volta." : "  Não foi possível criar o ponto de restauração (a Proteção do Sistema pode estar desligada). Continuando.");
+                L("4/7  Creating a system restore point...");
+                string rp = Ps("try { $w=$null; Checkpoint-Computer -Description 'BunoTunner - before updating drivers' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningAction SilentlyContinue -WarningVariable w; if ($w) { 'EXISTS' } else { 'OK' } } catch { 'FAIL' }", 180000).Trim();
+                L(rp.EndsWith("OK") ? "  Restore point created." : rp.EndsWith("EXISTS") ? "  There is already a restore point from the last 24 h (Windows only creates one per day); it works as the point to go back to." : "  Could not create the restore point (System Protection may be off). Continuing.");
 
                 int good = 0, fail = 0; bool reboot = false;
                 if (list.Count > 0)
                 {
-                    L("5/7  Baixando os drivers do Windows Update...");
+                    L("5/7  Downloading the Windows Update drivers...");
                     object coll = New("Microsoft.Update.UpdateColl");
                     foreach (Found f in list)
                     {
@@ -697,10 +699,10 @@ namespace BunoTunner
                     Sp(dl, "Updates", coll);
                     object dr = Cm(dl, "Download");
                     int drc = Convert.ToInt32(Gp(dr, "ResultCode"));
-                    if (drc != 2 && drc != 3) L("  Falha no download do Windows Update (código " + drc + "). Esses drivers não foram instalados.");
+                    if (drc != 2 && drc != 3) L("  Windows Update download failed (code " + drc + "). These drivers were not installed.");
                     else
                     {
-                        L("  Verificando assinatura digital e hash SHA-256 dos arquivos baixados...");
+                        L("  Checking the digital signature and SHA-256 hash of the downloaded files...");
                         string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"SoftwareDistribution\Download");
                         string script = "$ErrorActionPreference='SilentlyContinue'; $t=[datetime]'" + started.AddSeconds(-5).ToString("yyyy-MM-dd HH:mm:ss") + "'; " +
                             "Get-ChildItem -LiteralPath '" + cache + "' -Recurse -File | Where-Object { $_.LastWriteTime -ge $t } | ForEach-Object { " +
@@ -711,16 +713,16 @@ namespace BunoTunner
                         {
                             string[] p = ln.Trim().Split('|');
                             if (p.Length < 3) continue;
-                            ToFile("  SHA256 " + p[1] + "  " + p[2] + "  assinatura: " + p[0]);
+                            ToFile("  SHA256 " + p[1] + "  " + p[2] + "  signature: " + p[0]);
                             if (p[0] == "Valid") ok++;
-                            else if (p[0] == "HashMismatch" || p[0] == "NotTrusted") { tampered++; L("  ALERTA: " + p[2] + " -> " + p[0]); }
+                            else if (p[0] == "HashMismatch" || p[0] == "NotTrusted") { tampered++; L("  WARNING: " + p[2] + " -> " + p[0]); }
                             else other++;
                         }
-                        L("  Assinaturas validas: " + ok + "   sem assinatura própria (verificados pelo Windows Update): " + other + "   alterados/não confiáveis: " + tampered);
-                        if (tampered > 0) L("  BLOQUEADO: " + tampered + " arquivo(s) do Windows Update com hash/assinatura inválidos. Esses drivers não foram instalados.");
+                        L("  Valid signatures: " + ok + "   without their own signature (verified by Windows Update): " + other + "   altered/untrusted: " + tampered);
+                        if (tampered > 0) L("  BLOCKED: " + tampered + " Windows Update file(s) with an invalid hash/signature. These drivers were not installed.");
                         else
                         {
-                            L("6/7  Instalando os drivers do Windows Update...");
+                            L("6/7  Installing the Windows Update drivers...");
                             object inst = Cm(session, "CreateUpdateInstaller");
                             Sp(inst, "Updates", coll);
                             try { Sp(inst, "AllowSourcePrompts", false); } catch (Exception) { }
@@ -730,8 +732,8 @@ namespace BunoTunner
                             {
                                 object ur = Cm(ir, "GetUpdateResult", i);
                                 int rc = Convert.ToInt32(Gp(ur, "ResultCode"));
-                                if (rc == 2 || rc == 3) { good++; L("  Instalado: " + list[i].Title); }
-                                else { fail++; L("  FALHOU (código " + rc + ", 0x" + Convert.ToInt32(Gp(ur, "HResult")).ToString("X8") + "): " + list[i].Title); }
+                                if (rc == 2 || rc == 3) { good++; L("  Installed: " + list[i].Title); }
+                                else { fail++; L("  FAILED (code " + rc + ", 0x" + Convert.ToInt32(Gp(ur, "HResult")).ToString("X8") + "): " + list[i].Title); }
                             }
                             try { reboot = Convert.ToBoolean(Gp(ir, "RebootRequired")); } catch (Exception) { }
                         }
@@ -739,25 +741,25 @@ namespace BunoTunner
                 }
                 if (cat.Count > 0)
                 {
-                    L("7/7  Catálogo: baixando, conferindo hash SHA-1 + assinatura da Microsoft + ID do dispositivo, e instalando...");
+                    L("7/7  Catalog: downloading, checking the SHA-1 hash + Microsoft signature + device ID, and installing...");
                     // links de todos antes de instalar o primeiro: instalar driver de rede, chipset ou PCIe derruba a internet por alguns segundos
                     foreach (MuCatalog.Cand c in cat) { string le; MuCatalog.Links(c, out le); }
                     foreach (MuCatalog.Cand c in cat)
                     {
                         bool ok, rb;
                         string r = MuCatalog.Install(c, L, out ok, out rb);
-                        if (ok) good++; else if (r.StartsWith("FALHOU") || r.StartsWith("BLOQUEADO")) fail++;
+                        if (ok) good++; else if (r.StartsWith(MuCatalog.RFail) || r.StartsWith(MuCatalog.RBlock)) fail++;
                         if (rb) reboot = true;
                         L("  " + c.D.Name + ": " + r);
                     }
                 }
-                result = "Concluído: " + good + " instalado(s), " + fail + " com falha." + (reboot ? " REINICIE o Windows para terminar." : "");
+                result = "Done: " + good + " installed, " + fail + " failed." + (reboot ? " RESTART Windows to finish." : "");
                 L(result);
                 done(result);
             }
             catch (Exception ex)
             {
-                result = "Erro: " + Why(ex);
+                result = "Error: " + Why(ex);
                 log(result); ToFile(result);
                 done(result);
             }
@@ -932,15 +934,15 @@ namespace BunoTunner
 
         static VItem Nvidia(VGpu g, Action<string> log)
         {
-            VItem it = new VItem(); it.Title = "Driver de video NVIDIA (" + g.Name + ")"; it.Pub = "NVIDIA"; it.Page = "https://www.nvidia.com/Download/index.aspx";
+            VItem it = new VItem(); it.Title = "NVIDIA graphics driver (" + g.Name + ")"; it.Pub = "NVIDIA"; it.Page = "https://www.nvidia.com/Download/index.aspx";
             it.Inst = NvVer(g.Drv);
             string ps, pf;
-            if (!NvIds(g.Name, out ps, out pf)) { log("NVIDIA: não encontrei '" + g.Name + "' na lista de produtos do site da NVIDIA."); return it; }
+            if (!NvIds(g.Name, out ps, out pf)) { log("NVIDIA: could not find '" + g.Name + "' in the product list on the NVIDIA website."); return it; }
             string j = Http("https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&psid=" + ps + "&pfid=" + pf +
                 "&osID=" + (Win11() ? "135" : "57") + "&languageCode=1033&beta=0&isWHQL=0&dltype=-1&dch=1&upCRD=0&qnf=0&sort1=0&numberOfResults=1", null);
             Match v = Regex.Match(j, "\"Version\"\\s*:\\s*\"([0-9.]+)\"");
             Match u = Regex.Match(j, "\"DownloadURL\"\\s*:\\s*\"([^\"]+)\"");
-            if (!v.Success || !u.Success) { log("NVIDIA: o site não devolveu nenhum driver para esta placa."); return it; }
+            if (!v.Success || !u.Success) { log("NVIDIA: the site returned no driver for this card."); return it; }
             it.Latest = v.Groups[1].Value;
             it.Url = u.Groups[1].Value.Replace("\\/", "/");
             if (it.Url.StartsWith("http:", StringComparison.OrdinalIgnoreCase)) it.Url = "https:" + it.Url.Substring(5);
@@ -964,13 +966,13 @@ namespace BunoTunner
 
         static VItem AmdGpu(VGpu g, Action<string> log)
         {
-            VItem it = new VItem(); it.Title = "Driver de video AMD Radeon (" + g.Name + ")"; it.Pub = "Advanced Micro Devices"; it.Referer = "https://www.amd.com/";
+            VItem it = new VItem(); it.Title = "AMD Radeon graphics driver (" + g.Name + ")"; it.Pub = "Advanced Micro Devices"; it.Referer = "https://www.amd.com/";
             it.Page = "https://www.amd.com/en/support/download/drivers.html";
             string v = InstalledVer("AMD Software");
             if (v != null && !Regex.IsMatch(v, "^\\d+\\.\\d+\\.\\d+$")) v = null;
             it.Inst = v;
             Match m = Regex.Match(g.Name ?? "", "RX\\s*(\\d{3,4})\\s*(XTX|XT|GRE)?", RegexOptions.IgnoreCase);
-            if (!m.Success) { log("AMD: não reconheci o modelo '" + g.Name + "' (GPU integrada?). Use o site da AMD."); return it; }
+            if (!m.Success) { log("AMD: did not recognize the model '" + g.Name + "' (integrated GPU?). Use the AMD website."); return it; }
             string num = m.Groups[1].Value, suf = m.Groups[2].Value.ToLowerInvariant();
             string slug = "amd-radeon-rx-" + num + (suf.Length > 0 ? "-" + suf : "");
             string ser = num.Substring(0, 1) + (num.Length == 4 ? "000" : "00");
@@ -988,13 +990,13 @@ namespace BunoTunner
                 }
                 catch (Exception) { }
             }
-            if (it.Latest == null) log("AMD: não consegui ler a página de drivers do modelo '" + g.Name + "'.");
+            if (it.Latest == null) log("AMD: could not read the driver page for model '" + g.Name + "'.");
             return it;
         }
 
         static VItem AmdChipset(Action<string> log)
         {
-            VItem it = new VItem(); it.Title = "Driver de chipset AMD"; it.Pub = "Advanced Micro Devices"; it.Referer = "https://www.amd.com/";
+            VItem it = new VItem(); it.Title = "AMD chipset driver"; it.Pub = "Advanced Micro Devices"; it.Referer = "https://www.amd.com/";
             it.Page = "https://www.amd.com/en/support/download/drivers.html";
             it.Inst = InstalledVer("AMD Chipset Software");
             string[] mob = { "https://www.amd.com/en/support/chipsets/socket-fp5-mobile/amd-ryzen-and-athlon-mobile-chipset" };
@@ -1013,7 +1015,7 @@ namespace BunoTunner
                 }
                 catch (Exception) { }
             }
-            if (it.Latest == null) log("AMD: não consegui ler a página do driver de chipset.");
+            if (it.Latest == null) log("AMD: could not read the chipset driver page.");
             return it;
         }
 
@@ -1049,7 +1051,7 @@ namespace BunoTunner
                 if (o != null && IntelVer(o) != null) return o;
             }
             catch (Exception) { }
-            log("Intel: o site recusou a consulta automática (" + err + "). Abra a página oficial para baixar.");
+            log("Intel: the website refused the automatic query (" + err + "). Open the official page to download.");
             return null;
         }
 
@@ -1091,7 +1093,7 @@ namespace BunoTunner
                 if (it.Url.StartsWith("http:", StringComparison.OrdinalIgnoreCase)) it.Url = "https:" + it.Url.Substring(5);
                 break;
             }
-            if (it.Latest == null) { log("Intel: a página não trouxe a versão (o site da Intel pode ter mudado)."); it.Page = url; }
+            if (it.Latest == null) { log("Intel: the page did not include the version (the Intel website may have changed)."); it.Page = url; }
         }
 
         // pagina de downloads de video da Intel conforme o modelo: Arc / Iris Xe, UHD 7xx (11a-14a geracao) ou HD/UHD 6xx e anteriores
@@ -1106,7 +1108,7 @@ namespace BunoTunner
 
         static VItem IntelGpu(VGpu g, string id, Action<string> log)
         {
-            VItem it = new VItem(); it.Title = "Driver de video Intel (" + g.Name + ")";
+            VItem it = new VItem(); it.Title = "Intel graphics driver (" + g.Name + ")";
             it.Inst = g.Drv;
             IntelRead(id, it, log);
             return it;
@@ -1166,7 +1168,7 @@ namespace BunoTunner
 
         static VItem IntelChipset(Action<string> log)
         {
-            VItem it = new VItem(); it.Title = "Driver de chipset Intel (Chipset Device Software)";
+            VItem it = new VItem(); it.Title = "Intel chipset driver (Chipset Device Software)";
             it.Inst = IntelChipsetVer();
             IntelRead("19347", it, log);
             return it;
@@ -1184,7 +1186,7 @@ namespace BunoTunner
             using (WebResponse rs = rq.GetResponse())
             {
                 total = rs.ContentLength;
-                log("Baixando " + Path.GetFileName(dst) + (total > 0 ? " (" + (total / 1048576) + " MB)..." : "..."));
+                log("Downloading " + Path.GetFileName(dst) + (total > 0 ? " (" + (total / 1048576) + " MB)..." : "..."));
                 using (Stream src = rs.GetResponseStream())
                 using (FileStream fs = new FileStream(dst, FileMode.Create, FileAccess.Write))
                 {
@@ -1200,7 +1202,7 @@ namespace BunoTunner
                     }
                 }
             }
-            if (got < 1048576 || (total > 0 && got != total)) { try { File.Delete(dst); } catch (Exception) { } throw new Exception("download incompleto ou inválido");
+            if (got < 1048576 || (total > 0 && got != total)) { try { File.Delete(dst); } catch (Exception) { } throw new Exception("incomplete or invalid download");
             }
             return dst;
         }
@@ -1213,7 +1215,7 @@ namespace BunoTunner
                 "'; $s.Status.ToString() + '|' + $s.SignerCertificate.Subject\"", 600000, out c).Trim();
             string[] p = o.Split(new char[] { '|' }, 2);
             bool ok = p.Length == 2 && p[0] == "Valid" && p[1].IndexOf(publisher, StringComparison.OrdinalIgnoreCase) >= 0;
-            log(ok ? "Assinatura digital valida: " + publisher + "." : "Assinatura digital NÃO confere (" + o + ").");
+            log(ok ? "Valid digital signature: " + publisher + "." : "The digital signature does NOT match (" + o + ").");
             return ok;
         }
 
@@ -1226,39 +1228,39 @@ namespace BunoTunner
         {
             if (it.Latest == null)
             {
-                log(it.Title + ": não foi possível consultar a versão automaticamente.");
-                if (install && it.Page != null && confirm("Não consegui consultar a versão mais recente de:\n" + it.Title + "\n\nAbrir a página oficial de downloads no navegador?")) OpenPage(it.Page);
+                log(it.Title + ": could not check the version automatically.");
+                if (install && it.Page != null && confirm("Could not check the latest version of:\n" + it.Title + "\n\nOpen the official download page in the browser?")) OpenPage(it.Page);
                 return;
             }
             bool known = it.Inst != null;
-            if (known && Cmp(it.Inst, it.Latest) >= 0) { log(it.Title + ": já está atualizado (" + it.Inst + ")."); return; }
-            log(it.Title + ": instalada " + (known ? it.Inst : "(não identificada)") + " -> mais recente " + it.Latest + ".");
+            if (known && Cmp(it.Inst, it.Latest) >= 0) { log(it.Title + ": already up to date (" + it.Inst + ")."); return; }
+            log(it.Title + ": installed " + (known ? it.Inst : "(not identified)") + " -> latest " + it.Latest + ".");
             if (!install) return;
             if (it.Url == null)
             {
-                if (it.Page != null && confirm(it.Title + "\n\nVersão instalada: " + (known ? it.Inst : "não identificada") + "\nVersão mais recente no site da fabricante: " + it.Latest +
-                    "\n\nNão encontrei o link direto do instalador. Abrir a página oficial de downloads no navegador?")) OpenPage(it.Page);
+                if (it.Page != null && confirm(it.Title + "\n\nInstalled version: " + (known ? it.Inst : "not identified") + "\nLatest version on the manufacturer's website: " + it.Latest +
+                    "\n\nCould not find the direct link to the installer. Open the official download page in the browser?")) OpenPage(it.Page);
                 return;
             }
-            if (!confirm(it.Title + "\n\nVersão instalada: " + (known ? it.Inst : "não identificada") + "\nVersão mais recente no site da fabricante: " + it.Latest +
-                "\n\nBaixar o instalador oficial e abrir a instalação normal para você concluir?")) { log("Ignorado."); return; }
+            if (!confirm(it.Title + "\n\nInstalled version: " + (known ? it.Inst : "not identified") + "\nLatest version on the manufacturer's website: " + it.Latest +
+                "\n\nDownload the official installer and open the normal installation for you to finish?")) { log("Skipped."); return; }
             string file = Download(it, log);
-            if (!Signed(file, it.Pub, log)) { try { File.Delete(file); } catch (Exception) { } log("Instalador apagado por segurança. Nada foi executado."); return; }
-            log("Abrindo o instalador. Conclua a instalação na janela da fabricante...");
+            if (!Signed(file, it.Pub, log)) { try { File.Delete(file); } catch (Exception) { } log("Installer deleted for safety. Nothing was run."); return; }
+            log("Opening the installer. Finish the installation in the manufacturer's window...");
             try
             {
                 ProcessStartInfo psi = new ProcessStartInfo(file); psi.UseShellExecute = true; psi.Verb = "runas";
                 using (Process p = Process.Start(psi)) { if (p != null) p.WaitForExit(); }
-                log("Instalador fechado.");
+                log("Installer closed.");
             }
-            catch (Exception ex) { log("Não foi possível abrir o instalador: " + ex.Message); }
+            catch (Exception ex) { log("Could not open the installer: " + ex.Message); }
         }
 
         public static void Run(bool install, Action<string> log, Func<string, bool> confirm, Action done)
         {
             try
             {
-                log("Consultando os sites das fabricantes...");
+                log("Checking the manufacturers' websites...");
                 List<VItem> items = new List<VItem>();
                 bool nv = false, amdGpu = false; HashSet<string> intelIds = new HashSet<string>();
                 foreach (VGpu g in Gpus())
@@ -1269,26 +1271,26 @@ namespace BunoTunner
                         else if (g.Ven == "1002" && !amdGpu && Regex.IsMatch(g.Name ?? "", "RX", RegexOptions.IgnoreCase)) { amdGpu = true; items.Add(AmdGpu(g, log)); }
                         else if (g.Ven == "8086") { string iid = IntelId(g.Name); if (intelIds.Add(iid)) items.Add(IntelGpu(g, iid, log)); }
                     }
-                    catch (Exception ex) { log("Falha ao consultar " + g.Name + ": " + ex.Message); }
+                    catch (Exception ex) { log("Failed to check " + g.Name + ": " + ex.Message); }
                 }
                 string cpu = CpuVendor();
                 if (cpu.IndexOf("AMD", StringComparison.OrdinalIgnoreCase) >= 0 || cpu.IndexOf("Advanced Micro", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    try { items.Add(AmdChipset(log)); } catch (Exception ex) { log("Falha ao consultar o chipset AMD: " + ex.Message); }
+                    try { items.Add(AmdChipset(log)); } catch (Exception ex) { log("Failed to check the AMD chipset: " + ex.Message); }
                 }
                 else if (cpu.IndexOf("Intel", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    try { items.Add(IntelChipset(log)); } catch (Exception ex) { log("Falha ao consultar o chipset Intel: " + ex.Message); }
+                    try { items.Add(IntelChipset(log)); } catch (Exception ex) { log("Failed to check the Intel chipset: " + ex.Message); }
                 }
-                if (items.Count == 0) log("Nenhuma placa de video NVIDIA/AMD/Intel ou chipset AMD/Intel identificado.");
+                if (items.Count == 0) log("No NVIDIA/AMD/Intel graphics card or AMD/Intel chipset identified.");
                 foreach (VItem it in items)
                 {
                     try { Offer(it, install, log, confirm); }
-                    catch (Exception ex) { log(it.Title + ": falhou (" + ex.Message + ")."); }
+                    catch (Exception ex) { log(it.Title + ": failed (" + ex.Message + ")."); }
                 }
-                log("Concluído.");
+                log("Done.");
             }
-            catch (Exception ex) { log("Erro: " + ex.Message); }
+            catch (Exception ex) { log("Error: " + ex.Message); }
             finally { done(); }
         }
     }

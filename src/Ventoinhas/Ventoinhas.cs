@@ -47,15 +47,15 @@ namespace BunoTunner
             {
                 if (Gpu != null) return "GPU";
                 string n = (Custom + " " + Name).ToLower();
-                if (n.Contains("pump") || n.Contains("aio") || n.Contains("water") || n.Contains("liquid") || n.Contains("bomba")) return "Bomba/AIO";
+                if (n.Contains("pump") || n.Contains("aio") || n.Contains("water") || n.Contains("liquid") || n.Contains("bomba")) return "Pump/AIO";
                 if (n.Contains("cpu") || n.Contains("proc")) return "CPU";
                 if (n.Contains("chassis") || n.Contains("system") || n.Contains("sys") || n.Contains("case") || n.Contains("front") || n.Contains("rear") ||
-                    n.Contains("top") || n.Contains("cha") || n.Contains("gabinete") || n.Contains("frontal") || n.Contains("traseira")) return "Gabinete";
-                return "Outra";
+                    n.Contains("top") || n.Contains("cha") || n.Contains("gabinete") || n.Contains("frontal") || n.Contains("traseira")) return "Case";
+                return "Other";
             }
         }
         // minimo de seguranca: bomba de AIO nunca abaixo de 60%
-        public int MinPct { get { string r = RoleName; return r == "GPU" ? 0 : (r == "Bomba/AIO" ? 60 : 20); } }
+        public int MinPct { get { string r = RoleName; return r == "GPU" ? 0 : (r == "Pump/AIO" ? 60 : 20); } }
 
         public int? Pct()
         {
@@ -77,17 +77,17 @@ namespace BunoTunner
                 try { Ctl.Control.SetSoftware(pct); msg = "OK: " + pct + "%"; return true; }
                 catch (Exception ex) { msg = ex.Message; return false; }
             }
-            msg = "Esta ventoinha e somente leitura."; return false;
+            msg = "This fan is read-only."; return false;
         }
         public bool Auto(out string msg)
         {
             if (Gpu != null) return Gpu.SetFanAuto(out msg);
             if (Ctl != null && Ctl.Control != null)
             {
-                try { Ctl.Control.SetDefault(); msg = "OK: automático"; return true; }
+                try { Ctl.Control.SetDefault(); msg = "OK: automatic"; return true; }
                 catch (Exception ex) { msg = ex.Message; return false; }
             }
-            msg = "Esta ventoinha e somente leitura."; return false;
+            msg = "This fan is read-only."; return false;
         }
     }
 
@@ -110,7 +110,7 @@ namespace BunoTunner
             built = true;
             foreach (Gpu g in SensorHub.Gpus)
             {
-                FanCh c = new FanCh(); c.Gpu = g; c.Name = "Ventoinhas da GPU"; c.Origin = g.Name; c.Key = "gpu:" + g.Name;
+                FanCh c = new FanCh(); c.Gpu = g; c.Name = "GPU fans"; c.Origin = g.Name; c.Key = "gpu:" + g.Name;
                 All.Add(c);
             }
             List<Sn> used = new List<Sn>();
@@ -295,7 +295,7 @@ namespace BunoTunner
         Dictionary<FanCh, ListViewItem> items = new Dictionary<FanCh, ListViewItem>();
         List<FanCh> identList = new List<FanCh>();
         DateTime identUntil = DateTime.MinValue;
-        LTip tip = new LTip();
+        ToolTip tip = new ToolTip();
 
         public FanPage()
         {
@@ -340,7 +340,7 @@ namespace BunoTunner
             int n = 0, tot = 0;
             foreach (FanCh c in FanHub.All) if (c.Controllable) tot++;
             foreach (ListViewItem it in lv.SelectedItems) { FanCh c = it.Tag as FanCh; if (c != null && c.Controllable) n++; }
-            lblSel.Text = n + Lang.Pick(" de ", " of ") + tot + Lang.Pick(" controláveis selecionadas", " controllable selected");
+            lblSel.Text = n + " of " + tot + " controllable selected";
             lblSel.ForeColor = n > 0 ? Xp.GroupText : Xp.Dim;
         }
 
@@ -348,64 +348,64 @@ namespace BunoTunner
 
         void BuildList()
         {
-            XpGroup g = new XpGroup(); gList = g; g.Title = "Ventoinhas detectadas (Ctrl/Shift = várias)"; g.SetBounds(0, 0, 676, 286); g.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            XpGroup g = new XpGroup(); gList = g; g.Title = "Detected fans (Ctrl/Shift = several)"; g.SetBounds(0, 0, 676, 286); g.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             ((XpList)lv).AutoFit = true; ((XpList)lv).SelfLayout = true; ((XpList)lv).Fitted += delegate { Relayout(); }; lv.SetBounds(10, 54, 656, 188); lv.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; lv.View = View.Details; lv.FullRowSelect = true; lv.GridLines = true;
             lv.MultiSelect = true; lv.HideSelection = false; lv.BackColor = Xp.EditBg; lv.Font = Xp.Ui;
-            lv.Columns.Add("Ventoinha", 150); lv.Columns.Add("Tipo", 80); lv.Columns.Add("Origem", 226); lv.Columns.Add("RPM", 60);
-            lv.Columns.Add("%", 50); lv.Columns.Add("Modo", 86); lv.ShowItemToolTips = true;
+            lv.Columns.Add("Fan", 150); lv.Columns.Add("Type", 80); lv.Columns.Add("Source", 226); lv.Columns.Add("RPM", 60);
+            lv.Columns.Add("%", 50); lv.Columns.Add("Mode", 86); lv.ShowItemToolTips = true;
             UI.DoubleBuffer(lv);
             g.Controls.Add(lv);
             foreach (FanCh c in FanHub.All)
             {
-                ListViewItem it = new ListViewItem(new string[] { c.Display, c.Controllable ? c.RoleName : c.RoleName + " (só leitura)", c.Origin, "-", "-", "-" });
+                ListViewItem it = new ListViewItem(new string[] { c.Display, c.Controllable ? c.RoleName : c.RoleName + " (read-only)", c.Origin, "-", "-", "-" });
                 it.Tag = c;
                 if (!c.Controllable) it.ForeColor = Xp.Dim;
                 lv.Items.Add(it); items[c] = it;
             }
             if (FanHub.All.Count == 0)
-                lv.Items.Add(new ListViewItem(new string[] { "Nenhuma ventoinha encontrada", "", "A placa-mãe pode não expor as ventoinhas ao Windows", "", "", "" }));
+                lv.Items.Add(new ListViewItem(new string[] { "No fan found", "", "The motherboard may not expose the fans to Windows", "", "", "" }));
             lblSel = UI.Lbl(g, "", 10, 27, Xp.UiBold, Xp.Dim); lblSel.AutoSize = false; lblSel.SetBounds(10, 27, 400, 18); lblSel.Visible = false;
             lv.DoubleClick += delegate { Rename(); };
             lv.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Control && e.KeyCode == Keys.A) { foreach (ListViewItem x in lv.Items) x.Selected = true; e.Handled = true; } else if (e.KeyCode == Keys.F2) { Rename(); e.Handled = true; } };
-            XpButton bId = UI.Btn(g, "Identificar", 420, 22, 100, delegate { Identify(); }); bId.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            XpButton bAuto = UI.Btn(g, "Tudo automático", 526, 22, 140, delegate { AllAuto(); }); bAuto.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            Label h = UI.Lbl(g, "Identificar = liga as selecionadas a 100% por 5 s para você descobrir qual é qual.  Botão direito na lista: selecionar por tipo (CPU, bombas, gabinete) ou renomear (inclua CPU, Bomba ou Gabinete no nome).", 10, 248, Xp.Ui, Xp.Dim);
+            XpButton bId = UI.Btn(g, "Identify", 420, 22, 100, delegate { Identify(); }); bId.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            XpButton bAuto = UI.Btn(g, "All automatic", 526, 22, 140, delegate { AllAuto(); }); bAuto.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            Label h = UI.Lbl(g, "Identify = runs the selected fans at 100% for 5 s so you can tell which is which.  Right-click the list: select by type (CPU, pumps, case) or rename (include CPU, Pump or Case in the name).", 10, 248, Xp.Ui, Xp.Dim);
             lblHint = h; h.Visible = false; h.AutoSize = false; h.SetBounds(10, 248, 656, 32);
-            tip.SetToolTip(lv, "Identificar = liga as selecionadas a 100% por 5 s para você descobrir qual é qual. Botão direito: selecionar por tipo ou renomear. RPM = giros por minuto. % = potência enviada. \"só leitura\" = a placa-mãe não permite controle por software. Atalhos: Ctrl+A seleciona tudo; F2 ou duplo clique renomeia.");
+            tip.SetToolTip(lv, "Identify = runs the selected ones at 100% for 5 s so you can find out which is which. Right-click: select by type or rename. RPM = revolutions per minute. % = power sent. \"read only\" = the motherboard does not allow software control. Shortcuts: Ctrl+A selects all; F2 or double-click renames.");
             Controls.Add(g);
         }
 
         void BuildMenu()
         {
             ContextMenuStrip m = new ContextMenuStrip(); m.RenderMode = ToolStripRenderMode.System;
-            m.Items.Add("Selecionar todas", null, delegate { foreach (ListViewItem x in lv.Items) x.Selected = true; });
-            m.Items.Add("Selecionar só as controláveis", null, delegate
+            m.Items.Add("Select all", null, delegate { foreach (ListViewItem x in lv.Items) x.Selected = true; });
+            m.Items.Add("Select only the controllable ones", null, delegate
             {
                 foreach (ListViewItem x in lv.Items) { FanCh f = x.Tag as FanCh; x.Selected = f != null && f.Controllable; }
             });
-            m.Items.Add("Inverter seleção", null, delegate { foreach (ListViewItem x in lv.Items) x.Selected = !x.Selected; });
+            m.Items.Add("Invert selection", null, delegate { foreach (ListViewItem x in lv.Items) x.Selected = !x.Selected; });
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add("Selecionar: CPU", null, delegate { SelectRole("CPU"); });
-            m.Items.Add("Selecionar: bombas / AIO", null, delegate { SelectRole("Bomba/AIO"); });
-            m.Items.Add("Selecionar: gabinete", null, delegate { SelectRole("Gabinete"); });
-            m.Items.Add("Selecionar: GPU", null, delegate { SelectRole("GPU"); });
+            m.Items.Add("Select: CPU", null, delegate { SelectRole("CPU"); });
+            m.Items.Add("Select: pumps / AIO", null, delegate { SelectRole("Pump/AIO"); });
+            m.Items.Add("Select: case", null, delegate { SelectRole("Case"); });
+            m.Items.Add("Select: GPU", null, delegate { SelectRole("GPU"); });
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add("Renomear...", null, delegate { Rename(); });
-            m.Items.Add("Identificar (100% por 5 s)", null, delegate { Identify(); });
-            Lang.Menu(m); lv.ContextMenuStrip = m;
+            m.Items.Add("Rename...", null, delegate { Rename(); });
+            m.Items.Add("Identify (100% for 5 s)", null, delegate { Identify(); });
+            lv.ContextMenuStrip = m;
         }
 
         XpOption optCurve; Panel pnlManual, pnlCurve; FanCurveEditor ed; ComboBox cbSrc; XpText txHyst, txUp, txDown; bool curveLoading;
 
         void BuildMode()
         {
-            XpGroup g = new XpGroup(); g.Title = "Modo das selecionadas"; g.SetBounds(0, 292, 676, 166); g.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; gMode = g;
-            optAuto = UI.Opt(g, "Automático", 14, 22, 110, true);
-            optManual = UI.Opt(g, "Fixo", 130, 22, 80, true);
-            optCurve = UI.Opt(g, "Curva", 216, 22, 90, true);
-            tip.SetToolTip(optAuto, "A placa-mãe ou o driver decide.");
-            tip.SetToolTip(optManual, "Velocidade sempre igual.");
-            tip.SetToolTip(optCurve, "Velocidade pela temperatura.");
+            XpGroup g = new XpGroup(); g.Title = "Mode of the selected fans"; g.SetBounds(0, 292, 676, 166); g.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; gMode = g;
+            optAuto = UI.Opt(g, "Automatic", 14, 22, 110, true);
+            optManual = UI.Opt(g, "Fixed", 130, 22, 80, true);
+            optCurve = UI.Opt(g, "Curve", 216, 22, 90, true);
+            tip.SetToolTip(optAuto, "The motherboard or driver decides.");
+            tip.SetToolTip(optManual, "Always the same speed.");
+            tip.SetToolTip(optCurve, "Speed follows temperature.");
 
             // ---- fixo ----
             pnlManual = new Panel(); pnlManual.BackColor = Color.Transparent; pnlManual.SetBounds(2, 44, 670, 90); pnlManual.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; g.Controls.Add(pnlManual);
@@ -420,28 +420,28 @@ namespace BunoTunner
                 UI.Btn(m, pv + "%", px, 6, 50, delegate { sl.Value = vv; optManual.Checked = true; }).Height = 24; px += 54;
             }
             txPct.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { optManual.Checked = true; ApplySel(); } };
-            UI.Lbl(m, "RPM alvo:", 12, 54);
+            UI.Lbl(m, "Target RPM:", 12, 54);
             txRpm = UI.Txt(m, 74, 50, 60, "1200");
             txRpm.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) ByRpm(); };
-            XpButton bRpm = UI.Btn(m, "Definir por RPM", 144, 48, 112, delegate { ByRpm(); });
-            tip.SetToolTip(bRpm, "Use \"Identificar\" antes para medir o RPM máximo.");
+            XpButton bRpm = UI.Btn(m, "Set by RPM", 144, 48, 112, delegate { ByRpm(); });
+            tip.SetToolTip(bRpm, "Use \"Identify\" first to measure the maximum RPM.");
 
             // ---- curva ----
             pnlCurve = new Panel(); pnlCurve.BackColor = Color.Transparent; pnlCurve.SetBounds(2, 44, 670, 214); pnlCurve.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; pnlCurve.Visible = false; g.Controls.Add(pnlCurve);
             Panel c = pnlCurve;
             ed = new FanCurveEditor(); ed.SetBounds(10, 2, 440, 188); c.Controls.Add(ed);
-            UI.Lbl(c, "Arraste os pontos  ·  duplo clique adiciona  ·  botão direito remove", 10, 194, Xp.Ui, Xp.Dim);
+            UI.Lbl(c, "Drag the points  ·  double-click adds  ·  right-click removes", 10, 194, Xp.Ui, Xp.Dim);
             int rx = 462;
             UI.Lbl(c, "Sensor:", rx, 6, Xp.UiBold);
             cbSrc = new ComboBox(); cbSrc.DropDownStyle = ComboBoxStyle.DropDownList; cbSrc.Font = Xp.Ui; cbSrc.SetBounds(rx, 24, 196, 22); cbSrc.DropDownWidth = 300; c.Controls.Add(cbSrc);
             FillSrc();
-            UI.Lbl(c, "Histerese", rx, 60); txHyst = UI.Txt(c, rx + 92, 56, 40, "3"); UI.Lbl(c, "\u00B0C", rx + 136, 60);
-            UI.Lbl(c, "Subida", rx, 86); txUp = UI.Txt(c, rx + 92, 82, 40, "2"); UI.Lbl(c, "s", rx + 136, 86);
-            UI.Lbl(c, "Descida", rx, 112); txDown = UI.Txt(c, rx + 92, 108, 40, "6"); UI.Lbl(c, "s", rx + 136, 112);
-            tip.SetToolTip(txHyst, "Só reduz a velocidade quando a temperatura cair isso abaixo do pico. Evita o sobe e desce.");
-            tip.SetToolTip(txUp, "Tempo para ir de 0 a 100%.");
-            tip.SetToolTip(txDown, "Tempo para ir de 100 a 0%.");
-            string[] pn = { "Silenciosa", "Equilibrada", "Desempenho" };
+            UI.Lbl(c, "Hysteresis", rx, 60); txHyst = UI.Txt(c, rx + 92, 56, 40, "3"); UI.Lbl(c, "\u00B0C", rx + 136, 60);
+            UI.Lbl(c, "Ramp up", rx, 86); txUp = UI.Txt(c, rx + 92, 82, 40, "2"); UI.Lbl(c, "s", rx + 136, 86);
+            UI.Lbl(c, "Ramp down", rx, 112); txDown = UI.Txt(c, rx + 92, 108, 40, "6"); UI.Lbl(c, "s", rx + 136, 112);
+            tip.SetToolTip(txHyst, "Only lowers the speed when the temperature drops this much below the peak. Avoids up-and-down.");
+            tip.SetToolTip(txUp, "Time to go from 0 to 100%.");
+            tip.SetToolTip(txDown, "Time to go from 100 to 0%.");
+            string[] pn = { "Quiet", "Balanced", "Performance" };
             for (int k = 0; k < 3; k++)
             {
                 int kk = k;
@@ -477,14 +477,14 @@ namespace BunoTunner
         {
             curveLoading = true;
             cbSrc.Items.Clear();
-            cbSrc.Items.Add(new SrcItem("auto", Lang.T("Automático (CPU ou GPU)")));
+            cbSrc.Items.Add(new SrcItem("auto", "Automatic (CPU or GPU)"));
             cbSrc.Items.Add(new SrcItem("cpu", "CPU"));
             cbSrc.Items.Add(new SrcItem("gpu", "GPU"));
-            cbSrc.Items.Add(new SrcItem("max", Lang.T("Maior entre CPU e GPU")));
+            cbSrc.Items.Add(new SrcItem("max", "Highest of CPU and GPU"));
             try
             {
                 foreach (Sn x in SensorHub.PcSensors)
-                    if (x.IsRealTemp && x.Area != "CPU") cbSrc.Items.Add(new SrcItem("sn:" + x.Key, x.Name + "  (" + Lang.T(x.Area) + ")"));
+                    if (x.IsRealTemp && x.Area != "CPU") cbSrc.Items.Add(new SrcItem("sn:" + x.Key, x.Name + "  (" + x.Area + ")"));
             }
             catch (Exception) { }
             cbSrc.SelectedIndex = 0;
@@ -532,7 +532,7 @@ namespace BunoTunner
             Settings.Set("fan.curve.last", ed.Curve.Save());
             List<FanCh> sel = Selected(); int n = 0;
             foreach (FanCh c in sel) if (c.Mode == 2) { SetCurve(c, ed.Curve.Clone()); n++; }
-            if (n > 0) Msg(Lang.T("Curva atualizada em") + " " + n + " " + Lang.T("ventoinha(s)."), false);
+            if (n > 0) Msg("Curve updated on " + n + " fan(s).", false);
         }
 
         void SetCurve(FanCh c, FanCurve f)
@@ -566,12 +566,12 @@ namespace BunoTunner
 
         void BuildApply()
         {
-            XpGroup g = new XpGroup(); g.Title = "Aplicar"; g.SetBounds(0, 464, 676, 80); g.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; gApply = g;
-            UI.Btn(g, "Aplicar nas selecionadas", 10, 20, 170, delegate { ApplySel(); }).Height = 26;
-            chkSafe = UI.Opt(g, "Segurança: forcar 100% se a temperatura passar de", 10, 54, 320, false); chkSafe.Checked = true;
+            XpGroup g = new XpGroup(); g.Title = "Apply"; g.SetBounds(0, 464, 676, 80); g.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; gApply = g;
+            UI.Btn(g, "Apply to selected", 10, 20, 170, delegate { ApplySel(); }).Height = 26;
+            chkSafe = UI.Opt(g, "Safety: force 100% if the temperature goes above", 10, 54, 320, false); chkSafe.Checked = true;
             txSafe = UI.Txt(g, 336, 51, 40, "85"); UI.Lbl(g, "\u00B0C", 380, 55);
-            chkRestore = UI.Opt(g, "Voltar tudo ao automático ao fechar", 420, 54, 250, false); chkRestore.Checked = true;
-            tip.SetToolTip(chkSafe, "Se esquentar demais, as ventoinhas vão a 100% mesmo no modo manual.");
+            chkRestore = UI.Opt(g, "Return everything to automatic on close", 420, 54, 250, false); chkRestore.Checked = true;
+            tip.SetToolTip(chkSafe, "If it gets too hot, the fans go to 100% even in manual mode.");
             Controls.Add(g);
             lblMsg = UI.Lbl(this, "", 0, 474, Xp.UiBold, Xp.Good);
             lblMsg.AutoSize = false; lblMsg.SetBounds(0, 548, 676, 38); lblMsg.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -609,25 +609,25 @@ namespace BunoTunner
                 bool on = c != null && c.Controllable && c.RoleName == role;
                 it.Selected = on; if (on) n++;
             }
-            Msg(n > 0 ? n + " ventoinha(s) do tipo \"" + role + "\" selecionada(s)." : "Nenhuma ventoinha controlável do tipo \"" + role + "\" (renomeie as suas para classificar).", n == 0);
+            Msg(n > 0 ? n + " fan(s) of type \"" + role + "\" selected." : "No controllable fan of type \"" + role + "\" (rename yours to classify).", n == 0);
         }
 
         void Rename()
         {
-            if (lv.SelectedItems.Count == 0) { Msg("Selecione uma ventoinha para renomear.", true); return; }
+            if (lv.SelectedItems.Count == 0) { Msg("Select a fan to rename.", true); return; }
             ListViewItem it = lv.SelectedItems[0]; FanCh c = it.Tag as FanCh;
             if (c == null) return;
-            string r = PromptForm.Ask(FindForm(), "Renomear ventoinha", "Nome (inclua CPU, Bomba ou Gabinete para definir o tipo):", c.Display);
+            string r = PromptForm.Ask(FindForm(), "Rename fan", "Name (include CPU, Pump or Case to set the type):", c.Display);
             if (r == null) return;
             c.Custom = (r == c.Name) ? "" : r;
             Settings.Set("fan.name." + c.Key, c.Custom);
-            it.Text = c.Display; it.SubItems[1].Text = Lang.T(c.Controllable ? c.RoleName : c.RoleName + " (só leitura)");
+            it.Text = c.Display; it.SubItems[1].Text = (c.Controllable ? c.RoleName : c.RoleName + " (read-only)");
         }
 
         void ApplySel()
         {
             List<FanCh> sel = Selected();
-            if (sel.Count == 0) { Msg("Selecione na lista pelo menos uma ventoinha controlável.", true); return; }
+            if (sel.Count == 0) { Msg("Select at least one controllable fan in the list.", true); return; }
             int ok = 0; string last = "";
             foreach (FanCh c in sel)
             {
@@ -643,7 +643,7 @@ namespace BunoTunner
                     last = m;
                 }
             }
-            Msg(ok + Lang.Pick(" de ", " of ") + sel.Count + " ventoinha(s) aplicada(s). " + last, ok == 0);
+            Msg(ok + " of " + sel.Count + " fan(s) applied. " + last, ok == 0);
         }
 
         void ByRpm()
@@ -657,23 +657,23 @@ namespace BunoTunner
                 string m; c.Set(c.Manual, out m); ok++;
             }
             if (ok > 0) optManual.Checked = true;
-            Msg(ok + " ajustada(s)." + (nomax > 0 ? " " + nomax + " sem RPM máximo medido: use \"Identificar\" antes." : ""), ok == 0);
+            Msg(ok + " adjusted." + (nomax > 0 ? " " + nomax + " no measured max RPM: use \"Identify\" first." : ""), ok == 0);
         }
 
         void Identify()
         {
             List<FanCh> sel = Selected();
-            if (sel.Count == 0) { Msg("Selecione pelo menos uma ventoinha controlável.", true); return; }
+            if (sel.Count == 0) { Msg("Select at least one controllable fan.", true); return; }
             foreach (FanCh c in sel) { string m; c.Set(100, out m); if (!identList.Contains(c)) identList.Add(c); }
             identUntil = DateTime.UtcNow.AddSeconds(5);
-            Msg("Selecionadas a 100% por 5 s. Veja/ouça qual acelerou e acompanhe o RPM na lista.", false);
+            Msg("Selected ones at 100% for 5 s. See/hear which one sped up and follow the RPM in the list.", false);
         }
 
         void AllAuto()
         {
             foreach (FanCh c in FanHub.All) if (c.Controllable) { c.Mode = 0; c.Boost = false; Settings.Set("fan.mode." + c.Key, ""); string m; c.Auto(out m); }
             optAuto.Checked = true;
-            Msg("Todas as ventoinhas voltaram ao automático.", false);
+            Msg("All fans went back to automatic.", false);
         }
 
         public void RestoreAll()
@@ -701,7 +701,7 @@ namespace BunoTunner
                     if (c.Mode == 1) c.Set(c.Manual, out m); else if (c.Mode == 2) c.CurOut = -1; else c.Auto(out m);
                 }
                 identList.Clear();
-                Msg("Identificação concluída: RPM máximo guardado (usado em \"Definir por RPM\").", false);
+                Msg("Identification finished: max RPM saved (used in \"Set by RPM\").", false);
             }
             bool safeOn = chkSafe.Checked; int safeT = UI.Int(txSafe, 85);
             foreach (FanCh c in FanHub.All)
@@ -712,7 +712,7 @@ namespace BunoTunner
                 float? t = TempOf(c);
                 if (safeOn && t.HasValue && t.Value >= safeT)
                 {
-                    if (!c.Boost) { c.Boost = true; string m1; c.Set(100, out m1); Msg("SEGURANÇA: " + c.Display + Lang.Pick(" a 100% (", " at 100% (") + t.Value.ToString("0") + " \u00B0C).", true); }
+                    if (!c.Boost) { c.Boost = true; string m1; c.Set(100, out m1); Msg("SECURITY: " + c.Display + " at 100% (" + t.Value.ToString("0") + " \u00B0C).", true); }
                     continue;
                 }
                 if (c.Boost) { if (t.HasValue && t.Value < safeT - 5) { c.Boost = false; c.Last = -1; } else continue; }
@@ -738,7 +738,7 @@ namespace BunoTunner
             if (!t.HasValue) return;   // sem leitura: mantem a ultima velocidade
             if (safeOn && t.Value >= safeT)
             {
-                if (!c.Boost) { c.Boost = true; string m1; c.Set(100, out m1); c.CurOut = 100; Msg("SEGURANÇA: " + c.Display + Lang.Pick(" a 100% (", " at 100% (") + t.Value.ToString("0") + " \u00B0C).", true); }
+                if (!c.Boost) { c.Boost = true; string m1; c.Set(100, out m1); c.CurOut = 100; Msg("SECURITY: " + c.Display + " at 100% (" + t.Value.ToString("0") + " \u00B0C).", true); }
                 return;
             }
             if (c.Boost) { if (t.Value < safeT - 5) c.Boost = false; else return; }
@@ -762,7 +762,7 @@ namespace BunoTunner
                 int? r = c.RpmNow(), p = c.Pct();
                 Util.SetSub(it, 3, r.HasValue ? r.Value.ToString() : "-");
                 Util.SetSub(it, 4, p.HasValue ? p.Value + "%" : "-");
-                Util.SetSub(it, 5, !c.Controllable ? "-" : (c.Boost ? "SEGURANÇA" : (c.Mode == 0 ? "Automático" : c.Mode == 2 ? "Curva" : "Fixo " + c.Manual + "%")));
+                Util.SetSub(it, 5, !c.Controllable ? "-" : (c.Boost ? "SECURITY" : (c.Mode == 0 ? "Automatic" : c.Mode == 2 ? "Curve" : "Fixed " + c.Manual + "%")));
                 Color rc = !c.Controllable ? Xp.Dim : c.Boost ? Xp.Bad : (c.Mode != 0 ? Xp.GroupText : (r.HasValue && r.Value == 0 && p.HasValue && p.Value >= 25 ? Xp.Bad : Xp.Text));   // vermelho = seguranca ou ventoinha parada com potencia
                 if (it.ForeColor != rc) it.ForeColor = rc;
             }

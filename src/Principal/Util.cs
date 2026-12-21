@@ -30,7 +30,7 @@ namespace BunoTunner
         }
 
         // troca o texto de uma coluna da lista so se mudou (evita piscar)
-        public static void SetSub(ListViewItem it, int i, string t) { t = Lang.T(t); if (it.SubItems[i].Text != t) it.SubItems[i].Text = t; }
+        public static void SetSub(ListViewItem it, int i, string t) { if (it.SubItems[i].Text != t) it.SubItems[i].Text = t; }
 
         // v1.66: texto livre que vai para o .ini dentro de listas ("~|~" separa itens e "~=~" separa campos): tira o "~" e as quebras de linha
         // (a mesma limpeza do nome do sensor no overlay); sem isso o texto era cortado ao reabrir

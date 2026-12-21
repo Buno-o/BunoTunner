@@ -93,7 +93,7 @@ namespace BunoTunner
                 Size us = TextRenderer.MeasureText(Unit, Xp.UiBold);
                 TextRenderer.DrawText(g, Unit, Xp.UiBold, new Point((int)(cx - us.Width / 2f), (int)(cy + rad * 0.22f + vs.Height - 2)), Xp.Dim);
             }
-            string capT = Lang.T(Caption);
+            string capT = Caption;
             Size cs = TextRenderer.MeasureText(capT, Xp.UiBold);
             TextRenderer.DrawText(g, capT, Xp.UiBold, new Point((int)(cx - cs.Width / 2f), (int)(cy - rad * 1.0f)), Xp.GroupText);
         }
@@ -122,18 +122,18 @@ namespace BunoTunner
                 g.ResetClip();
                 using (Pen bp = new Pen(Xp.TextBorder)) g.DrawPath(bp, gp);
             }
-            TextRenderer.DrawText(g, Lang.T(Caption), Xp.UiBold, new Rectangle(12, 5, Width - 16, 16), Xp.GroupText, TextFormatFlags.Left | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(g, Caption, Xp.UiBold, new Rectangle(12, 5, Width - 16, 16), Xp.GroupText, TextFormatFlags.Left | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
             Font vf = Small ? Xp.Ui : Xp.Big; Font own = null;
             if (!Small)
             {
-                string vt = Lang.T(Value); float sz = Xp.Big.Size; int avail = Width - 18;
+                string vt = Value; float sz = Xp.Big.Size; int avail = Width - 18;
                 while (sz > 8f && TextRenderer.MeasureText(g, vt, vf, new Size(10000, 100), TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Width > avail)
                 {
                     sz -= 0.5f; if (own != null) own.Dispose();
                     own = new Font(Xp.Big.FontFamily, sz, Xp.Big.Style); vf = own;
                 }
             }
-            TextRenderer.DrawText(g, Lang.T(Value), vf, new Rectangle(12, 22, Width - 16, Height - 24), Xp.Text, TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | (Small ? TextFormatFlags.Top : TextFormatFlags.VerticalCenter));
+            TextRenderer.DrawText(g, Value, vf, new Rectangle(12, 22, Width - 16, Height - 24), Xp.Text, TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | (Small ? TextFormatFlags.Top : TextFormatFlags.VerticalCenter));
             if (own != null) own.Dispose();
         }
     }
@@ -152,34 +152,34 @@ namespace BunoTunner
         public NetPage()
         {
             Size = new Size(676, 586); Dock = DockStyle.Fill;   // tamanho inicial = o da area da pagina, para os ancoramentos funcionarem
-            XpGroup g1 = new XpGroup(); g1.Title = "Teste de velocidade da internet"; g1.SetBounds(0, 0, 676, 300); g1.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            gauge.SetBounds(10, 24, 404, 266); gauge.Caption = "Pronto"; g1.Controls.Add(gauge);
+            XpGroup g1 = new XpGroup(); g1.Title = "Internet speed test"; g1.SetBounds(0, 0, 676, 300); g1.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            gauge.SetBounds(10, 24, 404, 266); gauge.Caption = "Ready"; g1.Controls.Add(gauge);
             lblPing = Card(g1, "Ping", 426, 26, 118, 62); lblJit = Card(g1, "Jitter", 546, 26, 118, 62);
             lblDown = Card(g1, "Download", 426, 94, 118, 62); lblUp = Card(g1, "Upload", 546, 94, 118, 62);
-            lblQual = Card(g1, "Avaliação da conexão", 426, 162, 238, 60); lblQual.Small = true; lblQual.Text = "Faça um teste para ver se a sua conexão serve para jogos, streaming e chamadas.";
-            bStart = UI.Btn(g1, "Iniciar teste", 426, 230, 238, delegate { Toggle(); });
+            lblQual = Card(g1, "Connection rating", 426, 162, 238, 60); lblQual.Small = true; lblQual.Text = "Run a test to see whether your connection suits gaming, streaming and calls.";
+            bStart = UI.Btn(g1, "Start test", 426, 230, 238, delegate { Toggle(); });
             bStart.Height = 32;
-            lblMsg = UI.Lbl(g1, "Mede ping, download e upload de verdade (servidor da Cloudflare).", 426, 268, Xp.Ui, Xp.Dim);
+            lblMsg = UI.Lbl(g1, "Measures real ping, download and upload (Cloudflare server).", 426, 268, Xp.Ui, Xp.Dim);
             lblMsg.AutoSize = false; lblMsg.SetBounds(426, 266, 238, 30);
             Controls.Add(g1);
 
-            XpGroup gh = new XpGroup(); gh.Title = "Histórico de testes"; gh.SetBounds(0, 306, 676, 118); gh.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            XpGroup gh = new XpGroup(); gh.Title = "Test history"; gh.SetBounds(0, 306, 676, 118); gh.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             ((XpList)lvHist).AutoFit = true; lvHist.SetBounds(12, 24, 560, 84); lvHist.View = View.Details; lvHist.FullRowSelect = true; lvHist.GridLines = true; lvHist.HideSelection = false;
             lvHist.BackColor = Xp.EditBg; lvHist.Font = Xp.Ui;
-            lvHist.Columns.Add("Data e hora", 150); lvHist.Columns.Add("Ping", 80); lvHist.Columns.Add("Jitter", 80); lvHist.Columns.Add("Download", 120); lvHist.Columns.Add("Upload", 120);
+            lvHist.Columns.Add("Date and time", 150); lvHist.Columns.Add("Ping", 80); lvHist.Columns.Add("Jitter", 80); lvHist.Columns.Add("Download", 120); lvHist.Columns.Add("Upload", 120);
             UI.DoubleBuffer(lvHist); gh.Controls.Add(lvHist);
-            UI.Btn(gh, "Copiar", 580, 24, 84, delegate { CopyHist(); }).Height = 26;
-            UI.Btn(gh, "Limpar", 580, 56, 84, delegate { lvHist.Items.Clear(); SaveHist(); }).Height = 26;
+            UI.Btn(gh, "Copy", 580, 24, 84, delegate { CopyHist(); }).Height = 26;
+            UI.Btn(gh, "Clear", 580, 56, 84, delegate { lvHist.Items.Clear(); SaveHist(); }).Height = 26;
             Controls.Add(gh);
             LoadHist();
 
-            XpGroup g2 = new XpGroup(); g2.Title = "Informações da rede"; g2.SetBounds(0, 430, 676, 156); g2.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            bInfo = UI.Btn(g2, "Mostrar informações da rede", 12, 24, 220, delegate { ShowInfo(); });
+            XpGroup g2 = new XpGroup(); g2.Title = "Network information"; g2.SetBounds(0, 430, 676, 156); g2.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            bInfo = UI.Btn(g2, "Show network information", 12, 24, 220, delegate { ShowInfo(); });
             bInfo.Height = 26;
-            bCopy = UI.Btn(g2, "Copiar", 238, 24, 80, delegate { try { if (tbInfo.Text.Length > 0) Clipboard.SetText(tbInfo.Text); } catch (Exception) { } });
-            bHide = UI.Btn(g2, "Ocultar", 324, 24, 80, delegate { tbInfo.Text = ""; tbInfo.Visible = false; lblHint.Visible = true; });
+            bCopy = UI.Btn(g2, "Copy", 238, 24, 80, delegate { try { if (tbInfo.Text.Length > 0) Clipboard.SetText(tbInfo.Text); } catch (Exception) { } });
+            bHide = UI.Btn(g2, "Hide", 324, 24, 80, delegate { tbInfo.Text = ""; tbInfo.Visible = false; lblHint.Visible = true; });
             bCopy.Height = bHide.Height = 26;
-            lblHint = UI.Lbl(g2, "Por privacidade, nada é mostrado até você clicar. Ao clicar aparecem dados pessoais (IPs, MAC, provedor, cidade, nome do Wi-Fi).", 12, 60, Xp.Ui, Xp.Dim);
+            lblHint = UI.Lbl(g2, "For privacy, nothing is shown until you click. Clicking reveals personal data (IPs, MAC, ISP, city, Wi-Fi name).", 12, 60, Xp.Ui, Xp.Dim);
             lblHint.AutoSize = false; lblHint.SetBounds(12, 58, 650, 36);
             tbInfo.Multiline = true; tbInfo.ReadOnly = true; tbInfo.ScrollBars = ScrollBars.Vertical; tbInfo.Font = new Font("Consolas", 9f);
             tbInfo.BackColor = Xp.EditBg; tbInfo.ForeColor = Xp.Text; tbInfo.SetBounds(12, 56, 652, 90); tbInfo.Visible = false; tbInfo.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -204,9 +204,9 @@ namespace BunoTunner
         {
             if (double.IsNaN(hDown) && double.IsNaN(hPing)) return "-";
             List<string> l = new List<string>();
-            if (!double.IsNaN(hPing)) l.Add(hPing <= 20 ? "Latência excelente para jogos online" : hPing <= 50 ? "Latência boa para jogos" : hPing <= 100 ? "Latência regular (jogos competitivos podem sofrer)" : "Latência alta");
-            if (!double.IsNaN(hDown)) l.Add(hDown >= 100 ? "download ótimo (4K e downloads rápidos)" : hDown >= 25 ? "download bom para streaming em HD" : hDown >= 5 ? "download básico" : "download lento");
-            if (!double.IsNaN(hUp) && hUp < 3) l.Add("upload baixo (chamadas de video e envios podem engasgar)");
+            if (!double.IsNaN(hPing)) l.Add(hPing <= 20 ? "Excellent latency for online games" : hPing <= 50 ? "Good latency for games" : hPing <= 100 ? "Fair latency (competitive games may suffer)" : "High latency");
+            if (!double.IsNaN(hDown)) l.Add(hDown >= 100 ? "excellent download (4K and fast downloads)" : hDown >= 25 ? "good download for HD streaming" : hDown >= 5 ? "basic download" : "slow download");
+            if (!double.IsNaN(hUp) && hUp < 3) l.Add("low upload (video calls and uploads may stutter)");
             return string.Join("; ", l.ToArray()) + ".";
         }
 
@@ -215,6 +215,7 @@ namespace BunoTunner
             foreach (string row in Settings.Get("net.hist", "").Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string[] f = row.Split('|'); if (f.Length < 5) continue;
+                f[0] = Regex.Replace(f[0], @"^(\d\d)/(\d\d)/(\d{4})", "$3-$2-$1");   // v1.69: data gravada ate a v1.68 (dia/mes/ano)
                 lvHist.Items.Add(new ListViewItem(f));
             }
         }
@@ -230,7 +231,7 @@ namespace BunoTunner
         }
         void AddHist()
         {
-            ListViewItem it = new ListViewItem(new string[] { DateTime.Now.ToString("dd/MM/yyyy HH:mm"),
+            ListViewItem it = new ListViewItem(new string[] { DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
                 double.IsNaN(hPing) ? "-" : hPing.ToString("0") + " ms", double.IsNaN(hJit) ? "-" : hJit.ToString("0.0") + " ms",
                 double.IsNaN(hDown) ? "-" : hDown.ToString("0.0") + " Mbps", double.IsNaN(hUp) ? "-" : hUp.ToString("0.0") + " Mbps" });
             lvHist.Items.Insert(0, it);
@@ -248,10 +249,10 @@ namespace BunoTunner
         // ---------- teste ----------
         void Toggle()
         {
-            if (running) { cancel = true; lblMsg.Text = "Cancelando..."; return; }
+            if (running) { cancel = true; lblMsg.Text = "Cancelling..."; return; }
             running = true; cancel = false;
-            bStart.Text = "Cancelar";
-            lblPing.Text = lblJit.Text = lblDown.Text = lblUp.Text = "-"; lblQual.Text = "Medindo...";
+            bStart.Text = "Cancel";
+            lblPing.Text = lblJit.Text = lblDown.Text = lblUp.Text = "-"; lblQual.Text = "Measuring...";
             lblPing.Accent = lblJit.Accent = lblDown.Accent = lblUp.Accent = Color.Empty;
             hPing = hJit = hDown = hUp = double.NaN;
             gauge.Reset();
@@ -268,7 +269,7 @@ namespace BunoTunner
                 ServicePointManager.DefaultConnectionLimit = 32;
                 ServicePointManager.Expect100Continue = false;
                 // 1) ping
-                UI2(delegate { gauge.Caption = "Ping..."; gauge.Unit = "ms"; gauge.Reset(); lblMsg.Text = "Medindo latência..."; });
+                UI2(delegate { gauge.Caption = "Ping..."; gauge.Unit = "ms"; gauge.Reset(); lblMsg.Text = "Measuring latency..."; });
                 List<double> rt = new List<double>();
                 for (int i = 0; i < 8 && !cancel; i++)
                 {
@@ -294,9 +295,9 @@ namespace BunoTunner
             catch (Exception ex) { err = ex.Message; }
             UI2(delegate
             {
-                tm.Stop(); running = false; bStart.Text = "Iniciar teste";
-                gauge.Caption = err != null ? "Falhou" : (cancel ? "Cancelado" : "Concluído"); gauge.Unit = "Mbps";
-                lblMsg.Text = err != null ? "Não foi possível medir (sem internet ou bloqueio de rede?): " + err : (cancel ? "Teste cancelado." : "Teste concluído.");
+                tm.Stop(); running = false; bStart.Text = "Start test";
+                gauge.Caption = err != null ? "Failed" : (cancel ? "Cancelled" : "Done"); gauge.Unit = "Mbps";
+                lblMsg.Text = err != null ? "Could not measure (no internet or network block?): " + err : (cancel ? "Test cancelled." : "Test finished.");
                 if (err == null && !cancel) { lblQual.Text = Verdict(); AddHist(); } else lblQual.Text = "-";
             });
         }
@@ -319,7 +320,7 @@ namespace BunoTunner
         {
             const int Secs = 10, Warm = 1500, N = 4;
             System.Threading.Interlocked.Exchange(ref bytes, 0); lastB = 0; ema = 0; lastT = DateTime.UtcNow;
-            UI2(delegate { gauge.Reset(); gauge.Caption = up ? "Upload" : "Download"; gauge.Unit = "Mbps"; lblMsg.Text = up ? "Medindo upload..." : "Medindo download..."; tm.Start(); });
+            UI2(delegate { gauge.Reset(); gauge.Caption = up ? "Upload" : "Download"; gauge.Unit = "Mbps"; lblMsg.Text = up ? "Measuring upload..." : "Measuring download..."; tm.Start(); });
             DateTime end = DateTime.UtcNow.AddSeconds(Secs);
             List<HttpWebRequest> reqs = new List<HttpWebRequest>(); object rl = new object();
             List<System.Threading.Thread> ths = new List<System.Threading.Thread>();
@@ -375,12 +376,12 @@ namespace BunoTunner
         // ---------- informacoes (so ao clicar) ----------
         void ShowInfo()
         {
-            if (Dlg.Show("ATENÇÃO: as informações a seguir são PESSOAIS.\n\nVão aparecer seu IP interno e externo, endereços MAC, provedor, cidade aproximada, nome da rede Wi-Fi e DNS.\nNão compartilhe prints desta tela.\n\nMostrar mesmo assim?", "BunoTunner - Dados pessoais", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-            bInfo.Enabled = false; lblHint.Text = "Coletando informações..."; lblHint.Visible = true; tbInfo.Visible = false;
+            if (MessageBox.Show("WARNING: the following information is PERSONAL.\n\nYour internal and external IP, MAC addresses, ISP, approximate city, Wi-Fi network name and DNS will appear.\nDo not share screenshots of this screen.\n\nShow it anyway?", "BunoTunner - Personal data", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            bInfo.Enabled = false; lblHint.Text = "Collecting information..."; lblHint.Visible = true; tbInfo.Visible = false;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 string txt;
-                try { txt = Gather(); } catch (Exception ex) { txt = "Erro: " + ex.Message; }
+                try { txt = Gather(); } catch (Exception ex) { txt = "Error: " + ex.Message; }
                 UI2(delegate { tbInfo.Text = txt; tbInfo.Visible = true; lblHint.Visible = false; bInfo.Enabled = true; tbInfo.SelectionStart = 0; });
             });
         }
@@ -403,45 +404,45 @@ namespace BunoTunner
         static string Gather()
         {
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("=== Este computador ===");
-            sb.AppendLine("Nome do PC: " + Environment.MachineName);
-            sb.AppendLine("Usuário: " + Environment.UserDomainName + "\\" + Environment.UserName);
+            sb.AppendLine("=== This computer ===");
+            sb.AppendLine("PC name: " + Environment.MachineName);
+            sb.AppendLine("User: " + Environment.UserDomainName + "\\" + Environment.UserName);
             foreach (System.Net.NetworkInformation.NetworkInterface ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
             {
                 if (ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback) continue;
                 if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
                 System.Net.NetworkInformation.IPInterfaceProperties ip = ni.GetIPProperties();
                 sb.AppendLine();
-                sb.AppendLine("--- Adaptador: " + ni.Name + " ---");
-                sb.AppendLine("Descrição: " + ni.Description);
-                sb.AppendLine("Tipo: " + ni.NetworkInterfaceType + "   Velocidade do link: " + (ni.Speed / 1000000) + " Mbps");
+                sb.AppendLine("--- Adapter: " + ni.Name + " ---");
+                sb.AppendLine("Description: " + ni.Description);
+                sb.AppendLine("Type: " + ni.NetworkInterfaceType + "   Link speed: " + (ni.Speed / 1000000) + " Mbps");
                 string mac = ni.GetPhysicalAddress().ToString();
                 if (mac.Length == 12) mac = Regex.Replace(mac, "(.{2})(?!$)", "$1-");
                 sb.AppendLine("MAC: " + mac);
                 foreach (System.Net.NetworkInformation.UnicastIPAddressInformation u in ip.UnicastAddresses)
-                    sb.AppendLine((u.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? "IPv4: " : "IPv6: ") + u.Address + (u.IPv4Mask != null && u.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? "   máscara " + u.IPv4Mask : ""));
+                    sb.AppendLine((u.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? "IPv4: " : "IPv6: ") + u.Address + (u.IPv4Mask != null && u.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? "   mask " + u.IPv4Mask : ""));
                 foreach (System.Net.NetworkInformation.GatewayIPAddressInformation gw in ip.GatewayAddresses) sb.AppendLine("Gateway: " + gw.Address);
                 foreach (System.Net.IPAddress d in ip.DnsAddresses) sb.AppendLine("DNS: " + d);
-                foreach (System.Net.IPAddress d in ip.DhcpServerAddresses) sb.AppendLine("Servidor DHCP: " + d);
-                if (!string.IsNullOrEmpty(ip.DnsSuffix)) sb.AppendLine("Sufixo DNS: " + ip.DnsSuffix);
+                foreach (System.Net.IPAddress d in ip.DhcpServerAddresses) sb.AppendLine("DHCP server: " + d);
+                if (!string.IsNullOrEmpty(ip.DnsSuffix)) sb.AppendLine("DNS suffix: " + ip.DnsSuffix);
             }
             int c;
             string wl = Proc.Run("netsh.exe", "wlan show interfaces", 6000, out c);
             if (c == 0 && wl.Length > 20) { sb.AppendLine(); sb.AppendLine("=== Wi-Fi ==="); sb.AppendLine(wl); }
             sb.AppendLine();
-            sb.AppendLine("=== Internet (visto de fora) ===");
+            sb.AppendLine("=== Internet (seen from outside) ===");
             try
             {
                 string j = Get("https://ipinfo.io/json");
-                sb.AppendLine("IP externo: " + J(j, "ip"));
-                string hn = J(j, "hostname"); if (hn.Length > 0) sb.AppendLine("Host reverso: " + hn);
-                sb.AppendLine("Provedor (ISP/ASN): " + J(j, "org"));
-                sb.AppendLine("Cidade: " + J(j, "city") + " - " + J(j, "region") + " - " + J(j, "country") + "  CEP: " + J(j, "postal"));
-                sb.AppendLine("Localização aproximada: " + J(j, "loc"));
-                sb.AppendLine("Fuso horário: " + J(j, "timezone"));
+                sb.AppendLine("External IP: " + J(j, "ip"));
+                string hn = J(j, "hostname"); if (hn.Length > 0) sb.AppendLine("Reverse host: " + hn);
+                sb.AppendLine("Provider (ISP/ASN): " + J(j, "org"));
+                sb.AppendLine("City: " + J(j, "city") + " - " + J(j, "region") + " - " + J(j, "country") + "  ZIP: " + J(j, "postal"));
+                sb.AppendLine("Approximate location: " + J(j, "loc"));
+                sb.AppendLine("Time zone: " + J(j, "timezone"));
             }
-            catch (Exception ex) { sb.AppendLine("Não foi possível consultar o IP externo: " + ex.Message); }
-            try { string v6 = Get("https://api64.ipify.org").Trim(); sb.AppendLine("IP preferido (v6 se houver): " + v6); } catch (Exception) { }
+            catch (Exception ex) { sb.AppendLine("Could not look up the external IP: " + ex.Message); }
+            try { string v6 = Get("https://api64.ipify.org").Trim(); sb.AppendLine("Preferred IP (v6 if available): " + v6); } catch (Exception) { }
             return sb.ToString();
         }
     }

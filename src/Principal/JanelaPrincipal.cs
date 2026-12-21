@@ -43,7 +43,7 @@ namespace BunoTunner
         string statusText;
         SensorForm sensForm;
         XpIconButton btnFan, btnOc, btnSpec, btnCpu, btnBench;
-        LTip tip = new LTip();
+        ToolTip tip = new ToolTip();
         // benchmark
         ComboBox cbBThr, cbBRam, cbBDrive, cbBSize, cbBPass, cbTheme;
         Label lblTheme, lblBRate, lblBAvg, lblBPeak, lblBTemp, lblBErr, lblBTime, lblBMsg;
@@ -77,9 +77,9 @@ namespace BunoTunner
             sbPitch = compact ? 43 : 50; sbSize = compact ? 41 : 48;
             Size = new Size(772, compact ? 706 : 790);
 
-            Startup.Mark("MainForm: início");
+            Startup.Mark("MainForm: start");
             SensorHub.Open();
-            Startup.Mark("SensorHub.Open concluído");
+            Startup.Mark("SensorHub.Open done");
 
             tip.InitialDelay = 200; tip.ReshowDelay = 100; tip.AutoPopDelay = 8000;
 
@@ -98,43 +98,43 @@ namespace BunoTunner
             bar.Resize += place; place(null, EventArgs.Empty);
             bPay.Click += delegate { Donate(PayPalUrl, "PayPal"); };
             bLive.Click += delegate { Donate(LivePixUrl, "LivePix"); };
-            tip.SetToolTip(bPay, "Apoie o BunoTunner via PayPal");
-            tip.SetToolTip(bLive, "Apoie o BunoTunner via LivePix");
+            tip.SetToolTip(bPay, "Support BunoTunner via PayPal");
+            tip.SetToolTip(bLive, "Support BunoTunner via LivePix");
 
             Controls.Add(right);
             Controls.Add(left);
             Controls.Add(bar);
 
             // painel lateral: so icones (a descricao aparece ao passar o mouse)
-            btnFan = IconBtn(left, "fan", 12, SbY(6), "Ventoinhas\nAutomático, manual (% e RPM) e curva de temperatura", delegate { ShowPage(pgFan); });
-            btnOc = IconBtn(left, "oc", 12, SbY(7), "Overclock\nCore clock, memory clock, TDP, limite de temperatura e travar clocks", delegate { ShowPage(pgOc); });
-            btnSpec = IconBtn(left, "gpu", 12, SbY(1), "Especificações da GPU\nTodos os dados da placa de video", delegate { ShowPage(pgSpec); });
-            btnCpu = IconBtn(left, "cpuimg", 12, SbY(0), "Especificações da CPU\nProcessador, núcleos, cache, clocks e conjuntos de instruções", delegate { ShowPage(pgCpu); });
-            btnBench = IconBtn(left, "bench", 12, SbY(8), "Benchmark / Estresse\nGPU, CPU, FPU, RAM e SSD com verificação de erros e limite de temperatura", delegate { ShowPage(pgBench); });
-            btnRam = IconBtn(left, "ram", 12, SbY(2), "Memória RAM\nVelocidade, canais, voltagem, módulos e timings básicos (tCAS, tRCD, tRP, tRAS, tRC, tRFC, Command Rate)", delegate { ShowPage(pgRam); });
-            btnMobo = IconBtn(left, "mobo", 12, SbY(3), "Placa-mãe\nModelo, fabricante, chipset, BIOS, slots, memória suportada e portas; página oficial e BIOS mais recente", delegate { ShowPage(pgMobo); });
-            btnSto = IconBtn(left, "health", 12, SbY(4), "Saúde do armazenamento\nVida útil restante, temperatura e S.M.A.R.T. de SSDs NVMe/SATA e HDs", delegate { ShowPage(pgSto); });
-            btnNet = IconBtn(left, "net", 12, SbY(5), "Internet\nTeste de velocidade (ping, download, upload) e informações da rede", delegate { ShowPage(pgNet); });
-            btnAff = IconBtn(left, "aff", 12, SbY(9), "Afinidade de processos\nEscolha em quais núcleos cada programa roda; presets e regras automáticas", delegate { ShowPage(pgAff); });
-            btnUnin = IconBtn(left, "trash", 12, SbY(10), "Desinstalador\nRemove programas por completo: pastas, registro, inicialização, serviços e tarefas que sobram; também remove o que se recusa a desinstalar", delegate { ShowPage(pgUnin); });
-            btnOpt = IconBtn(left, "opt", 12, SbY(11), "Otimizações do Windows\nLimpeza de temporários, compressão de memória e outros ajustes", delegate { ShowPage(pgOpt); });
-            IconBtn(left, "chart", 12, SbY(12), "Sensores\nTudo em uma janela: GPU, CPU, placa-mãe, memória, discos e ventoinhas, com gráfico, busca e alertas", delegate { OpenSensors(); });
+            btnFan = IconBtn(left, "fan", 12, SbY(6), "Fans\nAutomatic, manual (% and RPM) and temperature curve", delegate { ShowPage(pgFan); });
+            btnOc = IconBtn(left, "oc", 12, SbY(7), "Overclock\nCore clock, memory clock, TDP, temperature limit and clock locking", delegate { ShowPage(pgOc); });
+            btnSpec = IconBtn(left, "gpu", 12, SbY(1), "GPU specifications\nAll graphics card data", delegate { ShowPage(pgSpec); });
+            btnCpu = IconBtn(left, "cpuimg", 12, SbY(0), "CPU specifications\nProcessor, cores, cache, clocks and instruction sets", delegate { ShowPage(pgCpu); });
+            btnBench = IconBtn(left, "bench", 12, SbY(8), "Benchmark / Stress test\nGPU, CPU, FPU, RAM and SSD with error checking and temperature limit", delegate { ShowPage(pgBench); });
+            btnRam = IconBtn(left, "ram", 12, SbY(2), "RAM\nSpeed, channels, voltage, modules and basic timings (tCAS, tRCD, tRP, tRAS, tRC, tRFC, Command Rate)", delegate { ShowPage(pgRam); });
+            btnMobo = IconBtn(left, "mobo", 12, SbY(3), "Motherboard\nModel, maker, chipset, BIOS, slots, supported memory and ports; official page and latest BIOS", delegate { ShowPage(pgMobo); });
+            btnSto = IconBtn(left, "health", 12, SbY(4), "Storage health\nRemaining life, temperature and S.M.A.R.T. of NVMe/SATA SSDs and HDDs", delegate { ShowPage(pgSto); });
+            btnNet = IconBtn(left, "net", 12, SbY(5), "Internet\nSpeed test (ping, download, upload) and network information", delegate { ShowPage(pgNet); });
+            btnAff = IconBtn(left, "aff", 12, SbY(9), "Process affinity\nChoose which cores each program runs on; presets and automatic rules", delegate { ShowPage(pgAff); });
+            btnUnin = IconBtn(left, "trash", 12, SbY(10), "Uninstaller\nRemoves programs completely: leftover folders, registry, startup entries, services and tasks; also removes what refuses to uninstall", delegate { ShowPage(pgUnin); });
+            btnOpt = IconBtn(left, "opt", 12, SbY(11), "Windows optimizations\nTemp cleanup, memory compression and other tweaks", delegate { ShowPage(pgOpt); });
+            IconBtn(left, "chart", 12, SbY(12), "Sensors\nEverything in one window: GPU, CPU, motherboard, memory, disks and fans, with graph, search and alerts", delegate { OpenSensors(); });
             // v1.54: botao pequeno do relatorio de diagnostico
             ReportBtn bRep = new ReportBtn(); bRep.SetBounds(36 - 14, SbY(12) + sbSize + 5, 28, 28); left.Controls.Add(bRep);
             bRep.Click += delegate { OpenDiag(); };
-            tip.SetToolTip(bRep, "Relatório de diagnóstico\nGera um relatório com as especificações do PC e o resultado de cada função do BunoTunner (só leitura: não muda nada no PC). Para enviar ao desenvolvedor quando algo não funcionar.");
+            tip.SetToolTip(bRep, "Diagnostic report\nCreates a report with the PC specs and the result of each BunoTunner function (read-only: it changes nothing on the PC). To send to the developer when something doesn't work.");
 
             // topo: escolha da GPU
-            lblGpuSel = UI.Lbl(right, "Placa de video:", 0, 6, Xp.UiBold);
+            lblGpuSel = UI.Lbl(right, "Graphics card:", 0, 6, Xp.UiBold);
             cmb.DropDownStyle = ComboBoxStyle.DropDownList; cmb.Font = Xp.Ui;
             cmb.SetBounds(95, 2, 330, 22);
             right.Controls.Add(cmb);
             // PawnIO (ao lado da escolha da GPU)
-            XpButton bPawn = new XpButton(); bPawn.Text = PawnIo.Installed() ? "PawnIO instalado" : "Instalar PawnIO";
+            XpButton bPawn = new XpButton(); bPawn.Text = PawnIo.Installed() ? "PawnIO installed" : "Install PawnIO";
             bPawn.SetBounds(440, 2, 140, 22); bPawn.Enabled = !PawnIo.Installed();
             bPawn.Click += delegate { PawnIo.InstallNow(this); };
             right.Controls.Add(bPawn);
-            tip.SetToolTip(bPawn, "PawnIO: driver usado pelo LibreHardwareMonitor para ler sensores da CPU/placa-mãe e controlar as ventoinhas da placa-mãe. Clique para baixar e instalar.");
+            tip.SetToolTip(bPawn, "PawnIO: driver used by LibreHardwareMonitor to read CPU/motherboard sensors and control motherboard fans. Click to download and install.");
             // iniciar com o Windows (canto superior direito, mesmo tamanho dos botoes PayPal/LivePix)
             bWin = new XpIconButton("win10", 24); bWin.Top = 2;
             right.Controls.Add(bWin); bWin.BringToFront();
@@ -147,41 +147,21 @@ namespace BunoTunner
             right.Controls.Add(bUpd); bUpd.BringToFront();
             right.Resize += delegate { bUpd.Left = right.ClientSize.Width - 62; };
             bUpd.Left = 676 - 54;
-            tip.SetToolTip(bUpd, "Verificar atualizações\nProcura uma versão mais nova do BunoTunner e, se você quiser, baixa e instala.");
+            tip.SetToolTip(bUpd, "Check for updates\nLooks for a newer BunoTunner version and, if you want, downloads and installs it.");
             bUpd.Click += delegate { CheckUpdate(); };
             // botao de atualizar tudo (entre o PawnIO e o de atualizacao)
             bRef = new XpIconButton("refresh", 24); bRef.Top = 2;
             right.Controls.Add(bRef); bRef.BringToFront();
             right.Resize += delegate { bRef.Left = right.ClientSize.Width - 92; };
             bRef.Left = 676 - 84;
-            tip.SetToolTip(bRef, "Atualizar tudo\nLê de novo GPU, CPU, memória RAM, discos, overclock e sensores. Use depois de mudar clock ou outra configuração em outro programa.");
+            tip.SetToolTip(bRef, "Refresh everything\nReads GPU, CPU, RAM, disks, overclock and sensors again. Use it after changing clocks or another setting in another program.");
             bRef.Click += delegate { RefreshAll(); };
-            lblTheme = UI.Lbl(bar, "Tema:", 264, 8, Xp.UiBold);
+            lblTheme = UI.Lbl(bar, "Theme:", 264, 8, Xp.UiBold);
             cbTheme = new ComboBox(); cbTheme.DropDownStyle = ComboBoxStyle.DropDownList; cbTheme.Font = Xp.Ui; cbTheme.SetBounds(306, 4, 160, 22); cbTheme.DropDownWidth = 230;
             foreach (int ti in Xp.MenuOrder) cbTheme.Items.Add(Xp.ThemeNames[ti]);
             cbTheme.SelectedIndex = Math.Max(0, Array.IndexOf(Xp.MenuOrder, Xp.Theme));
             bar.Controls.Add(cbTheme);
-            Label lblLang = UI.Lbl(bar, "Idioma:", 492, 8, Xp.UiBold);
-            ComboBox cbLang = new ComboBox(); cbLang.DropDownStyle = ComboBoxStyle.DropDownList; cbLang.Font = Xp.Ui; cbLang.SetBounds(544, 4, 140, 22); cbLang.DropDownWidth = 170;
-            cbLang.Items.AddRange(new object[] { "Auto (Windows)", "Portugu\u00EAs (Brasil)", "English" });
-            string lsv = Settings.Get("lang", "auto");
-            cbLang.SelectedIndex = lsv == "pt" ? 1 : lsv == "en" ? 2 : 0;
-            bar.Controls.Add(cbLang);
-            cbLang.Tag = "nolang"; cbTheme.Tag = "nolang";
-            // rotulos encostados a esquerda das caixas: em ingles ("Theme:", "Language:") ficam mais largos e cobriam o comeco da caixa
-            Action placeLbl = delegate
-            {
-                lblTheme.Left = cbTheme.Left - lblTheme.PreferredWidth - 4;
-                lblLang.Left = cbLang.Left - lblLang.PreferredWidth - 4;
-            };
-            lblTheme.TextChanged += delegate { placeLbl(); }; lblLang.TextChanged += delegate { placeLbl(); };
-            placeLbl();
-            cbLang.SelectedIndexChanged += delegate
-            {
-                Settings.Set("lang", cbLang.SelectedIndex == 1 ? "pt" : cbLang.SelectedIndex == 2 ? "en" : "auto");
-                Lang.Init();
-                Lang.Reapply();
-            };
+            lblTheme.Left = cbTheme.Left - lblTheme.PreferredWidth - 4;   // rotulo encostado a esquerda da caixa (nao cobre o comeco dela)
             cbTheme.SelectedIndexChanged += delegate
             {
                 int tix = Xp.MenuOrder[Math.Max(0, cbTheme.SelectedIndex)];
@@ -190,7 +170,7 @@ namespace BunoTunner
                 Xp.ApplyAll();
                 Invalidate(true);
             };
-            tip.SetToolTip(cbTheme, "Muda o visual do programa: Vintage (Win 95), Luna (Win XP), Frutiger Aero (Win 7), Realistic (Win 10), Dark, SteamPunk, CyberPunk, GTA VI ou Matrix");
+            tip.SetToolTip(cbTheme, "Changes the program's look: Vintage (Win 95), Luna (Win XP), Frutiger Aero (Win 7), Realistic (Win 10), Dark, SteamPunk, CyberPunk, GTA VI or Matrix");
             foreach (Gpu g in SensorHub.Gpus) cmb.Items.Add(g);
 
             // v1.56: a altura 586 era da janela de 706 px; com a janela mais alta (756/790) a ancora guardava a diferenca como margem vazia embaixo
@@ -202,9 +182,7 @@ namespace BunoTunner
             host.Controls.Add(pgFan); host.Controls.Add(pgOc); host.Controls.Add(pgSpec); host.Controls.Add(pgCpu); host.Controls.Add(pgBench); host.Controls.Add(pgRam); host.Controls.Add(pgAff); host.Controls.Add(pgUnin); host.Controls.Add(pgNet); host.Controls.Add(pgSto); host.Controls.Add(pgOpt); host.Controls.Add(pgMobo);
             Shown += delegate
             {
-                Startup.Mark("janela mostrada");
-                Lang.Apply(this, tip);
-                Lang.StartSweeper();
+                Startup.Mark("window shown");
                 Startup.CloseSplash();
                 Startup.Save();
                 Instalacao.TarefasMudaram += RefreshAutoBtn;   // v1.61: a manutencao das tarefas corrigiu a de iniciar com o Windows
@@ -223,18 +201,18 @@ namespace BunoTunner
                 {
                     List<string[]> rows;
                     try { rows = CpuInfo.Collect(); }
-                    catch (Exception ex) { rows = new List<string[]>(); rows.Add(new string[] { "Aviso", "Falha ao ler a CPU: " + ex.Message }); }
+                    catch (Exception ex) { rows = new List<string[]>(); rows.Add(new string[] { "Warning", "Failed to read the CPU: " + ex.Message }); }
                     try { BeginInvoke(new Action(delegate { FillCpu(rows); })); } catch (Exception) { }
                 });
             };
-            Startup.Mark("MainForm: páginas criadas");
+            Startup.Mark("MainForm: pages created");
             ShowPage(pgCpu);
 
             cmb.SelectedIndexChanged += delegate { LoadGpu(); };
             if (cmb.Items.Count > 0) cmb.SelectedIndex = PreferredGpu();   // v1.57: a dedicada primeiro
             else
             {
-                Dlg.Show("Nenhuma placa de video foi detectada.\nRode como administrador e confira a pasta libs.", "BunoTunner");
+                MessageBox.Show("No graphics card was detected.\nRun as administrator and check the libs folder.", "BunoTunner");
             }
 
             timer.Interval = 1000;
@@ -259,11 +237,11 @@ namespace BunoTunner
 
         void Donate(string url, string nome)
         {
-            if (string.IsNullOrEmpty(url)) { Dlg.Show("O link do " + nome + " ainda não foi configurado.\nEm breve!", "BunoTunner"); return; }
-            try { Proc.Open(url); } catch (Exception ex) { Dlg.Show(ex.Message, "BunoTunner"); }
+            if (string.IsNullOrEmpty(url)) { MessageBox.Show("The link for " + nome + " has not been set up yet.\nComing soon!", "BunoTunner"); return; }
+            try { Proc.Open(url); } catch (Exception ex) { MessageBox.Show(ex.Message, "BunoTunner"); }
         }
 
-        static readonly string[] PageNames = { "Ventoinhas", "Overclock", "Especificações da GPU", "Especificações da CPU", "Benchmark", "Memória RAM", "Afinidade", "Desinstalador", "Internet", "Discos", "Otimizações", "Placa-mãe" };
+        static readonly string[] PageNames = { "Fans", "Overclock", "GPU specifications", "CPU specifications", "Benchmark", "RAM", "Affinity", "Uninstaller", "Internet", "Disks", "Optimizations", "Motherboard" };
         // v1.55: mede a 1a abertura de cada pagina ate a tela ficar pronta (desenhada e sem nada pendente), nao so a troca
         readonly List<Panel> opened = new List<Panel>();
         void ShowPage(Panel p)
@@ -277,7 +255,7 @@ namespace BunoTunner
             for (int i = 0; i < PageNames.Length; i++) if (PageOf(i) == p) { nm = PageNames[i]; break; }
             if (nm == null) return;
             EventHandler h = null;
-            h = delegate { Application.Idle -= h; Diag.Time("Abrir a página " + nm + " (1ª vez, até ficar pronta)", sw.ElapsedMilliseconds); };
+            h = delegate { Application.Idle -= h; Diag.Time("Open the page " + nm + " (1st time, until ready)", sw.ElapsedMilliseconds); };
             Application.Idle += h;
         }
         Panel PageOf(int i) { Panel[] pages = { pgFan, pgOc, pgSpec, pgCpu, pgBench, pgRam, pgAff, pgUnin, pgNet, pgSto, pgOpt, pgMobo }; return pages[i]; }
@@ -310,7 +288,7 @@ namespace BunoTunner
             {
                 List<Sn> all = new List<Sn>();
                 all.AddRange(SensorHub.GpuSensors); all.AddRange(SensorHub.PcSensors);
-                sensForm = new SensorForm("BunoTunner - Sensores (GPU, CPU, placa-mãe, memória, discos, ventoinhas...)", all);
+                sensForm = new SensorForm("BunoTunner - Sensors (GPU, CPU, motherboard, memory, disks, fans...)", all);
                 sensForm.Show();
             }
             else { if (sensForm.WindowState == FormWindowState.Minimized) sensForm.WindowState = FormWindowState.Normal; sensForm.BringToFront(); }
@@ -330,7 +308,7 @@ namespace BunoTunner
         {
             Panel p = new Panel(); p.Dock = DockStyle.Fill;
             // submenus: clocks/limites (o de sempre) e tensao da GPU
-            XpTabStrip tabs = new XpTabStrip(); tabs.Tabs = new string[] { "Clocks e limites", "Tensão da GPU" }; tabs.SetBounds(0, 0, 676, 24); p.Controls.Add(tabs);
+            XpTabStrip tabs = new XpTabStrip(); tabs.Tabs = new string[] { "Clocks and limits", "GPU voltage" }; tabs.SetBounds(0, 0, 676, 24); p.Controls.Add(tabs);
             Panel pc = new Panel(); pc.SetBounds(0, 26, 676, 560); p.Controls.Add(pc);
             voltPanel = new VoltPanel(); voltPanel.Location = new Point(0, 26); voltPanel.Visible = false; p.Controls.Add(voltPanel);
             tabs.Changed += delegate
@@ -339,12 +317,12 @@ namespace BunoTunner
                 pc.Visible = tabs.Sel == 0; voltPanel.Visible = tabs.Sel == 1;
                 if (tabs.Sel == 1) try { voltPanel.Bind(cur); } catch (Exception) { }
             };
-            XpGroup g = new XpGroup(); g.Title = "Overclock / limites"; g.SetBounds(0, 0, 676, 432);
+            XpGroup g = new XpGroup(); g.Title = "Overclock / limits"; g.SetBounds(0, 0, 676, 432);
             grpOc = g;
             Label warn = new Label();
             warn.SetBounds(14, 22, 648, 34); warn.Tag = "warn"; warn.BackColor = Xp.EditBg; warn.BorderStyle = BorderStyle.FixedSingle;
             warn.ForeColor = Xp.Text;
-            warn.Text = "  AVISO: overclock pode causar travamentos e artefatos. Vá aos poucos e teste a estabilidade.\n  Vale até reiniciar ou clicar em Redefinir. Funciona em NVIDIA, AMD (Overdrive8) e Intel Arc.";
+            warn.Text = "  WARNING: overclocking can cause crashes and artifacts. Go in small steps and test stability.\n  Lasts until reboot or until you click Reset. Works on NVIDIA, AMD (Overdrive8) and Intel Arc.";
             warn.Font = Xp.Ui; g.Controls.Add(warn);
 
             slCore = new XpSlider(); txCore = new XpText();
@@ -354,26 +332,26 @@ namespace BunoTunner
             OcRow(g, "Core Clock (offset)", 66, slCore, txCore, out lblUCore, out rgCore);
             OcRow(g, "Memory Clock (offset)", 118, slMem, txMem, out lblUMem, out rgMem);
             OcRow(g, "Power Limit / TDP", 170, slPow, txPow, out lblUPow, out rgPow);
-            OcRow(g, "Temp Limit (alvo térmico)", 222, slTemp, txTemp, out lblUTemp, out rgTemp);
+            OcRow(g, "Temp Limit (thermal target)", 222, slTemp, txTemp, out lblUTemp, out rgTemp);
 
             ocLock.Clear();
-            ocLock.Add(UI.Lbl(g, "Travar clock do núcleo (MHz):  min", 14, 282));
+            ocLock.Add(UI.Lbl(g, "Lock core clock (MHz):  min", 14, 282));
             txLockC1 = UI.Txt(g, 210, 278, 50, ""); ocLock.Add(txLockC1); ocLock.Add(UI.Lbl(g, "max", 268, 282)); txLockC2 = UI.Txt(g, 292, 278, 50, ""); ocLock.Add(txLockC2);
-            ocLock.Add(UI.Btn(g, "Travar", 352, 276, 70, delegate { LockClocks(true); }));
-            ocLock.Add(UI.Lbl(g, "Travar clock da memória (MHz):  min", 14, 312));
+            ocLock.Add(UI.Btn(g, "Lock", 352, 276, 70, delegate { LockClocks(true); }));
+            ocLock.Add(UI.Lbl(g, "Lock memory clock (MHz):  min", 14, 312));
             txLockM1 = UI.Txt(g, 210, 308, 50, ""); ocLock.Add(txLockM1); ocLock.Add(UI.Lbl(g, "max", 268, 312)); txLockM2 = UI.Txt(g, 292, 308, 50, ""); ocLock.Add(txLockM2);
-            ocLock.Add(UI.Btn(g, "Travar", 352, 306, 70, delegate { LockClocks(false); }));
-            ocLock.Add(UI.Btn(g, "Destravar tudo", 432, 291, 110, delegate { UnlockClocks(); }));
+            ocLock.Add(UI.Btn(g, "Lock", 352, 306, 70, delegate { LockClocks(false); }));
+            ocLock.Add(UI.Btn(g, "Unlock all", 432, 291, 110, delegate { UnlockClocks(); }));
 
-            btnOcApply = UI.Btn(g, "Aplicar", 14, 352, 120, delegate { ApplyOc(); }); btnOcApply.Height = 28;
-            btnOcReset = UI.Btn(g, "Redefinir tudo", 144, 352, 120, delegate { ResetOc(); }); btnOcReset.Height = 28;
-            btnOcLink = UI.Btn(g, "Criar atalho", 274, 352, 120, delegate { CreateOcShortcut(); }); btnOcLink.Height = 28;
-            tip.SetToolTip(btnOcLink, "Cria um ícone na área de trabalho que aplica estes valores de OC com um clique (sem abrir o BunoTunner). Dá para fixar na barra de tarefas e no Iniciar.");
+            btnOcApply = UI.Btn(g, "Apply", 14, 352, 120, delegate { ApplyOc(); }); btnOcApply.Height = 28;
+            btnOcReset = UI.Btn(g, "Reset all", 144, 352, 120, delegate { ResetOc(); }); btnOcReset.Height = 28;
+            btnOcLink = UI.Btn(g, "Create shortcut", 274, 352, 120, delegate { CreateOcShortcut(); }); btnOcLink.Height = 28;
+            tip.SetToolTip(btnOcLink, "Creates a desktop icon that applies these OC values with one click (without opening BunoTunner). It can be pinned to the taskbar and Start.");
             lblOcMsg = UI.Lbl(g, "", 14, 386, Xp.UiBold, Xp.Good);
             lblOcMsg.AutoSize = false; lblOcMsg.SetBounds(14, 386, 648, 42);
             pc.Controls.Add(g);
 
-            XpGroup c = new XpGroup(); c.Title = "Clocks atuais e suporte desta placa"; c.SetBounds(0, 438, 676, 120);
+            XpGroup c = new XpGroup(); c.Title = "Current clocks and support of this card"; c.SetBounds(0, 438, 676, 120);
             lblClocks = UI.Lbl(c, "-", 14, 20);
             lblOcInfo = UI.Lbl(c, "", 14, 42, Xp.Ui, Xp.Dim);
             lblOcInfo.AutoSize = false; lblOcInfo.SetBounds(14, 42, 648, 62);
@@ -385,16 +363,16 @@ namespace BunoTunner
         {
             if (cur == null || !cur.Nv) return;
             int mn = UI.Int(core ? txLockC1 : txLockM1, 0), mx = UI.Int(core ? txLockC2 : txLockM2, 0);
-            if (mn <= 0 || mx < mn) { lblOcMsg.Text = "Informe min e max válidos."; return; }
+            if (mn <= 0 || mx < mn) { lblOcMsg.Text = "Enter valid min and max."; return; }
             int r = core ? Nvml.LockGpu(cur.H, (uint)mn, (uint)mx) : Nvml.LockMem(cur.H, (uint)mn, (uint)mx);
-            lblOcMsg.Text = r == 0 ? "Clock travado." : "Falhou: " + Nvml.Err(r);
+            lblOcMsg.Text = r == 0 ? "Clock locked." : "Failed: " + Nvml.Err(r);
         }
 
         void UnlockClocks()
         {
             if (cur == null || !cur.Nv) return;
             int a = Nvml.UnlockGpu(cur.H), b = Nvml.UnlockMem(cur.H);
-            lblOcMsg.Text = (a == 0 || b == 0) ? "Clocks destravados." : "Falhou: " + Nvml.Err(a);
+            lblOcMsg.Text = (a == 0 || b == 0) ? "Clocks unlocked." : "Failed: " + Nvml.Err(a);
         }
 
         // Configura um slider a partir da capacidade lida do driver
@@ -407,28 +385,28 @@ namespace BunoTunner
                 s.Minimum = c.Min; s.Maximum = c.Max;
                 s.Value = Math.Max(c.Min, Math.Min(c.Max, c.Cur));
                 t.Text = s.Value.ToString();
-                rg.Text = "(" + c.Min + Lang.Pick(" a ", " to ") + c.Max + ")";
+                rg.Text = "(" + c.Min + " to " + c.Max + ")";
             }
             else
             {
                 s.Minimum = 0; s.Maximum = 1; s.Value = 0; t.Text = "-";
-                rg.Text = "(indisponível)";
+                rg.Text = "(unavailable)";
             }
-            tip.SetToolTip(s, c.Ok ? tipText : "Indisponível: " + c.Why);
+            tip.SetToolTip(s, c.Ok ? tipText : "Unavailable: " + c.Why);
         }
 
         void ApplyOc()
         {
             GpuOc oc = cur == null ? null : cur.Oc;
-            if (oc == null) { lblOcMsg.ForeColor = Xp.Bad; lblOcMsg.Text = "Overclock indisponível para esta GPU. " + (cur != null ? cur.OcWhy : ""); return; }
+            if (oc == null) { lblOcMsg.ForeColor = Xp.Bad; lblOcMsg.Text = "Overclock unavailable for this GPU. " + (cur != null ? cur.OcWhy : ""); return; }
             List<string> lines = new List<string>();
             bool bad = false;
-            Action<string, string> add = delegate(string k, string r) { lines.Add(k + ": " + r); if (!GpuOc.IsOk(r) && !r.StartsWith("não suportado")) bad = true; };
+            Action<string, string> add = delegate(string k, string r) { lines.Add(k + ": " + r); if (!GpuOc.IsOk(r) && !r.StartsWith(GpuOc.NotSup)) bad = true; };
             if (oc.Core.Ok) { add("Core", oc.SetCore(slCore.Value)); }
             if (oc.Mem.Ok) { add("Mem", oc.SetMem(slMem.Value)); }
             if (oc.Power.Ok && slPow.Value != oc.Power.Cur) { string r = oc.SetPower(slPow.Value); if (GpuOc.IsOk(r)) oc.Power.Cur = slPow.Value; add("TDP", r); }
             if (oc.Temp.Ok && slTemp.Value != oc.Temp.Cur) { string r = oc.SetTemp(slTemp.Value); if (GpuOc.IsOk(r)) oc.Temp.Cur = slTemp.Value; add("Temp", r); }
-            if (lines.Count == 0) lines.Add("Nenhum ajuste disponível nesta placa.");
+            if (lines.Count == 0) lines.Add("No adjustments available on this card.");
             lblOcMsg.ForeColor = bad ? Xp.Bad : Xp.Good;
             lblOcMsg.Text = string.Join("\n", lines.ToArray());
         }
@@ -437,7 +415,7 @@ namespace BunoTunner
         void CreateOcShortcut()
         {
             GpuOc oc = cur == null ? null : cur.Oc;
-            if (oc == null) { lblOcMsg.ForeColor = Xp.Bad; lblOcMsg.Text = "Overclock indisponível para esta GPU. " + (cur != null ? cur.OcWhy : ""); return; }
+            if (oc == null) { lblOcMsg.ForeColor = Xp.Bad; lblOcMsg.Text = "Overclock unavailable for this GPU. " + (cur != null ? cur.OcWhy : ""); return; }
             OcShortcut.Profile p = new OcShortcut.Profile();
             p.Gpu = cur.Name;
             if (oc.Core.Ok) p.Core = slCore.Value;
@@ -445,7 +423,7 @@ namespace BunoTunner
             if (oc.Power.Ok) p.Pow = slPow.Value;
             if (oc.Temp.Ok) p.Temp = slTemp.Value;
             string def = "OC " + Brands.Short(cur.Name, Brands.Gpu(cur.Name, "")) + (p.Core.HasValue ? " " + (p.Core.Value >= 0 ? "+" : "") + p.Core.Value : "") + (p.Mem.HasValue ? " " + (p.Mem.Value >= 0 ? "+" : "") + p.Mem.Value : "");
-            string name = PromptForm.Ask(this, Lang.T("Criar atalho do OC"), Lang.T("Nome do atalho (aparece embaixo do ícone na área de trabalho):") + "\n" + p.Summary(), def);
+            string name = PromptForm.Ask(this, "Create OC shortcut", "Shortcut name (shown under the desktop icon):" + "\n" + p.Summary(), def);
             if (string.IsNullOrEmpty(name)) return;
             p.Name = name;
             if (!Instalacao.IsInstalled) { Instalacao.PedirInstalar(this); return; }   // v1.60: atalhos de OC so com o programa instalado
@@ -459,11 +437,11 @@ namespace BunoTunner
             if (p == null) return;
             Gpu g = OcShortcut.Pick(SensorHub.Gpus, p.Gpu);
             bool bad = true; string r;
-            if (g == null) r = Lang.T("Nenhuma placa de vídeo com overclock disponível foi encontrada.");
+            if (g == null) r = "No graphics card with overclock available was found.";
             else r = OcShortcut.ApplyTo(g, p, out bad);
             if (g != null && g == cur) { try { LoadOc(); } catch (Exception) { } }
-            lblOcMsg.ForeColor = bad ? Xp.Bad : Xp.Good; lblOcMsg.Text = Lang.T("Atalho") + " \"" + p.Name + "\": " + r;
-            try { if (tray != null && tray.Visible) tray.ShowBalloonTip(4000, Lang.T("OC aplicado") + ": " + p.Name, r.Length > 240 ? r.Substring(0, 240) : r, bad ? ToolTipIcon.Warning : ToolTipIcon.Info); } catch (Exception) { }
+            lblOcMsg.ForeColor = bad ? Xp.Bad : Xp.Good; lblOcMsg.Text = "Shortcut \"" + p.Name + "\": " + r;
+            try { if (tray != null && tray.Visible) tray.ShowBalloonTip(4000, "OC applied: " + p.Name, r.Length > 240 ? r.Substring(0, 240) : r, bad ? ToolTipIcon.Warning : ToolTipIcon.Info); } catch (Exception) { }
         }
 
         void ResetOc()
@@ -473,7 +451,7 @@ namespace BunoTunner
             string r = oc.ResetAll();
             LoadOc();
             lblOcMsg.ForeColor = GpuOc.IsOk(r) ? Xp.Good : Xp.Bad;
-            lblOcMsg.Text = GpuOc.IsOk(r) ? "Valores originais restaurados." : "Redefinir: " + r;
+            lblOcMsg.Text = GpuOc.IsOk(r) ? "Original values restored." : "Reset: " + r;
         }
 
         // le do driver o que a GPU atual permite e prepara a pagina de OC
@@ -487,31 +465,31 @@ namespace BunoTunner
             if (any)
             {
                 oc.Refresh();
-                grpOc.Title = Lang.T("Overclock / limites - ") + oc.Backend;
-                OcSetup(slCore, txCore, rgCore, lblUCore, oc.Core, "Offset do clock do núcleo, em MHz acima do padrão");
-                OcSetup(slMem, txMem, rgMem, lblUMem, oc.Mem, "Offset do clock da memória, em MHz");
-                OcSetup(slPow, txPow, rgPow, lblUPow, oc.Power, "Limite de potência (TDP)");
-                OcSetup(slTemp, txTemp, rgTemp, lblUTemp, oc.Temp, "Limite de temperatura");
+                grpOc.Title = "Overclock / limits - " + oc.Backend;
+                OcSetup(slCore, txCore, rgCore, lblUCore, oc.Core, "Core clock offset, in MHz above default");
+                OcSetup(slMem, txMem, rgMem, lblUMem, oc.Mem, "Memory clock offset, in MHz");
+                OcSetup(slPow, txPow, rgPow, lblUPow, oc.Power, "Power limit (TDP)");
+                OcSetup(slTemp, txTemp, rgTemp, lblUTemp, oc.Temp, "Temperature limit");
                 List<string> info = new List<string>();
                 if (!oc.Core.Ok) info.Add("Core: " + oc.Core.Why);
                 else if (oc.Core.Why.Length > 0) info.Add("Core: " + oc.Core.Why);
-                if (!oc.Mem.Ok) info.Add("Memória: " + oc.Mem.Why);
-                else if (oc.Mem.Why.Length > 0) info.Add("Memória: " + oc.Mem.Why);
+                if (!oc.Mem.Ok) info.Add("Memory: " + oc.Mem.Why);
+                else if (oc.Mem.Why.Length > 0) info.Add("Memory: " + oc.Mem.Why);
                 if (!oc.Power.Ok) info.Add("TDP: " + oc.Power.Why);
-                if (!oc.Temp.Ok) info.Add("Temperatura: " + oc.Temp.Why);
+                if (!oc.Temp.Ok) info.Add("Temperature: " + oc.Temp.Why);
                 if (oc.Note.Length > 0 && (!oc.Core.Ok || !oc.Mem.Ok)) info.Add(oc.Note);
-                lblOcInfo.Text = info.Count == 0 ? "Esta placa expõe todos os ajustes acima. " + oc.Note : string.Join("\n", info.ToArray());
+                lblOcInfo.Text = info.Count == 0 ? "This card exposes all the settings above. " + oc.Note : string.Join("\n", info.ToArray());
                 lblOcMsg.Text = "";
             }
             else
             {
-                grpOc.Title = Lang.T("Overclock / limites");
+                grpOc.Title = "Overclock / limits";
                 XpSlider[] ss = { slCore, slMem, slPow, slTemp }; XpText[] tt = { txCore, txMem, txPow, txTemp }; Label[] rr = { rgCore, rgMem, rgPow, rgTemp };
-                for (int i = 0; i < 4; i++) { ss[i].Enabled = tt[i].Enabled = false; ss[i].Minimum = 0; ss[i].Maximum = 1; ss[i].Value = 0; tt[i].Text = "-"; rr[i].Text = "(indisponível)"; }
+                for (int i = 0; i < 4; i++) { ss[i].Enabled = tt[i].Enabled = false; ss[i].Minimum = 0; ss[i].Maximum = 1; ss[i].Value = 0; tt[i].Text = "-"; rr[i].Text = "(unavailable)"; }
                 string why = cur == null ? "" : cur.OcWhy;
-                lblOcInfo.Text = "Overclock indisponível para esta GPU. " + why;
+                lblOcInfo.Text = "Overclock unavailable for this GPU. " + why;
                 lblOcMsg.ForeColor = Xp.Bad;
-                lblOcMsg.Text = "Nenhum backend de overclock para esta GPU. " + why;
+                lblOcMsg.Text = "No overclock backend for this GPU. " + why;
             }
         }
 
@@ -519,29 +497,29 @@ namespace BunoTunner
         Panel BuildSpecPage()
         {
             Panel p = new Panel(); p.Dock = DockStyle.Fill;
-            XpGroup g = new XpGroup(); g.Title = "Especificações da GPU selecionada"; g.Dock = DockStyle.Fill; g.Padding = new Padding(10, 22, 10, 40);
+            XpGroup g = new XpGroup(); g.Title = "Selected GPU specifications"; g.Dock = DockStyle.Fill; g.Padding = new Padding(10, 22, 10, 40);
             lvSpec.Dock = DockStyle.Fill; lvSpec.View = View.Details; lvSpec.FullRowSelect = true; lvSpec.GridLines = true;
             lvSpec.BackColor = Xp.EditBg; lvSpec.Font = Xp.Ui;
-            lvSpec.Columns.Add("Propriedade", 250); lvSpec.Columns.Add("Valor", 380);
+            lvSpec.Columns.Add("Property", 250); lvSpec.Columns.Add("Value", 380);
             g.Controls.Add(lvSpec);
             hdrGpu.Dock = DockStyle.Top; g.Controls.Add(hdrGpu);
-            XpButton copy = new XpButton(); copy.Text = "Copiar tudo"; copy.SetBounds(10, 0, 110, 24);
+            XpButton copy = new XpButton(); copy.Text = "Copy all"; copy.SetBounds(10, 0, 110, 24);
             copy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             g.Controls.Add(copy);
             // v1.53: botao ao lado do "Copiar tudo" abre o painel do fabricante (antes era a copia da VBIOS, removida)
-            XpButton panelBtn = new XpButton(); panelBtn.Text = "Painel da GPU"; panelBtn.SetBounds(126, 0, 140, 24);
+            XpButton panelBtn = new XpButton(); panelBtn.Text = "GPU panel"; panelBtn.SetBounds(126, 0, 140, 24);
             panelBtn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             g.Controls.Add(panelBtn);
             // v1.64: o consumo (package) da GPU fica na lista, na secao "--- Ao vivo ---" (igual a CPU), e nao mais num rotulo aqui embaixo
             lvSpec.ShowItemToolTips = true;
             g.Resize += delegate { int y = g.Height - 32; copy.Top = y; panelBtn.Top = y; };
-            tip.SetToolTip(panelBtn, "Painel da GPU\nAbre o painel do fabricante da placa selecionada: Painel de Controle NVIDIA (ou NVIDIA App), AMD Software: Adrenalin Edition ou Intel Graphics Software / Arc Control.");
+            tip.SetToolTip(panelBtn, "GPU panel\nOpens the maker's panel for the selected card: NVIDIA Control Panel (or NVIDIA App), AMD Software: Adrenalin Edition or Intel Graphics Software / Arc Control.");
             panelBtn.Click += delegate
             {
                 panelBtn.Enabled = false;
                 GpuPanel.Open(this, cur, delegate { panelBtn.Enabled = true; });
             };
-            hdrGpu.Look.Click += delegate { if (cur == null) { Dlg.Show(this, "Nenhuma GPU selecionada.", "BunoTunner"); return; } Tpu.Open(cur.Name, true, this); };
+            hdrGpu.Look.Click += delegate { if (cur == null) { MessageBox.Show(this, "No GPU selected.", "BunoTunner"); return; } Tpu.Open(cur.Name, true, this); };
             copy.Click += delegate
             {
                 StringBuilder sb = new StringBuilder();
@@ -563,9 +541,9 @@ namespace BunoTunner
             ListViewItem it = new ListViewItem(r);
             string v = r.Length > 1 ? r[1] : "";
             if (r[0].StartsWith("---")) it.ForeColor = Xp.GroupText;
-            else if (v.StartsWith("Ligado")) it.ForeColor = Xp.Good;
-            else if (v.StartsWith("Desligado")) it.ForeColor = Xp.Bad;
-            else if (v.StartsWith("Indisponível")) it.ForeColor = Xp.Dim;
+            else if (Platform.Is(v, Platform.On)) it.ForeColor = Xp.Good;
+            else if (Platform.Is(v, Platform.Off)) it.ForeColor = Xp.Bad;
+            else if (Platform.Is(v, Platform.NA)) it.ForeColor = Xp.Dim;
             return it;
         }
 
@@ -621,7 +599,7 @@ namespace BunoTunner
             g.Controls.Add(b); bBtn[k] = b;
             Label d = UI.Lbl(g, desc, 72, 20, Xp.Ui, Xp.Dim);
             d.AutoSize = false; d.SetBounds(72, 20, descW, 46);
-            cbDurK[k] = Combo(g, 448, 20, 110, "30 s", "1 min", "5 min", "10 min", "Até parar"); cbDurK[k].SelectedIndex = 1; cbDurK[k].Visible = false;   // duracao removida da tela: CPU/FPU/RAM/GPU rodam 1 min, o SSD termina sozinho
+            cbDurK[k] = Combo(g, 448, 20, 110, "30 s", "1 min", "5 min", "10 min", "Until stopped"); cbDurK[k].SelectedIndex = 1; cbDurK[k].Visible = false;   // duracao removida da tela: CPU/FPU/RAM/GPU rodam 1 min, o SSD termina sozinho
             return g;
         }
 
@@ -643,76 +621,76 @@ namespace BunoTunner
         {
             Panel p = new Panel(); p.Dock = DockStyle.Fill;
 
-            XpGroup gG = BenchBlock(0, "GPU  -  render 3D (estilo FurMark)", "Janela OpenGL, Vulkan ou DirectX 12 com bola de filamentos e shader; mostra o FPS. Fechar a janela para o teste.", "gpu", "Iniciar / parar o estresse de GPU");
+            XpGroup gG = BenchBlock(0, "GPU  -  3D render (FurMark style)", "OpenGL, Vulkan or DirectX 12 window with a filament ball and shader; shows the FPS. Close the window to stop the test.", "gpu", "Start / stop the GPU stress");
             UI.Lbl(gG, "API:", 384, 24);
             cbBApi = Combo(gG, 448, 20, 110, "OpenGL", "Vulkan", "DirectX 12"); { int ai; if (!int.TryParse(Settings.Get("benchApi", "0"), out ai) || ai < 0 || ai > 2) ai = 0; cbBApi.SelectedIndex = ai; }
-            tip.SetToolTip(cbBApi, "API gráfica do render. Vulkan e DirectX 12 rodam em um processo separado (se o driver falhar, o BunoTunner continua aberto) e abrem na placa escolhida. O FPS só é comparável dentro da mesma API: o OpenGL costuma dar bem menos FPS que Vulkan e DirectX 12 na mesma cena.");
-            UI.Lbl(gG, "Filamentos:", 384, 48);
-            cbBFur = Combo(gG, 448, 44, 110, "50 mil", "100 mil", "250 mil", "500 mil", "1 milhão", "EXTREMO"); cbBFur.SelectedIndex = 2;
-            tip.SetToolTip(cbBFur, "Quantidade de filamentos do render. Mais filamentos = teste mais pesado (FPS menor). EXTREMO: enche a VRAM com bilhões de filamentos e usa um shader muito pesado; passa do TDP da placa e deixa o FPS baixíssimo (de propósito).");
-            UI.Lbl(gG, "Placa:", 72, 54);
+            tip.SetToolTip(cbBApi, "Graphics API of the render. Vulkan and DirectX 12 run in a separate process (if the driver fails, BunoTunner stays open) and open on the selected card. FPS is only comparable within the same API: OpenGL usually gives much lower FPS than Vulkan and DirectX 12 in the same scene.");
+            UI.Lbl(gG, "Filaments:", 384, 48);
+            cbBFur = Combo(gG, 448, 44, 110, "50 thousand", "100 thousand", "250 thousand", "500 thousand", "1 million", "EXTREME"); cbBFur.SelectedIndex = 2;
+            tip.SetToolTip(cbBFur, "Number of filaments in the render. More filaments = heavier test (lower FPS). EXTREME: fills the VRAM with billions of filaments and uses a very heavy shader; goes past the card's TDP and leaves the FPS very low (on purpose).");
+            UI.Lbl(gG, "Card:", 72, 54);
             lblBGpu = UI.Lbl(gG, cur != null ? cur.Name : "-", 112, 54, Xp.UiBold, Xp.GroupText);
             lblBGpu.AutoSize = false; lblBGpu.SetBounds(112, 54, 260, 14);
-            tip.SetToolTip(lblBGpu, "A placa e a escolhida la em cima. Se o OpenGL abrir em outra, o teste muda para OpenCL na escolhida.");
+            tip.SetToolTip(lblBGpu, "The card is the one chosen at the top. If OpenGL opens on another one, the test switches to OpenCL on the chosen card.");
             p.Controls.Add(gG);
 
-            XpGroup gC = BenchBlock(1, "CPU  -  ray tracing 3D (estilo Cinebench)", "Renderiza uma cena em todos os núcleos, bloco a bloco. Pontos = Mrays/s x 100.", "cpuimg", "Iniciar / parar o estresse de CPU");
+            XpGroup gC = BenchBlock(1, "CPU  -  3D ray tracing (Cinebench style)", "Renders a scene on all cores, block by block. Points = Mrays/s x 100.", "cpuimg", "Start / stop the CPU stress");
             UI.Lbl(gC, "Threads:", 384, 48);
-            cbBThr = Combo(gC, 448, 44, 110, "Todas", "Metade", "1");
+            cbBThr = Combo(gC, 448, 44, 110, "All", "Half", "1");
             p.Controls.Add(gC);
 
-            XpGroup gF = BenchBlock(2, "FPU  -  campo de ondas em ponto flutuante", "Cálculo de ondas com seno/cosseno em todos os núcleos; mostra GFLOPS estimado.", "fpuimg", "Iniciar / parar o estresse de FPU");
+            XpGroup gF = BenchBlock(2, "FPU  -  floating-point wave field", "Wave calculation with sine/cosine on all cores; shows estimated GFLOPS.", "fpuimg", "Start / stop the FPU stress");
             UI.Lbl(gF, "Threads:", 384, 48);
-            cbBThrF = Combo(gF, 448, 44, 110, "Todas", "Metade", "1");
+            cbBThrF = Combo(gF, 448, 44, 110, "All", "Half", "1");
             cbBThr.SelectedIndexChanged += delegate { if (cbBThrF.SelectedIndex != cbBThr.SelectedIndex) cbBThrF.SelectedIndex = cbBThr.SelectedIndex; };
             cbBThrF.SelectedIndexChanged += delegate { if (cbBThr.SelectedIndex != cbBThrF.SelectedIndex) cbBThr.SelectedIndex = cbBThrF.SelectedIndex; };
             p.Controls.Add(gF);
 
-            XpGroup gR = BenchBlock(3, "RAM  -  escrita e leitura com verificação", "Usa o máximo de memória livre e roda uma bateria de 9 testes (endereço XOR padrão, bits caminhando, pseudoaleatório, inversão móvel, espelho AB-BA, movimento de bloco, módulo 20, retenção); qualquer diferença conta como erro.", "ram", "Iniciar / parar o estresse de RAM", 486);
+            XpGroup gR = BenchBlock(3, "RAM  -  write and read with verification", "Uses as much free memory as possible and runs a battery of 9 tests (address XOR pattern, walking bits, pseudo-random, moving inversions, AB-BA mirror, block move, modulo 20, retention); any difference counts as an error.", "ram", "Start / stop the RAM stress", 486);
             cbBRam = Combo(gR, 490, 44, 70, "25%", "50%", "70%"); cbBRam.SelectedIndex = 1; cbBRam.Visible = false;   // fixo: o teste usa o maximo possivel
             p.Controls.Add(gR);
 
-            XpGroup gS = BenchBlock(4, "SSD  -  estilo CrystalDiskMark", "SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 e RND4K Q1T1 (leitura e escrita, 3 a 5 s cada). O arquivo temporário é apagado no fim.", "health", "Iniciar / parar o estresse de SSD");
+            XpGroup gS = BenchBlock(4, "SSD  -  CrystalDiskMark style", "SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 and RND4K Q1T1 (read and write, 3 to 5 s each). The temporary file is deleted at the end.", "health", "Start / stop the SSD stress");
             UI.Lbl(gS, "Drive:", 384, 48);
             cbBDrive = Combo(gS, 426, 44, 62);
             FillBenchDrives();
-            UI.Lbl(gS, "Tamanho:", 496, 48);
+            UI.Lbl(gS, "Size:", 496, 48);
             cbBSize = Combo(gS, 556, 44, 90, "512 MB", "1 GB", "2 GB", "4 GB", "8 GB"); cbBSize.SelectedIndex = 1;
-            UI.Lbl(gS, "Passadas:", 384, 24);
+            UI.Lbl(gS, "Passes:", 384, 24);
             cbBPass = Combo(gS, 448, 20, 110, "1", "2", "3", "5", "9"); { int pi; if (!int.TryParse(Settings.Get("benchPass", "2"), out pi) || pi < 0 || pi > 4) pi = 2; cbBPass.SelectedIndex = pi; }
-            tip.SetToolTip(cbBPass, "Quantas vezes o conjunto dos 4 testes se repete. O resultado de cada teste é o melhor valor entre as passadas (como no CrystalDiskMark).");
+            tip.SetToolTip(cbBPass, "How many times the set of 4 tests repeats. Each test's result is the best value among the passes (like CrystalDiskMark).");
             p.Controls.Add(gS);
 
             // v1.66: coluna nova x 566-664, a mesma nos 3 blocos (reaproveita os combos de duracao que estavam escondidos)
-            DurCol(gG, 0, "bench.dur.gpu", "Quanto tempo o teste da GPU roda. Ao chegar no fim abre o \"Resultado do teste\". \"Sem fim\": roda até você clicar no ícone.");
-            DurCol(gF, 2, "bench.dur.fpu", "Quanto tempo o teste de FPU roda. Ao chegar no fim abre o \"Resultado do teste\". \"Sem fim\": roda até você clicar no ícone.");
-            UI.Lbl(gR, "Passadas:", 566, 20, Xp.UiBold);
-            ComboBox cr = cbDurK[3]; cr.Items.Clear(); cr.Items.AddRange(new object[] { "1", "2", "3", "4", "Sem fim" }); cr.SetBounds(566, 36, 98, 22); cr.Visible = true;
+            DurCol(gG, 0, "bench.dur.gpu", "How long the GPU test runs. At the end the \"Test result\" opens. \"Endless\": runs until you click the icon.");
+            DurCol(gF, 2, "bench.dur.fpu", "How long the FPU test runs. At the end the \"Test result\" opens. \"Endless\": runs until you click the icon.");
+            UI.Lbl(gR, "Passes:", 566, 20, Xp.UiBold);
+            ComboBox cr = cbDurK[3]; cr.Items.Clear(); cr.Items.AddRange(new object[] { "1", "2", "3", "4", "Endless" }); cr.SetBounds(566, 36, 98, 22); cr.Visible = true;
             { int ri; if (!int.TryParse(Settings.Get("bench.pass.ram", "1"), out ri) || ri < 0 || ri > 4) ri = 1; cr.SelectedIndex = ri; }
             cr.SelectedIndexChanged += delegate { Settings.Set("bench.pass.ram", cr.SelectedIndex.ToString()); };
-            tip.SetToolTip(cr, "Quantas vezes a bateria inteira de 9 testes roda (1 passada = os 9 testes em toda a memória testada). Ao terminar abre o \"Resultado do teste\".");
+            tip.SetToolTip(cr, "How many times the whole battery of 9 tests runs (1 pass = the 9 tests over all the tested memory). At the end the \"Test result\" opens.");
             lblRamEst = UI.Lbl(gR, "", 566, 57, new Font(Xp.Ui.FontFamily, 7.25f), Xp.Dim);
             UpdRamEst();
 
             // cartao de controle: so a seguranca. v1.68 (F3, pedido do usuario): a barra, a taxa, media/pico/temperatura/erros/tempo e a
             // linha de status sairam da tela (o "Resultado do teste" mostra tudo no fim e a janela do render mostra os numeros); por tras
             // tudo continua sendo calculado (controles fora da tela, no grupo g3)
-            XpGroup gK = new XpGroup(); gK.Title = "Controle e segurança"; gK.SetBounds(0, 376, 676, 56);
-            chkBSafe = UI.Opt(gK, "Parar se passar de", 12, 28, 150, false); chkBSafe.Checked = true;
+            XpGroup gK = new XpGroup(); gK.Title = "Controls and safety"; gK.SetBounds(0, 376, 676, 56);
+            chkBSafe = UI.Opt(gK, "Stop if above", 12, 28, 150, false); chkBSafe.Checked = true;
             txBTemp = UI.Txt(gK, 168, 25, 40, "95");
             UI.Lbl(gK, "\u00B0C", 212, 29);
             pbBench = new XpProgress(); pbBench.SetBounds(300, 29, 364, 18);
-            btnBSeq = UI.Btn(gK, "Rodar sequência (CPU, FPU, RAM, GPU)", 12, 170, 316, delegate { ToggleSeq(); });
+            btnBSeq = UI.Btn(gK, "Run sequence (CPU, FPU, RAM, GPU)", 12, 170, 316, delegate { ToggleSeq(); });
             btnBSeq.Height = 28; btnBSeq.Visible = false;   // botao removido da tela (a logica da sequencia continua no codigo)
-            tip.SetToolTip(btnBSeq, "Roda CPU, FPU, RAM e GPU um após o outro, cada um com a duração do seu bloco (o SSD fica de fora para não gerar desgaste).");
+            tip.SetToolTip(btnBSeq, "Runs CPU, FPU, RAM and GPU one after another, each with its block's duration (the SSD is left out to avoid wear).");
             p.Controls.Add(gK);
             BenchRestore();
 
-            XpGroup g3 = new XpGroup(); g3.Title = "Resultado ao vivo"; g3.SetBounds(0, 380, 676, 204);
+            XpGroup g3 = new XpGroup(); g3.Title = "Live result"; g3.SetBounds(0, 380, 676, 204);
             g3.Controls.Add(pbBench);
-            UI.Lbl(g3, "Taxa atual", 14, 22, Xp.UiBold);
+            UI.Lbl(g3, "Current rate", 14, 22, Xp.UiBold);
             lblBRate = UI.Lbl(g3, "-", 14, 36, Xp.Big, Xp.GroupText);
-            string[] caps = { "Media:", "Pico:", "Temperatura:", "Erros:", "Tempo:" };
+            string[] caps = { "Average:", "Peak:", "Temperature:", "Errors:", "Time:" };
             Label[] vals = new Label[5], capL = new Label[5];
             for (int i = 0; i < 5; i++)
             {
@@ -720,21 +698,21 @@ namespace BunoTunner
                 vals[i] = UI.Lbl(g3, "-", 100, 68 + i * 15);
             }
             lblBAvg = vals[0]; lblBPeak = vals[1]; lblBTemp = vals[2]; lblBErr = vals[3]; lblBTime = vals[4];
-            lblBMsg = UI.Lbl(g3, "Clique no ícone de um teste para iniciar.", 14, 146, Xp.Ui, Xp.Dim);
+            lblBMsg = UI.Lbl(g3, "Click a test icon to start.", 14, 146, Xp.Ui, Xp.Dim);
             lblBMsg.AutoSize = false; lblBMsg.SetBounds(14, 146, 232, 54);
             grBench.SetBounds(252, 22, 412, 100); grBench.Window = 120;
             g3.Controls.Add(grBench);
             lvBench.SetBounds(252, 126, 412, 50); lvBench.View = View.Details; lvBench.FullRowSelect = true; lvBench.GridLines = true;
             lvBench.BackColor = Xp.EditBg; lvBench.Font = Xp.Ui;
-            lvBench.Columns.Add("Teste", 38); lvBench.Columns.Add("Dur.", 38); lvBench.Columns.Add("Media", 82); lvBench.Columns.Add("Pico", 82);
-            lvBench.Columns.Add("Erros", 36); lvBench.Columns.Add("T.max", 40); lvBench.Columns.Add("Estab.", 46); lvBench.Columns.Add("vs ant.", 50);
+            lvBench.Columns.Add("Test", 38); lvBench.Columns.Add("Dur.", 38); lvBench.Columns.Add("Average", 82); lvBench.Columns.Add("Peak", 82);
+            lvBench.Columns.Add("Errors", 36); lvBench.Columns.Add("Max T", 40); lvBench.Columns.Add("Stab.", 46); lvBench.Columns.Add("vs prev.", 50);
             g3.Controls.Add(lvBench);
-            XpButton bCopy = UI.Btn(g3, "Copiar", 252, 178, 72, delegate { BenchCopy(); });
-            XpButton bCsv = UI.Btn(g3, "Salvar CSV", 330, 178, 84, delegate { BenchCsv(); });
-            XpButton bClr = UI.Btn(g3, "Limpar", 420, 178, 64, delegate { lvBench.Items.Clear(); });
+            XpButton bCopy = UI.Btn(g3, "Copy", 252, 178, 72, delegate { BenchCopy(); });
+            XpButton bCsv = UI.Btn(g3, "Save CSV", 330, 178, 84, delegate { BenchCsv(); });
+            XpButton bClr = UI.Btn(g3, "Clear", 420, 178, 64, delegate { lvBench.Items.Clear(); });
             bCopy.Height = bCsv.Height = bClr.Height = 22;
             // "Resultado ao vivo" fica fora da tela (os controles continuam existindo e sendo atualizados). v1.68 (F3): a taxa, as
-            // estatisticas e a linha de status tambem sairam do cartao de controle; o que o usuario precisa saber vira janela (Dlg)
+            // estatisticas e a linha de status tambem sairam do cartao de controle; o que o usuario precisa saber vira janela (MessageBox)
             lblBRate.AutoSize = false; lblBRate.SetBounds(14, 36, 232, 30);
 
             tmBench.Interval = 1000;
@@ -746,17 +724,17 @@ namespace BunoTunner
         void BenchAviso(string m, bool aviso)
         {
             lblBMsg.Text = m;
-            Dlg.Show(this, m, "BunoTunner - Benchmark", MessageBoxButtons.OK, aviso ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+            MessageBox.Show(this, m, "BunoTunner - Benchmark", MessageBoxButtons.OK, aviso ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         }
         // durante o teste (timer do Benchmark): a janela abre depois de sair do Tick, com a troca para OpenCL ja feita
         void BenchAvisoDepois(string m)
         {
-            try { BeginInvoke(new Action(delegate { Dlg.Show(rf != null && !rf.IsDisposed ? (IWin32Window)rf : this, m, "BunoTunner - Benchmark", MessageBoxButtons.OK, MessageBoxIcon.Information); })); } catch (Exception) { }
+            try { BeginInvoke(new Action(delegate { MessageBox.Show(rf != null && !rf.IsDisposed ? (IWin32Window)rf : this, m, "BunoTunner - Benchmark", MessageBoxButtons.OK, MessageBoxIcon.Information); })); } catch (Exception) { }
         }
 
         void ToggleSeq()
         {
-            if (bRunning) { StopBench("Interrompido pelo usuário."); return; }
+            if (bRunning) { StopBench("Interrupted by the user."); return; }
             bQueue = new Queue<int>(new int[] { 1, 2, 3, 0 }); bSeqRun = true;
             ToggleBench(-1);
         }
@@ -793,7 +771,7 @@ namespace BunoTunner
         string BenchText(string sep)
         {
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine(string.Join(sep, new string[] { "Teste", "Duração", "Media", "Pico", "Erros", "Temp max", "Estabilidade", "Variação" }));
+            sb.AppendLine(string.Join(sep, new string[] { "Test", "Duration", "Average", "Peak", "Errors", "Max temp", "Stability", "Variation" }));
             for (int i = lvBench.Items.Count - 1; i >= 0; i--)
             {
                 List<string> c = new List<string>();
@@ -804,18 +782,18 @@ namespace BunoTunner
         }
         void BenchCopy()
         {
-            if (lvBench.Items.Count == 0) { lblBMsg.Text = "Nenhum resultado para copiar ainda."; return; }
-            try { Clipboard.SetText(BenchText("\t")); lblBMsg.Text = "Resultados copiados."; } catch (Exception) { }
+            if (lvBench.Items.Count == 0) { lblBMsg.Text = "No result to copy yet."; return; }
+            try { Clipboard.SetText(BenchText("\t")); lblBMsg.Text = "Results copied."; } catch (Exception) { }
         }
         void BenchCsv()
         {
-            if (lvBench.Items.Count == 0) { lblBMsg.Text = "Nenhum resultado para salvar ainda."; return; }
+            if (lvBench.Items.Count == 0) { lblBMsg.Text = "No result to save yet."; return; }
             using (SaveFileDialog sd = new SaveFileDialog())
             {
                 sd.Filter = "CSV|*.csv"; sd.FileName = "benchmark_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv";
                 if (sd.ShowDialog(this) != DialogResult.OK) return;
-                try { File.WriteAllText(sd.FileName, BenchText(";"), new UTF8Encoding(true)); lblBMsg.Text = "Salvo em " + sd.FileName; }
-                catch (Exception ex) { lblBMsg.Text = "Falha ao salvar: " + ex.Message; BenchAviso(lblBMsg.Text, true); }
+                try { File.WriteAllText(sd.FileName, BenchText(";"), new UTF8Encoding(true)); lblBMsg.Text = "Saved to " + sd.FileName; }
+                catch (Exception ex) { lblBMsg.Text = "Failed to save: " + ex.Message; BenchAviso(lblBMsg.Text, true); }
             }
         }
 
@@ -827,14 +805,14 @@ namespace BunoTunner
 
         void ToggleBench(int pick)
         {
-            if (bRunning) { StopBench("Interrompido pelo usuário."); return; }
+            if (bRunning) { StopBench("Interrupted by the user."); return; }
             if (pick < 0)
             {
                 if (!bSeqRun || bQueue.Count == 0) { bSeqRun = false; return; }
                 pick = bQueue.Dequeue();
             }
             else bSeqRun = false;
-            if (Bench.Alive) { BenchAviso("Finalizando o teste anterior... tente de novo em um instante.", false); return; }
+            if (Bench.Alive) { BenchAviso("Ending the previous test... try again in a moment.", false); return; }
             int kind = pick;
             bCpuTime = 0;
             // v1.66: GPU e FPU rodam o tempo escolhido (ou sem fim); RAM, o numero de passadas; CPU e SSD terminam sozinhos
@@ -853,7 +831,7 @@ namespace BunoTunner
             string drive = cbBDrive.SelectedItem as string;
             if (kind == 4)
             {
-                if (drive == null) { BenchAviso("Nenhum drive disponível para o teste de SSD.", true); return; }
+                if (drive == null) { BenchAviso("No drive available for the SSD test.", true); return; }
             }
             BenchSave(kind); bGlChecked = false;
             string gname = cur != null ? cur.Name : null; Bench.GpuName = gname ?? "";
@@ -873,8 +851,8 @@ namespace BunoTunner
             try { BenchMarker.Set(BName[kind]); } catch (Exception) { }
             if (kind == 3) { int[] tp = Bench.RamThreadPasses; bRamEstSec = Bench.RamTotal > 0 ? RamPassSec(Bench.RamTotal, tp != null ? Math.Max(1, tp.Length) : 1) : 0; }
 
-            bsnRate = new Sn(); bsnRate.Group = "Benchmark"; bsnRate.Name = "Taxa (" + bU + ")"; bsnRate.Type = "Data"; bsnRate.Get = delegate { return bRateNow; };
-            bsnTemp = new Sn(); bsnTemp.Group = "Benchmark"; bsnTemp.Name = "Temperatura"; bsnTemp.Type = "Temperature"; bsnTemp.Get = delegate { return bTempNow; };
+            bsnRate = new Sn(); bsnRate.Group = "Benchmark"; bsnRate.Name = "Rate (" + bU + ")"; bsnRate.Type = "Data"; bsnRate.Get = delegate { return bRateNow; };
+            bsnTemp = new Sn(); bsnTemp.Group = "Benchmark"; bsnTemp.Name = "Temperature"; bsnTemp.Type = "Temperature"; bsnTemp.Get = delegate { return bTempNow; };
             grBench.Items.Clear();
             Series s1 = new Series(); s1.Sn = bsnRate; s1.Color = Color.FromArgb(0, 200, 0);
             Series s2 = new Series(); s2.Sn = bsnTemp; s2.Color = Color.FromArgb(255, 140, 0);
@@ -886,13 +864,13 @@ namespace BunoTunner
                 if (rf != null && !rf.IsDisposed) rf.Close();
                 rf = new RenderForm(kind, thr);
                 rf.Cv.Unit = bU; rf.Cv.Total = bDurSec;
-                rf.FormClosed += delegate { rf = null; if (bRunning) StopBench("Janela de render fechada: teste interrompido."); };
+                rf.FormClosed += delegate { rf = null; if (bRunning) StopBench("Render window closed: test interrupted."); };
                 rf.Show(this);
             }
             catch { rf = null; }
-            bBtn[kind].Badge = 2; bBtn[kind].Invalidate(); btnBSeq.Text = "Parar tudo";
+            bBtn[kind].Badge = 2; bBtn[kind].Invalidate(); btnBSeq.Text = "Stop all";
             pbBench.Marquee = bSemFim; pbBench.Value = 0;   // v1.66: com ponto final a barra anda pelo tempo/passadas
-            lblBMsg.Text = "Rodando...";
+            lblBMsg.Text = "Running...";
             tmBench.Start();
         }
 
@@ -903,7 +881,7 @@ namespace BunoTunner
                 int? t = cur == null ? null : cur.Temp();
                 return t.HasValue ? (float?)t.Value : null;
             }
-            string pre = kind == 4 ? "Armazenamento" : "Processador";
+            string pre = kind == 4 ? "Storage" : "Processor";
             string[] names = kind == 4 ? new string[] { "" } : new string[] { "Package", "Tdie", "Tctl", "Core Max", "Core", "" };
             foreach (string nm in names)
                 foreach (Sn s in SensorHub.PcSensors)
@@ -926,7 +904,7 @@ namespace BunoTunner
                     rf.Gl.StopRender();
                     bExt = false; bU = BUnit[0]; bSc = BScale[0]; bLast = 0; bLastT = DateTime.UtcNow;
                     if (rf.Cv != null) rf.Cv.Unit = bU;
-                    lblBMsg.Text = "O OpenGL abriu na placa '" + got + "', diferente da selecionada ('" + want + "'): usando o teste OpenCL na placa selecionada."; bNote = lblBMsg.Text;
+                    lblBMsg.Text = "OpenGL opened on card '" + got + "', different from the selected one ('" + want + "'): using the OpenCL test on the selected card."; bNote = lblBMsg.Text;
                     bFallback();
                     BenchAvisoDepois(bNote);
                     return;
@@ -936,7 +914,7 @@ namespace BunoTunner
             {
                 bExt = false; bU = BUnit[0]; bSc = BScale[0]; bLast = 0; bLastT = DateTime.UtcNow;
                 if (rf.Cv != null) rf.Cv.Unit = bU;
-                lblBMsg.Text = rf.Gl.ApiName + " " + Lang.T("indisponível") + " (" + rf.Gl.Error + "): " + Lang.T("usando o teste OpenCL."); bNote = lblBMsg.Text;
+                lblBMsg.Text = rf.Gl.ApiName + " unavailable (" + rf.Gl.Error + "): using the OpenCL test."; bNote = lblBMsg.Text;
                 bFallback();
                 BenchAvisoDepois(bNote);
                 return;
@@ -964,7 +942,7 @@ namespace BunoTunner
             long errs = Th.Interlocked.Read(ref Bench.Errors);
             if (rf != null && !rf.IsDisposed)
             {
-                rf.Text = "BunoTunner - " + BName[bKind] + ": " + rate.ToString("0.0") + " " + bU + " (Esc fecha e para)"; rf.Invalidate(new Rectangle(0, 0, rf.Width, 32));
+                rf.Text = "BunoTunner - " + BName[bKind] + ": " + rate.ToString("0.0") + " " + bU + " (Esc closes and stops)"; rf.Invalidate(new Rectangle(0, 0, rf.Width, 32));
                 rf.Cv.Rate = rate; rf.Cv.Temp = t.HasValue ? t.Value : double.NaN; rf.Cv.Elapsed = elapsed; rf.Cv.Errors = errs; rf.Cv.Extra = Bench.Extra;
             }
             SetRate(rate.ToString("0.0") + " " + u);
@@ -975,7 +953,7 @@ namespace BunoTunner
             // v1.66: "Erros: 0 no calculo | 0 do Windows (WHEA)" (sem leitura do log do Windows = so o calculo)
             if (errs > 0 && bFirstErr < 0) bFirstErr = (int)elapsed;
             bool wok = Whea.Ok; int wn = wok ? Whea.Count : 0;
-            string et = errs + " no cálculo" + (wok ? "  |  " + wn + " do Windows (WHEA)" : "");
+            string et = errs + " in the calculation" + (wok ? "  |  " + wn + " from Windows (WHEA)" : "");
             if (lblBErr.Tag as string != et) { lblBErr.Tag = et; lblBErr.Text = et; }
             lblBErr.ForeColor = errs > 0 || wn > 0 ? Xp.Bad : Xp.Text;
             int es = (int)elapsed;
@@ -983,7 +961,7 @@ namespace BunoTunner
             {
                 // 1a passada completa: o "≈ N min cada" passa a usar o tempo real (e fica guardado para a proxima estimativa)
                 bRamPassSec = elapsed; SaveRamRate(bRamPassSec);
-                lblRamEst.Text = "≈ " + Math.Max(1, (int)Math.Round(bRamPassSec / 60)) + " min cada";
+                lblRamEst.Text = "≈ " + Math.Max(1, (int)Math.Round(bRamPassSec / 60)) + " min each";
             }
             string tt = BenchTime(es);
             if (lblBTime.Tag as string != tt) { lblBTime.Tag = tt; lblBTime.Text = tt; }
@@ -993,11 +971,11 @@ namespace BunoTunner
             if (bKind == 4) pbBench.Value = Math.Max(0, Math.Min(100, Bench.SsdProg)); else if (bKind == 1) pbBench.Value = rf != null && rf.Cv != null ? Math.Max(0, Math.Min(100, rf.Cv.Progress)) : 0; else if (bDurSec > 0) pbBench.Value = (int)(100 * elapsed / bDurSec);
             else if (bKind == 3 && bRamTarget > 0) pbBench.Value = (int)(100 * Math.Min(1.0, (Bench.RamCycle * 9 + Bench.RamTest) / (9.0 * bRamTarget))); else pbBench.Step();
 
-            if (bKind == 1 && rf != null && rf.Cv != null && rf.Cv.LastPassSec > 0) { bCpuTime = rf.Cv.LastPassSec; StopBench("Concluído."); return; }
-            if (Bench.Fail != null) { StopBench("Falhou: " + Bench.Fail); return; }
-            if (chkBSafe.Checked && t.HasValue && t.Value >= UI.Int(txBTemp, 95)) { bTempHit = true; StopBench("Parado por segurança: temperatura de " + t.Value.ToString("0") + " \u00B0C."); return; }
-            if (bDurSec > 0 && elapsed >= bDurSec) { StopBench("Concluído."); return; }
-            if (elapsed > 3 && !bExt && !Bench.Alive) { StopBench((bKind == 4 && Bench.SsdDone) || (bKind == 3 && bRamTarget > 0 && Bench.RamPassesDone >= bRamTarget) ? "Concluído." : "Teste finalizado."); return; }
+            if (bKind == 1 && rf != null && rf.Cv != null && rf.Cv.LastPassSec > 0) { bCpuTime = rf.Cv.LastPassSec; StopBench(BEndOk); return; }
+            if (Bench.Fail != null) { StopBench(BEndFail + Bench.Fail); return; }
+            if (chkBSafe.Checked && t.HasValue && t.Value >= UI.Int(txBTemp, 95)) { bTempHit = true; StopBench("Stopped for safety: temperature of " + t.Value.ToString("0") + " \u00B0C."); return; }
+            if (bDurSec > 0 && elapsed >= bDurSec) { StopBench(BEndOk); return; }
+            if (elapsed > 3 && !bExt && !Bench.Alive) { StopBench((bKind == 4 && Bench.SsdDone) || (bKind == 3 && bRamTarget > 0 && Bench.RamPassesDone >= bRamTarget) ? BEndOk : "Test ended."); return; }
         }
 
         string BenchDelta()
@@ -1022,17 +1000,19 @@ namespace BunoTunner
             return Math.Max(0, 100 * (1 - sd / m)).ToString("0") + "%";
         }
 
+        // como o teste terminou (o texto da tela e o codigo comparado)
+        const string BEndOk = "Done.", BEndFail = "Failed: ";
         void StopBench(string msg)
         {
             bool wasRun = bRunning;
-            bool okEnd = msg.StartsWith("Conclu");
-            if (!okEnd && bSeqRun) { bSeqRun = false; bQueue.Clear(); msg += " (sequência cancelada)"; }
+            bool okEnd = msg.StartsWith(BEndOk);
+            if (!okEnd && bSeqRun) { bSeqRun = false; bQueue.Clear(); msg += " (sequence cancelled)"; }
             Bench.Stop = true; bRunning = false; tmBench.Stop();
             try { if (rf != null && !rf.IsDisposed) rf.Close(); } catch { }
             rf = null;
             BenchLock(false);
             for (int bi = 0; bi < 5; bi++) { bBtn[bi].Badge = 1; bBtn[bi].Invalidate(); }
-            btnBSeq.Text = bSeqRun && okEnd && bQueue.Count > 0 ? "Parar tudo" : "Rodar sequência (CPU, FPU, RAM, GPU)";
+            btnBSeq.Text = bSeqRun && okEnd && bQueue.Count > 0 ? "Stop all" : "Run sequence (CPU, FPU, RAM, GPU)";
             pbBench.Marquee = false;
             double el = (DateTime.UtcNow - bStart).TotalSeconds;
             long errs = Th.Interlocked.Read(ref Bench.Errors);
@@ -1044,25 +1024,25 @@ namespace BunoTunner
             if (errs > 0) it.ForeColor = Xp.Bad;
             it.Tag = bN > 0 ? bSum / bN : 0.0;
             lvBench.Items.Insert(0, it);
-            if (wasRun && msg.StartsWith("Conclu")) { try { System.Media.SystemSounds.Asterisk.Play(); } catch (Exception) { } }
-            if (bKind == 1 && bN > 0) msg += "  Pontos CPU: " + (bSum / bN * 100).ToString("0") + " pts (" + (cbBThr.SelectedIndex == 2 ? "1 thread" : "multi") + ").";
+            if (wasRun && msg.StartsWith(BEndOk)) { try { System.Media.SystemSounds.Asterisk.Play(); } catch (Exception) { } }
+            if (bKind == 1 && bN > 0) msg += "  CPU score: " + (bSum / bN * 100).ToString("0") + " pts (" + (cbBThr.SelectedIndex == 2 ? "1 thread" : "multi") + ").";
             if (okEnd && bSeqRun)
             {
                 if (bQueue.Count > 0)
                 {
                     Timer nt = new Timer(); nt.Interval = 2500;
                     nt.Tick += delegate { nt.Stop(); nt.Dispose(); if (bSeqRun && !bRunning) ToggleBench(-1); };
-                    nt.Start(); msg += "  Próximo teste em instantes...";
+                    nt.Start(); msg += "  Next test in a moment...";
                 }
-                else { bSeqRun = false; msg += "  Sequência concluída."; }
+                else { bSeqRun = false; msg += "  Sequence finished."; }
             }
-            string endMsg = msg + (errs > 0 ? "  ATENÇÃO: " + errs + " erro(s) de cálculo/verificação - sistema instável!" : "");
+            string endMsg = msg + (errs > 0 ? "  WARNING: " + errs + " calculation/verification error(s) - unstable system!" : "");
             lblBMsg.Text = endMsg; bMsgSet = null;
             // v1.66 (N1/N3): o "Resultado do teste" substitui as janelas de resultado da CPU e do SSD (a tabela do SSD continua num botao).
             // A ultima leitura dos erros WHEA roda fora da tela; depois abre a janela
             try { Whea.Stop(); } catch (Exception) { }
             try { BenchMarker.Clear(); } catch (Exception) { }
-            if (bKind == 3 && Bench.RamPassesDone >= 1) { double pp = el / Bench.RamPassesDone; SaveRamRate(pp); lblRamEst.Text = "≈ " + Math.Max(1, (int)Math.Round(pp / 60)) + " min cada"; }
+            if (bKind == 3 && Bench.RamPassesDone >= 1) { double pp = el / Bench.RamPassesDone; SaveRamRate(pp); lblRamEst.Text = "≈ " + Math.Max(1, (int)Math.Round(pp / 60)) + " min each"; }
             if (wasRun)
             {
                 BenchResult r = MakeResult(msg, el, errs, okEnd);
@@ -1078,8 +1058,8 @@ namespace BunoTunner
         // ---- v1.66: ponto final, linha de tempo/status e "Resultado do teste" ----
         void DurCol(XpGroup g, int k, string key, string tipText)
         {
-            UI.Lbl(g, "Duração:", 566, 21, Xp.UiBold);
-            ComboBox c = cbDurK[k]; c.Items.Clear(); c.Items.AddRange(new object[] { "5 min", "10 min", "15 min", "30 min", "1 hora", "Sem fim" });
+            UI.Lbl(g, "Duration:", 566, 21, Xp.UiBold);
+            ComboBox c = cbDurK[k]; c.Items.Clear(); c.Items.AddRange(new object[] { "5 min", "10 min", "15 min", "30 min", "1 hour", "Endless" });
             c.SetBounds(566, 38, 98, 22); c.Visible = true;
             int di; if (!int.TryParse(Settings.Get(key, "1"), out di) || di < 0 || di >= DurSecs.Length) di = 1;   // padrao 10 min
             c.SelectedIndex = di;
@@ -1105,82 +1085,82 @@ namespace BunoTunner
             try
             {
                 int th, nPer; long tot = Bench.RamPlan(out th, out nPer);
-                lblRamEst.Text = tot <= 0 ? "" : "≈ " + Math.Max(1, (int)Math.Round(RamPassSec(tot, th) / 60)) + " min cada";
+                lblRamEst.Text = tot <= 0 ? "" : "≈ " + Math.Max(1, (int)Math.Round(RamPassSec(tot, th) / 60)) + " min each";
             }
             catch (Exception) { lblRamEst.Text = ""; }
         }
         string BenchTime(int es)
         {
             string t = BenchResultForm.Mmss(es);
-            if (bDurSec > 0) return t + " / " + BenchResultForm.Mmss(bDurSec) + "   (restam " + BenchResultForm.Mmss(bDurSec - es) + ")";
+            if (bDurSec > 0) return t + " / " + BenchResultForm.Mmss(bDurSec) + "   (left: " + BenchResultForm.Mmss(bDurSec - es) + ")";
             if (bKind == 3 && bRamTarget > 0)
             {
                 int done = Bench.RamPassesDone, cur = Math.Min(bRamTarget, done + 1);
                 double per = done > 0 ? es / (double)done : (bRamPassSec > 0 ? bRamPassSec : bRamEstSec);
-                return t + "   (passada " + cur + "/" + bRamTarget + (per > 0 ? ", restam ≈ " + BenchResultForm.Mmss((int)Math.Max(0, per * bRamTarget - es)) : "") + ")";
+                return t + "   (pass " + cur + "/" + bRamTarget + (per > 0 ? ", left ≈ " + BenchResultForm.Mmss((int)Math.Max(0, per * bRamTarget - es)) : "") + ")";
             }
             return t;
         }
         string EndHint()
         {
-            if (bKind == 1) return "Ao terminar o render abre o \"Resultado do teste\".";
-            if (bKind == 4) return "Ao terminar os testes abre o \"Resultado do teste\"; clique no ícone para parar antes.";
-            if (bSemFim) return "Sem fim: clique no ícone para parar e ver o \"Resultado do teste\".";
-            if (bKind == 3) return "Ao terminar " + bRamTarget + " passada(s) abre o \"Resultado do teste\"; clique no ícone para parar antes.";
-            return "Ao chegar em " + BenchResultForm.Mmss(bDurSec) + " abre o \"Resultado do teste\"; clique no ícone para parar antes.";
+            if (bKind == 1) return "When the render finishes the \"Test result\" opens.";
+            if (bKind == 4) return "When the tests finish the \"Test result\" opens; click the icon to stop earlier.";
+            if (bSemFim) return "Endless: click the icon to stop and see the \"Test result\".";
+            if (bKind == 3) return "After " + bRamTarget + " pass(es), \"Test result\" opens; click the icon to stop earlier.";
+            return "On reaching " + BenchResultForm.Mmss(bDurSec) + ", \"Test result\" opens; click the icon to stop earlier.";
         }
         // linha de status do cartao de controle: o que o teste informa + quando ele termina (so o texto do teste se nao couber em 2 linhas)
         void BenchStatus(string b)
         {
             string h = EndHint();
-            string t = b == null ? BName[bKind] + " rodando...  " + h : b.TrimEnd() + (b.TrimEnd().EndsWith(".") ? "" : ".") + "  " + h;
+            string t = b == null ? BName[bKind] + " running...  " + h : b.TrimEnd() + (b.TrimEnd().EndsWith(".") ? "" : ".") + "  " + h;
             if (b != null)
-                try { if (TextRenderer.MeasureText(Lang.T(t), lblBMsg.Font, new Size(lblBMsg.Width, 2000), TextFormatFlags.WordBreak).Height > lblBMsg.Height + 2) t = b; } catch (Exception) { }
+                try { if (TextRenderer.MeasureText(t, lblBMsg.Font, new Size(lblBMsg.Width, 2000), TextFormatFlags.WordBreak).Height > lblBMsg.Height + 2) t = b; } catch (Exception) { }
             if (t != bMsgSet) { bMsgSet = t; lblBMsg.Text = t; }
         }
         BenchResult MakeResult(string msg, double el, long errs, bool okEnd)
         {
             BenchResult r = new BenchResult();
             r.Kind = bKind; r.Name = BName[bKind]; r.ElapsedSec = (int)el; r.TargetSec = bDurSec; r.SemFim = bSemFim;
-            bool fail = msg.StartsWith("Falhou");
+            bool fail = msg.StartsWith(BEndFail);
             if (bTempHit) r.State = 2;
-            else if (fail) { r.State = 3; r.Why = msg.Length > 8 ? Lang.T(msg.Substring(8)) : ""; }
+            else if (fail) { r.State = 3; r.Why = msg.Length > BEndFail.Length ? msg.Substring(BEndFail.Length) : ""; }
             else if (okEnd || bSemFim) r.State = 0;
             else r.State = 1;
             string u = bU, avg = bN > 0 ? (bSum / bN).ToString("0.0") : "-", pk = bPeak.ToString("0.0");
-            string thr = Lang.T(cbBThr.SelectedIndex == 2 ? "1 thread" : cbBThr.SelectedIndex == 1 ? "metade das threads" : "todas as threads");
+            string thr = (cbBThr.SelectedIndex == 2 ? "1 thread" : cbBThr.SelectedIndex == 1 ? "half of the threads" : "all threads");
             switch (bKind)
             {
                 case 0:
                     {
                         string fur = cbBFur.SelectedItem as string ?? "";
-                        r.Config = (bExt ? (cbBApi.SelectedItem as string ?? "") : "OpenCL") + "  -  " + (fur == "EXTREMO" ? "EXTREMO" : Lang.T(fur) + " " + Lang.T("filamentos"));
-                        r.RateCap = Lang.T(u == "FPS" ? "FPS médio / pico:" : "Desempenho médio / pico:");
+                        r.Config = (bExt ? (cbBApi.SelectedItem as string ?? "") : "OpenCL") + "  -  " + (cbBFur.SelectedIndex == cbBFur.Items.Count - 1 ? fur : fur + " filaments");
+                        r.RateCap = (u == "FPS" ? "Average / peak FPS:" : "Average / peak performance:");
                         break;
                     }
                 case 1:
-                    r.Config = thr; r.RateCap = Lang.T("Desempenho médio / pico:");
-                    if (bN > 0) r.Extra.Add(new string[] { Lang.T("Pontuação:"), (bSum / bN * 100).ToString("0") + " pts (" + (cbBThr.SelectedIndex == 2 ? "1 thread" : "multi") + ")" });
-                    if (bCpuTime > 0) r.Extra.Add(new string[] { Lang.T("Render:"), Lang.Pick("concluído em ", "finished in ") + bCpuTime.ToString("0.0") + " s" });
+                    r.Config = thr; r.RateCap = "Average / peak performance:";
+                    if (bN > 0) r.Extra.Add(new string[] { "Score:", (bSum / bN * 100).ToString("0") + " pts (" + (cbBThr.SelectedIndex == 2 ? "1 thread" : "multi") + ")" });
+                    if (bCpuTime > 0) r.Extra.Add(new string[] { "Render:", "finished in " + bCpuTime.ToString("0.0") + " s" });
                     break;
-                case 2: r.Config = thr; r.RateCap = Lang.T("Desempenho médio / pico:"); break;
+                case 2: r.Config = thr; r.RateCap = "Average / peak performance:"; break;
                 case 3:
                     {
                         int[] tp = Bench.RamThreadPasses; int th = tp != null ? tp.Length : 0;
-                        r.Config = Lang.Pick((Bench.RamTotal / 1073741824.0).ToString("0.0") + " GB em " + th + " thread(s)", (Bench.RamTotal / 1073741824.0).ToString("0.0") + " GB on " + th + " thread(s)");
+                        r.Config = ((Bench.RamTotal / 1073741824.0).ToString("0.0") + " GB on " + th + " thread(s)");
                         r.Passes = bRamTarget; r.PassesDone = Math.Min(Math.Max(0, Bench.RamPassesDone), bRamTarget > 0 ? bRamTarget : int.MaxValue);
-                        if (bRamTarget == 0) r.Extra.Add(new string[] { Lang.T("Passadas completas:"), Bench.RamPassesDone.ToString() });
-                        r.RateCap = Lang.T("Velocidade média / pico:");
-                        r.Extra.Add(new string[] { Lang.T("Memória verificada:"), (System.Threading.Interlocked.Read(ref Bench.RamChecked) / 1073741824.0).ToString("0.0") + " GB" });
+                        if (bRamTarget == 0) r.Extra.Add(new string[] { "Completed passes:", Bench.RamPassesDone.ToString() });
+                        r.RateCap = "Average / peak speed:";
+                        r.Extra.Add(new string[] { "Memory verified:", (System.Threading.Interlocked.Read(ref Bench.RamChecked) / 1073741824.0).ToString("0.0") + " GB" });
                         break;
                     }
                 case 4:
                     {
                         string drv = cbBDrive.SelectedItem as string ?? "?";
-                        r.Config = "drive " + drv.TrimEnd('\\') + "  -  " + Lang.T(cbBSize.SelectedItem as string ?? "") + "  -  " + Bench.SsdPasses + " " + Lang.T("passada(s)");
+                        r.Config = "drive " + drv.TrimEnd('\\') + "  -  " + (cbBSize.SelectedItem as string ?? "") + "  -  " + Bench.SsdPasses + " pass(es)";
                         for (int k = 0; k < 4; k++)
                             if (Bench.SsdMbs[k * 2] > 0 || Bench.SsdMbs[k * 2 + 1] > 0)
-                                r.Extra.Add(new string[] { Bench.SsdNames[k] + ":", Bench.SsdMbs[k * 2].ToString("0") + " / " + Bench.SsdMbs[k * 2 + 1].ToString("0") + " MB/s  (" + Lang.Pick("leitura / escrita", "read / write") + ")" });
+                                r.Extra.Add(new string[] { Bench.SsdNames[k] + ":", Bench.SsdMbs[k * 2].ToString("0") + " / " + Bench.SsdMbs[k * 2 + 1].ToString("0") + " MB/s  (" + "read / write)" });
                         if (Bench.SsdDone) { r.SsdDrive = drv; r.SsdMb = Bench.SsdMb; }
                         break;
                     }
@@ -1191,7 +1171,7 @@ namespace BunoTunner
                 double m = bSum / bN, sd = Math.Sqrt(Math.Max(0, bSq / bN - m * m));
                 if (m > 0) { double vr = 100 * sd / m; r.Variation = vr.ToString("0.0") + " %"; r.VarWarn = vr >= 10; }
             }
-            r.TempCap = Lang.T(bKind == 0 ? "Temperatura máxima da GPU:" : bKind == 4 ? "Temperatura máxima do disco:" : "Temperatura máxima da CPU:");
+            r.TempCap = (bKind == 0 ? "Maximum GPU temperature:" : bKind == 4 ? "Maximum drive temperature:" : "Maximum CPU temperature:");
             r.TempRead = bTempMax > 0; r.TempMax = bTempMax; r.SafeOn = chkBSafe.Checked; r.TempLimit = UI.Int(txBTemp, 95); r.TempHit = bTempHit;
             r.CalcErrors = errs; r.FirstErrSec = bFirstErr; r.VerifyErrors = bKind == 3 || bKind == 4;
             return r;
@@ -1202,9 +1182,9 @@ namespace BunoTunner
             if (r.WheaOk)
             {
                 if (r.WheaCount > 0)
-                    endMsg += r.CalcErrors == 0 ? Lang.Pick("  O cálculo passou, mas o Windows registrou " + r.WheaSummary + " durante o teste: instável.", "  The calculation passed, but Windows logged " + r.WheaSummary + " during the test: unstable.")
-                                                : Lang.Pick("  O Windows também registrou " + r.WheaSummary + ".", "  Windows also logged " + r.WheaSummary + ".");
-                else if (r.State == 0 && r.CalcErrors == 0) endMsg += "  " + Lang.T("Passou: 0 erros de hardware do Windows.");
+                    endMsg += r.CalcErrors == 0 ? "  The calculation passed, but Windows logged " + r.WheaSummary + " during the test: unstable."
+                                                : "  Windows also logged " + r.WheaSummary + ".";
+                else if (r.State == 0 && r.CalcErrors == 0) endMsg += "  Passed: 0 hardware errors from Windows.";
             }
             if (!bRunning) lblBMsg.Text = endMsg;
             try { BenchResultForm.ShowIt(FindForm(), r); } catch (Exception) { }
@@ -1229,15 +1209,15 @@ namespace BunoTunner
         Panel BuildCpuPage()
         {
             Panel p = new Panel(); p.Dock = DockStyle.Fill;
-            XpGroup g = new XpGroup(); g.Title = "Especificações da CPU"; g.Dock = DockStyle.Fill; g.Padding = new Padding(10, 22, 10, 40);
+            XpGroup g = new XpGroup(); g.Title = "CPU specifications"; g.Dock = DockStyle.Fill; g.Padding = new Padding(10, 22, 10, 40);
             lvCpu.Dock = DockStyle.Fill; lvCpu.View = View.Details; lvCpu.FullRowSelect = true; lvCpu.GridLines = true;
             lvCpu.BackColor = Xp.EditBg; lvCpu.Font = Xp.Ui;
-            lvCpu.Columns.Add("Propriedade", 250); lvCpu.Columns.Add("Valor", 380);
-            lvCpu.Items.Add(new ListViewItem(new string[] { "Lendo informações da CPU...", "" }));
+            lvCpu.Columns.Add("Property", 250); lvCpu.Columns.Add("Value", 380);
+            lvCpu.Items.Add(new ListViewItem(new string[] { "Reading CPU information...", "" }));
             g.Controls.Add(lvCpu);
             hdrCpu.Dock = DockStyle.Top; g.Controls.Add(hdrCpu);   // fabricante, nome, principais informacoes, logotipo e LookUp
             hdrCpu.Set(Brands.Cpu(CpuId.Vendor, CpuNameStr()), Brands.Short(CpuNameStr(), Brands.Cpu(CpuId.Vendor, CpuNameStr())), null);
-            XpButton copy = new XpButton(); copy.Text = "Copiar tudo"; copy.SetBounds(10, 0, 110, 24);
+            XpButton copy = new XpButton(); copy.Text = "Copy all"; copy.SetBounds(10, 0, 110, 24);
             copy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             g.Controls.Add(copy);
             g.Resize += delegate { copy.Top = g.Height - 32; };
@@ -1260,19 +1240,19 @@ namespace BunoTunner
 
         void FillCpu(List<string[]> rows)
         {
-            string cn = CpuNameStr(), cb = Brands.Cpu(BrandHeader.Val(rows, "Fabricante"), cn);
+            string cn = CpuNameStr(), cb = Brands.Cpu(BrandHeader.Val(rows, "Manufacturer"), cn);
             List<string[]> ci = new List<string[]>();
-            string nc = BrandHeader.Val(rows, "Núcleos físicos"), nt = BrandHeader.Val(rows, "Threads (processadores lógicos)");
-            if (nc.Length > 0) ci.Add(new string[] { "Núcleos / threads", nc + (nt.Length > 0 ? " / " + nt : "") });
-            ci.AddRange(BrandHeader.Pick(rows, "Clock base", "Clock base", "Cache L2", "Cache L2", "Cache L3", "Cache L3", "Soquete", "Soquete", "Arquitetura", "Arquitetura"));
+            string nc = BrandHeader.Val(rows, "Physical cores"), nt = BrandHeader.Val(rows, "Threads (logical processors)");
+            if (nc.Length > 0) ci.Add(new string[] { "Cores / threads", nc + (nt.Length > 0 ? " / " + nt : "") });
+            ci.AddRange(BrandHeader.Pick(rows, "Base clock", "Base clock", "Cache L2", "Cache L2", "Cache L3", "Cache L3", "Socket", "Socket", "Architecture", "Architecture"));
             hdrCpu.Set(cb, Brands.Short(cn, cb), ci);
             lvCpu.BeginUpdate();
             lvCpu.Items.Clear(); cpuLive.Clear();
             foreach (string[] r in rows) AddSpec(lvCpu, r);
-            ListViewItem sep = new ListViewItem(new string[] { "--- Ao vivo ---", "" });
+            ListViewItem sep = new ListViewItem(new string[] { "--- Live ---", "" });
             sep.ForeColor = Xp.GroupText;
             lvCpu.Items.Add(sep);
-            string[] live = { "Uso total", "Temperatura", "Consumo do pacote", "Clock médio dos núcleos", "Leitura dos sensores da CPU" };
+            string[] live = { "Total usage", "Temperature", "Package power", "Average core clock", "CPU sensor reading" };
             foreach (string n in live)
             {
                 ListViewItem it = new ListViewItem(new string[] { n, "-" });
@@ -1285,7 +1265,7 @@ namespace BunoTunner
         {
             foreach (string nm in names)
                 foreach (Sn s in SensorHub.PcSensors)
-                    if (s.Group.StartsWith("Processador") && s.Type == type && (type != "Temperature" || s.IsRealTemp) && s.Last.HasValue && s.Name.IndexOf(nm, StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (s.Group.StartsWith("Processor") && s.Type == type && (type != "Temperature" || s.IsRealTemp) && s.Last.HasValue && s.Name.IndexOf(nm, StringComparison.OrdinalIgnoreCase) >= 0)
                         return s.Fmt(s.Last);
             return "-";
         }
@@ -1294,13 +1274,13 @@ namespace BunoTunner
         {
             bool drv = false, acpi = false;
             foreach (Sn s in SensorHub.PcSensors)
-                if (s.Group.StartsWith("Processador") && s.Type == "Temperature" && s.Seen)
+                if (s.Group.StartsWith("Processor") && s.Type == "Temperature" && s.Seen)
                 {
-                    if (s.Group.Contains("Zona térmica")) acpi = true; else drv = true;
+                    if (s.Group.Contains("Thermal zone")) acpi = true; else drv = true;
                 }
-            if (drv) return "Ok - driver de sensores funcionando";
-            if (acpi) return "Driver SEM leitura da CPU (Integridade de memória/Defender?) - usando zona térmica do Windows";
-            return "Sem leitura de temperatura - veja o LEIA-ME (driver bloqueado?)";
+            if (drv) return "OK - sensor driver working";
+            if (acpi) return "Driver WITHOUT CPU reading (Memory integrity/Defender?) - using Windows thermal zone";
+            return "No temperature reading - see the README (driver blocked?)";
         }
 
         void UpdateCpuLive()
@@ -1312,7 +1292,7 @@ namespace BunoTunner
             cpuLive[2].SubItems[1].Text = CpuVal("Power", "Package");
             float sum = 0; int cnt = 0;
             foreach (Sn s in SensorHub.PcSensors)
-                if (s.Group.StartsWith("Processador") && s.Type == "Clock" && s.Name.StartsWith("Core #") && s.Last.HasValue) { sum += s.Last.Value; cnt++; }
+                if (s.Group.StartsWith("Processor") && s.Type == "Clock" && s.Name.StartsWith("Core #") && s.Last.HasValue) { sum += s.Last.Value; cnt++; }
             cpuLive[3].SubItems[1].Text = cnt > 0 ? (sum / cnt).ToString("0") + " MHz" : "-";
         }
 
@@ -1337,12 +1317,12 @@ namespace BunoTunner
             List<string[]> specs = cur.Specs();
             foreach (string[] row in specs) AddSpec(lvSpec, row);
             // v1.64: secao ao vivo no fim da lista, igual a da CPU
-            gpuLiveSep = new ListViewItem(new string[] { "--- Ao vivo ---", "" }); gpuLiveSep.ForeColor = Xp.GroupText; lvSpec.Items.Add(gpuLiveSep);
-            gpuPkgItem = new ListViewItem(new string[] { "Consumo do pacote", "-" }); lvSpec.Items.Add(gpuPkgItem);
+            gpuLiveSep = new ListViewItem(new string[] { "--- Live ---", "" }); gpuLiveSep.ForeColor = Xp.GroupText; lvSpec.Items.Add(gpuLiveSep);
+            gpuPkgItem = new ListViewItem(new string[] { "Package power", "-" }); lvSpec.Items.Add(gpuPkgItem);
             UpdateGpuPkg(cur);
-            string gb = Brands.Gpu(cur.Name, ""); if (gb.Length == 0 && cur.Vendor != "Outro") gb = cur.Vendor ?? "";
-            hdrGpu.Set(gb, Brands.Short(cur.Name, gb), BrandHeader.Pick(specs, "Memória de video (VRAM)", "VRAM", "Arquitetura", "Arquitetura", "Núcleos CUDA", "Núcleos CUDA",
-                "Driver NVIDIA", "Driver", "Driver (registro)", "Driver", "Barramento da memória", "Barramento", "PCIe (máximo da placa)", "PCIe", "Limite de potência padrão", "TDP padrão"));
+            string gb = Brands.Gpu(cur.Name, ""); if (gb.Length == 0 && cur.Vendor != "Other") gb = cur.Vendor ?? "";
+            hdrGpu.Set(gb, Brands.Short(cur.Name, gb), BrandHeader.Pick(specs, "Video memory (VRAM)", "VRAM", "Architecture", "Architecture", "CUDA cores", "CUDA cores",
+                "NVIDIA driver", "Driver", "Driver (registry)", "Driver", "Memory bus", "Bus width", "PCIe (card maximum)", "PCIe", "Default power limit", "Default TDP"));
             if (IsHandleCreated) StartGpuExtras();
         }
 
@@ -1359,8 +1339,8 @@ namespace BunoTunner
             if (pgOc.Visible)
             {
                 float? clk = g.Clk(0, "Core"), sm = g.Clk(1, "Shader"), mem = g.Clk(2, "Memory"), vid = g.Clk(3, "Video");
-                lblClocks.Text = "Núcleo: " + (clk.HasValue ? clk.Value.ToString("0") : "-") + " MHz     SM: " + (sm.HasValue ? sm.Value.ToString("0") : "-") +
-                    " MHz     Memória: " + (mem.HasValue ? mem.Value.ToString("0") : "-") + " MHz     Video: " + (vid.HasValue ? vid.Value.ToString("0") : "-") + " MHz";
+                lblClocks.Text = "Core: " + (clk.HasValue ? clk.Value.ToString("0") : "-") + " MHz     SM: " + (sm.HasValue ? sm.Value.ToString("0") : "-") +
+                    " MHz     Memory: " + (mem.HasValue ? mem.Value.ToString("0") : "-") + " MHz     Video: " + (vid.HasValue ? vid.Value.ToString("0") : "-") + " MHz";
             }
         }
 
@@ -1375,12 +1355,11 @@ namespace BunoTunner
             if (w.HasValue && g.Nv)
             {
                 uint? pl = null; try { pl = Nvml.PowerLimit(g.H); } catch (Exception) { }
-                if (pl.HasValue && Nvml.PowerSane(pl.Value)) lim = " / " + (pl.Value / 1000f).ToString("0") + " W (" + (w.Value * 100000f / pl.Value).ToString("0") + Lang.Pick("% do limite)", "% of the limit)");
+                if (pl.HasValue && Nvml.PowerSane(pl.Value)) lim = " / " + (pl.Value / 1000f).ToString("0") + " W (" + (w.Value * 100000f / pl.Value).ToString("0") + "% of the limit)";
             }
             string t = w.HasValue ? w.Value.ToString("0.0") + " W" + lim : "-";
             if (it.SubItems[1].Text != t) it.SubItems[1].Text = t;
-            string tt = Lang.Pick("Consumo da GPU agora. Atualiza a cada segundo. NVIDIA: placa inteira (NVML). AMD e Intel: sensor \"Package\" do LibreHardwareMonitor.",
-                "GPU power now. Updates every second. NVIDIA: whole card (NVML). AMD and Intel: LibreHardwareMonitor's \"Package\" sensor.") + (string.IsNullOrEmpty(src) ? "" : " (" + src + ")");
+            string tt = "GPU power now. Updates every second. NVIDIA: whole card (NVML). AMD and Intel: LibreHardwareMonitor's \"Package\" sensor." + (string.IsNullOrEmpty(src) ? "" : " (" + src + ")");
             if (it.ToolTipText != tt) it.ToolTipText = tt;   // de onde veio a leitura (NVML / sensor do LHM)
         }
 
@@ -1407,7 +1386,7 @@ namespace BunoTunner
         {
             if (refBusy) return;
             refBusy = true; bRef.Enabled = false;
-            status.Text = Lang.T("Atualizando tudo...");
+            status.Text = "Refreshing everything...";
             try { SensorHub.RefreshNow(); } catch (Exception) { }
             try { LoadGpu(); } catch (Exception) { }
             try { ramPage.ReadAsync(); ramPage.LoadAsync(); } catch (Exception) { }
@@ -1445,7 +1424,7 @@ namespace BunoTunner
             if (updBusy) return;
             updBusy = true; bUpd.Enabled = false;
             string oldStatus = status.Text;
-            status.Text = Lang.T("Procurando atualizações...");
+            status.Text = "Looking for updates...";
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 string tag = null, url = null, sha = null, err = null;
@@ -1463,7 +1442,7 @@ namespace BunoTunner
                         m = Regex.Match(js, "\"name\"\\s*:\\s*\"BunoTunner\\.exe\".*?\"digest\"\\s*:\\s*\"sha256:([0-9a-fA-F]{64})\"", RegexOptions.Singleline);
                         if (m.Success) sha = m.Groups[1].Value;
                     }
-                    if (tag == null || url == null) err = "A versão mais recente não foi encontrada.";
+                    if (tag == null || url == null) err = "The latest version was not found.";
                 }
                 catch (Exception ex) { err = ex.Message; Net.Close(ex); }
                 try { BeginInvoke(new Action(delegate { UpdateAnswer(tag, url, sha, err, oldStatus); })); } catch (Exception) { }
@@ -1476,9 +1455,9 @@ namespace BunoTunner
         void UpdateAnswer(string tag, string url, string sha, string err, string oldStatus)
         {
             status.Text = oldStatus; updBusy = false; bUpd.Enabled = true;
-            if (err != null) { Dlg.Show(this, "Não foi possível verificar atualizações:\n" + err, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
-            if (VerOf(tag) <= VerOf(Xp.Version)) { Dlg.Show(this, "Você já está na versão mais recente (" + Xp.Version + ").", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
-            if (Dlg.Show(this, "Nova versão disponível: " + tag + " (atual: " + Xp.Version + ").\n\nDeseja baixar e atualizar agora?", "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (err != null) { MessageBox.Show(this, "Could not check for updates:\n" + err, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            if (VerOf(tag) <= VerOf(Xp.Version)) { MessageBox.Show(this, "You already have the latest version (" + Xp.Version + ").", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            if (MessageBox.Show(this, "New version available: " + tag + " (current: " + Xp.Version + ").\n\nDownload and update now?", "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             updBusy = true; bUpd.Enabled = false;
             string cur = Application.ExecutablePath, tmp = cur + ".new";
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
@@ -1487,7 +1466,7 @@ namespace BunoTunner
                 try
                 {
                     // v1.59: sem o SHA-256 publicado pelo GitHub nao da para conferir o arquivo: nao atualiza
-                    if (sha == null) throw new Exception("O GitHub não informou o SHA-256 do arquivo, então não dá para conferir se ele chegou inteiro e é o original. Por segurança a atualização não foi feita; baixe pela página de versões do projeto.");
+                    if (sha == null) throw new Exception("GitHub did not provide the SHA-256 of the file, so there is no way to check that it arrived complete and is the original. For safety the update was not done; download it from the project's releases page.");
                     HttpWebRequest rq = Net.Req(url, 30000);
                     using (WebResponse rs = rq.GetResponse())
                     using (Stream ins = rs.GetResponseStream())
@@ -1498,19 +1477,19 @@ namespace BunoTunner
                         {
                             fs.Write(buf, 0, n); got += n;
                             int pct = total > 0 ? (int)(got * 100 / total) : 0;
-                            if (pct != lastPct) { lastPct = pct; SetStatus(Lang.T("Baixando atualização...") + " " + pct + "%"); }
+                            if (pct != lastPct) { lastPct = pct; SetStatus("Downloading update... " + pct + "%"); }
                         }
                     }
                     FileInfo fi = new FileInfo(tmp);
                     byte[] head = new byte[2];
                     using (FileStream hs = File.OpenRead(tmp)) hs.Read(head, 0, 2);
-                    if (fi.Length < 500000 || head[0] != 'M' || head[1] != 'Z') throw new Exception("O arquivo baixado e inválido.");
+                    if (fi.Length < 500000 || head[0] != 'M' || head[1] != 'Z') throw new Exception("The downloaded file is invalid.");
                     if (sha != null)
                     {
                         string h;
                         using (System.Security.Cryptography.SHA256 sh = System.Security.Cryptography.SHA256.Create())
                         using (FileStream hs = File.OpenRead(tmp)) h = BitConverter.ToString(sh.ComputeHash(hs)).Replace("-", "").ToLower();
-                        if (h != sha.ToLower()) throw new Exception("O SHA-256 do arquivo baixado não confere com o publicado no GitHub; o arquivo foi descartado.");
+                        if (h != sha.ToLower()) throw new Exception("The downloaded file's SHA-256 does not match the one published on GitHub; the file was discarded.");
                     }
                 }
                 catch (Exception ex) { e2 = ex.Message; Net.Close(ex); try { File.Delete(tmp); } catch (Exception) { } }
@@ -1520,7 +1499,7 @@ namespace BunoTunner
         void UpdateDone(string err, string tag, string cur, string tmp, bool hashOk, string oldStatus)
         {
             status.Text = oldStatus; updBusy = false; bUpd.Enabled = true;
-            if (err != null) { Dlg.Show(this, "Falha ao baixar a atualização:\n" + err, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            if (err != null) { MessageBox.Show(this, "Failed to download the update:\n" + err, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             string old = cur + ".old";
             try
             {
@@ -1533,10 +1512,10 @@ namespace BunoTunner
                 try { if (!File.Exists(cur) && File.Exists(old)) File.Move(old, cur); } catch (Exception) { }
                 string alt = Path.Combine(Path.GetDirectoryName(cur), "BunoTunner_" + tag + ".exe");
                 try { if (File.Exists(alt)) File.Delete(alt); File.Move(tmp, alt); } catch (Exception) { alt = tmp; }
-                Dlg.Show(this, "A nova versão foi baixada, mas não foi possível substituir o arquivo atual.\nEla foi salva em:\n" + alt, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "The new version was downloaded, but the current file could not be replaced.\nIt was saved at:\n" + alt, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            if (Dlg.Show(this, "Atualizado para " + tag + (hashOk ? " (SHA-256 conferido)." : ".") + "\n\nReiniciar o BunoTunner agora?", "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (MessageBox.Show(this, "Updated to " + tag + (hashOk ? " (SHA-256 verified)." : ".") + "\n\nRestart BunoTunner now?", "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             try
             {
                 Proc.Open(new ProcessStartInfo(cur, "--restart " + Process.GetCurrentProcess().Id));
@@ -1547,7 +1526,7 @@ namespace BunoTunner
         void SetAutoBtn(bool on)
         {
             bWin.Kind = on ? "win10on" : "win10"; bWin.Selected = on; bWin.Invalidate();
-            tip.SetToolTip(bWin, on ? "Iniciar com o Windows: LIGADO\nClique para desligar." : "Iniciar com o Windows: desligado\nClique para ligar (abre na bandeja ao entrar no Windows).");
+            tip.SetToolTip(bWin, on ? "Start with Windows: ON\nClick to turn off." : "Start with Windows: off\nClick to turn on (opens in the tray when you log in to Windows).");
         }
         void ToggleAutoStart()
         {
@@ -1565,13 +1544,9 @@ namespace BunoTunner
                     BeginInvoke(new Action(delegate
                     {
                         bWin.Enabled = true; SetAutoBtn(now);
-                        if (!ok) Dlg.Show(this, "Não foi possível alterar a inicialização com o Windows:\n" + err, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        if (!ok) MessageBox.Show(this, "Could not change the start with Windows setting:\n" + err, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         else if (outra != null)
-                            MessageBox.Show(this, Lang.Pick(
-                                "Atenção: o BunoTunner está rodando como administrador com a conta \"" + outra[0] + "\", diferente da conta aberta no Windows (\"" + outra[1] + "\").\n\n" +
-                                "A tarefa de iniciar com o Windows ficou para a conta \"" + outra[0] + "\": ela só abre o BunoTunner quando essa conta entrar no Windows, não na sua.\n\n" +
-                                "Como o BunoTunner precisa de administrador, não dá para trocar sozinho. Para abrir na sua conta, ela precisa ser administradora: entre com ela, abra o BunoTunner e ligue de novo o \"Iniciar com o Windows\".",
-                                "Warning: BunoTunner is running as administrator with the account \"" + outra[0] + "\", which is different from the account signed in to Windows (\"" + outra[1] + "\").\n\n" +
+                            MessageBox.Show(this, ("Warning: BunoTunner is running as administrator with the account \"" + outra[0] + "\", which is different from the account signed in to Windows (\"" + outra[1] + "\").\n\n" +
                                 "The start-with-Windows task was created for \"" + outra[0] + "\": it only opens BunoTunner when that account signs in to Windows, not yours.\n\n" +
                                 "Since BunoTunner needs administrator rights, this cannot be switched automatically. To open on your account, it must be an administrator: sign in with it, open BunoTunner and turn \"Start with Windows\" on again."),
                                 "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -1611,14 +1586,13 @@ namespace BunoTunner
                 tray = new NotifyIcon();
                 tray.Icon = Icon; tray.Text = "BunoTunner";
                 ContextMenuStrip cm = new ContextMenuStrip();
-                cm.Items.Add("Abrir BunoTunner", null, delegate { ShowFromTray(); });
-                ToolStripMenuItem mi = new ToolStripMenuItem("Botão - (minimizar) envia para a bandeja");
+                cm.Items.Add("Open BunoTunner", null, delegate { ShowFromTray(); });
+                ToolStripMenuItem mi = new ToolStripMenuItem("The - (minimize) button sends it to the tray");
                 mi.CheckOnClick = true; mi.Checked = Settings.Get("tray", "1") == "1";
                 mi.CheckedChanged += delegate { Settings.Set("tray", mi.Checked ? "1" : "0"); };
                 cm.Items.Add(mi);
                 cm.Items.Add(new ToolStripSeparator());
-                cm.Items.Add("Sair", null, delegate { Close(); });
-                Lang.Menu(cm);
+                cm.Items.Add("Exit", null, delegate { Close(); });
                 tray.ContextMenuStrip = cm;
                 tray.DoubleClick += delegate { ShowFromTray(); };
                 tray.Visible = true;
@@ -1636,7 +1610,7 @@ namespace BunoTunner
             if (!trayTold)
             {
                 trayTold = true;
-                try { tray.ShowBalloonTip(2500, "BunoTunner", Lang.T("Continua rodando na bandeja. Clique duas vezes no ícone para abrir."), ToolTipIcon.Info); } catch (Exception) { }
+                try { tray.ShowBalloonTip(2500, "BunoTunner", "Still running in the tray. Double-click the icon to open.", ToolTipIcon.Info); } catch (Exception) { }
             }
         }
         void ShowFromTray()

@@ -35,124 +35,124 @@ namespace BunoTunner
             public string Name, Id, Cat, Desc, Site, Match;
             public App(string n, string id, string cat, string desc, string site, string match) { Name = n; Id = id; Cat = cat; Desc = desc; Site = site; Match = match; }
         }
-        public static readonly string[] Cats = { "Navegadores", "Jogos e launchers", "Comunicação", "Áudio, vídeo e streaming", "Imagem e 3D", "Hardware e testes", "Utilitários", "Escritório", "Acesso remoto e rede", "Desenvolvimento e IA", "Componentes do Windows" };
+        public static readonly string[] Cats = { "Browsers", "Games and launchers", "Communication", "Audio, video and streaming", "Image and 3D", "Hardware and tests", "Utilities", "Office", "Remote access and network", "Development and AI", "Windows components" };
         // Id "@artcraft" = MSI da ultima versao no GitHub; "@exitlag" = nao esta no winget: abre o site oficial;
         // "@mfgsm" (v1.63) = nao esta no winget e a licenca (PolyForm Strict) nao permite redistribuir: abre a pagina de versoes no GitHub oficial;
         // os demais sao ids do winget (repositorio oficial, fonte "winget"), conferidos no microsoft/winget-pkgs
         public static readonly App[] Apps = {
-            new App("Brave", "Brave.Brave", "Navegadores", "Navegador com bloqueador de anúncios", "", "^Brave"),
-            new App("Chrome", "Google.Chrome", "Navegadores", "Navegador do Google", "", "^Google Chrome"),
-            new App("Firefox", "Mozilla.Firefox", "Navegadores", "Navegador da Mozilla", "", "^Mozilla Firefox"),
-            new App("Opera GX", "Opera.OperaGX", "Navegadores", "Navegador para gamers", "", "Opera GX"),
-            new App("Vivaldi", "Vivaldi.Vivaldi", "Navegadores", "Navegador muito personalizável", "", "^Vivaldi"),
-            new App("Tor Browser", "TorProject.TorBrowser", "Navegadores", "Navegação anônima", "", "Tor Browser"),
-            new App("Steam", "Valve.Steam", "Jogos e launchers", "Loja e biblioteca de jogos", "", "^Steam$"),
-            new App("Epic Games", "EpicGames.EpicGamesLauncher", "Jogos e launchers", "Loja da Epic (jogos grátis toda semana)", "", "Epic Games Launcher"),
-            new App("EA app", "ElectronicArts.EADesktop", "Jogos e launchers", "Jogos da EA (FC, Battlefield...)", "", "^EA app"),
-            new App("Ubisoft Connect", "Ubisoft.Connect", "Jogos e launchers", "Jogos da Ubisoft", "", "Ubisoft Connect"),
-            new App("GOG Galaxy", "GOG.Galaxy", "Jogos e launchers", "Jogos sem DRM da GOG", "", "GOG GALAXY"),
-            new App("Battle.net", "Blizzard.BattleNet", "Jogos e launchers", "Jogos da Blizzard", "", "Battle\\.net"),
-            new App("Rockstar Launcher", "RockstarGames.Launcher", "Jogos e launchers", "GTA V, Red Dead...", "", "Rockstar Games Launcher"),
-            new App("Amazon Games", "Amazon.Games", "Jogos e launchers", "Jogos do Prime Gaming", "gaming.amazon.com", "Amazon Games"),
-            new App("Playnite", "Playnite.Playnite", "Jogos e launchers", "Junta todas as bibliotecas num lugar", "playnite.link", "^Playnite"),
-            new App("Heroic", "HeroicGamesLauncher.HeroicGamesLauncher", "Jogos e launchers", "Epic/GOG/Amazon em um launcher leve", "", "^Heroic"),
-            new App("Discord", "Discord.Discord", "Comunicação", "Chat de voz e texto", "", "^Discord"),
-            new App("Telegram", "Telegram.TelegramDesktop", "Comunicação", "Mensagens", "", "Telegram Desktop"),
-            new App("Zoom", "Zoom.Zoom", "Comunicação", "Reuniões por vídeo", "", "^Zoom"),
-            new App("Microsoft Teams", "Microsoft.Teams", "Comunicação", "Reuniões e chat de trabalho", "", "Microsoft Teams"),
-            new App("TeamSpeak", "TeamSpeakSystems.TeamSpeakClient", "Comunicação", "Voz para jogos (servidores)", "", "TeamSpeak"),
-            new App("Signal", "OpenWhisperSystems.Signal", "Comunicação", "Mensagens criptografadas", "", "^Signal"),
-            new App("OBS Studio", "OBSProject.OBSStudio", "Áudio, vídeo e streaming", "Gravar e fazer live", "", "^OBS Studio"),
-            new App("Streamlabs", "Streamlabs.Streamlabs", "Áudio, vídeo e streaming", "Live com alertas e temas", "", "Streamlabs"),
-            new App("Spotify", "Spotify.Spotify", "Áudio, vídeo e streaming", "Música", "", "^Spotify"),
-            new App("VLC Media Player", "VideoLAN.VLC", "Áudio, vídeo e streaming", "Toca qualquer vídeo", "", "VLC media player"),
-            new App("PotPlayer", "Daum.PotPlayer", "Áudio, vídeo e streaming", "Player leve e completo", "potplayer.tv", "PotPlayer"),
-            new App("K-Lite Codec Pack", "CodecGuide.K-LiteCodecPack.Standard", "Áudio, vídeo e streaming", "Codecs de vídeo + MPC", "codecguide.com", "K-Lite Codec Pack"),
-            new App("Audacity", "Audacity.Audacity", "Áudio, vídeo e streaming", "Editor de áudio", "", "^Audacity"),
-            new App("VoiceMeeter Potato", "VB-Audio.Voicemeeter.Potato", "Áudio, vídeo e streaming", "Mixer de áudio virtual", "vb-audio.com", "Voicemeeter.*Potato|VoiceMeeter Potato"),
-            new App("HandBrake", "HandBrake.HandBrake", "Áudio, vídeo e streaming", "Converter/comprimir vídeos", "handbrake.fr", "^HandBrake"),
-            new App("CapCut", "ByteDance.CapCut", "Áudio, vídeo e streaming", "Editor de vídeo fácil", "capcut.com", "^CapCut"),
-            new App("Kdenlive", "KDE.Kdenlive", "Áudio, vídeo e streaming", "Editor de vídeo gratuito", "", "Kdenlive"),
-            new App("foobar2000", "PeterPawlowski.foobar2000", "Áudio, vídeo e streaming", "Player de música", "", "foobar2000"),
-            new App("Stream Deck", "Elgato.StreamDeck", "Áudio, vídeo e streaming", "Software do Elgato Stream Deck", "", "Stream Deck"),
-            new App("Iriun Webcam", "Iriun.IriunWebcam", "Áudio, vídeo e streaming", "Celular como webcam", "iriun.com", "Iriun"),
-            new App("GIMP", "GIMP.GIMP.3", "Imagem e 3D", "Editor de imagens", "", "^GIMP"),
-            new App("Krita", "KDE.Krita", "Imagem e 3D", "Pintura digital", "", "^Krita"),
-            new App("Inkscape", "Inkscape.Inkscape", "Imagem e 3D", "Desenho vetorial", "", "^Inkscape"),
-            new App("Paint.NET", "dotPDN.PaintDotNet", "Imagem e 3D", "Editor de imagens simples", "getpaint.net", "paint\\.net"),
-            new App("Blender", "BlenderFoundation.Blender", "Imagem e 3D", "Modelagem e animação 3D", "", "^Blender"),
-            new App("ShareX", "ShareX.ShareX", "Imagem e 3D", "Prints e gravação de tela", "", "^ShareX"),
-            new App("ArtCraft Launcher", "@artcraft", "Imagem e 3D", "Última versão do GitHub", "getartcraft.com", "ArtCraft"),
-            new App("CPU-Z", "CPUID.CPU-Z", "Hardware e testes", "Informações da CPU, placa-mãe e RAM", "cpuid.com", "CPU-Z"),
-            new App("GPU-Z", "TechPowerUp.GPU-Z", "Hardware e testes", "Informações da placa de vídeo", "techpowerup.com", "GPU-Z"),
-            new App("HWiNFO", "REALiX.HWiNFO", "Hardware e testes", "Todos os sensores do PC", "hwinfo.com", "HWiNFO"),
-            new App("CrystalDiskInfo", "CrystalDewWorld.CrystalDiskInfo", "Hardware e testes", "Saúde do SSD/HD", "crystalmark.info", "CrystalDiskInfo"),
-            new App("CrystalDiskMark", "CrystalDewWorld.CrystalDiskMark", "Hardware e testes", "Velocidade do SSD/HD", "crystalmark.info", "CrystalDiskMark"),
-            new App("MSI Afterburner", "Guru3D.Afterburner", "Hardware e testes", "OC da placa de vídeo", "", "MSI Afterburner"),
-            new App("RivaTuner (RTSS)", "Guru3D.RTSS", "Hardware e testes", "Liga com o overlay do BunoTunner", "guru3d.com", "RivaTuner Statistics Server"),
-            new App("MFG SUPER MOTION", "@mfgsm", "Hardware e testes", "Geração de quadros em qualquer jogo (página no GitHub)", "mfgsm.com", "MFG SUPER MOTION"),   // v1.63
-            new App("OCCT", "OCBase.OCCT.Personal", "Hardware e testes", "Teste de estabilidade", "ocbase.com", "^OCCT"),
-            new App("FurMark 2", "Geeks3D.FurMark.2", "Hardware e testes", "Estresse da placa de vídeo", "geeks3d.com", "FurMark"),
-            new App("Cinebench R23", "Maxon.CinebenchR23", "Hardware e testes", "Benchmark da CPU", "maxon.net", "Cinebench"),
-            new App("DDU", "Wagnardsoft.DisplayDriverUninstaller", "Hardware e testes", "Remove driver de vídeo por completo", "wagnardsoft.com", ""),
-            new App("NVCleanstall", "TechPowerUp.NVCleanstall", "Hardware e testes", "Driver NVIDIA sem extras", "techpowerup.com", "NVCleanstall"),
-            new App("OpenRGB", "OpenRGB.OpenRGB", "Hardware e testes", "RGB de todas as marcas", "openrgb.org", "OpenRGB"),
-            new App("SignalRGB", "WhirlwindFX.SignalRgb", "Hardware e testes", "Efeitos RGB", "signalrgb.com", "SignalRGB"),
-            new App("Logitech G HUB", "Logitech.GHUB", "Hardware e testes", "Periféricos Logitech G", "logitechg.com", "Logitech G HUB"),
-            new App("Corsair iCUE", "Corsair.iCUE.5", "Hardware e testes", "Periféricos e RGB Corsair", "", "iCUE"),
-            new App("SteelSeries GG", "SteelSeries.GG", "Hardware e testes", "Periféricos SteelSeries", "", "SteelSeries GG"),
-            new App("NZXT CAM", "NZXT.CAM", "Hardware e testes", "Coolers e RGB NZXT", "", "NZXT CAM"),
-            new App("7-Zip", "7zip.7zip", "Utilitários", "Compactador (zip, 7z, rar)", "", "^7-Zip"),
-            new App("WinRAR", "RARLab.WinRAR", "Utilitários", "Compactador RAR", "win-rar.com", "^WinRAR"),
-            new App("NanaZip", "M2Team.NanaZip", "Utilitários", "7-Zip moderno (menu do Win 11)", "apps.microsoft.com", ""),
-            new App("Everything", "voidtools.Everything", "Utilitários", "Busca de arquivos instantânea", "voidtools.com", "^Everything"),
-            new App("PowerToys", "Microsoft.PowerToys", "Utilitários", "Ferramentas extras da Microsoft", "learn.microsoft.com/windows/powertoys", "PowerToys"),
-            new App("Notepad++", "Notepad++.Notepad++", "Utilitários", "Editor de texto", "", "Notepad\\+\\+"),
-            new App("Revo Uninstaller", "RevoUninstaller.RevoUninstaller", "Utilitários", "Desinstala e limpa restos", "revouninstaller.com", "Revo Uninstaller"),
-            new App("Bulk Crap Uninstaller", "Klocman.BulkCrapUninstaller", "Utilitários", "Desinstala vários de uma vez", "bcuninstaller.com", "BCUninstaller|Bulk Crap Uninstaller"),
-            new App("WizTree", "AntibodySoftware.WizTree", "Utilitários", "O que está ocupando o disco", "diskanalyzer.com", "WizTree"),
-            new App("TreeSize Free", "JAMSoftware.TreeSize.Free", "Utilitários", "Tamanho das pastas", "jam-software.com", "TreeSize"),
-            new App("Rufus", "Rufus.Rufus", "Utilitários", "Pendrive de boot do Windows", "rufus.ie", ""),
-            new App("Ventoy", "Ventoy.Ventoy", "Utilitários", "Pendrive com várias ISOs", "ventoy.net", ""),
-            new App("balenaEtcher", "Balena.Etcher", "Utilitários", "Grava imagens em pendrive/SD", "", "balenaEtcher"),
-            new App("UniGetUI", "MartiCliment.UniGetUI", "Utilitários", "Atualiza todos os programas", "marticliment.com", "UniGetUI|WingetUI"),
-            new App("Windows Terminal", "Microsoft.WindowsTerminal", "Utilitários", "Terminal moderno", "", ""),
-            new App("Process Explorer", "Microsoft.Sysinternals.ProcessExplorer", "Utilitários", "Gerenciador de tarefas avançado", "learn.microsoft.com/sysinternals", ""),
-            new App("Autoruns", "Microsoft.Sysinternals.Autoruns", "Utilitários", "Tudo que inicia com o Windows", "learn.microsoft.com/sysinternals", ""),
-            new App("Malwarebytes", "Malwarebytes.Malwarebytes", "Utilitários", "Antimalware", "", "Malwarebytes"),
-            new App("Bitwarden", "Bitwarden.Bitwarden", "Utilitários", "Gerenciador de senhas", "", "^Bitwarden"),
-            new App("KeePassXC", "KeePassXCTeam.KeePassXC", "Utilitários", "Senhas offline", "", "KeePassXC"),
-            new App("qBittorrent", "qBittorrent.qBittorrent", "Utilitários", "Torrent sem anúncios", "", "qBittorrent"),
-            new App("LibreOffice", "TheDocumentFoundation.LibreOffice", "Escritório", "Texto, planilha e apresentação", "", "^LibreOffice"),
-            new App("ONLYOFFICE", "ONLYOFFICE.DesktopEditors", "Escritório", "Compatível com Word/Excel", "", "ONLYOFFICE"),
-            new App("Acrobat Reader", "Adobe.Acrobat.Reader.64-bit", "Escritório", "Leitor de PDF da Adobe", "", "Adobe Acrobat"),
-            new App("Sumatra PDF", "SumatraPDF.SumatraPDF", "Escritório", "Leitor de PDF leve", "sumatrapdfreader.org", "SumatraPDF"),
-            new App("Thunderbird", "Mozilla.Thunderbird", "Escritório", "E-mail", "", "Mozilla Thunderbird"),
-            new App("Obsidian", "Obsidian.Obsidian", "Escritório", "Notas em Markdown", "", "^Obsidian"),
-            new App("Notion", "Notion.Notion", "Escritório", "Notas e organização", "", "^Notion"),
-            new App("Google Drive", "Google.GoogleDrive", "Escritório", "Sincroniza o Drive no PC", "", "Google Drive"),
-            new App("Dropbox", "Dropbox.Dropbox", "Escritório", "Arquivos na nuvem", "", "^Dropbox"),
-            new App("Parsec", "Parsec.Parsec", "Acesso remoto e rede", "Jogar/acessar o PC à distância", "parsec.app", "^Parsec"),
-            new App("AnyDesk", "AnyDesk.AnyDesk", "Acesso remoto e rede", "Acesso remoto", "", "AnyDesk"),
-            new App("TeamViewer", "TeamViewer.TeamViewer", "Acesso remoto e rede", "Acesso remoto", "", "TeamViewer"),
-            new App("Radmin VPN", "Famatech.RadminVPN", "Acesso remoto e rede", "LAN virtual para jogar", "radmin-vpn.com", "Radmin VPN"),
-            new App("Tailscale", "Tailscale.Tailscale", "Acesso remoto e rede", "Rede privada entre seus PCs", "", "Tailscale"),
-            new App("ZeroTier", "ZeroTier.ZeroTierOne", "Acesso remoto e rede", "LAN virtual", "", "ZeroTier"),
-            new App("WireGuard", "WireGuard.WireGuard", "Acesso remoto e rede", "VPN", "", "WireGuard"),
-            new App("Cloudflare WARP", "Cloudflare.Warp", "Acesso remoto e rede", "DNS/VPN rápido da Cloudflare", "", "Cloudflare WARP"),
-            new App("Proton VPN", "Proton.ProtonVPN", "Acesso remoto e rede", "VPN gratuita", "", "Proton ?VPN"),
-            new App("ExitLag", "@exitlag", "Acesso remoto e rede", "Otimizador de rota (site oficial)", "exitlag.com", "ExitLag"),
-            new App("Claude", "Anthropic.Claude", "Desenvolvimento e IA", "App do Claude", "", "^Claude"),
-            new App("Ollama", "Ollama.Ollama", "Desenvolvimento e IA", "IA local", "", "^Ollama"),
-            new App("VS Code", "Microsoft.VisualStudioCode", "Desenvolvimento e IA", "Editor de código", "", "Microsoft Visual Studio Code"),
-            new App("Git", "Git.Git", "Desenvolvimento e IA", "Controle de versão", "", "^Git( version|$)"),
-            new App("GitHub Desktop", "GitHub.GitHubDesktop", "Desenvolvimento e IA", "Git com interface", "", "GitHub Desktop"),
-            new App("Python 3.13", "Python.Python.3.13", "Desenvolvimento e IA", "Linguagem Python", "", "^Python 3\\.13"),
-            new App("Node.js LTS", "OpenJS.NodeJS.LTS", "Desenvolvimento e IA", "JavaScript fora do navegador", "", "^Node\\.js"),
-            new App("Visual C++ 2015-2022", "Microsoft.VCRedist.2015+.x64", "Componentes do Windows", "Exigido por muitos jogos", "visualstudio.microsoft.com", "Visual C\\+\\+ (2015-20\\d\\d|v14) Redistributable \\(x64\\)"),
-            new App(".NET Desktop Runtime 8", "Microsoft.DotNet.DesktopRuntime.8", "Componentes do Windows", "Exigido por vários programas", "", "Desktop Runtime - 8\\."),
-            new App("DirectX (runtime)", "Microsoft.DirectX", "Componentes do Windows", "DLLs antigas do DirectX para jogos", "microsoft.com", ""),
-            new App("Java (Temurin 21)", "EclipseAdoptium.Temurin.21.JRE", "Componentes do Windows", "Para Minecraft Java e outros", "", "Temurin.*21"),
+            new App("Brave", "Brave.Brave", "Browsers", "Browser with ad blocker", "", "^Brave"),
+            new App("Chrome", "Google.Chrome", "Browsers", "Google's browser", "", "^Google Chrome"),
+            new App("Firefox", "Mozilla.Firefox", "Browsers", "Mozilla's browser", "", "^Mozilla Firefox"),
+            new App("Opera GX", "Opera.OperaGX", "Browsers", "Browser for gamers", "", "Opera GX"),
+            new App("Vivaldi", "Vivaldi.Vivaldi", "Browsers", "Highly customizable browser", "", "^Vivaldi"),
+            new App("Tor Browser", "TorProject.TorBrowser", "Browsers", "Anonymous browsing", "", "Tor Browser"),
+            new App("Steam", "Valve.Steam", "Games and launchers", "Game store and library", "", "^Steam$"),
+            new App("Epic Games", "EpicGames.EpicGamesLauncher", "Games and launchers", "Epic store (free games every week)", "", "Epic Games Launcher"),
+            new App("EA app", "ElectronicArts.EADesktop", "Games and launchers", "EA games (FC, Battlefield...)", "", "^EA app"),
+            new App("Ubisoft Connect", "Ubisoft.Connect", "Games and launchers", "Ubisoft games", "", "Ubisoft Connect"),
+            new App("GOG Galaxy", "GOG.Galaxy", "Games and launchers", "DRM-free games from GOG", "", "GOG GALAXY"),
+            new App("Battle.net", "Blizzard.BattleNet", "Games and launchers", "Blizzard games", "", "Battle\\.net"),
+            new App("Rockstar Launcher", "RockstarGames.Launcher", "Games and launchers", "GTA V, Red Dead...", "", "Rockstar Games Launcher"),
+            new App("Amazon Games", "Amazon.Games", "Games and launchers", "Prime Gaming games", "gaming.amazon.com", "Amazon Games"),
+            new App("Playnite", "Playnite.Playnite", "Games and launchers", "All your libraries in one place", "playnite.link", "^Playnite"),
+            new App("Heroic", "HeroicGamesLauncher.HeroicGamesLauncher", "Games and launchers", "Epic/GOG/Amazon in a light launcher", "", "^Heroic"),
+            new App("Discord", "Discord.Discord", "Communication", "Voice and text chat", "", "^Discord"),
+            new App("Telegram", "Telegram.TelegramDesktop", "Communication", "Messaging", "", "Telegram Desktop"),
+            new App("Zoom", "Zoom.Zoom", "Communication", "Video meetings", "", "^Zoom"),
+            new App("Microsoft Teams", "Microsoft.Teams", "Communication", "Work meetings and chat", "", "Microsoft Teams"),
+            new App("TeamSpeak", "TeamSpeakSystems.TeamSpeakClient", "Communication", "Voice for games (servers)", "", "TeamSpeak"),
+            new App("Signal", "OpenWhisperSystems.Signal", "Communication", "Encrypted messaging", "", "^Signal"),
+            new App("OBS Studio", "OBSProject.OBSStudio", "Audio, video and streaming", "Record and stream", "", "^OBS Studio"),
+            new App("Streamlabs", "Streamlabs.Streamlabs", "Audio, video and streaming", "Streaming with alerts and themes", "", "Streamlabs"),
+            new App("Spotify", "Spotify.Spotify", "Audio, video and streaming", "Music", "", "^Spotify"),
+            new App("VLC Media Player", "VideoLAN.VLC", "Audio, video and streaming", "Plays any video", "", "VLC media player"),
+            new App("PotPlayer", "Daum.PotPlayer", "Audio, video and streaming", "Light, full-featured player", "potplayer.tv", "PotPlayer"),
+            new App("K-Lite Codec Pack", "CodecGuide.K-LiteCodecPack.Standard", "Audio, video and streaming", "Video codecs + MPC", "codecguide.com", "K-Lite Codec Pack"),
+            new App("Audacity", "Audacity.Audacity", "Audio, video and streaming", "Audio editor", "", "^Audacity"),
+            new App("VoiceMeeter Potato", "VB-Audio.Voicemeeter.Potato", "Audio, video and streaming", "Virtual audio mixer", "vb-audio.com", "Voicemeeter.*Potato|VoiceMeeter Potato"),
+            new App("HandBrake", "HandBrake.HandBrake", "Audio, video and streaming", "Convert/compress videos", "handbrake.fr", "^HandBrake"),
+            new App("CapCut", "ByteDance.CapCut", "Audio, video and streaming", "Easy video editor", "capcut.com", "^CapCut"),
+            new App("Kdenlive", "KDE.Kdenlive", "Audio, video and streaming", "Free video editor", "", "Kdenlive"),
+            new App("foobar2000", "PeterPawlowski.foobar2000", "Audio, video and streaming", "Music player", "", "foobar2000"),
+            new App("Stream Deck", "Elgato.StreamDeck", "Audio, video and streaming", "Elgato Stream Deck software", "", "Stream Deck"),
+            new App("Iriun Webcam", "Iriun.IriunWebcam", "Audio, video and streaming", "Phone as a webcam", "iriun.com", "Iriun"),
+            new App("GIMP", "GIMP.GIMP.3", "Image and 3D", "Image editor", "", "^GIMP"),
+            new App("Krita", "KDE.Krita", "Image and 3D", "Digital painting", "", "^Krita"),
+            new App("Inkscape", "Inkscape.Inkscape", "Image and 3D", "Vector drawing", "", "^Inkscape"),
+            new App("Paint.NET", "dotPDN.PaintDotNet", "Image and 3D", "Simple image editor", "getpaint.net", "paint\\.net"),
+            new App("Blender", "BlenderFoundation.Blender", "Image and 3D", "3D modeling and animation", "", "^Blender"),
+            new App("ShareX", "ShareX.ShareX", "Image and 3D", "Screenshots and screen recording", "", "^ShareX"),
+            new App("ArtCraft Launcher", "@artcraft", "Image and 3D", "Latest version from GitHub", "getartcraft.com", "ArtCraft"),
+            new App("CPU-Z", "CPUID.CPU-Z", "Hardware and tests", "CPU, motherboard and RAM info", "cpuid.com", "CPU-Z"),
+            new App("GPU-Z", "TechPowerUp.GPU-Z", "Hardware and tests", "Graphics card info", "techpowerup.com", "GPU-Z"),
+            new App("HWiNFO", "REALiX.HWiNFO", "Hardware and tests", "Every sensor in the PC", "hwinfo.com", "HWiNFO"),
+            new App("CrystalDiskInfo", "CrystalDewWorld.CrystalDiskInfo", "Hardware and tests", "SSD/HDD health", "crystalmark.info", "CrystalDiskInfo"),
+            new App("CrystalDiskMark", "CrystalDewWorld.CrystalDiskMark", "Hardware and tests", "SSD/HDD speed", "crystalmark.info", "CrystalDiskMark"),
+            new App("MSI Afterburner", "Guru3D.Afterburner", "Hardware and tests", "Graphics card OC", "", "MSI Afterburner"),
+            new App("RivaTuner (RTSS)", "Guru3D.RTSS", "Hardware and tests", "Works with BunoTunner's overlay", "guru3d.com", "RivaTuner Statistics Server"),
+            new App("MFG SUPER MOTION", "@mfgsm", "Hardware and tests", "Frame generation for any game (GitHub page)", "mfgsm.com", "MFG SUPER MOTION"),   // v1.63
+            new App("OCCT", "OCBase.OCCT.Personal", "Hardware and tests", "Stability test", "ocbase.com", "^OCCT"),
+            new App("FurMark 2", "Geeks3D.FurMark.2", "Hardware and tests", "Graphics card stress test", "geeks3d.com", "FurMark"),
+            new App("Cinebench R23", "Maxon.CinebenchR23", "Hardware and tests", "CPU benchmark", "maxon.net", "Cinebench"),
+            new App("DDU", "Wagnardsoft.DisplayDriverUninstaller", "Hardware and tests", "Removes the video driver completely", "wagnardsoft.com", ""),
+            new App("NVCleanstall", "TechPowerUp.NVCleanstall", "Hardware and tests", "NVIDIA driver without extras", "techpowerup.com", "NVCleanstall"),
+            new App("OpenRGB", "OpenRGB.OpenRGB", "Hardware and tests", "RGB for every brand", "openrgb.org", "OpenRGB"),
+            new App("SignalRGB", "WhirlwindFX.SignalRgb", "Hardware and tests", "RGB effects", "signalrgb.com", "SignalRGB"),
+            new App("Logitech G HUB", "Logitech.GHUB", "Hardware and tests", "Logitech G peripherals", "logitechg.com", "Logitech G HUB"),
+            new App("Corsair iCUE", "Corsair.iCUE.5", "Hardware and tests", "Corsair peripherals and RGB", "", "iCUE"),
+            new App("SteelSeries GG", "SteelSeries.GG", "Hardware and tests", "SteelSeries peripherals", "", "SteelSeries GG"),
+            new App("NZXT CAM", "NZXT.CAM", "Hardware and tests", "NZXT coolers and RGB", "", "NZXT CAM"),
+            new App("7-Zip", "7zip.7zip", "Utilities", "Archiver (zip, 7z, rar)", "", "^7-Zip"),
+            new App("WinRAR", "RARLab.WinRAR", "Utilities", "RAR archiver", "win-rar.com", "^WinRAR"),
+            new App("NanaZip", "M2Team.NanaZip", "Utilities", "Modern 7-Zip (Win 11 menu)", "apps.microsoft.com", ""),
+            new App("Everything", "voidtools.Everything", "Utilities", "Instant file search", "voidtools.com", "^Everything"),
+            new App("PowerToys", "Microsoft.PowerToys", "Utilities", "Extra tools from Microsoft", "learn.microsoft.com/windows/powertoys", "PowerToys"),
+            new App("Notepad++", "Notepad++.Notepad++", "Utilities", "Text editor", "", "Notepad\\+\\+"),
+            new App("Revo Uninstaller", "RevoUninstaller.RevoUninstaller", "Utilities", "Uninstalls and cleans leftovers", "revouninstaller.com", "Revo Uninstaller"),
+            new App("Bulk Crap Uninstaller", "Klocman.BulkCrapUninstaller", "Utilities", "Uninstalls several at once", "bcuninstaller.com", "BCUninstaller|Bulk Crap Uninstaller"),
+            new App("WizTree", "AntibodySoftware.WizTree", "Utilities", "What is filling your disk", "diskanalyzer.com", "WizTree"),
+            new App("TreeSize Free", "JAMSoftware.TreeSize.Free", "Utilities", "Folder sizes", "jam-software.com", "TreeSize"),
+            new App("Rufus", "Rufus.Rufus", "Utilities", "Windows boot USB drive", "rufus.ie", ""),
+            new App("Ventoy", "Ventoy.Ventoy", "Utilities", "USB drive with several ISOs", "ventoy.net", ""),
+            new App("balenaEtcher", "Balena.Etcher", "Utilities", "Writes images to USB/SD", "", "balenaEtcher"),
+            new App("UniGetUI", "MartiCliment.UniGetUI", "Utilities", "Updates all your programs", "marticliment.com", "UniGetUI|WingetUI"),
+            new App("Windows Terminal", "Microsoft.WindowsTerminal", "Utilities", "Modern terminal", "", ""),
+            new App("Process Explorer", "Microsoft.Sysinternals.ProcessExplorer", "Utilities", "Advanced task manager", "learn.microsoft.com/sysinternals", ""),
+            new App("Autoruns", "Microsoft.Sysinternals.Autoruns", "Utilities", "Everything that starts with Windows", "learn.microsoft.com/sysinternals", ""),
+            new App("Malwarebytes", "Malwarebytes.Malwarebytes", "Utilities", "Anti-malware", "", "Malwarebytes"),
+            new App("Bitwarden", "Bitwarden.Bitwarden", "Utilities", "Password manager", "", "^Bitwarden"),
+            new App("KeePassXC", "KeePassXCTeam.KeePassXC", "Utilities", "Offline passwords", "", "KeePassXC"),
+            new App("qBittorrent", "qBittorrent.qBittorrent", "Utilities", "Ad-free torrent client", "", "qBittorrent"),
+            new App("LibreOffice", "TheDocumentFoundation.LibreOffice", "Office", "Documents, spreadsheets and slides", "", "^LibreOffice"),
+            new App("ONLYOFFICE", "ONLYOFFICE.DesktopEditors", "Office", "Word/Excel compatible", "", "ONLYOFFICE"),
+            new App("Acrobat Reader", "Adobe.Acrobat.Reader.64-bit", "Office", "Adobe's PDF reader", "", "Adobe Acrobat"),
+            new App("Sumatra PDF", "SumatraPDF.SumatraPDF", "Office", "Lightweight PDF reader", "sumatrapdfreader.org", "SumatraPDF"),
+            new App("Thunderbird", "Mozilla.Thunderbird", "Office", "E-mail", "", "Mozilla Thunderbird"),
+            new App("Obsidian", "Obsidian.Obsidian", "Office", "Markdown notes", "", "^Obsidian"),
+            new App("Notion", "Notion.Notion", "Office", "Notes and organization", "", "^Notion"),
+            new App("Google Drive", "Google.GoogleDrive", "Office", "Syncs Drive to your PC", "", "Google Drive"),
+            new App("Dropbox", "Dropbox.Dropbox", "Office", "Cloud files", "", "^Dropbox"),
+            new App("Parsec", "Parsec.Parsec", "Remote access and network", "Play/access your PC remotely", "parsec.app", "^Parsec"),
+            new App("AnyDesk", "AnyDesk.AnyDesk", "Remote access and network", "Remote access", "", "AnyDesk"),
+            new App("TeamViewer", "TeamViewer.TeamViewer", "Remote access and network", "Remote access", "", "TeamViewer"),
+            new App("Radmin VPN", "Famatech.RadminVPN", "Remote access and network", "Virtual LAN for gaming", "radmin-vpn.com", "Radmin VPN"),
+            new App("Tailscale", "Tailscale.Tailscale", "Remote access and network", "Private network between your PCs", "", "Tailscale"),
+            new App("ZeroTier", "ZeroTier.ZeroTierOne", "Remote access and network", "Virtual LAN", "", "ZeroTier"),
+            new App("WireGuard", "WireGuard.WireGuard", "Remote access and network", "VPN", "", "WireGuard"),
+            new App("Cloudflare WARP", "Cloudflare.Warp", "Remote access and network", "Fast DNS/VPN from Cloudflare", "", "Cloudflare WARP"),
+            new App("Proton VPN", "Proton.ProtonVPN", "Remote access and network", "Free VPN", "", "Proton ?VPN"),
+            new App("ExitLag", "@exitlag", "Remote access and network", "Route optimizer (official site)", "exitlag.com", "ExitLag"),
+            new App("Claude", "Anthropic.Claude", "Development and AI", "Claude app", "", "^Claude"),
+            new App("Ollama", "Ollama.Ollama", "Development and AI", "Local AI", "", "^Ollama"),
+            new App("VS Code", "Microsoft.VisualStudioCode", "Development and AI", "Code editor", "", "Microsoft Visual Studio Code"),
+            new App("Git", "Git.Git", "Development and AI", "Version control", "", "^Git( version|$)"),
+            new App("GitHub Desktop", "GitHub.GitHubDesktop", "Development and AI", "Git with a UI", "", "GitHub Desktop"),
+            new App("Python 3.13", "Python.Python.3.13", "Development and AI", "Python language", "", "^Python 3\\.13"),
+            new App("Node.js LTS", "OpenJS.NodeJS.LTS", "Development and AI", "JavaScript outside the browser", "", "^Node\\.js"),
+            new App("Visual C++ 2015-2022", "Microsoft.VCRedist.2015+.x64", "Windows components", "Required by many games", "visualstudio.microsoft.com", "Visual C\\+\\+ (2015-20\\d\\d|v14) Redistributable \\(x64\\)"),
+            new App(".NET Desktop Runtime 8", "Microsoft.DotNet.DesktopRuntime.8", "Windows components", "Required by several programs", "", "Desktop Runtime - 8\\."),
+            new App("DirectX (runtime)", "Microsoft.DirectX", "Windows components", "Legacy DirectX DLLs for games", "microsoft.com", ""),
+            new App("Java (Temurin 21)", "EclipseAdoptium.Temurin.21.JRE", "Windows components", "For Minecraft Java and others", "", "Temurin.*21"),
         };
         public const string MfgUrl = "https://github.com/NODIX-TECH/MFG-SUPER-MOTION/releases/latest";   // v1.63
         static string wg = "winget.exe";
@@ -172,7 +172,7 @@ namespace BunoTunner
         // se o winget nao existe (Windows 10 antigo / LTSC), baixa o App Installer oficial da Microsoft e instala
         public static bool BootstrapWinget(Action<string> log)
         {
-            log("winget não encontrado. Baixando o App Installer da Microsoft...");
+            log("winget not found. Downloading Microsoft's App Installer...");
             // Windows 10 LTSC / Server nao tem as dependencias do App Installer (VCLibs e UI.Xaml): instala antes, senao o Add-AppxPackage falha
             string ar = Arch();
             string[][] deps = {
@@ -192,10 +192,10 @@ namespace BunoTunner
             }
             string f;
             try { f = PastaSegura.Arquivo("BunoTunner-winget.msixbundle"); Tls(); using (WebClient w = new WebClient()) w.DownloadFile("https://aka.ms/getwinget", f); }
-            catch (Exception ex) { log("Falha ao baixar o App Installer: " + ex.Message); return false; }
+            catch (Exception ex) { log("Failed to download App Installer: " + ex.Message); return false; }
             int c; string o = XFastRam.Run2("powershell.exe", "-NoProfile -NonInteractive -Command \"$ProgressPreference='SilentlyContinue'; Add-AppxPackage -ForceApplicationShutdown -Path '" + f + "'\"", 300000, out c);
             try { File.Delete(f); } catch (Exception) { }
-            if (c != 0) log("Não foi possível instalar o App Installer: " + Last(o));
+            if (c != 0) log("Could not install App Installer: " + Last(o));
             return FindWinget();
         }
 
@@ -258,7 +258,7 @@ namespace BunoTunner
                 }
             }
             catch (Exception ex) { err = ex.Message; Net.Close(ex); }
-            if (err == null) err = "não achei o arquivo .msi na última versão";
+            if (err == null) err = "could not find the .msi file in the latest release";
             return null;
         }
 
@@ -268,36 +268,36 @@ namespace BunoTunner
             if (a.Id == "@artcraft") { string err; return ArtUrl(out err) != null ? null : "ArtCraft: " + err; }
             if (a.Id == "@exitlag" || a.Id == "@mfgsm") return null;
             int c; string o = XFastRam.Run2(wg, "show --id " + a.Id + " --exact --source winget --accept-source-agreements --disable-interactivity", 120000, out c);
-            return c == 0 ? null : "não encontrado no winget" + (o.Length > 0 ? " (" + Last(o) + ")" : "");
+            return c == 0 ? null : "not found in winget" + (o.Length > 0 ? " (" + Last(o) + ")" : "");
         }
 
-        // instala; devolve {"ok"|"ja"|"erro", mensagem}
+        // instala; devolve {"ok"|"already"|"erro", mensagem}
         public static string[] Install(App a)
         {
             int c;
             if (a.Id == "@exitlag")
             {
                 // o ExitLag nao esta no winget: abre a pagina oficial de download
-                try { Proc.Open("https://www.exitlag.com/download"); } catch (Exception ex) { return new string[] { "erro", ex.Message }; }
-                return new string[] { "site", "a página oficial de download foi aberta no navegador; instale por lá" };
+                try { Proc.Open("https://www.exitlag.com/download"); } catch (Exception ex) { return new string[] { "error", ex.Message }; }
+                return new string[] { "site", "the official download page was opened in the browser; install from there" };
             }
             if (a.Id == "@mfgsm")
             {
                 // v1.63: o MFG SUPER MOTION nao esta no winget e a licenca nao permite redistribuir: abre as versoes no GitHub oficial
-                try { Proc.Open(MfgUrl); } catch (Exception ex) { return new string[] { "erro", ex.Message }; }
-                return new string[] { "site", "a página de versões no GitHub oficial foi aberta no navegador; baixe e instale por lá" };
+                try { Proc.Open(MfgUrl); } catch (Exception ex) { return new string[] { "error", ex.Message }; }
+                return new string[] { "site", "the releases page on the official GitHub was opened in the browser; download and install it there" };
             }
             if (a.Id == "@artcraft")
             {
                 string err, sha; string url = ArtUrl(out err, out sha);
-                if (url == null) return new string[] { "erro", err };
+                if (url == null) return new string[] { "error", err };
                 string f;
                 try
                 {
                     f = PastaSegura.Arquivo("BunoTunner-" + Path.GetFileName(new Uri(url).LocalPath));   // v1.59: pasta segura (antes %TEMP%)
                     Tls(); using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner"; w.DownloadFile(url, f); }
                 }
-                catch (Exception ex) { return new string[] { "erro", "falha ao baixar: " + ex.Message }; }
+                catch (Exception ex) { return new string[] { "error", "download failed: " + ex.Message }; }
                 // v1.59: so instala (como administrador e em silencio) se a assinatura digital for valida ou o SHA-256 bater com o publicado no GitHub
                 string who, st = Assinatura.Status(f, out who);
                 bool conf = st == "Valid";
@@ -305,16 +305,16 @@ namespace BunoTunner
                 if (!conf)
                 {
                     try { File.Delete(f); } catch (Exception) { }
-                    return new string[] { "erro", "o instalador baixado não tem assinatura digital válida (" + (st.Length > 0 ? st : "?") + ") nem SHA-256 publicado que confira; por segurança não foi instalado" };
+                    return new string[] { "error", "the downloaded installer has no valid digital signature (" + (st.Length > 0 ? st : "?") + ") nor a published SHA-256 that matches; for safety it was not installed" };
                 }
                 string o2 = XFastRam.Run2("msiexec.exe", "/i \"" + f + "\" /qn /norestart", 1200000, out c);
                 try { File.Delete(f); } catch (Exception) { }
-                return c == 0 || c == 3010 ? new string[] { "ok", Path.GetFileName(url) } : new string[] { "erro", "msiexec código " + c + (o2.Length > 0 ? ": " + Last(o2) : "") };
+                return c == 0 || c == 3010 ? new string[] { "ok", Path.GetFileName(url) } : new string[] { "error", "msiexec code " + c + (o2.Length > 0 ? ": " + Last(o2) : "") };
             }
             string o = XFastRam.Run2(wg, "install --id " + a.Id + " --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity", 1800000, out c);
             if (c == 0) return new string[] { "ok", "" };
-            if (c == unchecked((int)0x8A150061) || c == unchecked((int)0x8A15002B)) return new string[] { "ja", "" };
-            return new string[] { "erro", "winget código 0x" + c.ToString("X8") + (o.Length > 0 ? ": " + Last(o) : "") };
+            if (c == unchecked((int)0x8A150061) || c == unchecked((int)0x8A15002B)) return new string[] { "already", "" };
+            return new string[] { "error", "winget code 0x" + c.ToString("X8") + (o.Length > 0 ? ": " + Last(o) : "") };
         }
     }
 
@@ -542,7 +542,7 @@ namespace BunoTunner
             // logo
             Bitmap lg = Logo; if (lg != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(lg, 27, (Height - 28) / 2, 28, 28); }
             int tx = 62, tw = Width - tx - 6;
-            string tag = Inst ? Lang.T("Instalado") : App.Id == "@exitlag" ? Lang.T("Site oficial") : App.Id == "@artcraft" || App.Id == "@mfgsm" ? "GitHub" : null;
+            string tag = Inst ? "Installed" : App.Id == "@exitlag" ? "Official site" : App.Id == "@artcraft" || App.Id == "@mfgsm" ? "GitHub" : null;
             int tagW = 0;
             using (Font nf = new Font(Xp.UiBold.FontFamily, Xp.UiBold.Size, FontStyle.Bold))
             {
@@ -562,7 +562,7 @@ namespace BunoTunner
                 }
                 TextRenderer.DrawText(g, App.Name, nf, new Rectangle(tx, 6, nameW, 18), Xp.Text, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter);
             }
-            TextRenderer.DrawText(g, Lang.T(App.Desc), Xp.Ui, new Rectangle(tx, 24, tw, 16), Xp.Dim, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, App.Desc, Xp.Ui, new Rectangle(tx, 24, tw, 16), Xp.Dim, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
         }
     }
 
@@ -580,7 +580,7 @@ namespace BunoTunner
             if (Sel) using (GraphicsPath gp = Xp.Round(r, 3)) { using (SolidBrush b = new SolidBrush(Xp.EditBg)) g.FillPath(b, gp); using (Pen p = new Pen(Xp.SelB)) g.DrawPath(p, gp); }
             Font f = Sel ? Xp.UiBold : Xp.Ui;
             Color c = Sel ? Xp.GroupText : (Xp.Dark ? Xp.PaneText : Xp.GroupText);
-            TextRenderer.DrawText(g, Lang.T(Caption), f, new Rectangle(6, 0, Width - 40, Height), c, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, Caption, f, new Rectangle(6, 0, Width - 40, Height), c, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
             TextRenderer.DrawText(g, Count.ToString(), Xp.Ui, new Rectangle(Width - 34, 0, 28, Height), Xp.Dim, TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.NoPadding);
             if (hot && !Sel) using (Pen p = new Pen(Color.FromArgb(120, Xp.SelB))) g.DrawLine(p, 6, Height - 2, Width - 8, Height - 2);
         }
@@ -596,7 +596,7 @@ namespace BunoTunner
 
         public AppInstallForm()
         {
-            Text = "Instalar aplicativos"; Size = new Size(900, 680); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
+            Text = "Install applications"; Size = new Size(900, 680); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
             Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
             apps = (AppInstaller.App[])AppInstaller.Apps.Clone();
             Array.Sort(apps, delegate(AppInstaller.App x, AppInstaller.App y)
@@ -605,20 +605,20 @@ namespace BunoTunner
                 return cx != cy ? cx.CompareTo(cy) : string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
             });
             // barra de cima
-            UI.Lbl(body, "Buscar:", 8, 12, Xp.UiBold);
+            UI.Lbl(body, "Search:", 8, 12, Xp.UiBold);
             txtFind = UI.Txt(body, 62, 8, 220, "");
             txtFind.Box.TextChanged += delegate { Relayout(); };
-            chkNot = UI.Opt(body, "Mostrar só os não instalados", 296, 11, 200, false);
+            chkNot = UI.Opt(body, "Show only not installed", 296, 11, 200, false);
             chkNot.CheckedChanged += delegate { Relayout(); };
-            bAll = UI.Btn(body, "Marcar visíveis", 504, 7, 110, delegate { foreach (AppTile t in tiles) if (t.Visible && !t.Inst) { t.Checked = true; t.Invalidate(); } Counts(); });
-            bNone = UI.Btn(body, "Desmarcar todos", 620, 7, 116, delegate { foreach (AppTile t in tiles) { t.Checked = false; t.Invalidate(); } Counts(); });
+            bAll = UI.Btn(body, "Check visible", 504, 7, 110, delegate { foreach (AppTile t in tiles) if (t.Visible && !t.Inst) { t.Checked = true; t.Invalidate(); } Counts(); });
+            bNone = UI.Btn(body, "Clear all", 620, 7, 116, delegate { foreach (AppTile t in tiles) { t.Checked = false; t.Invalidate(); } Counts(); });
             lblCount = UI.Lbl(body, "", 744, 12, Xp.UiBold, Xp.GroupText); lblCount.AutoSize = false; lblCount.SetBounds(744, 12, 136, 18); lblCount.TextAlign = ContentAlignment.TopRight;
             // categorias
             GradPane tp = new GradPane(); tp.SetBounds(8, 40, 196, 486); body.Controls.Add(tp);
             catBox = new Panel(); catBox.SetBounds(6, 6, 184, 474); catBox.BackColor = Xp.EditBg; tp.Controls.Add(catBox);
-            UI.Lbl(catBox, "Categorias", 8, 6, Xp.UiBold, Xp.GroupText);
+            UI.Lbl(catBox, "Categories", 8, 6, Xp.UiBold, Xp.GroupText);
             int cy0 = 30;
-            List<string[]> cl = new List<string[]> { new string[] { "*", "Todos" }, new string[] { "@chk", "Marcados" }, new string[] { "@inst", "Instalados" }, null };
+            List<string[]> cl = new List<string[]> { new string[] { "*", "All" }, new string[] { "@chk", "Checked" }, new string[] { "@inst", "Installed" }, null };
             foreach (string c in AppInstaller.Cats) cl.Add(new string[] { c, c });
             foreach (string[] c in cl)
             {
@@ -642,15 +642,15 @@ namespace BunoTunner
                 area.Controls.Add(t); tiles.Add(t);
             }
             // base
-            lblSt = UI.Lbl(body, "Pronto. Marque os aplicativos e clique em Instalar.", 8, 536, Xp.UiBold, Xp.GroupText); lblSt.AutoSize = false; lblSt.AutoEllipsis = true; lblSt.SetBounds(8, 536, 360, 18);
+            lblSt = UI.Lbl(body, "Ready. Check the applications and click Install.", 8, 536, Xp.UiBold, Xp.GroupText); lblSt.AutoSize = false; lblSt.AutoEllipsis = true; lblSt.SetBounds(8, 536, 360, 18);
             pb = new ProgressBar(); pb.SetBounds(374, 535, 506, 16); body.Controls.Add(pb);
-            lnkLog = UI.Lbl(body, "▸ Mostrar detalhes (log)", 8, 566, Xp.Ui, Xp.GroupText); lnkLog.Cursor = Cursors.Hand; lnkLog.Font = new Font(Xp.Ui, FontStyle.Underline);
+            lnkLog = UI.Lbl(body, "▸ Show details (log)", 8, 566, Xp.Ui, Xp.GroupText); lnkLog.Cursor = Cursors.Hand; lnkLog.Font = new Font(Xp.Ui, FontStyle.Underline);
             lnkLog.Click += delegate { ToggleLog(); };
-            UI.Lbl(body, "Instalação pelo winget da Microsoft (repositório oficial). Precisa de internet.", 170, 566, Xp.Ui, Xp.Dim);
+            UI.Lbl(body, "Installed with Microsoft's winget (official repository). Internet required.", 170, 566, Xp.Ui, Xp.Dim);
             log = new TextBox(); log.Multiline = true; log.ReadOnly = true; log.ScrollBars = ScrollBars.Vertical; log.Visible = false;
             log.Font = new Font("Consolas", 8.5f); log.BackColor = Xp.EditBg; log.ForeColor = Xp.Text; body.Controls.Add(log);
-            bInst = UI.Btn(body, "Instalar", 676, 590, 110, delegate { Go(); }); bInst.Height = 26;
-            bCancel = UI.Btn(body, "Fechar", 792, 590, 88, delegate { Close(); }); bCancel.Height = 26;
+            bInst = UI.Btn(body, "Install", 676, 590, 110, delegate { Go(); }); bInst.Height = 26;
+            bCancel = UI.Btn(body, "Close", 792, 590, 88, delegate { Close(); }); bCancel.Height = 26;
             FormClosing += delegate(object o, FormClosingEventArgs e) { if (busy) e.Cancel = true; };
             Shown += delegate { Relayout(); Counts(); LoadState(); };
             area.Resize += delegate { Relayout(); };
@@ -660,7 +660,7 @@ namespace BunoTunner
         void ToggleLog()
         {
             logOpen = !logOpen;
-            lnkLog.Text = Lang.T(logOpen ? "▾ Esconder detalhes (log)" : "▸ Mostrar detalhes (log)");
+            lnkLog.Text = (logOpen ? "▾ Hide details (log)" : "▸ Show details (log)");
             if (logOpen) { area.Height = 486 - 136; log.SetBounds(212, area.Bottom + 6, 668, 130); log.Visible = true; log.BringToFront(); }
             else { log.Visible = false; area.Height = 486; }
             Relayout();
@@ -669,7 +669,7 @@ namespace BunoTunner
         bool Visible1(AppTile t)
         {
             string f = txtFind.Text.Trim();
-            if (f.Length > 0 && t.App.Name.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && Lang.T(t.App.Desc).IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && t.App.Desc.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) return false;
+            if (f.Length > 0 && t.App.Name.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && t.App.Desc.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && t.App.Desc.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) return false;
             if (chkNot.Checked && t.Inst) return false;
             if (catSel == "@chk") return t.Checked;
             if (catSel == "@inst") return t.Inst;
@@ -687,7 +687,7 @@ namespace BunoTunner
                 List<AppTile> vis = new List<AppTile>();
                 foreach (AppTile t in tiles) if (t.App.Cat == c) { bool v = Visible1(t); t.Visible = v; if (v) vis.Add(t); }
                 if (vis.Count == 0) continue;
-                Label h = heads[c]; h.Text = Lang.T(c) + "  (" + vis.Count + ")"; h.SetBounds(6 + sp.X, y + sp.Y, w, 20); h.Visible = true; y += 24;
+                Label h = heads[c]; h.Text = c + "  (" + vis.Count + ")"; h.SetBounds(6 + sp.X, y + sp.Y, w, 20); h.Visible = true; y += 24;
                 for (int i = 0; i < vis.Count; i++)
                 {
                     vis[i].SetBounds(6 + (i % col) * (tw + 6) + sp.X, y + (i / col) * 52 + sp.Y, tw, 46);
@@ -702,8 +702,8 @@ namespace BunoTunner
         void Counts()
         {
             int n = 0; foreach (AppTile t in tiles) if (t.Checked) n++;
-            lblCount.Text = n + " " + Lang.T("marcado(s)");
-            bInst.Text = Lang.T("Instalar") + (n > 0 ? " (" + n + ")" : "");
+            lblCount.Text = n + " checked";
+            bInst.Text = "Install" + (n > 0 ? " (" + n + ")" : "");
             foreach (CatItem ci in cats) if (ci.Key == "@chk" && ci.Count != n) { ci.Count = n; ci.Invalidate(); }
             if (catSel == "@chk") Relayout();
         }
@@ -754,7 +754,7 @@ namespace BunoTunner
         {
             List<AppInstaller.App> sel = new List<AppInstaller.App>();
             foreach (AppTile t in tiles) if (t.Checked) sel.Add(t.App);
-            if (sel.Count == 0) { Dlg.Show(this, "Marque pelo menos um aplicativo.", "Instalar aplicativos"); return; }
+            if (sel.Count == 0) { MessageBox.Show(this, "Tick at least one application.", "Install applications"); return; }
             if (!logOpen) ToggleLog();
             log.Clear(); pb.Value = 0; pb.Maximum = sel.Count; SetBusy(true);
             System.Threading.ThreadPool.QueueUserWorkItem(delegate { Work(sel); });
@@ -765,40 +765,40 @@ namespace BunoTunner
             int ok = 0, ja = 0, bad = 0, site = 0;
             try
             {
-                Status(Lang.T("Verificando o método de instalação (winget)..."));
+                Status("Checking the install method (winget)...");
                 bool needWg = false; foreach (AppInstaller.App a in sel) if (!a.Id.StartsWith("@")) needWg = true;
                 if (needWg && !AppInstaller.FindWinget())
                 {
                     if (!AppInstaller.BootstrapWinget(delegate(string s) { Log(s); }))
                     {
-                        Log("O winget não está disponível neste Windows e não consegui instalá-lo. Atualize o \"Instalador de Aplicativo\" na Microsoft Store e tente de novo.");
-                        Status(Lang.T("Falhou: winget indisponível."));
+                        Log("winget is not available on this Windows and I could not install it. Update \"App Installer\" in the Microsoft Store and try again.");
+                        Status("Failed: winget unavailable.");
                         try { BeginInvoke(new Action(delegate { SetBusy(false); })); } catch (Exception) { }
                         return;
                     }
                 }
-                Log("Método OK: " + (needWg ? "winget" : "GitHub / site oficial") + ". Conferindo se os aplicativos existem na fonte...");
+                Log("Method OK: " + (needWg ? "winget" : "GitHub / official site") + ". Checking whether the apps exist in the source...");
                 List<AppInstaller.App> okList = new List<AppInstaller.App>();
                 foreach (AppInstaller.App a in sel)
                 {
-                    Status(Lang.T("Conferindo") + ": " + a.Name);
+                    Status("Checking: " + a.Name);
                     string why = AppInstaller.Check(a);
-                    if (why == null) okList.Add(a); else { bad++; Log("[indisponível] " + a.Name + ": " + why); try { BeginInvoke(new Action(delegate { pb.Value = Math.Min(pb.Maximum, pb.Value + 1); })); } catch (Exception) { } }
+                    if (why == null) okList.Add(a); else { bad++; Log("[unavailable] " + a.Name + ": " + why); try { BeginInvoke(new Action(delegate { pb.Value = Math.Min(pb.Maximum, pb.Value + 1); })); } catch (Exception) { } }
                 }
                 int n = 0;
                 foreach (AppInstaller.App a in okList)
                 {
-                    n++; Status(Lang.T("Instalando") + " " + n + "/" + okList.Count + ": " + a.Name + "  (" + Lang.T("pode demorar") + ")");
+                    n++; Status("Installing " + n + "/" + okList.Count + ": " + a.Name + "  (" + "may take a while)");
                     string[] r = AppInstaller.Install(a);
                     if (r[0] == "ok") { ok++; Log("[ok] " + a.Name + (r[1].Length > 0 ? " - " + r[1] : "")); }
-                    else if (r[0] == "ja") { ja++; Log("[já instalado] " + a.Name); }
-                    else if (r[0] == "site") { site++; Log("[site oficial] " + a.Name + ": " + r[1]); }
-                    else { bad++; Log("[erro] " + a.Name + ": " + r[1]); }
+                    else if (r[0] == "already") { ja++; Log("[already installed] " + a.Name); }
+                    else if (r[0] == "site") { site++; Log("[official site] " + a.Name + ": " + r[1]); }
+                    else { bad++; Log("[error] " + a.Name + ": " + r[1]); }
                     try { BeginInvoke(new Action(delegate { pb.Value = Math.Min(pb.Maximum, pb.Value + 1); })); } catch (Exception) { }
                 }
-                Status(Lang.T("Concluído") + ": " + ok + " " + Lang.T("instalado(s)") + ", " + ja + " " + Lang.T("já instalado(s)") + ", " + bad + " " + Lang.T("com falha") + (site > 0 ? ", " + site + " " + Lang.T("pelo site oficial") : "") + ".");
+                Status("Done: " + ok + " installed" + ", " + ja + " already installed" + ", " + bad + " failed" + (site > 0 ? ", " + site + " via official site" : "") + ".");
             }
-            catch (Exception ex) { Log("Erro: " + ex.Message); Status(Lang.T("Falhou") + ": " + ex.Message); }
+            catch (Exception ex) { Log("Error: " + ex.Message); Status("Failed: " + ex.Message); }
             try { AppDetect.LoadRegistry(); } catch (Exception) { }
             Mark();
             try { BeginInvoke(new Action(delegate { SetBusy(false); pb.Value = pb.Maximum; foreach (AppTile t in tiles) { t.Checked = false; t.Invalidate(); } Counts(); })); } catch (Exception) { }

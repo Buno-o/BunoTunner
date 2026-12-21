@@ -76,14 +76,14 @@ namespace BunoTunner
                         char d = Name[j];
                         bool mobile = Name.IndexOf(" U", StringComparison.Ordinal) >= 0 || Name.IndexOf("HS", StringComparison.Ordinal) >= 0 ||
                                       Name.IndexOf("HX", StringComparison.Ordinal) >= 0 || Name.EndsWith("H") || Name.IndexOf("Mobile", StringComparison.OrdinalIgnoreCase) >= 0;
-                        if (mobile) return "Mobile (soldada)";
+                        if (mobile) return "Mobile (soldered)";
                         if (d >= '1' && d <= '5') return "AM4";
                         if (d >= '7' && d <= '9') return "AM5";
                     }
                 }
-                return s.Length > 0 ? s : "AMD (plataforma não identificada)";
+                return s.Length > 0 ? s : "AMD (platform not identified)";
             }
-            return s.Length > 0 ? s : (Vendor == "Intel" ? "Intel (soquete não identificado)" : "Desconhecida");
+            return s.Length > 0 ? s : (Vendor == "Intel" ? "Intel (socket not identified)" : "Unknown");
         }
         public static int CoMin { get { return Platform() == "AM5" ? -50 : -30; } }
         public static int CoMax { get { return 30; } }
@@ -122,7 +122,7 @@ namespace BunoTunner
                         {
                             try { p.Kill(); } catch (Exception) { }
                             fo.WaitOne(1000); fe.WaitOne(1000);
-                            return Junta(so, se) + "\n(tempo esgotado)";
+                            return Junta(so, se) + "\n(timed out)";
                         }
                         // o resto da saida que ainda estava no caminho (um processo filho que herdou a saida nao prende mais que isto)
                         int left = (int)Math.Max(1000, Math.Min(5000, timeoutMs - sw.ElapsedMilliseconds));
@@ -133,7 +133,7 @@ namespace BunoTunner
                 }
                 finally { fo.Close(); fe.Close(); }
             }
-            catch (Exception ex) { return "Erro ao executar " + exe + ": " + ex.Message; }
+            catch (Exception ex) { return "Error running " + exe + ": " + ex.Message; }
         }
         static string Junta(StringBuilder so, StringBuilder se)
         {
@@ -206,7 +206,7 @@ namespace BunoTunner
             if (slot.Length == 0) return bank;
             if (slot.ToUpperInvariant().IndexOf("CHANNEL") >= 0) return slot;
             string c = ChanOf(bank);
-            return c != null ? slot + " (" + Lang.Pick("canal ", "channel ") + c + ")" : slot;
+            return c != null ? slot + " (" + "channel " + c + ")" : slot;
         }
         public static int Channels(List<RamMod> mods, out bool estimated)
         {
@@ -239,7 +239,7 @@ namespace BunoTunner
             switch (n)
             {
                 case 1: return "Single channel"; case 2: return "Dual channel"; case 3: return "Triple channel"; case 4: return "Quad channel";
-                case 6: return "Hexa channel"; case 8: return "Octa channel"; default: return n + " canais";
+                case 6: return "Hexa channel"; case 8: return "Octa channel"; default: return n + " channels";
             }
         }
     }
@@ -335,24 +335,24 @@ namespace BunoTunner
                     string dll = null;
                     foreach (string e in new string[] { Environment.GetEnvironmentVariable("ProgramW6432"), Environment.GetEnvironmentVariable("ProgramFiles") })
                         if (!string.IsNullOrEmpty(e) && File.Exists(Path.Combine(Path.Combine(e, "PawnIO"), "PawnIOLib.dll"))) { dll = Path.Combine(Path.Combine(e, "PawnIO"), "PawnIOLib.dll"); break; }
-                    if (dll == null) { DiagWhy += "PawnIOLib.dll não encontrada; "; return false; }
+                    if (dll == null) { DiagWhy += "PawnIOLib.dll not found; "; return false; }
                     Assembly asm = typeof(LHM.Computer).Assembly;
                     byte[] blob = null;
                     foreach (string rn in asm.GetManifestResourceNames())
                         if (rn.EndsWith("AmdFamily17.bin", StringComparison.OrdinalIgnoreCase))
                             using (Stream st = asm.GetManifestResourceStream(rn)) { MemoryStream ms = new MemoryStream(); st.CopyTo(ms); blob = ms.ToArray(); }
-                    if (blob == null) { DiagWhy += "a LibreHardwareMonitorLib.dll da pasta libs não traz o módulo PawnIO (DLL antiga: atualize); "; return false; }
+                    if (blob == null) { DiagWhy += "the LibreHardwareMonitorLib.dll in the libs folder does not include the PawnIO module (old DLL: update it); "; return false; }
                     IntPtr lib = LoadLibraryW(dll);
-                    if (lib == IntPtr.Zero) { DiagWhy += "falha ao carregar PawnIOLib.dll; "; return false; }
+                    if (lib == IntPtr.Zero) { DiagWhy += "failed to load PawnIOLib.dll; "; return false; }
                     IntPtr po = GetProcAddress(lib, "pawnio_open"), pl = GetProcAddress(lib, "pawnio_load"), px = GetProcAddress(lib, "pawnio_execute");
-                    if (po == IntPtr.Zero || pl == IntPtr.Zero || px == IntPtr.Zero) { DiagWhy += "PawnIOLib.dll sem as funções esperadas; "; return false; }
+                    if (po == IntPtr.Zero || pl == IntPtr.Zero || px == IntPtr.Zero) { DiagWhy += "PawnIOLib.dll without the expected functions; "; return false; }
                     DPOpen fo = (DPOpen)Marshal.GetDelegateForFunctionPointer(po, typeof(DPOpen));
                     DPLoad fl = (DPLoad)Marshal.GetDelegateForFunctionPointer(pl, typeof(DPLoad));
                     IntPtr h;
                     int hr = fo(out h);
-                    if (hr < 0) { DiagWhy += "pawnio_open falhou (0x" + hr.ToString("X8") + "; rode como administrador); "; return false; }
+                    if (hr < 0) { DiagWhy += "pawnio_open failed (0x" + hr.ToString("X8") + "; run as administrator); "; return false; }
                     hr = fl(h, blob, (UIntPtr)(uint)blob.Length);
-                    if (hr < 0) { DiagWhy += "pawnio_load falhou (0x" + hr.ToString("X8") + "); "; return false; }
+                    if (hr < 0) { DiagWhy += "pawnio_load failed (0x" + hr.ToString("X8") + "); "; return false; }
                     dpH = h; dpExec = (DPExec)Marshal.GetDelegateForFunctionPointer(px, typeof(DPExec));
                 }
                 if (dpExec == null) return false;
@@ -374,18 +374,18 @@ namespace BunoTunner
             string dll = null;
             foreach (string e in new string[] { Environment.GetEnvironmentVariable("ProgramW6432"), Environment.GetEnvironmentVariable("ProgramFiles") })
                 if (!string.IsNullOrEmpty(e) && File.Exists(Path.Combine(Path.Combine(e, "PawnIO"), "PawnIOLib.dll"))) { dll = Path.Combine(Path.Combine(e, "PawnIO"), "PawnIOLib.dll"); break; }
-            if (dll == null) { why += "PawnIOLib.dll não encontrada (instale o PawnIO); "; return null; }
+            if (dll == null) { why += "PawnIOLib.dll not found (install PawnIO); "; return null; }
             IntPtr lib = LoadLibraryW(dll);
-            if (lib == IntPtr.Zero) { why += "falha ao carregar PawnIOLib.dll; "; return null; }
+            if (lib == IntPtr.Zero) { why += "failed to load PawnIOLib.dll; "; return null; }
             IntPtr po = GetProcAddress(lib, "pawnio_open"), pl = GetProcAddress(lib, "pawnio_load"), px = GetProcAddress(lib, "pawnio_execute");
-            if (po == IntPtr.Zero || pl == IntPtr.Zero || px == IntPtr.Zero) { why += "PawnIOLib.dll sem as funções esperadas; "; return null; }
+            if (po == IntPtr.Zero || pl == IntPtr.Zero || px == IntPtr.Zero) { why += "PawnIOLib.dll without the expected functions; "; return null; }
             DPOpen fo = (DPOpen)Marshal.GetDelegateForFunctionPointer(po, typeof(DPOpen));
             DPLoad fl = (DPLoad)Marshal.GetDelegateForFunctionPointer(pl, typeof(DPLoad));
             IntPtr h;
             int hr = fo(out h);
-            if (hr < 0) { why += "pawnio_open falhou (0x" + hr.ToString("X8") + "; rode como administrador); "; return null; }
+            if (hr < 0) { why += "pawnio_open failed (0x" + hr.ToString("X8") + "; run as administrator); "; return null; }
             hr = fl(h, blob, (UIntPtr)(uint)blob.Length);
-            if (hr < 0) { why += "pawnio_load do módulo falhou (0x" + hr.ToString("X8") + "; CPU não suportada ou MCHBAR desativado); "; return null; }
+            if (hr < 0) { why += "module pawnio_load failed (0x" + hr.ToString("X8") + "; CPU not supported or MCHBAR disabled); "; return null; }
             PawnMod m = new PawnMod(); m.H = h; m.Ex = (DPExec)Marshal.GetDelegateForFunctionPointer(px, typeof(DPExec));
             return m;
         }
@@ -416,7 +416,7 @@ namespace BunoTunner
                 {
                     mchTried = true;
                     byte[] blob = FindBlob("IntelMCHBAR.bin");
-                    if (blob == null) { MchWhy += "módulo IntelMCHBAR.bin ausente nesta compilação; "; return false; }
+                    if (blob == null) { MchWhy += "IntelMCHBAR.bin module missing from this build; "; return false; }
                     mch = OpenMod(blob, ref MchWhy);
                 }
                 if (mch == null) return false;
@@ -438,7 +438,7 @@ namespace BunoTunner
             bool blockA = CpuId.Family == 6 && (m == 0x4E || m == 0x5E || m == 0x8E || m == 0x9E || m == 0xA5 || m == 0xA6);
             if (!blockA)
             {
-                r.Note = "esta CPU Intel (família " + CpuId.Family + ", modelo 0x" + m.ToString("X") + ") ainda não tem mapa de registradores no programa (suportadas: Skylake, Kaby, Coffee e Comet Lake)";
+                r.Note = "this Intel CPU (family " + CpuId.Family + ", model 0x" + m.ToString("X") + ") has no register map in the program yet (supported: Skylake, Kaby, Coffee and Comet Lake)";
                 return r;
             }
             uint t70 = 0, ch = 0; bool found = false;
@@ -452,7 +452,7 @@ namespace BunoTunner
             }
             if (!found)
             {
-                r.Note = "não consegui ler o controlador de memória (MCHBAR): " + (PawnIo.Installed() ? "" : "PawnIO não instalado; ") + MchWhy + "rode como Administrador";
+                r.Note = "could not read the memory controller (MCHBAR): " + (PawnIo.Installed() ? "" : "PawnIO not installed; ") + MchWhy + "run as Administrator";
                 return r;
             }
             Dictionary<string, string> V = r.V;
@@ -510,7 +510,7 @@ namespace BunoTunner
                 }
             }
             r.Kind = "Intel";
-            r.Source = "controlador de memória da CPU (Intel, canal " + (ch == 0 ? "A" : "B") + ", via PawnIO IntelMCHBAR)";
+            r.Source = "CPU memory controller (Intel, channel " + (ch == 0 ? "A" : "B") + ", via PawnIO IntelMCHBAR)";
             return r;
         }
 
@@ -631,7 +631,7 @@ namespace BunoTunner
                 if (reg == 0xFFFFFFFFu) continue;
                 uint v = (reg >> lo) & (uint)((1UL << (hi - lo + 1)) - 1);
                 string k = f[1], t;
-                if (AmdBool.Contains(k)) t = v == 1 ? Lang.T("Ativado") : (v == 0 ? Lang.T("Desativado") : "-");
+                if (AmdBool.Contains(k)) t = v == 1 ? "Enabled" : (v == 0 ? "Disabled" : "-");
                 else if (k == "Cmd2T") { k = "CR"; t = v == 1 ? "2T" : "1T"; }
                 else if (k == "BurstLength") t = "BL" + (2 << (int)Math.Min(v, 3u));
                 else if (k == "tWRPRE") t = I(v + 1);
@@ -663,11 +663,11 @@ namespace BunoTunner
             V["MTs"] = five ? I((rr & 0xFFFF) * 2) : ((rr & 0x7F) / 3.0 * 200.0).ToString("0");
             // troca de grupos de banco
             uint b0, b1, a0, a1;
-            if (Smn(off + 0x50050u, out b0) && Smn(off + 0x50058u, out b1)) V["BGS"] = (b0 == 0x87654321u && b1 == 0x87654321u) ? Lang.T("Desativado") : Lang.T("Ativado");
-            if (Smn(off + 0x500D0u, out a0) && Smn(off + 0x500D4u, out a1)) V["BGSAlt"] = (((a0 >> 4) & 0x7F) > 0 || ((a1 >> 4) & 0x7F) > 0) ? Lang.T("Ativado") : Lang.T("Desativado");
+            if (Smn(off + 0x50050u, out b0) && Smn(off + 0x50058u, out b1)) V["BGS"] = (b0 == 0x87654321u && b1 == 0x87654321u) ? "Disabled" : "Enabled";
+            if (Smn(off + 0x500D0u, out a0) && Smn(off + 0x500D4u, out a1)) V["BGSAlt"] = (((a0 >> 4) & 0x7F) > 0 || ((a1 >> 4) & 0x7F) > 0) ? "Enabled" : "Disabled";
             if (!V.ContainsKey("tCAS") || !V.ContainsKey("tRCD")) { V.Clear(); return r; }
             r.Kind = five ? "AMD5" : "AMD4";
-            r.Source = "controlador de memória da CPU (AMD Ryzen, " + (five ? "DDR5" : "DDR4") + ", canal " + (char)('A' + (int)(off >> 20)) + ")";
+            r.Source = "CPU memory controller (AMD Ryzen, " + (five ? "DDR5" : "DDR4") + ", channel " + (char)('A' + (int)(off >> 20)) + ")";
             return r;
         }
 
@@ -675,7 +675,7 @@ namespace BunoTunner
         {
             Result r = new Result();
             if (CpuId.Vendor == "Intel") return NativeIntel();
-            if (!CpuId.Amd) { r.Note = "leitura direta do controlador: só CPUs AMD Ryzen e Intel nesta versão"; return r; }
+            if (!CpuId.Amd) { r.Note = "direct controller reading: only AMD Ryzen and Intel CPUs in this version"; return r; }
             Init();
             try { Result full = NativeAmdFull(); if (full.V.Count >= 8) return full; } catch (Exception) { }
             bool anyRead = false;
@@ -708,13 +708,13 @@ namespace BunoTunner
                 }
                 uint cfg;
                 if (Smn(off + 0x50100u, out cfg)) r.V["CR"] = ((cfg >> 10) & 1) != 0 ? "2T" : "1T";
-                r.Source = "controlador de memória da CPU (AMD Ryzen, canal " + (char)('A' + ch) + ")";
+                r.Source = "CPU memory controller (AMD Ryzen, channel " + (char)('A' + ch) + ")";
                 return r;
             }
             // v1.57: sem o PawnIO a leitura nao funciona (antes dizia "registradores nao reconhecidos", o que confundia)
-            r.Note = !PawnIo.Installed() ? "PawnIO não instalado: instale pelo botão \"PawnIO\" no topo do programa para ler os timings direto do processador"
-                : anyRead ? "registradores do controlador não reconhecidos nesta CPU (use o botão Diagnóstico)"
-                : "não foi possível ler o controlador de memória: " + (PawnIo.Installed() ? "" : "PawnIO não instalado; ") + DiagWhy + "rode como Administrador";
+            r.Note = !PawnIo.Installed() ? "PawnIO not installed: install it with the \"PawnIO\" button at the top to read the timings straight from the processor"
+                : anyRead ? "controller registers not recognized on this CPU (use the Diagnostics button)"
+                : "could not read the memory controller: " + (PawnIo.Installed() ? "" : "PawnIO not installed; ") + DiagWhy + "run as Administrator";
             return r;
         }
 
@@ -779,7 +779,7 @@ namespace BunoTunner
                         r.V[sy[0]] = v; break;
                     }
                 }
-            r.Source = "relatório do CPU-Z (" + Path.GetFileName(exe) + ")";
+            r.Source = "CPU-Z report (" + Path.GetFileName(exe) + ")";
             return r;
         }
 
@@ -789,14 +789,14 @@ namespace BunoTunner
             StringBuilder sb = new StringBuilder();
             Init();
             sb.AppendLine("CPU: " + CpuId.Vendor);
-            sb.AppendLine("PawnIO instalado: " + PawnIo.Installed());
-            sb.AppendLine("Ring0 (LHM) com PCI: " + okRing);
-            sb.AppendLine("CPU família " + CpuId.Family + " modelo 0x" + CpuId.Model.ToString("X") + "  módulo IntelMCHBAR.bin embutido: " + (FindBlob("IntelMCHBAR.bin") != null));
+            sb.AppendLine("PawnIO installed: " + PawnIo.Installed());
+            sb.AppendLine("Ring0 (LHM) with PCI: " + okRing);
+            sb.AppendLine("CPU family " + CpuId.Family + " model 0x" + CpuId.Model.ToString("X") + "  embedded IntelMCHBAR.bin module: " + (FindBlob("IntelMCHBAR.bin") != null));
             if (CpuId.Vendor == "Intel")
             {
                 foreach (uint a in new uint[] { 0x4000, 0x4004, 0x4008, 0x400C, 0x4010, 0x4014, 0x4018, 0x401C, 0x4070, 0x4238, 0x423C, 0x4240, 0x4248, 0x4020, 0x4024, 0x5004, 0x5008 })
-                { uint v; sb.AppendLine("MCHBAR+0x" + a.ToString("X") + ": " + (Mch(a, out v) ? "0x" + v.ToString("X8") : "falhou")); }
-                sb.AppendLine("Motivos MCHBAR: " + MchWhy);
+                { uint v; sb.AppendLine("MCHBAR+0x" + a.ToString("X") + ": " + (Mch(a, out v) ? "0x" + v.ToString("X8") : "failed")); }
+                sb.AppendLine("MCHBAR reasons: " + MchWhy);
             }
             try
             {
@@ -810,22 +810,22 @@ namespace BunoTunner
                         StringBuilder ms = new StringBuilder();
                         foreach (MethodInfo mi in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
                             if (mi.Name.IndexOf("Smn", StringComparison.OrdinalIgnoreCase) >= 0) ms.Append(mi.Name + " ");
-                        sb.AppendLine("  tipo " + t.FullName + (ms.Length > 0 ? "  [" + ms + "]" : ""));
+                        sb.AppendLine("  type " + t.FullName + (ms.Length > 0 ? "  [" + ms + "]" : ""));
                     }
-                if (n == 0) sb.AppendLine("  nenhum tipo PawnIO na DLL (DLL antiga: atualize a LibreHardwareMonitorLib.dll)");
+                if (n == 0) sb.AppendLine("  no PawnIO type in the DLL (old DLL: update LibreHardwareMonitorLib.dll)");
                 n = 0;
                 foreach (string rn in asm.GetManifestResourceNames())
-                    if (rn.IndexOf("Pawn", StringComparison.OrdinalIgnoreCase) >= 0) { if (n++ > 10) break; sb.AppendLine("  recurso " + rn); }
+                    if (rn.IndexOf("Pawn", StringComparison.OrdinalIgnoreCase) >= 0) { if (n++ > 10) break; sb.AppendLine("  feature " + rn); }
             }
-            catch (Exception ex) { sb.AppendLine("erro ao inspecionar a DLL: " + ex.Message); }
+            catch (Exception ex) { sb.AppendLine("error inspecting the DLL: " + ex.Message); }
             uint[] addrs = { 0x50200, 0x50204, 0x50208, 0x5020C, 0x50210, 0x50214, 0x50218, 0x5021C, 0x50220, 0x50224, 0x50228, 0x5025C, 0x50260, 0x50264, 0x50268, 0x50100, 0x50230, 0x50000, 0x50008, 0x50DF0 };
             foreach (uint a in addrs)
             {
                 uint v1 = 0, v2 = 0, v3 = 0;
                 bool o1 = okRing && RingSmn(a, out v1), o2 = PawnSmn(a, out v2), o3 = DirectSmn(a, out v3);
-                sb.AppendLine("SMN 0x" + a.ToString("X") + ": " + (o2 ? "0x" + v2.ToString("X8") : (o3 ? "0x" + v3.ToString("X8") : (o1 ? "0x" + v1.ToString("X8") : "falhou"))));
+                sb.AppendLine("SMN 0x" + a.ToString("X") + ": " + (o2 ? "0x" + v2.ToString("X8") : (o3 ? "0x" + v3.ToString("X8") : (o1 ? "0x" + v1.ToString("X8") : "failed"))));
             }
-            sb.AppendLine("Motivos: " + DiagWhy);
+            sb.AppendLine("Reasons: " + DiagWhy);
             return sb.ToString();
         }
 
@@ -838,7 +838,7 @@ namespace BunoTunner
             try { z = FromCpuz(); } catch (Exception) { }
             if (z != null && z.V.Count > n.V.Count) return z;
             if (n.V.Count > 0) return n;
-            if (n.Note.Length == 0) n.Note = "esta plataforma (" + CpuId.Vendor + ") não expõe os timings sem um driver próprio" + (FindCpuz() == null ? " e o CPU-Z não foi encontrado" : " e o CPU-Z não retornou dados");
+            if (n.Note.Length == 0) n.Note = "this platform (" + CpuId.Vendor + ") does not expose timings without its own driver" + (FindCpuz() == null ? " and CPU-Z was not found" : " and CPU-Z returned no data");
             return n;
         }
     }

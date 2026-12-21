@@ -7,7 +7,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Security.AccessControl;
 using System.Text;
 using System.Threading;
 
@@ -37,17 +36,34 @@ namespace BunoTunner
 
         // le uma vez e guarda; enquanto o LHM ainda nao achou os pentes (fase 2 ~3-4 s depois de abrir; ele tenta 5x a cada 2,5 s)
         // devolve vazio SEM guardar, ate 3 tentativas
+        // v1.69: a leitura roda numa thread propria e quem pede espera no maximo 8 s, sem segurar trava nenhuma (o relatorio ficava preso aqui)
+        public const int LimiteMs = 8000;
+        static Thread leitura; static bool ocupadoUlt;
         public static List<PerfilDoPente> Obter()
         {
+            Thread t;
             lock (trava)
             {
                 if (cache != null) return cache;
-                List<PerfilDoPente> r = null;
-                try { r = LerTudo(); } catch (Exception ex) { Nota = "falha ao ler (" + ex.GetType().Name + ")"; }
-                if (r == null) r = new List<PerfilDoPente>();
-                if (r.Count > 0 || ++tentativas >= 3) cache = r;
-                return r;
+                if (leitura == null || !leitura.IsAlive)
+                {
+                    leitura = new Thread(Ler); leitura.IsBackground = true; leitura.Name = "BunoSPD"; leitura.Start();
+                }
+                t = leitura;
             }
+            bool fim = t.Join(LimiteMs);
+            lock (trava)
+            {
+                if (!fim) { Nota = "the SMBus did not respond within " + LimiteMs / 1000 + " s (in use by another program)"; return new List<PerfilDoPente>(); }
+                return cache ?? new List<PerfilDoPente>();
+            }
+        }
+        static void Ler()
+        {
+            List<PerfilDoPente> r = null; ocupadoUlt = false;
+            try { r = LerTudo(); } catch (Exception ex) { Nota = "failed to read (" + ex.GetType().Name + ")"; }
+            if (r == null) r = new List<PerfilDoPente>();
+            lock (trava) if (r.Count > 0 || (!ocupadoUlt && ++tentativas >= 3)) cache = r;   // SMBus ocupado nao conta como tentativa
         }
 
         public static bool CpuAmd() { return (Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "").IndexOf("AuthenticAMD", StringComparison.OrdinalIgnoreCase) >= 0; }
@@ -61,60 +77,40 @@ namespace BunoTunner
             return null;
         }
 
-        static Mutex AbreMutex()
-        {
-            // so ABRE (nao cria): o do LHM e criado com acesso para todos; um criado aqui teria acesso restrito
-            try { return Mutex.OpenExisting("Global\\Access_SMBUS.HTP.Method", MutexRights.Synchronize | MutexRights.Modify); } catch (Exception) { }
-            try { return Mutex.OpenExisting("Global\\Access_SMBUS.HTP.Method", MutexRights.Synchronize); } catch (Exception) { }
-            return null;
-        }
-
         static List<PerfilDoPente> LerTudo()
         {
             List<PerfilDoPente> res = new List<PerfilDoPente>();
             Assembly asm = Rst();
-            if (asm == null) { Nota = "biblioteca do SPD ainda não carregada pelo LibreHardwareMonitor"; return res; }
+            if (asm == null) { Nota = "SPD library not loaded by LibreHardwareMonitor yet"; return res; }
             Type tMgr = asm.GetType("RAMSPDToolkit.I2CSMBus.SMBusManager"), tDet = asm.GetType("RAMSPDToolkit.SPD.SPDDetector");
             Type tBus = asm.GetType("RAMSPDToolkit.I2CSMBus.SMBusInterface"), tMt = asm.GetType("RAMSPDToolkit.SPD.Interop.Shared.SPDMemoryType");
-            if (tMgr == null || tDet == null || tBus == null || tMt == null) { Nota = "versão diferente da biblioteca do SPD"; return res; }
+            if (tMgr == null || tDet == null || tBus == null || tMt == null) { Nota = "different version of the SPD library"; return res; }
             PropertyInfo pBuses = tMgr.GetProperty("RegisteredSMBuses", BindingFlags.Public | BindingFlags.Static);
             ConstructorInfo ctor = tDet.GetConstructor(new Type[] { tBus, typeof(byte), tMt });
             PropertyInfo pAcc = tDet.GetProperty("Accessor");
             MethodInfo rdByte = tBus.GetMethod("i2c_smbus_read_byte_data", new Type[] { typeof(byte), typeof(byte) });
-            if (pBuses == null || ctor == null || pAcc == null || rdByte == null) { Nota = "versão diferente da biblioteca do SPD"; return res; }
+            if (pBuses == null || ctor == null || pAcc == null || rdByte == null) { Nota = "different version of the SPD library"; return res; }
             IEnumerable buses = pBuses.GetValue(null, null) as IEnumerable;
             object auto = Enum.ToObject(tMt, 0);   // SPD_RESERVED = o detector descobre o tipo
             List<object> lb = new List<object>();
             if (buses != null) foreach (object b in buses) lb.Add(b);
-            if (lb.Count == 0) { Nota = "nenhum barramento SMBus registrado (notebook, SPD bloqueado ou a memória ainda não foi lida)"; return res; }
-            Mutex mx = AbreMutex();
+            if (lb.Count == 0) { Nota = "no SMBus registered (laptop, SPD blocked, or the memory has not been read yet)"; return res; }
             int ocupado = 0;
-            try
-            {
-                foreach (object bus in lb)
-                    for (int end = 0x50; end <= 0x57; end++)
+            foreach (object bus in lb)
+                for (int end = 0x50; end <= 0x57; end++)
+                {
+                    if (ocupado >= 2) break;   // outro programa nao solta o SMBus: desiste e tenta em outra hora
+                    PerfilDoPente p = null;
+                    using (Smbus sb = Smbus.Take(1500))
                     {
-                        bool travou = false;
-                        if (mx != null)
-                        {
-                            try { travou = mx.WaitOne(1500); }
-                            catch (AbandonedMutexException) { travou = true; }
-                            catch (Exception) { }
-                        }
-                        PerfilDoPente p = null;
-                        try
-                        {
-                            if (mx != null && !travou) ocupado++;   // SMBus ocupado por outro programa: pula este pente
-                            else p = LerUm(bus, (byte)end, ctor, pAcc, rdByte, auto);
-                        }
-                        catch (Exception) { }
-                        finally { if (travou) { try { mx.ReleaseMutex(); } catch (Exception) { } } }
-                        if (p != null) res.Add(p);
-                        Thread.Sleep(30);   // deixa os outros programas (RGB, monitores) usarem o SMBus entre um pente e outro
+                        if (sb == null) ocupado++;   // SMBus ocupado por outro programa: pula este pente
+                        else { try { p = LerUm(bus, (byte)end, ctor, pAcc, rdByte, auto); } catch (Exception) { } }
                     }
-            }
-            finally { if (mx != null) { try { mx.Close(); } catch (Exception) { } } }
-            if (res.Count == 0) Nota = ocupado > 0 ? "SMBus ocupado por outro programa" : "nenhum pente respondeu no SMBus";
+                    if (p != null) res.Add(p);
+                    Thread.Sleep(30);   // deixa os outros programas (RGB, monitores) usarem o SMBus entre um pente e outro
+                }
+            ocupadoUlt = ocupado > 0;
+            if (res.Count == 0) Nota = ocupado > 0 ? "SMBus busy with another program" : "no memory stick responded on the SMBus";
             else Nota = "";
             return res;
         }
