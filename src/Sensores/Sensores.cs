@@ -705,8 +705,8 @@ namespace BunoTunner
                 }
                 Startup.Mark("phase 2 finished (+" + AddNew(zones) + " sensors)");
             }
-            catch (Exception ex) { Startup.Mark("phase 2 error: " + ex.Message); }
-            try { MemoryPhase(); } catch (Exception ex) { Startup.Mark("memory sticks error: " + ex.Message); }
+            catch (Exception ex) { Startup.Mark("phase 2 error: " + DiagRun.FromWin(ex.Message)); }
+            try { MemoryPhase(); } catch (Exception ex) { Startup.Doing((string)null); Startup.Mark("memory sticks error: " + DiagRun.FromWin(ex.Message)); SpdLeitor.Desistir("the memory stick reading failed: " + ex.GetType().Name); }
         }
         // junta os aparelhos novos do LHM (e os sensores extras) nas listas. Copia e troca: quem esta lendo nunca ve uma lista sendo alterada
         static int AddNew(List<Sn> extra)
@@ -733,24 +733,75 @@ namespace BunoTunner
         }
         // v1.69: pentes de memoria (SPD pelo SMBus) por ultimo: se outro programa estiver com o SMBus preso, so eles esperam. Antes a
         // biblioteca esperava para sempre aqui e o uso de RAM, os discos e a rede nao apareciam
+        // v1.70 (H1): uma leitura de cada vez, em fila, TUDO nesta thread: o LHM acha os pentes -> so entao o perfil XMP/EXPO -> a aba RAM ve que
+        // chegou (SpdLeitor.Versao) -> pedidos do botao "Read again". Se algo aqui travar, so os pentes ficam sem dados
         static void MemoryPhase()
         {
-            if (pc == null) return;
+            if (pc == null) { SpdLeitor.Desistir("LibreHardwareMonitor did not start"); return; }
+            Startup.Mark("memory sticks: start");
+            bool lhm = LhmSticks();
+            if (lhm && !HasSticks())
+            {
+                // o LHM repete a busca noutra thread por ~10 s quando nao acha de primeira: espera acabar antes de ler o perfil
+                Startup.Mark("memory sticks: none found yet, LibreHardwareMonitor searches again for ~10 s");
+                for (int i = 0; i < 2 && running && !HasSticks(); i++)
+                {
+                    Th.Thread.Sleep(8000);
+                    if (running) { int n = AddNew(null); if (n > 0) Startup.Mark("memory sticks read (+" + n + " sensors)"); }
+                }
+            }
+            if (!running) return;
+            ReadProfile(lhm, false);
+            Startup.Save();
+            // daqui em diante: sensores que o LHM ativa um pouco depois (2x) e releituras (botao "Read again" ou SMBus que estava ocupado)
+            int late = 0, busy = 0;
+            while (running)
+            {
+                bool retry = SpdLeitor.Faltou && busy < 5;
+                bool asked = SpdLeitor.Espera(late < 2 ? 8000 : retry ? 15000 : Th.Timeout.Infinite);
+                if (!running) return;
+                if (late < 2) { late++; AddNew(null); }
+                if (!asked && !retry) continue;
+                if (!asked) busy++;
+                if (!lhm) lhm = LhmSticks();
+                ReadProfile(lhm, true);
+            }
+        }
+        static void ReadProfile(bool lhm, bool again)
+        {
+            if (lhm) SpdLeitor.LerAgora(delegate { return running; }, again);
+            else if (running) SpdLeitor.Desistir("the SMBus is in use by another program");
+        }
+        static bool HasSticks()
+        {
+            foreach (LHM.IHardware h in pc.Hardware) { string t = h.HardwareType.ToString(); if (t == "Memory" && !WinMem.Replaces(t, h.Name)) return true; }
+            return false;
+        }
+        // busca dos pentes pelo LHM (so com a trava do SMBus na mao). false = outro programa nao soltou o SMBus
+        static bool LhmSticks()
+        {
             bool noted = false;
             for (int i = 0; i < 40 && running; i++)
             {
+                Startup.Doing("memory sticks: waiting for the SMBus lock");
                 using (Smbus b = Smbus.Take(3000))
                     if (b != null)
                     {
+                        SpdLeitor.Ocupado = false;
+                        Startup.Doing(delegate { return "memory sticks: LibreHardwareMonitor search, SMBus controllers found so far: " + SpdLeitor.Barramentos(); });
                         On("IsMemoryEnabled");
-                        Startup.Mark("memory sticks read (+" + AddNew(null) + " sensors)");
-                        break;
+                        int n = AddNew(null);
+                        Startup.Doing((string)null);
+                        Startup.Mark("memory sticks read (+" + n + " sensors, SMBus controllers: " + SpdLeitor.Barramentos() + ")");
+                        return true;
                     }
+                SpdLeitor.Ocupado = true;
                 if (!noted) { noted = true; Startup.Mark("memory sticks: SMBus busy with another program, trying again"); Diag.Note("Memory sticks: the SMBus is in use by another program (RGB or monitoring); trying again every 15 s"); }
+                Startup.Doing("memory sticks: SMBus busy with another program, trying again every 15 s");
                 Th.Thread.Sleep(15000);
             }
-            // o LHM repete a busca dos pentes por ~10 s quando nao acha de primeira
-            for (int i = 0; i < 2 && running; i++) { Th.Thread.Sleep(8000); if (running) AddNew(null); }
+            Startup.Doing((string)null); SpdLeitor.Ocupado = false;
+            return false;
         }
 
         // sensores que o LibreHardwareMonitor so ativa depois (ex.: RPM de uma ventoinha que estava parada): entram na lista sozinhos

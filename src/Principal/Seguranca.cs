@@ -86,7 +86,7 @@ namespace BunoTunner
                     string f = Path.Combine(d, "BunoTunner.ini");
                     try { if (File.Exists(f) && new FileInfo(f).Length > 0 && File.GetLastWriteTimeUtc(f) > t) { t = File.GetLastWriteTimeUtc(f); melhor = f; } } catch (Exception) { }
                 }
-                if (melhor != null) try { File.Copy(melhor, alvo, false); } catch (Exception ex) { Diag.Note("Installation: did not copy " + melhor + ": " + ex.Message); return; }
+                if (melhor != null) try { File.Copy(melhor, alvo, false); } catch (Exception ex) { Diag.Note("Installation: did not copy " + melhor + ": " + DiagRun.FromWin(ex.Message)); return; }
             }
             // v1.61: configuracoes do overlay (.bto do BunoTunner) das pastas antigas tambem vao para Dados
             List<string> origens = new List<string>();
@@ -128,14 +128,14 @@ namespace BunoTunner
                         if (File.Exists(g)) File.Delete(g);
                         File.Move(f, g);
                     }
-                    catch (Exception ex) { Diag.Note("Installation: did not move " + f + ": " + ex.Message); }
+                    catch (Exception ex) { Diag.Note("Installation: did not move " + f + ": " + DiagRun.FromWin(ex.Message)); }
                 }
             // pastas de ferramentas e backups que ficavam ao lado do .exe portable
             foreach (string d in fontes)
                 foreach (string sub in new string[] { "Tools\\mVolt+", "BunoTunner_backup" })   // so as pastas do BunoTunner
                 {
                     string s = Path.Combine(d, sub), t2 = Path.Combine(dst, sub);
-                    try { if (Directory.Exists(s) && !Directory.Exists(t2)) { Directory.CreateDirectory(Path.GetDirectoryName(t2)); Directory.Move(s, t2); } } catch (Exception ex) { Diag.Note("Installation: did not move the folder " + s + ": " + ex.Message); }
+                    try { if (Directory.Exists(s) && !Directory.Exists(t2)) { Directory.CreateDirectory(Path.GetDirectoryName(t2)); Directory.Move(s, t2); } } catch (Exception ex) { Diag.Note("Installation: did not move the folder " + s + ": " + DiagRun.FromWin(ex.Message)); }
                 }
             try { using (RegistryKey k = Registry.LocalMachine.OpenSubKey(Key, true)) if (k != null) k.DeleteValue("DataDir", false); } catch (Exception) { }
         }
@@ -189,7 +189,7 @@ namespace BunoTunner
                     else File.Move(f, NomeLivre(dst, Path.GetFileName(f)));
                     n++;
                 }
-                catch (Exception ex) { Diag.Note("Installation: did not move " + f + ": " + ex.Message); }
+                catch (Exception ex) { Diag.Note("Installation: did not move " + f + ": " + DiagRun.FromWin(ex.Message)); }
             }
             if (n > 0) Diag.Note("Installation: " + n + " overlay configuration(s) (.bto) moved from " + de + " to " + dst);
             return n;
@@ -305,7 +305,7 @@ namespace BunoTunner
                 if (r != DialogResult.Yes) { Settings.Set("inst.recusado", "1"); Settings.Flush(); return false; }
                 return InstalarEAbrir(copiar);
             }
-            catch (Exception ex) { Diag.Note("Installation: " + ex.Message); return false; }
+            catch (Exception ex) { Diag.Note("Installation: " + DiagRun.FromWin(ex.Message)); return false; }
         }
 
         // aberto pelo instalador: apaga o .exe baixado (so se for igual ao instalado)
@@ -322,7 +322,7 @@ namespace BunoTunner
                         if (Sha256(f) != Sha256(Exe)) return;   // so apaga uma copia identica a instalada
                         for (int k = 0; k < 10 && File.Exists(f); k++) { try { File.Delete(f); } catch (Exception) { System.Threading.Thread.Sleep(300); } }
                     }
-                    catch (Exception ex) { Diag.Note("Installation: did not delete " + f + ": " + ex.Message); }
+                    catch (Exception ex) { Diag.Note("Installation: did not delete " + f + ": " + DiagRun.FromWin(ex.Message)); }
                 }
         }
 

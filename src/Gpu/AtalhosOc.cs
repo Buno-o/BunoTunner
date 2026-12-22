@@ -216,7 +216,15 @@ namespace BunoTunner
             void Commit();
         }
 
-        static void MakeLnk(string lnk, string target, string args, string dir, string icon, string desc, string appId, bool minimized)
+        // v1.70: para onde um atalho aponta (para nao apagar nem trocar um atalho que nao e nosso)
+        public static string LnkTarget(string lnk)
+        {
+            IShellLinkW sl = (IShellLinkW)new CShellLink();
+            try { ((IPersistFile)sl).Load(lnk, 0); StringBuilder sb = new StringBuilder(1024); sl.GetPath(sb, sb.Capacity, IntPtr.Zero, 0); return Environment.ExpandEnvironmentVariables(sb.ToString()); }
+            finally { Marshal.ReleaseComObject(sl); }
+        }
+        // appId null = sem AppUserModelID (atalho de outro programa)
+        public static void MakeLnk(string lnk, string target, string args, string dir, string icon, string desc, string appId, bool minimized)
         {
             IShellLinkW sl = (IShellLinkW)new CShellLink();
             try
@@ -224,7 +232,7 @@ namespace BunoTunner
                 sl.SetPath(target); sl.SetArguments(args); sl.SetWorkingDirectory(dir);
                 sl.SetIconLocation(icon, 0); sl.SetDescription(desc.Length > 250 ? desc.Substring(0, 250) : desc);
                 sl.SetShowCmd(minimized ? 7 : 1);   // 7 = minimizado: a janelinha do schtasks nao aparece na frente
-                try
+                if (appId != null) try
                 {
                     IPropertyStore ps = (IPropertyStore)sl;
                     PROPERTYKEY k = new PROPERTYKEY(); k.fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"); k.pid = 5;   // System.AppUserModel.ID

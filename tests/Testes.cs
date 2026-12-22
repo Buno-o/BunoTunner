@@ -73,6 +73,8 @@ class Testes
         Try("readers (JSON, AGESA, dates, BIOS)", Leitores);
         Try("English only", English);
         Try("installation (.bto and tasks)", InstalacaoBto);
+        Try("report: names hidden, memory sticks", Relatorio);
+        Try("Install applications", Aplicativos);
 
         Console.WriteLine();
         Console.WriteLine("RESULT: " + ok + " OK, " + falhas + " failure(s)");
@@ -233,5 +235,69 @@ class Testes
         foreach (string t in new string[] { "Cpu", "Motherboard", "SuperIO", "Memory", "Storage", "Cooler", "Network", "Controller", "Battery", "Psu", "EmbeddedController" })
         { string k = (string)Call("SensorHub", "Kind", t), m = (string)Call("MigraIngles", "Keys", k + " - X~:~Y"); if (m != k + " - X~:~Y") bad += k + " "; }
         Chk("sensor groups in English", bad.Length == 0, bad);
+    }
+
+    // v1.70: the report hides the account and PC names, but never changes its own sentences
+    static void Relatorio()
+    {
+        const string fixo = "Read only: nothing was changed on the PC. No serial numbers, user name or PC name. administrator: yes, admin, Memory, Windows";
+        string bad = "", leak = "";
+        foreach (string u in new string[] { "User", "Admin", "PC", "Memory", "Bruno" })
+        {
+            string prof = @"C:\Users\" + u, pc = u == "PC" ? "PC" : "DESKTOP-A1B2";
+            string r = (string)Call("DiagRun", "Privacy", fixo, false, prof, u, pc, pc);
+            if (r != fixo) bad += u + ": " + r + " ";
+            r = (string)Call("DiagRun", "Privacy", @"x C:\Users\" + u + @"\a.txt y D:\Users\" + u + @"\b " + pc + "\\" + u + @" \\" + pc + @"\c", false, prof, u, pc, pc);
+            if (r != @"x %USERPROFILE%\a.txt y D:\Users\<user>\b <pc>\<user> \\<pc>\c") leak += r + " ";
+            r = (string)Call("DiagRun", "Privacy", "Access denied for '" + u + "'", true, prof, u, pc, pc);
+            if (r != "Access denied for '<user>'") leak += r + " ";
+        }
+        Chk("report sentences unchanged with common account names", bad.Length == 0, bad);
+        Chk("account and PC names hidden in folders and Windows messages", leak.Length == 0, leak);
+        string v = (string)Call("DiagRun", "Privacy", "profile of Bruno in BunoTunner", false, @"C:\Users\bruno", "Bruno", "X-1", "X-1");
+        Chk("a real name is hidden everywhere", v == "profile of <user> in BunoTunner", v);
+        Chk("memory sticks without an answer = warning", ((string)Call("DiagRun", "RamStatus", "2 module(s), 16 GB", "DDR4", 0, "the memory stick reading has not finished", false)).StartsWith("WARNING|")
+            && (string)Call("DiagRun", "RamStatus", "2 module(s), 16 GB", "DDR4", 2, "", true) == "OK|2 module(s), 16 GB", null);
+        Chk("reading not finished: the query answers at once", ((IList)Call("SpdLeitor", "Obter")).Count == 0 && (string)Ty("SpdLeitor").GetProperty("Nota").GetValue(null, null) == "the memory stick reading has not finished", null);
+        MethodInfo vn = null, vt = null;
+        foreach (Type t in A.GetTypes()) { MethodInfo m = t.GetMethod("VoltName", BindingFlags.Static | BindingFlags.Public); if (m != null) { vn = m; vt = t.GetMethod("VoltTip", BindingFlags.Static | BindingFlags.Public); } }
+        Func<int, int, string> nm = delegate(int id, int min) { return (string)vn.Invoke(null, new object[] { id, min }); }, tp = delegate(int id, int min) { return (string)vt.Invoke(null, new object[] { id, min }); };
+        Chk("AMD voltage: absolute range (773 to 1150 mV) = Maximum voltage", nm(37, 773) == "Maximum voltage" && tp(37, 773).Contains("lowering it is an undervolt"), nm(37, 773));
+        Chk("AMD voltage: range that is relative or negative = Voltage offset", nm(37, -200) == "Voltage offset" && nm(37, 0) == "Voltage offset" && nm(37, -450) == "Voltage offset" && tp(37, -200).Contains("negative = undervolt"), nm(37, -200));
+        Chk("AMD voltage: the other controls keep their names", nm(46, 800) == "Maximum voltage" && nm(3, 750) == "Voltage point V1" && nm(7, 900) == "Voltage point V3" && nm(39, -50) == "Zone offset 1", nm(39, -50));
+    }
+
+    // v1.70: list of applications and where the .exe of the ones without an installer is
+    static void Aplicativos()
+    {
+        Array apps = (Array)Field("AppInstaller", "Apps"); string[] cats = (string[])Field("AppInstaller", "Cats");
+        HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); string bad = ""; int links = 0;
+        foreach (object a in apps)
+        {
+            Type t = a.GetType(); string n = (string)t.GetField("Name").GetValue(a), id = (string)t.GetField("Id").GetValue(a), rx = (string)t.GetField("Match").GetValue(a);
+            if (!seen.Add("n:" + n)) bad += "repeated name " + n + "; ";
+            if (!seen.Add("i:" + id)) bad += "repeated id " + id + "; ";
+            if (Array.IndexOf(cats, (string)t.GetField("Cat").GetValue(a)) < 0) bad += "category of " + n + "; ";
+            try { new System.Text.RegularExpressions.Regex(rx); } catch (Exception) { bad += "regex of " + n + "; "; }
+            string[] l = (string[])t.GetField("Links").GetValue(a); if (l != null) foreach (string e in l) { links++; if (e.IndexOf(".exe|") < 1) bad += "shortcut of " + n + "; "; }
+        }
+        Chk("applications: names, ids, categories and detection", apps.Length >= 206 && cats.Length == 11 && links == 5 && bad.Length == 0, apps.Length + " applications " + bad);
+
+        string dir = Path.Combine(Path.GetTempPath(), "bt-test-" + Guid.NewGuid().ToString("N")), sfx = "_Microsoft.Winget.Source_8wekyb3d8bbwe";
+        FieldInfo roots = Ty("AppLinks").GetField("Roots"); object old = roots.GetValue(null);
+        try
+        {
+            roots.SetValue(null, (Func<string[]>)delegate { return new string[] { Path.Combine(dir, "pf"), Path.Combine(dir, "user") }; });
+            Func<string, string> mk = delegate(string f) { f = Path.Combine(dir, f.Replace('/', Path.DirectorySeparatorChar)); Directory.CreateDirectory(Path.GetDirectoryName(f)); File.WriteAllText(f, "x"); return f; };
+            string p95 = mk("pf/mersenne.prime95" + sfx + "/prime95.exe");
+            mk("user/Genymobile.scrcpy" + sfx + "/scrcpy-win64-v3.3.4/scrcpy.exe"); string sc = mk("user/Genymobile.scrcpy" + sfx + "/scrcpy-win64-v3.10/scrcpy.exe");
+            mk("pf/CGSecurity.TestDisk" + sfx + "/testdisk-7.3-WIP/photorec_win.exe"); string pr = mk("pf/CGSecurity.TestDisk" + sfx + "/testdisk-7.3-WIP/qphotorec_win.exe");
+            string gd = mk("pf/GodotEngine.GodotEngine" + sfx + "/Godot_v4.8-stable_win64.exe"); mk("pf/GodotEngine.GodotEngine" + sfx + "/Godot_v4.8-stable_win64_console.exe"); mk("pf/GodotEngine.GodotEngine.Mono" + sfx + "/Godot_v9.0-stable_mono_win64.exe");
+            Func<string, string, string> find = delegate(string id, string pat) { return (string)Call("AppLinks", "Find", id, pat); };
+            Chk("program found in the 4 kinds of folder", find("mersenne.prime95", "prime95.exe") == p95 && find("CGSecurity.TestDisk", "qphotorec_win.exe") == pr && find("GodotEngine.GodotEngine", "Godot_v*.exe") == gd, find("GodotEngine.GodotEngine", "Godot_v*.exe"));
+            Chk("two versions: the newest one", find("Genymobile.scrcpy", "scrcpy.exe") == sc, find("Genymobile.scrcpy", "scrcpy.exe"));
+            Chk("package not installed: nothing", find("Rufus.Rufus", "rufus*.exe") == null, null);
+        }
+        finally { roots.SetValue(null, old); try { Directory.Delete(dir, true); } catch (Exception) { } }
     }
 }

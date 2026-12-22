@@ -1174,3 +1174,24 @@ v1.69 (TEST)
 - RAM usage: it could disappear from the overlay and from its list of sensors (and disks and network with it), and the diagnostic report could stop forever at "RAM - modules". Both had the same cause: the sensor library waited without any time limit for the SMBus (the path used to read the chip of the memory sticks), which RGB and monitoring programs also use. RAM usage is now read directly from Windows since the program opens, the memory sticks are read last, and every wait has a time limit: if another program holds the SMBus, only the data of the sticks (temperature, XMP/EXPO profile) waits, and the program tries again by itself.
 - Overlay: in the list of sensors, the RAM and virtual memory items have different names ("RAM Usage", "RAM Used", "Virtual Memory Usage"...); before, both appeared with the same name. The "RAM in use" card of the Sensors window shows the physical RAM (it was showing the virtual memory).
 - Diagnostic report: each step has a time limit. A step that does not respond is marked as a warning and the report goes on until the end; Cancel also works during a stuck step.
+
+v1.70 (TEST)
+- Memory sticks: on some PCs the reading of the memory sticks stopped forever a few seconds after opening the program: their sensors and the XMP/EXPO profile never appeared, and the diagnostic report blamed "another program". The cause found in the tests is in BunoTunner itself: it was reading the XMP profile at the same moment as the sensor library was looking for the sticks, and each one waited for the other. There is now only one reading at a time, in a queue: first the sensor library, then the XMP/EXPO profile. The RAM page fills in by itself when the profile arrives, whether it was opened before or after, and "Read again" waits for its turn. If this reading ever gets stuck, only the data of the sticks is missing: RAM usage, disks, network, the report and closing the program keep working.
+- Install applications: 93 new applications (206 in total), in the same categories:
+  Browsers: Zen Browser, LibreWolf, Mullvad Browser.
+  Games and launchers: Moonlight, Sunshine, GeForce NOW, Minecraft Launcher, Prism Launcher, CurseForge, Vortex, RetroArch, PCSX2, chiaki-ng.
+  Communication: Slack, Element, Mumble.
+  Audio, video and streaming: Kodi, Plex, FxSound, Shotcut, Subtitle Edit, MKVToolNix, Mp3tag, LosslessCut.
+  Image and 3D: ImageGlass, IrfanView, darktable, Figma, Canva, FreeCAD, Autodesk Fusion, OrcaSlicer, Cura.
+  Hardware and tests: CapFrameX, Geekbench 7, Superposition, LatencyMon, Twinkle Tray, Logi Options+, Razer Synapse 4, Prime95.
+  Utilities: Ditto, AutoHotkey, Files, Flow Launcher, Rainmeter, Lively Wallpaper, TranslucentTB, EarTrumpet, f.lux, TeraCopy, Bulk Rename Utility, Motrix, Duplicati, TestDisk / PhotoRec.
+  Office: calibre, PDFsam Basic, Joplin, Todoist, Zotero, Cryptomator.
+  Remote access and network: LocalSend, Quick Share, KDE Connect, Syncthing, Deskflow, Chrome Remote Desktop, WinSCP, PuTTY, Angry IP Scanner, Wireshark, simplewall, scrcpy.
+  Development and AI: ChatGPT, LM Studio, Cursor, Unity Hub, Android Studio, Docker Desktop, VirtualBox, DBeaver, Bruno, PowerShell 7, Godot.
+  Windows components: Visual C++ 2010, 2012 and 2013 (x64 and x86), Visual C++ 2015-2022 (x86), .NET Desktop Runtime 10, WebView2 Runtime.
+- Install applications: Prime95, scrcpy, TestDisk / PhotoRec and Godot have no installer (winget only unpacks them and creates no icon), so BunoTunner creates their shortcuts in the Start menu (normal shortcuts, not "run as administrator"). When you open "Install applications", a shortcut broken by an update is fixed and the shortcut of an application you removed is deleted; only the shortcuts created by BunoTunner are touched. LosslessCut opens the author's official page.
+- Install applications: with a long list, the third column was cut and a horizontal scroll bar appeared; the cards now fit.
+- Install applications: UniGetUI installs again (its name in the Windows catalog had changed). Some cards have a tip when you hover the mouse (e.g. scrcpy: turn on USB debugging on the phone).
+- AMD graphics cards: the voltage control that receives the voltage itself (e.g. RX 6600, 773 to 1150 mV) is now called "Maximum voltage", and the tip says that lowering it is an undervolt. It was called "Voltage offset". Only the name changed.
+- Diagnostic report: "RAM - modules" is a warning, not OK, when the memory sticks did not answer; it never waits for them, and the timings show which step is still running and for how long. The NVIDIA driver version is back in the summary, driver dates are year-month-day, and "1 disks" and "board without ECC" were corrected.
+- Diagnostic report: with a Windows account called "User", "Admin" or another common word, the report's own sentences came out changed ("<user> name"). The account name and the PC name are still hidden in folders and in Windows messages.

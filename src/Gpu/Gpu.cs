@@ -700,7 +700,7 @@ namespace BunoTunner
                 int? da = Nvml.DisplayActive(H);
                 if (da.HasValue) add("Connected monitor / active display", da.Value == 1 ? "On" : "Off");
                 int? ecc = Nvml.EccCurrent(H);
-                add("Memory ECC", ecc.HasValue ? (ecc.Value == 1 ? "On" : "Off") : "Unavailable (board without ECC)");
+                add("Memory ECC", ecc.HasValue ? (ecc.Value == 1 ? "On" : "Off") : "Unavailable (card without ECC)");
                 int? gsp = Nvml.Gsp(H);
                 if (gsp.HasValue) add("GSP firmware", gsp.Value == 1 ? "On" : "Off");
                 int? cm = Nvml.ComputeMode(H);

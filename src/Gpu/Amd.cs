@@ -437,6 +437,17 @@ namespace BunoTunner
 
         // ---------- tensao (Overdrive8): so os IDs que o driver liberar com faixa ----------
         // 37 = offset de tensao (RDNA), 46 = limite de tensao, 3/5/7 = pontos V1-V3 (Vega/RX 5000), 39-44 = offsets por zona
+        // v1.70 (H8): no controle 37 o driver manda deslocamento (faixa que passa por 0 ou negativa) ou a tensao em si (RX 6600: 773 a 1150 mV)
+        public static bool AbsVolt(int min) { return min >= 300; }
+        public static string VoltName(int id, int min)
+        {
+            return id == 37 ? (AbsVolt(min) ? "Maximum voltage" : "Voltage offset") : id == 46 ? "Maximum voltage" : id >= 3 && id <= 7 ? "Voltage point V" + ((id - 1) / 2) : "Zone offset " + (id - 38);
+        }
+        public static string VoltTip(int id, int min)
+        {
+            if (id == 37 && AbsVolt(min)) return "Highest core voltage the card may use; lowering it is an undervolt. Same as \"Voltage\" in AMD Adrenalin.";
+            return id == 37 ? "Offset over the driver's voltage curve (negative = undervolt). Same as \"Voltage Offset\" in AMD Adrenalin." : id == 46 ? "Core voltage ceiling. Same as \"Max Voltage\" in AMD Adrenalin." : "";
+        }
         static readonly int[] VIds = { 37, 46, 3, 5, 7, 39, 40, 41, 42, 43, 44 };
         public override List<VoltCtl> Volts()
         {
@@ -450,8 +461,7 @@ namespace BunoTunner
                 if (mx <= mn || Math.Abs(mn) > 5000 || Math.Abs(mx) > 5000) continue;
                 VoltCtl c = new VoltCtl(); c.Key = id.ToString(); c.Unit = "mV"; c.Ok = true;
                 c.Min = mn; c.Max = mx; c.Def = Math.Max(mn, Math.Min(mx, o.Def[id])); c.Cur = Math.Max(mn, Math.Min(mx, o.Cur[id]));
-                c.Name = id == 37 ? "Voltage offset" : id == 46 ? "Maximum voltage" : id >= 3 && id <= 7 ? "Voltage point V" + ((id - 1) / 2) : "Zone offset " + (id - 38);
-                c.Tip = id == 37 ? "Offset over the driver's voltage curve (negative = undervolt). Same as \"Voltage Offset\" in AMD Adrenalin." : id == 46 ? "Core voltage ceiling. Same as \"Max Voltage\" in AMD Adrenalin." : "";
+                c.Name = VoltName(id, mn); c.Tip = VoltTip(id, mn);
                 l.Add(c);
             }
             return l;

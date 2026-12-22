@@ -415,7 +415,7 @@ namespace BunoTunner
         // barra no topo da pagina (nao precisa rolar ate o fim para achar os botoes)
         void BuildBar()
         {
-            UI.Btn(this, "Read again", 0, 2, 110, delegate { ReadAsync(); });
+            UI.Btn(this, "Read again", 0, 2, 110, delegate { SpdLeitor.Pedir(); ReadAsync(); });   // v1.70 (H1): o perfil dos pentes entra na fila da thread da memoria
             UI.Btn(this, "Diagnostics", 116, 2, 100, delegate
             {
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate
@@ -626,28 +626,15 @@ namespace BunoTunner
             return null;
         }
 
-        // ---------- v1.68 (F6): perfil XMP/EXPO gravado nos pentes (lido do SPD uma vez, em segundo plano) ----------
-        List<PerfilDoPente> perfis; bool spdIniciado; int spdTent; Font voltSmall;
-        void LerPerfis()
+        // ---------- v1.68 (F6): perfil XMP/EXPO gravado nos pentes ----------
+        // v1.70 (H1): a aba nunca le o SPD: so pega o que a fase da memoria (SensorHub.MemoryPhase) ja leu. UpdateVolt passa aqui ao mostrar os
+        // modulos e a cada segundo com a aba aberta, entao tanto faz a aba ser aberta antes ou depois da leitura terminar
+        List<PerfilDoPente> perfis; int spdVer = -1; Font voltSmall;
+        void PegaPerfis()
         {
-            System.Threading.ThreadPool.QueueUserWorkItem(delegate
-            {
-                List<PerfilDoPente> r = null;
-                try { r = SpdLeitor.Obter(); } catch (Exception) { }
-                try
-                {
-                    BeginInvoke(new Action(delegate
-                    {
-                        if (r != null && r.Count > 0) { perfis = r; UpdateVolt(); return; }
-                        // o LHM ainda pode estar achando os pentes: tenta de novo daqui a 10 s (no maximo 3 vezes); falhou = so nao mostra
-                        if (SpdLeitor.Pronto || ++spdTent >= 3) return;
-                        Timer t = new Timer(); t.Interval = 10000;
-                        t.Tick += delegate { t.Stop(); t.Dispose(); LerPerfis(); };
-                        t.Start();
-                    }));
-                }
-                catch (Exception) { }
-            });
+            int v = SpdLeitor.Versao; if (v == spdVer) return;
+            spdVer = v;
+            List<PerfilDoPente> r = SpdLeitor.Obter(); if (r.Count > 0) perfis = r;
         }
         sealed class PerfResumo { public PerfilMemoria Main; public bool Multi; public double Min = double.MaxValue, Max; public List<string> Linhas = new List<string>(); }
         static double Nominal(int tipoSpd, int spd) { if (spd > 0) return spd / 1000.0; return tipoSpd == 0x0B ? 1.5 : tipoSpd == 0x12 ? 1.1 : 1.2; }
@@ -691,6 +678,7 @@ namespace BunoTunner
         void UpdateVolt()
         {
             if (lblVolt == null) return;
+            PegaPerfis();
             CultureInfo c = CultureInfo.CurrentCulture;
             double lo, hi; Faixa(memType, out lo, out hi);
             string spd = spdVolt > 0 ? (spdVolt / 1000.0).ToString("0.000", c) + " V" : "";
@@ -778,7 +766,6 @@ namespace BunoTunner
             lblSpeed.Text = speed + " MT/s" + (maxSpd > 0 && maxSpd != speed ? "  (nominal " + maxSpd + ")" : "") + "  =  " + (speed / 2) + " real MHz";
             lblChan.Text = RamInfo.ChannelText(channels) + (est ? "  (estimated)" : "");
             spdVolt = volt; memType = type ?? ""; lastMods = mods; UpdateVolt();
-            if (!spdIniciado) { spdIniciado = true; LerPerfis(); }   // v1.68 (F6): perfil XMP/EXPO dos pentes, uma vez, em segundo plano
             lblRank.Text = (ranks > 0 ? ranks + " rank(s) in total" : "ranks ?") + "  /  ECC: " + (ecc ? "yes" : "no");
             lblBw.Text = "Theoretical bandwidth: " + (speed * 8.0 * channels / 1000.0).ToString("0.0") + " GB/s  (MT/s x 8 bytes x " + channels + " channel(s)).  " +
                          (type == "DDR5" ? "DDR5: each module has two 32-bit sub-channels." : "");

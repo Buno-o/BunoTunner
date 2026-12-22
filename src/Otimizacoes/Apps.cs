@@ -33,11 +33,14 @@ namespace BunoTunner
         public class App
         {
             public string Name, Id, Cat, Desc, Site, Match;
+            public string Tip = "";    // v1.70: dica ao passar o mouse no cartao
+            public string[] Links;     // v1.70: "exe|nome do atalho": o winget so descompacta estes (sem instalador); quem cria o atalho e o AppLinks
             public App(string n, string id, string cat, string desc, string site, string match) { Name = n; Id = id; Cat = cat; Desc = desc; Site = site; Match = match; }
         }
         public static readonly string[] Cats = { "Browsers", "Games and launchers", "Communication", "Audio, video and streaming", "Image and 3D", "Hardware and tests", "Utilities", "Office", "Remote access and network", "Development and AI", "Windows components" };
         // Id "@artcraft" = MSI da ultima versao no GitHub; "@exitlag" = nao esta no winget: abre o site oficial;
         // "@mfgsm" (v1.63) = nao esta no winget e a licenca (PolyForm Strict) nao permite redistribuir: abre a pagina de versoes no GitHub oficial;
+        // "@losslesscut" (v1.70) = o pacote do winget e baixado do repositorio de outra pessoa: abre a pagina de versoes no GitHub do autor;
         // os demais sao ids do winget (repositorio oficial, fonte "winget"), conferidos no microsoft/winget-pkgs
         public static readonly App[] Apps = {
             new App("Brave", "Brave.Brave", "Browsers", "Browser with ad blocker", "", "^Brave"),
@@ -46,6 +49,9 @@ namespace BunoTunner
             new App("Opera GX", "Opera.OperaGX", "Browsers", "Browser for gamers", "", "Opera GX"),
             new App("Vivaldi", "Vivaldi.Vivaldi", "Browsers", "Highly customizable browser", "", "^Vivaldi"),
             new App("Tor Browser", "TorProject.TorBrowser", "Browsers", "Anonymous browsing", "", "Tor Browser"),
+            new App("Zen Browser", "Zen-Team.Zen-Browser", "Browsers", "Firefox with sidebar tabs", "zen-browser.app", "^Zen Browser"),
+            new App("LibreWolf", "LibreWolf.LibreWolf", "Browsers", "Firefox without telemetry", "librewolf.net", "^LibreWolf"),
+            new App("Mullvad Browser", "MullvadVPN.MullvadBrowser", "Browsers", "Made with the Tor Project", "mullvad.net", "^Mullvad Browser"),
             new App("Steam", "Valve.Steam", "Games and launchers", "Game store and library", "", "^Steam$"),
             new App("Epic Games", "EpicGames.EpicGamesLauncher", "Games and launchers", "Epic store (free games every week)", "", "Epic Games Launcher"),
             new App("EA app", "ElectronicArts.EADesktop", "Games and launchers", "EA games (FC, Battlefield...)", "", "^EA app"),
@@ -56,12 +62,25 @@ namespace BunoTunner
             new App("Amazon Games", "Amazon.Games", "Games and launchers", "Prime Gaming games", "gaming.amazon.com", "Amazon Games"),
             new App("Playnite", "Playnite.Playnite", "Games and launchers", "All your libraries in one place", "playnite.link", "^Playnite"),
             new App("Heroic", "HeroicGamesLauncher.HeroicGamesLauncher", "Games and launchers", "Epic/GOG/Amazon in a light launcher", "", "^Heroic"),
+            new App("Moonlight", "MoonlightGameStreamingProject.Moonlight", "Games and launchers", "Play your PC games remotely", "moonlight-stream.org", "^Moonlight Game Streaming Client"),
+            new App("Sunshine", "LizardByte.Sunshine", "Games and launchers", "Streams games to Moonlight", "app.lizardbyte.dev", "^Sunshine"),
+            new App("GeForce NOW", "Nvidia.GeForceNow", "Games and launchers", "NVIDIA cloud gaming", "nvidia.com", "^NVIDIA GeForce NOW"),
+            new App("Minecraft Launcher", "Mojang.MinecraftLauncher", "Games and launchers", "Official Minecraft launcher", "minecraft.net", "^Minecraft Launcher"),
+            new App("Prism Launcher", "PrismLauncher.PrismLauncher", "Games and launchers", "Minecraft mod profiles", "prismlauncher.org", "^Prism Launcher"),
+            new App("CurseForge", "Overwolf.CurseForge", "Games and launchers", "Mods for Minecraft and more", "curseforge.com", "^CurseForge"),
+            new App("Vortex", "NexusMods.Vortex", "Games and launchers", "Nexus Mods manager", "nexusmods.com", "^Vortex"),
+            new App("RetroArch", "Libretro.RetroArch", "Games and launchers", "Many retro emulators in one", "retroarch.com", "^RetroArch"),
+            new App("PCSX2", "PCSX2Team.PCSX2", "Games and launchers", "PlayStation 2 emulator", "pcsx2.net", "^PCSX2"),
+            new App("chiaki-ng", "StreetPea.chiaki-ng", "Games and launchers", "PS4/PS5 Remote Play", "streetpea.github.io", "^chiaki-ng"),
             new App("Discord", "Discord.Discord", "Communication", "Voice and text chat", "", "^Discord"),
             new App("Telegram", "Telegram.TelegramDesktop", "Communication", "Messaging", "", "Telegram Desktop"),
             new App("Zoom", "Zoom.Zoom", "Communication", "Video meetings", "", "^Zoom"),
             new App("Microsoft Teams", "Microsoft.Teams", "Communication", "Work meetings and chat", "", "Microsoft Teams"),
             new App("TeamSpeak", "TeamSpeakSystems.TeamSpeakClient", "Communication", "Voice for games (servers)", "", "TeamSpeak"),
             new App("Signal", "OpenWhisperSystems.Signal", "Communication", "Encrypted messaging", "", "^Signal"),
+            new App("Slack", "SlackTechnologies.Slack", "Communication", "Work chat", "slack.com", "^Slack"),
+            new App("Element", "Element.Element", "Communication", "Encrypted chat (Matrix)", "element.io", "^Element"),
+            new App("Mumble", "Mumble.Mumble.Client", "Communication", "Low-latency voice for games", "mumble.info", "^Mumble"),
             new App("OBS Studio", "OBSProject.OBSStudio", "Audio, video and streaming", "Record and stream", "", "^OBS Studio"),
             new App("Streamlabs", "Streamlabs.Streamlabs", "Audio, video and streaming", "Streaming with alerts and themes", "", "Streamlabs"),
             new App("Spotify", "Spotify.Spotify", "Audio, video and streaming", "Music", "", "^Spotify"),
@@ -76,6 +95,14 @@ namespace BunoTunner
             new App("foobar2000", "PeterPawlowski.foobar2000", "Audio, video and streaming", "Music player", "", "foobar2000"),
             new App("Stream Deck", "Elgato.StreamDeck", "Audio, video and streaming", "Elgato Stream Deck software", "", "Stream Deck"),
             new App("Iriun Webcam", "Iriun.IriunWebcam", "Audio, video and streaming", "Phone as a webcam", "iriun.com", "Iriun"),
+            new App("Kodi", "XBMCFoundation.Kodi", "Audio, video and streaming", "Media center for the TV", "kodi.tv", "^Kodi"),
+            new App("Plex", "Plex.Plex", "Audio, video and streaming", "Movies and series library", "plex.tv", "^Plex( \\d.*)?$"),
+            new App("FxSound", "FxSound.FxSound", "Audio, video and streaming", "Equalizer and sound booster", "fxsound.com", "^FxSound"),
+            new App("Shotcut", "Meltytech.Shotcut", "Audio, video and streaming", "Free video editor", "shotcut.org", "^Shotcut"),
+            new App("Subtitle Edit", "Nikse.SubtitleEdit", "Audio, video and streaming", "Create and sync subtitles", "nikse.dk", "^Subtitle Edit"),
+            new App("MKVToolNix", "MoritzBunkus.MKVToolNix", "Audio, video and streaming", "Join, split and edit MKV", "mkvtoolnix.download", "^MKVToolNix"),
+            new App("Mp3tag", "FlorianHeidenreich.Mp3tag", "Audio, video and streaming", "Edit music tags in batch", "mp3tag.de", "^Mp3tag"),
+            new App("LosslessCut", "@losslesscut", "Audio, video and streaming", "Lossless video cutter", "losslesscut.app", "^LosslessCut"),
             new App("GIMP", "GIMP.GIMP.3", "Image and 3D", "Image editor", "", "^GIMP"),
             new App("Krita", "KDE.Krita", "Image and 3D", "Digital painting", "", "^Krita"),
             new App("Inkscape", "Inkscape.Inkscape", "Image and 3D", "Vector drawing", "", "^Inkscape"),
@@ -83,6 +110,15 @@ namespace BunoTunner
             new App("Blender", "BlenderFoundation.Blender", "Image and 3D", "3D modeling and animation", "", "^Blender"),
             new App("ShareX", "ShareX.ShareX", "Image and 3D", "Screenshots and screen recording", "", "^ShareX"),
             new App("ArtCraft Launcher", "@artcraft", "Image and 3D", "Latest version from GitHub", "getartcraft.com", "ArtCraft"),
+            new App("ImageGlass", "DuongDieuPhap.ImageGlass", "Image and 3D", "Light, modern image viewer", "imageglass.org", "^ImageGlass"),
+            new App("IrfanView", "IrfanSkiljan.IrfanView", "Image and 3D", "Very fast image viewer", "irfanview.com", "^IrfanView"),
+            new App("darktable", "darktable.darktable", "Image and 3D", "RAW photo editor", "darktable.org", "^darktable"),
+            new App("Figma", "Figma.Figma", "Image and 3D", "Interface design", "figma.com", "^Figma"),
+            new App("Canva", "Canva.Canva", "Image and 3D", "Easy designs from templates", "canva.com", "^Canva"),
+            new App("FreeCAD", "FreeCAD.FreeCAD", "Image and 3D", "Free parametric 3D CAD", "freecad.org", "^FreeCAD"),
+            new App("Autodesk Fusion", "Autodesk.Fusion", "Image and 3D", "CAD/CAM, free personal use", "autodesk.com", "^Autodesk Fusion") { Tip = "Free for personal use; the other licenses are paid" },
+            new App("OrcaSlicer", "SoftFever.OrcaSlicer", "Image and 3D", "3D printing slicer", "orcaslicer.com", "^OrcaSlicer"),
+            new App("Cura", "Ultimaker.Cura", "Image and 3D", "3D slicer for many printers", "ultimaker.com", "^Ultimaker Cura"),
             new App("CPU-Z", "CPUID.CPU-Z", "Hardware and tests", "CPU, motherboard and RAM info", "cpuid.com", "CPU-Z"),
             new App("GPU-Z", "TechPowerUp.GPU-Z", "Hardware and tests", "Graphics card info", "techpowerup.com", "GPU-Z"),
             new App("HWiNFO", "REALiX.HWiNFO", "Hardware and tests", "Every sensor in the PC", "hwinfo.com", "HWiNFO"),
@@ -102,6 +138,14 @@ namespace BunoTunner
             new App("Corsair iCUE", "Corsair.iCUE.5", "Hardware and tests", "Corsair peripherals and RGB", "", "iCUE"),
             new App("SteelSeries GG", "SteelSeries.GG", "Hardware and tests", "SteelSeries peripherals", "", "SteelSeries GG"),
             new App("NZXT CAM", "NZXT.CAM", "Hardware and tests", "NZXT coolers and RGB", "", "NZXT CAM"),
+            new App("CapFrameX", "CXWorld.CapFrameX", "Hardware and tests", "Frame time analysis", "capframex.com", "^CapFrameX"),
+            new App("Geekbench 7", "PrimateLabs.Geekbench.7", "Hardware and tests", "CPU and GPU benchmark", "geekbench.com", "^Geekbench 7"),
+            new App("Superposition", "Unigine.SuperpositionBenchmark", "Hardware and tests", "GPU benchmark (Unigine)", "benchmark.unigine.com", "^Unigine Superposition Benchmark"),
+            new App("LatencyMon", "Resplendence.LatencyMon", "Hardware and tests", "Finds drivers causing stutter", "resplendence.com", "^LatencyMon"),
+            new App("Twinkle Tray", "xanderfrangos.twinkletray", "Hardware and tests", "Screen brightness in the tray", "twinkletray.com", "^Twinkle Tray"),
+            new App("Logi Options+", "Logitech.OptionsPlus", "Hardware and tests", "Logitech mice and keyboards", "logitech.com", "^Logi Options\\+"),
+            new App("Razer Synapse 4", "RazerInc.RazerInstaller.Synapse4", "Hardware and tests", "Razer peripherals", "razer.com", "^Razer Synapse 4"),
+            new App("Prime95", "mersenne.prime95", "Hardware and tests", "CPU stress test (very hot)", "mersenne.org", "") { Tip = "Runs the CPU at full power, so it gets very hot: keep an eye on the temperatures. On the first run, choose \"Just stress testing\".", Links = new string[] { "prime95.exe|Prime95" } },
             new App("7-Zip", "7zip.7zip", "Utilities", "Archiver (zip, 7z, rar)", "", "^7-Zip"),
             new App("WinRAR", "RARLab.WinRAR", "Utilities", "RAR archiver", "win-rar.com", "^WinRAR"),
             new App("NanaZip", "M2Team.NanaZip", "Utilities", "Modern 7-Zip (Win 11 menu)", "apps.microsoft.com", ""),
@@ -115,7 +159,7 @@ namespace BunoTunner
             new App("Rufus", "Rufus.Rufus", "Utilities", "Windows boot USB drive", "rufus.ie", ""),
             new App("Ventoy", "Ventoy.Ventoy", "Utilities", "USB drive with several ISOs", "ventoy.net", ""),
             new App("balenaEtcher", "Balena.Etcher", "Utilities", "Writes images to USB/SD", "", "balenaEtcher"),
-            new App("UniGetUI", "MartiCliment.UniGetUI", "Utilities", "Updates all your programs", "marticliment.com", "UniGetUI|WingetUI"),
+            new App("UniGetUI", "Devolutions.UniGetUI", "Utilities", "Updates all your programs", "marticliment.com", "UniGetUI|WingetUI"),
             new App("Windows Terminal", "Microsoft.WindowsTerminal", "Utilities", "Modern terminal", "", ""),
             new App("Process Explorer", "Microsoft.Sysinternals.ProcessExplorer", "Utilities", "Advanced task manager", "learn.microsoft.com/sysinternals", ""),
             new App("Autoruns", "Microsoft.Sysinternals.Autoruns", "Utilities", "Everything that starts with Windows", "learn.microsoft.com/sysinternals", ""),
@@ -123,6 +167,20 @@ namespace BunoTunner
             new App("Bitwarden", "Bitwarden.Bitwarden", "Utilities", "Password manager", "", "^Bitwarden"),
             new App("KeePassXC", "KeePassXCTeam.KeePassXC", "Utilities", "Offline passwords", "", "KeePassXC"),
             new App("qBittorrent", "qBittorrent.qBittorrent", "Utilities", "Ad-free torrent client", "", "qBittorrent"),
+            new App("Ditto", "Ditto.Ditto", "Utilities", "Clipboard history", "sabrogden.github.io", "^Ditto"),
+            new App("AutoHotkey", "AutoHotkey.AutoHotkey", "Utilities", "Macros and automation", "autohotkey.com", "^AutoHotkey"),
+            new App("Files", "FilesCommunity.Files", "Utilities", "File manager with tabs", "files.community", "^Files - Stable"),
+            new App("Flow Launcher", "Flow-Launcher.Flow-Launcher", "Utilities", "Quick keyboard launcher", "flowlauncher.com", "^Flow Launcher"),
+            new App("Rainmeter", "Rainmeter.Rainmeter", "Utilities", "Desktop widgets and skins", "rainmeter.net", "^Rainmeter"),
+            new App("Lively Wallpaper", "rocksdanister.LivelyWallpaper", "Utilities", "Animated wallpapers", "rocksdanister.com", "^Lively Wallpaper"),
+            new App("TranslucentTB", "CharlesMilette.TranslucentTB", "Utilities", "Transparent taskbar", "translucenttb.github.io", "^TranslucentTB"),
+            new App("EarTrumpet", "File-New-Project.EarTrumpet", "Utilities", "Volume for each program", "eartrumpet.app", "^EarTrumpet"),
+            new App("f.lux", "flux.flux", "Utilities", "Warmer screen at night", "justgetflux.com", "^f\\.lux"),
+            new App("TeraCopy", "CodeSector.TeraCopy", "Utilities", "Copy files with verification", "codesector.com", "^TeraCopy"),
+            new App("Bulk Rename Utility", "TGRMNSoftware.BulkRenameUtility", "Utilities", "Rename many files at once", "bulkrenameutility.co.uk", "^Bulk Rename Utility"),
+            new App("Motrix", "agalwood.Motrix", "Utilities", "Download manager", "motrix.app", "^Motrix"),
+            new App("Duplicati", "Duplicati.Duplicati", "Utilities", "Encrypted automatic backup", "duplicati.com", "^Duplicati"),
+            new App("TestDisk / PhotoRec", "CGSecurity.TestDisk", "Utilities", "Recovers partitions and files", "cgsecurity.org", "") { Tip = "TestDisk recovers partitions; PhotoRec recovers deleted files", Links = new string[] { "testdisk_win.exe|TestDisk", "qphotorec_win.exe|PhotoRec" } },
             new App("LibreOffice", "TheDocumentFoundation.LibreOffice", "Office", "Documents, spreadsheets and slides", "", "^LibreOffice"),
             new App("ONLYOFFICE", "ONLYOFFICE.DesktopEditors", "Office", "Word/Excel compatible", "", "ONLYOFFICE"),
             new App("Acrobat Reader", "Adobe.Acrobat.Reader.64-bit", "Office", "Adobe's PDF reader", "", "Adobe Acrobat"),
@@ -132,6 +190,12 @@ namespace BunoTunner
             new App("Notion", "Notion.Notion", "Office", "Notes and organization", "", "^Notion"),
             new App("Google Drive", "Google.GoogleDrive", "Office", "Syncs Drive to your PC", "", "Google Drive"),
             new App("Dropbox", "Dropbox.Dropbox", "Office", "Cloud files", "", "^Dropbox"),
+            new App("calibre", "calibre.calibre", "Office", "Ebook library and converter", "calibre-ebook.com", "^calibre"),
+            new App("PDFsam Basic", "PDFsam.PDFsam", "Office", "Split, merge and rotate PDFs", "pdfsam.org", "^PDFsam Basic"),
+            new App("Joplin", "Joplin.Joplin", "Office", "Notes with encrypted sync", "joplinapp.org", "^Joplin"),
+            new App("Todoist", "Doist.Todoist", "Office", "To-do lists", "todoist.com", "^Todoist"),
+            new App("Zotero", "DigitalScholar.Zotero", "Office", "Study references and PDFs", "zotero.org", "^Zotero"),
+            new App("Cryptomator", "Cryptomator.Cryptomator", "Office", "Encrypts files in the cloud", "cryptomator.org", "^Cryptomator"),
             new App("Parsec", "Parsec.Parsec", "Remote access and network", "Play/access your PC remotely", "parsec.app", "^Parsec"),
             new App("AnyDesk", "AnyDesk.AnyDesk", "Remote access and network", "Remote access", "", "AnyDesk"),
             new App("TeamViewer", "TeamViewer.TeamViewer", "Remote access and network", "Remote access", "", "TeamViewer"),
@@ -142,6 +206,18 @@ namespace BunoTunner
             new App("Cloudflare WARP", "Cloudflare.Warp", "Remote access and network", "Fast DNS/VPN from Cloudflare", "", "Cloudflare WARP"),
             new App("Proton VPN", "Proton.ProtonVPN", "Remote access and network", "Free VPN", "", "Proton ?VPN"),
             new App("ExitLag", "@exitlag", "Remote access and network", "Route optimizer (official site)", "exitlag.com", "ExitLag"),
+            new App("LocalSend", "LocalSend.LocalSend", "Remote access and network", "Local network file sharing", "localsend.org", "^LocalSend"),
+            new App("Quick Share", "Google.QuickShare", "Remote access and network", "Files to and from Android", "android.com", "^Quick Share from Google"),
+            new App("KDE Connect", "KDE.KDEConnect", "Remote access and network", "Phone and PC together", "kdeconnect.kde.org", "^KDE Connect"),
+            new App("Syncthing", "BillStewart.SyncthingWindowsSetup", "Remote access and network", "Syncs folders between PCs", "syncthing.net", "^Syncthing"),
+            new App("Deskflow", "Deskflow.Deskflow", "Remote access and network", "One mouse for several PCs", "deskflow.org", "^Deskflow"),
+            new App("Chrome Remote Desktop", "Google.ChromeRemoteDesktopHost", "Remote access and network", "Remote access with Google", "remotedesktop.google.com", "^Chrome Remote Desktop") { Tip = "Chrome Remote Desktop: use this PC from another device with your Google account" },
+            new App("WinSCP", "WinSCP.WinSCP", "Remote access and network", "SFTP/FTP file transfer", "winscp.net", "^WinSCP"),
+            new App("PuTTY", "PuTTY.PuTTY", "Remote access and network", "SSH client", "chiark.greenend.org.uk", "^PuTTY release"),
+            new App("Angry IP Scanner", "angryziber.AngryIPScanner", "Remote access and network", "Finds devices on your LAN", "angryip.org", "^Angry IP Scanner"),
+            new App("Wireshark", "WiresharkFoundation.Wireshark", "Remote access and network", "Network packet analyzer", "wireshark.org", "^Wireshark") { Tip = "Capturing live traffic also needs Npcap (npcap.com)" },
+            new App("simplewall", "Henry++.simplewall", "Remote access and network", "Firewall for each program", "", "^simplewall"),
+            new App("scrcpy", "Genymobile.scrcpy", "Remote access and network", "Android screen on the PC", "", "") { Tip = "Turn on USB debugging on the phone and connect the cable", Links = new string[] { "scrcpy.exe|scrcpy" } },
             new App("Claude", "Anthropic.Claude", "Development and AI", "Claude app", "", "^Claude"),
             new App("Ollama", "Ollama.Ollama", "Development and AI", "Local AI", "", "^Ollama"),
             new App("VS Code", "Microsoft.VisualStudioCode", "Development and AI", "Code editor", "", "Microsoft Visual Studio Code"),
@@ -149,12 +225,33 @@ namespace BunoTunner
             new App("GitHub Desktop", "GitHub.GitHubDesktop", "Development and AI", "Git with a UI", "", "GitHub Desktop"),
             new App("Python 3.13", "Python.Python.3.13", "Development and AI", "Python language", "", "^Python 3\\.13"),
             new App("Node.js LTS", "OpenJS.NodeJS.LTS", "Development and AI", "JavaScript outside the browser", "", "^Node\\.js"),
+            new App("ChatGPT", "OpenAI.ChatGPT", "Development and AI", "OpenAI's assistant", "chatgpt.com", "^ChatGPT"),
+            new App("LM Studio", "ElementLabs.LMStudio", "Development and AI", "Run AI models on your PC", "lmstudio.ai", "^LM Studio"),
+            new App("Cursor", "Anysphere.Cursor", "Development and AI", "Code editor with AI", "cursor.com", "^Cursor( \\(User\\)| \\d|$)"),
+            new App("Unity Hub", "Unity.UnityHub", "Development and AI", "Unity game engine", "unity.com", "^Unity Hub"),
+            new App("Android Studio", "Google.AndroidStudio", "Development and AI", "Create Android apps", "developer.android.com", "^Android Studio"),
+            new App("Docker Desktop", "Docker.DockerDesktop", "Development and AI", "Containers for development", "docker.com", "^Docker Desktop") { Tip = "Free for personal use and small companies; paid for large companies" },
+            new App("VirtualBox", "Oracle.VirtualBox", "Development and AI", "Virtual machines", "virtualbox.org", "^Oracle (VM )?VirtualBox"),
+            new App("DBeaver", "DBeaver.DBeaver.Community", "Development and AI", "Database client", "dbeaver.io", "^DBeaver"),
+            new App("Bruno", "Bruno.Bruno", "Development and AI", "Test APIs offline", "usebruno.com", "^Bruno"),
+            new App("PowerShell 7", "Microsoft.PowerShell", "Development and AI", "Current PowerShell", "microsoft.com", "^PowerShell 7"),
+            new App("Godot", "GodotEngine.GodotEngine", "Development and AI", "Free game engine", "godotengine.org", "") { Links = new string[] { "Godot_v*.exe|Godot" } },
             new App("Visual C++ 2015-2022", "Microsoft.VCRedist.2015+.x64", "Windows components", "Required by many games", "visualstudio.microsoft.com", "Visual C\\+\\+ (2015-20\\d\\d|v14) Redistributable \\(x64\\)"),
             new App(".NET Desktop Runtime 8", "Microsoft.DotNet.DesktopRuntime.8", "Windows components", "Required by several programs", "", "Desktop Runtime - 8\\."),
             new App("DirectX (runtime)", "Microsoft.DirectX", "Windows components", "Legacy DirectX DLLs for games", "microsoft.com", ""),
             new App("Java (Temurin 21)", "EclipseAdoptium.Temurin.21.JRE", "Windows components", "For Minecraft Java and others", "", "Temurin.*21"),
+            new App("Visual C++ 2015-2022 (x86)", "Microsoft.VCRedist.2015+.x86", "Windows components", "For 32-bit programs", "", "Visual C\\+\\+ (v14|2015-20\\d\\d) Redistributable \\(x86\\)") { Tip = "Microsoft Visual C++ 2015-2022 (x86) Redistributable" },
+            new App("Visual C++ 2013 (x64)", "Microsoft.VCRedist.2013.x64", "Windows components", "Runtime for older games", "", "^Microsoft Visual C\\+\\+ 2013 Redistributable \\(x64\\) -") { Tip = "Microsoft Visual C++ 2013 (x64) Redistributable" },
+            new App("Visual C++ 2013 (x86)", "Microsoft.VCRedist.2013.x86", "Windows components", "Older 32-bit games", "", "^Microsoft Visual C\\+\\+ 2013 Redistributable \\(x86\\) -") { Tip = "Microsoft Visual C++ 2013 (x86) Redistributable" },
+            new App("Visual C++ 2012 (x64)", "Microsoft.VCRedist.2012.x64", "Windows components", "Runtime for older games", "", "^Microsoft Visual C\\+\\+ 2012 Redistributable \\(x64\\) -") { Tip = "Microsoft Visual C++ 2012 (x64) Redistributable" },
+            new App("Visual C++ 2012 (x86)", "Microsoft.VCRedist.2012.x86", "Windows components", "Older 32-bit games", "", "^Microsoft Visual C\\+\\+ 2012 Redistributable \\(x86\\) -") { Tip = "Microsoft Visual C++ 2012 (x86) Redistributable" },
+            new App("Visual C++ 2010 (x64)", "Microsoft.VCRedist.2010.x64", "Windows components", "Runtime for older games", "", "^Microsoft Visual C\\+\\+ 2010 x64 Redistributable") { Tip = "Microsoft Visual C++ 2010 (x64) Redistributable" },
+            new App("Visual C++ 2010 (x86)", "Microsoft.VCRedist.2010.x86", "Windows components", "Older 32-bit games", "", "^Microsoft Visual C\\+\\+ 2010 x86 Redistributable") { Tip = "Microsoft Visual C++ 2010 (x86) Redistributable" },
+            new App(".NET Desktop Runtime 10", "Microsoft.DotNet.DesktopRuntime.10", "Windows components", "The current .NET (10)", "", "Windows Desktop Runtime( -)? 10\\."),
+            new App("WebView2 Runtime", "Microsoft.EdgeWebView2Runtime", "Windows components", "Web pages inside programs", "", "^Microsoft Edge WebView2 Runtime"),
         };
         public const string MfgUrl = "https://github.com/NODIX-TECH/MFG-SUPER-MOTION/releases/latest";   // v1.63
+        public const string LosslessUrl = "https://github.com/mifi/lossless-cut/releases/latest";   // v1.70
         static string wg = "winget.exe";
         public static string Wg(string args, int ms, out int c) { return XFastRam.Run2(wg, args, ms, out c); }
 
@@ -266,7 +363,7 @@ namespace BunoTunner
         public static string Check(App a)
         {
             if (a.Id == "@artcraft") { string err; return ArtUrl(out err) != null ? null : "ArtCraft: " + err; }
-            if (a.Id == "@exitlag" || a.Id == "@mfgsm") return null;
+            if (a.Id == "@exitlag" || a.Id == "@mfgsm" || a.Id == "@losslesscut") return null;
             int c; string o = XFastRam.Run2(wg, "show --id " + a.Id + " --exact --source winget --accept-source-agreements --disable-interactivity", 120000, out c);
             return c == 0 ? null : "not found in winget" + (o.Length > 0 ? " (" + Last(o) + ")" : "");
         }
@@ -286,6 +383,11 @@ namespace BunoTunner
                 // v1.63: o MFG SUPER MOTION nao esta no winget e a licenca nao permite redistribuir: abre as versoes no GitHub oficial
                 try { Proc.Open(MfgUrl); } catch (Exception ex) { return new string[] { "error", ex.Message }; }
                 return new string[] { "site", "the releases page on the official GitHub was opened in the browser; download and install it there" };
+            }
+            if (a.Id == "@losslesscut")
+            {
+                try { Proc.Open(LosslessUrl); } catch (Exception ex) { return new string[] { "error", ex.Message }; }
+                return new string[] { "site", "the author's releases page was opened in the browser; download it there" };
             }
             if (a.Id == "@artcraft")
             {
@@ -311,7 +413,9 @@ namespace BunoTunner
                 try { File.Delete(f); } catch (Exception) { }
                 return c == 0 || c == 3010 ? new string[] { "ok", Path.GetFileName(url) } : new string[] { "error", "msiexec code " + c + (o2.Length > 0 ? ": " + Last(o2) : "") };
             }
-            string o = XFastRam.Run2(wg, "install --id " + a.Id + " --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity", 1800000, out c);
+            // v1.70: sem instalador = para todas as contas (Arquivos de Programas\WinGet\Packages): o winget 1.30 recusa a pasta do usuario quando quem
+            // pede e um programa aberto como administrador (0x8A15007D), e assim o atalho abre em qualquer conta
+            string o = XFastRam.Run2(wg, "install --id " + a.Id + " --exact --source winget" + (a.Links != null ? " --scope machine" : "") + " --silent --accept-package-agreements --accept-source-agreements --disable-interactivity", 1800000, out c);
             if (c == 0) return new string[] { "ok", "" };
             if (c == unchecked((int)0x8A150061) || c == unchecked((int)0x8A15002B)) return new string[] { "already", "" };
             return new string[] { "error", "winget code 0x" + c.ToString("X8") + (o.Length > 0 ? ": " + Last(o) : "") };
@@ -542,7 +646,7 @@ namespace BunoTunner
             // logo
             Bitmap lg = Logo; if (lg != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(lg, 27, (Height - 28) / 2, 28, 28); }
             int tx = 62, tw = Width - tx - 6;
-            string tag = Inst ? "Installed" : App.Id == "@exitlag" ? "Official site" : App.Id == "@artcraft" || App.Id == "@mfgsm" ? "GitHub" : null;
+            string tag = Inst ? "Installed" : App.Id == "@exitlag" || App.Id == "@losslesscut" ? "Official site" : App.Id == "@artcraft" || App.Id == "@mfgsm" ? "GitHub" : null;
             int tagW = 0;
             using (Font nf = new Font(Xp.UiBold.FontFamily, Xp.UiBold.Size, FontStyle.Bold))
             {
@@ -589,7 +693,7 @@ namespace BunoTunner
     class AppInstallForm : XpForm
     {
         AppInstaller.App[] apps; List<AppTile> tiles = new List<AppTile>(); Dictionary<string, Label> heads = new Dictionary<string, Label>();
-        List<CatItem> cats = new List<CatItem>(); string catSel = "*";
+        List<CatItem> cats = new List<CatItem>(); string catSel = "*"; readonly ToolTip tip = new ToolTip();
         Panel area, catBox; XpText txtFind; XpOption chkNot; XpButton bInst, bCancel, bAll, bNone; Label lblSt, lblCount, lnkLog; ProgressBar pb; TextBox log; bool busy, logOpen;
         [DllImport("user32.dll")] static extern IntPtr GetSystemMenu(IntPtr h, bool revert);
         [DllImport("user32.dll")] static extern bool EnableMenuItem(IntPtr m, uint id, uint flags);
@@ -639,6 +743,7 @@ namespace BunoTunner
             {
                 AppTile t = new AppTile(a); t.Logo = AppIcons.Embedded(a.Name) ?? AppIcons.Cached(a.Name) ?? AppIcons.Letter(a.Name, 28);
                 t.CheckedChanged += delegate { Counts(); };
+                if (a.Tip.Length > 0) tip.SetToolTip(t, a.Tip);   // v1.70
                 area.Controls.Add(t); tiles.Add(t);
             }
             // base
@@ -680,7 +785,10 @@ namespace BunoTunner
             if (area == null) return;
             area.SuspendLayout();
             Point sp = area.AutoScrollPosition;
-            int w = area.ClientSize.Width - 12, col = 3, tw = (w - (col - 1) * 6) / col, y = 4;
+            // v1.70: ja desconta a barra de rolagem quando a lista nao cabe (a 3a coluna ficava cortada, com uma barra horizontal embaixo)
+            const int col = 3; int alt = 8;
+            foreach (string c in AppInstaller.Cats) { int k = 0; foreach (AppTile t in tiles) if (t.App.Cat == c && Visible1(t)) k++; if (k > 0) alt += 28 + ((k + col - 1) / col) * 52; }
+            int w = area.Width - 2 - (alt > area.Height - 2 ? SystemInformation.VerticalScrollBarWidth : 0) - 12, tw = (w - (col - 1) * 6) / col, y = 4;
             foreach (Label h in heads.Values) h.Visible = false;
             foreach (string c in AppInstaller.Cats)
             {
@@ -715,6 +823,9 @@ namespace BunoTunner
             {
                 try { AppDetect.LoadRegistry(); } catch (Exception) { }
                 Mark();
+                // v1.70: ao mesmo tempo que os logos (com mais aplicativos, na primeira vez o selo "Installed" do winget esperava todos baixarem)
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { AppDetect.LoadWinget(); } catch (Exception) { } Mark(); });
+                try { AppLinks.Refresh(); } catch (Exception) { }
                 try
                 {
                     foreach (AppTile t in tiles.ToArray())
@@ -728,8 +839,6 @@ namespace BunoTunner
                     }
                 }
                 catch (Exception) { }
-                try { AppDetect.LoadWinget(); } catch (Exception) { }
-                Mark();
             });
         }
         void Set(AppTile t, Bitmap b, bool x) { try { BeginInvoke(new Action(delegate { if (!IsDisposed) { t.Logo = b; t.Invalidate(); } })); } catch (Exception) { } }
@@ -794,6 +903,7 @@ namespace BunoTunner
                     else if (r[0] == "already") { ja++; Log("[already installed] " + a.Name); }
                     else if (r[0] == "site") { site++; Log("[official site] " + a.Name + ": " + r[1]); }
                     else { bad++; Log("[error] " + a.Name + ": " + r[1]); }
+                    if (a.Links != null && (r[0] == "ok" || r[0] == "already")) foreach (string l in AppLinks.Create(a)) Log("     " + l);   // v1.70
                     try { BeginInvoke(new Action(delegate { pb.Value = Math.Min(pb.Maximum, pb.Value + 1); })); } catch (Exception) { }
                 }
                 Status("Done: " + ok + " installed" + ", " + ja + " already installed" + ", " + bad + " failed" + (site > 0 ? ", " + site + " via official site" : "") + ".");

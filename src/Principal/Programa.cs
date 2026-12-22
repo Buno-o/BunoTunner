@@ -50,14 +50,26 @@ namespace BunoTunner
         }
         public static double Seconds { get { return sw.ElapsedMilliseconds / 1000.0; } }
         // v1.54: tempos da abertura para o relatorio de diagnostico
-        public static string Text() { lock (lk) return log.ToString(); }
+        // v1.70 (H1): o passo que ainda esta em andamento sai no fim, com ha quanto tempo esta nele (o relatorio mostra onde parou)
+        static Func<string> doing; static long doingAt;
+        public static void Doing(Func<string> what) { lock (lk) { doing = what; doingAt = sw.ElapsedMilliseconds; } }
+        public static void Doing(string what) { if (what == null) Doing((Func<string>)null); else Doing(delegate { return what; }); }
+        public static string Text()
+        {
+            string s; Func<string> d; long at, now;
+            lock (lk) { s = log.ToString(); d = doing; at = doingAt; now = sw.ElapsedMilliseconds; }
+            if (d == null) return s;
+            string t = "?"; try { t = d(); } catch (Exception) { }
+            return s + at.ToString().PadLeft(6) + " ms  (in progress for " + ((now - at) / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " s)  " + t + "\r\n";
+        }
         public static void Save()
         {
             try
             {
+                string t = Text();
                 lock (lk)
                     System.IO.File.WriteAllText(System.IO.Path.Combine(Instalacao.Dados, "BunoTunner_startup.log"),
-                        "BunoTunner - startup timings (each line: total time, time of this step)\r\n" + log.ToString());
+                        "BunoTunner - startup timings (each line: total time, time of this step)\r\n" + t);
             }
             catch (Exception) { }
         }

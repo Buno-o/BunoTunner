@@ -1,7 +1,7 @@
 // =====================================================================
 //  BunoTunner  -  controle de ventoinhas / OC / sensores (visual Windows XP)
 //  Compila com o csc.exe que ja vem no Windows (C# 5, .NET Framework 4.x): veja build.bat
-//  v1.68: le o perfil XMP / EXPO de cada pente pelo SMBus (SO LEITURA), uma vez, em segundo plano
+//  v1.68: le o perfil XMP / EXPO de cada pente pelo SMBus (SO LEITURA), uma vez, em segundo plano (v1.70: na fila, depois do LHM)
 // =====================================================================
 using System;
 using System.Collections;
@@ -28,42 +28,101 @@ namespace BunoTunner
     static class SpdLeitor
     {
         static readonly List<object> mantidos = new List<object>();   // o finalizador do accessor volta a pagina 0: so ao fechar o programa
-        static List<PerfilDoPente> cache;
-        static int tentativas;
-        static readonly object trava = new object();
-        public static string Nota = "";   // por que nao leu (relatorio)
-        public static bool Pronto { get { return cache != null; } }
 
-        // le uma vez e guarda; enquanto o LHM ainda nao achou os pentes (fase 2 ~3-4 s depois de abrir; ele tenta 5x a cada 2,5 s)
-        // devolve vazio SEM guardar, ate 3 tentativas
-        // v1.69: a leitura roda numa thread propria e quem pede espera no maximo 8 s, sem segurar trava nenhuma (o relatorio ficava preso aqui)
-        public const int LimiteMs = 8000;
-        static Thread leitura; static bool ocupadoUlt;
-        public static List<PerfilDoPente> Obter()
+        // v1.70 (H1): quem le e SO a thread da memoria (SensorHub.MemoryPhase), depois que o LHM terminou de procurar os pentes; as telas e o
+        // relatorio so consultam o que ja foi lido (Obter / Nota / Versao). Na v1.69 este leitor abria thread propria junto com a abertura e
+        // cruzava com o LHM: a biblioteca pega a trava do barramento dela e depois a do Windows; o leitor ja estava com a do Windows e pedia a
+        // do barramento -> as duas threads esperavam para sempre (pentes sem sensores e sem perfil)
+        static readonly object trava = new object();
+        static List<PerfilDoPente> cache = new List<PerfilDoPente>();   // sempre trocada inteira (nunca alterada depois de publicada)
+        static string nota = ""; static bool terminou; static int versao;
+        static readonly AutoResetEvent pedido = new AutoResetEvent(false);
+        public static volatile bool Ocupado;   // a fase da memoria esta esperando outro programa soltar o SMBus
+        public static bool Faltou;             // a ultima leitura pulou algum endereco (SMBus ocupado); so a thread da memoria usa
+
+        public static bool Terminou { get { lock (trava) return terminou; } }
+        public static int Versao { get { lock (trava) return versao; } }   // muda a cada leitura terminada (a aba RAM confere a cada segundo)
+        // por que nao ha perfil (vazio = tudo lido)
+        public static string Nota
         {
-            Thread t;
-            lock (trava)
+            get
             {
-                if (cache != null) return cache;
-                if (leitura == null || !leitura.IsAlive)
+                lock (trava)
                 {
-                    leitura = new Thread(Ler); leitura.IsBackground = true; leitura.Name = "BunoSPD"; leitura.Start();
+                    if (terminou) return nota;
+                    return Ocupado ? "the SMBus is in use by another program, trying again" : "the memory stick reading has not finished";
                 }
-                t = leitura;
-            }
-            bool fim = t.Join(LimiteMs);
-            lock (trava)
-            {
-                if (!fim) { Nota = "the SMBus did not respond within " + LimiteMs / 1000 + " s (in use by another program)"; return new List<PerfilDoPente>(); }
-                return cache ?? new List<PerfilDoPente>();
             }
         }
-        static void Ler()
+        // so consulta: devolve na hora o que ja foi lido (vazio = nada ainda; o motivo fica em Nota). Nunca comeca uma leitura
+        public static List<PerfilDoPente> Obter() { lock (trava) return cache; }
+
+        // botao "Read again": pede outra leitura, na fila da mesma thread. Antes da primeira terminar nao faz nada (ela ja vem)
+        public static void Pedir() { if (Terminou) pedido.Set(); }
+        // so a thread da memoria: espera um pedido (true) ou o tempo (false)
+        public static bool Espera(int ms) { return pedido.WaitOne(ms); }
+
+        static void Publicar(List<PerfilDoPente> r, string n)
         {
-            List<PerfilDoPente> r = null; ocupadoUlt = false;
-            try { r = LerTudo(); } catch (Exception ex) { Nota = "failed to read (" + ex.GetType().Name + ")"; }
-            if (r == null) r = new List<PerfilDoPente>();
-            lock (trava) if (r.Count > 0 || (!ocupadoUlt && ++tentativas >= 3)) cache = r;   // SMBus ocupado nao conta como tentativa
+            lock (trava)
+            {
+                // releitura pior que a anterior (menos pentes, ou os mesmos com o SMBus ocupado no meio) nao apaga o que ja se sabia
+                if (!terminou || r.Count > cache.Count || (r.Count == cache.Count && (n.Length == 0 || nota.Length > 0))) { cache = r; nota = n; }
+                terminou = true; versao++;
+            }
+        }
+        // a fase da memoria acabou sem chegar no perfil
+        public static void Desistir(string motivo) { Publicar(new List<PerfilDoPente>(), motivo); }
+
+        // a trava interna do LHM na busca dos pentes: quando nao acha nenhum de primeira, ele repete a busca noutra thread por ~10 s
+        static object TravaLhm()
+        {
+            try
+            {
+                Type t = typeof(LibreHardwareMonitor.Hardware.Computer).Assembly.GetType("LibreHardwareMonitor.Hardware.Memory.MemoryGroup");
+                FieldInfo f = t == null ? null : t.GetField("_lock", BindingFlags.NonPublic | BindingFlags.Static);
+                return f == null ? null : f.GetValue(null);
+            }
+            catch (Exception) { return null; }
+        }
+
+        // le o perfil dos pentes. So a thread da memoria chama, depois da busca do LHM
+        public static void LerAgora(Func<bool> seguir, bool reler)
+        {
+            object lhm = TravaLhm(); bool minha = false, avisou = false;
+            try
+            {
+                while (lhm != null && !(minha = Monitor.TryEnter(lhm, 2000)))
+                {
+                    if (!seguir()) return;
+                    if (!avisou) { avisou = true; Startup.Mark("XMP: waiting, LibreHardwareMonitor is still looking for the memory sticks"); Startup.Doing("XMP: waiting for LibreHardwareMonitor to finish looking for the memory sticks"); }
+                    Thread.Sleep(3000);
+                }
+                if (!seguir()) return;
+                Startup.Mark(reler ? "XMP: start (read again)" : "XMP: start");
+                List<PerfilDoPente> r = new List<PerfilDoPente>(); string n;
+                try { n = LerTudo(r, seguir, !reler); } catch (Exception ex) { n = "failed to read (" + ex.GetType().Name + ")"; }
+                Publicar(r, n);
+                Startup.Mark("XMP: end (" + r.Count + " memory stick" + (r.Count == 1 ? "" : "s") + (n.Length > 0 ? "; " + n : "") + ")");
+            }
+            finally
+            {
+                Startup.Doing((string)null);
+                if (minha) Monitor.Exit(lhm);
+            }
+        }
+
+        // quantos barramentos SMBus a biblioteca ja registrou (so le um contador: serve para mostrar onde a busca do LHM esta)
+        public static int Barramentos()
+        {
+            try
+            {
+                Assembly asm = Rst(); Type t = asm == null ? null : asm.GetType("RAMSPDToolkit.I2CSMBus.SMBusManager");
+                PropertyInfo p = t == null ? null : t.GetProperty("RegisteredSMBuses", BindingFlags.Public | BindingFlags.Static);
+                ICollection c = p == null ? null : p.GetValue(null, null) as ICollection;
+                return c == null ? 0 : c.Count;
+            }
+            catch (Exception) { return 0; }
         }
 
         public static bool CpuAmd() { return (Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "").IndexOf("AuthenticAMD", StringComparison.OrdinalIgnoreCase) >= 0; }
@@ -77,29 +136,40 @@ namespace BunoTunner
             return null;
         }
 
-        static List<PerfilDoPente> LerTudo()
+        static string NomeBus(object bus, Type tBus)
         {
-            List<PerfilDoPente> res = new List<PerfilDoPente>();
+            try { PropertyInfo p = tBus.GetProperty("DeviceName"); string n = p == null ? null : p.GetValue(bus, null) as string; return string.IsNullOrEmpty(n) ? bus.GetType().Name : n.Trim(); }
+            catch (Exception) { return "?"; }
+        }
+
+        // poe os pentes lidos em res; devolve o motivo do que faltou (vazio = leu tudo)
+        static string LerTudo(List<PerfilDoPente> res, Func<bool> seguir, bool marcar)
+        {
+            Faltou = false;
             Assembly asm = Rst();
-            if (asm == null) { Nota = "SPD library not loaded by LibreHardwareMonitor yet"; return res; }
+            if (asm == null) return "SPD library not loaded by LibreHardwareMonitor";
             Type tMgr = asm.GetType("RAMSPDToolkit.I2CSMBus.SMBusManager"), tDet = asm.GetType("RAMSPDToolkit.SPD.SPDDetector");
             Type tBus = asm.GetType("RAMSPDToolkit.I2CSMBus.SMBusInterface"), tMt = asm.GetType("RAMSPDToolkit.SPD.Interop.Shared.SPDMemoryType");
-            if (tMgr == null || tDet == null || tBus == null || tMt == null) { Nota = "different version of the SPD library"; return res; }
+            if (tMgr == null || tDet == null || tBus == null || tMt == null) return "different version of the SPD library";
             PropertyInfo pBuses = tMgr.GetProperty("RegisteredSMBuses", BindingFlags.Public | BindingFlags.Static);
             ConstructorInfo ctor = tDet.GetConstructor(new Type[] { tBus, typeof(byte), tMt });
             PropertyInfo pAcc = tDet.GetProperty("Accessor");
             MethodInfo rdByte = tBus.GetMethod("i2c_smbus_read_byte_data", new Type[] { typeof(byte), typeof(byte) });
-            if (pBuses == null || ctor == null || pAcc == null || rdByte == null) { Nota = "different version of the SPD library"; return res; }
+            if (pBuses == null || ctor == null || pAcc == null || rdByte == null) return "different version of the SPD library";
             IEnumerable buses = pBuses.GetValue(null, null) as IEnumerable;
             object auto = Enum.ToObject(tMt, 0);   // SPD_RESERVED = o detector descobre o tipo
             List<object> lb = new List<object>();
             if (buses != null) foreach (object b in buses) lb.Add(b);
-            if (lb.Count == 0) { Nota = "no SMBus registered (laptop, SPD blocked, or the memory has not been read yet)"; return res; }
-            int ocupado = 0;
+            if (lb.Count == 0) return PawnIo.Installed() ? "no SMBus registered (laptop or SPD blocked)" : "PawnIO is not installed";
+            int ocupado = 0, nb = 0;
             foreach (object bus in lb)
+            {
+                nb++;
+                string nome = "bus " + nb + "/" + lb.Count + " (" + NomeBus(bus, tBus) + ")"; int antes = res.Count;
                 for (int end = 0x50; end <= 0x57; end++)
                 {
-                    if (ocupado >= 2) break;   // outro programa nao solta o SMBus: desiste e tenta em outra hora
+                    if (ocupado >= 2 || !seguir()) break;   // outro programa nao solta o SMBus: desiste e tenta em outra hora
+                    Startup.Doing("XMP: " + nome + ", address 0x" + end.ToString("X2"));
                     PerfilDoPente p = null;
                     using (Smbus sb = Smbus.Take(1500))
                     {
@@ -109,10 +179,10 @@ namespace BunoTunner
                     if (p != null) res.Add(p);
                     Thread.Sleep(30);   // deixa os outros programas (RGB, monitores) usarem o SMBus entre um pente e outro
                 }
-            ocupadoUlt = ocupado > 0;
-            if (res.Count == 0) Nota = ocupado > 0 ? "SMBus busy with another program" : "no memory stick responded on the SMBus";
-            else Nota = "";
-            return res;
+                if (marcar) Startup.Mark("XMP: " + nome + " read (+" + (res.Count - antes) + ")");
+            }
+            Faltou = ocupado > 0;
+            return ocupado > 0 ? "the SMBus was in use by another program" : res.Count == 0 ? "no memory stick responded on the SMBus" : "";
         }
 
         static string Texto(LerByteSpd rd, int ini, int n)

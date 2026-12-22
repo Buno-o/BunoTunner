@@ -56,12 +56,12 @@ namespace BunoTunner
                 // v1.62: uma unica falha de conexao gera varias excecoes em cadeia (SocketException, ObjectDisposed, WebException...):
                 // viram uma linha so por metodo do BunoTunner, com a ultima mensagem
                 bool rede = DeRede(x, msg);
-                string ours = null;
+                string ours = null, msw = null;   // v1.70 (H4): mensagem do Windows: esconde o nome da conta mesmo que seja uma palavra comum
                 if (rede) { ours = Nosso(); key = "net|" + ours; }
                 lock (lk)
                 {
                     Ex v;
-                    if (errs.TryGetValue(key, out v)) { v.N++; if (rede && x is System.Net.WebException) v.Ult = msg; return; }
+                    if (errs.TryGetValue(key, out v)) { v.N++; if (rede && x is System.Net.WebException) v.Ult = DiagRun.FromWin(msg); return; }
                     if (errs.Count >= 300) { if (descartados.Count < 100000) descartados.Add(key); return; }   // v1.66: conta os que ficaram de fora
                 }
                 // primeira vez: onde foi lancada e qual metodo do BunoTunner chamou (a pilha ainda esta inteira)
@@ -69,14 +69,16 @@ namespace BunoTunner
                 try { MethodBase tm = x.TargetSite; if (tm != null) site = (tm.DeclaringType != null ? tm.DeclaringType.Name + "." : "") + tm.Name; } catch (Exception) { }
                 if (ours == null) ours = Nosso();
                 // v1.62: esperada e tratada (desktop sem zona termica ACPI no WMI): nao entra no relatorio
+                if (ours == "DiagRun.Palavras") return;   // v1.70 (H4): o fim da lista de textos do programa
                 if (ours == "AcpiTemp.Refresh0" && x is System.Management.ManagementException && ((System.Management.ManagementException)x).ErrorCode == System.Management.ManagementStatus.NotSupported) return;
+                msw = DiagRun.FromWin(msg);
                 lock (lk)
                 {
                     Ex v;
                     if (errs.TryGetValue(key, out v)) { v.N++; return; }
                     v = new Ex(); v.N = 1; v.First = DateTime.Now.ToString("HH:mm:ss");
-                    if (rede) { v.Rede = true; v.Text = (ours.Length > 0 ? ours : "?") + ": connection failed (chained exceptions: " + x.GetType().Name + "…)"; v.Ult = msg; }
-                    else v.Text = (ours.Length > 0 ? ours : "?") + ": " + x.GetType().Name + (site.Length > 0 && site != ours ? " in " + site : "") + " — " + msg;
+                    if (rede) { v.Rede = true; v.Text = (ours.Length > 0 ? ours : "?") + ": connection failed (chained exceptions: " + x.GetType().Name + "…)"; v.Ult = msw; }
+                    else v.Text = (ours.Length > 0 ? ours : "?") + ": " + x.GetType().Name + (site.Length > 0 && site != ours ? " in " + site : "") + " — " + msw;
                     errs[key] = v; order.Add(key);
                 }
             }
@@ -275,6 +277,13 @@ namespace BunoTunner
         static string Ms(long ms) { return (ms / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " s"; }
 
         // v1.68 (F6): perfil XMP/EXPO gravado nos pentes (SPD pelo SMBus, so leitura, lido uma vez e guardado), uma linha por modelo
+        // v1.70 (H1): o relatorio nao le nem espera: mostra o que a fase da memoria ja leu, ou o motivo
+        // pente sem resposta = aviso (antes saia OK). Memoria soldada (LPDDR) nao tem SPD no SMBus: normal
+        static string RamStatus(string txt, string type, int sticks, string why, bool finished)
+        {
+            if (why.Length == 0 || (finished && sticks == 0 && type.StartsWith("LPDDR"))) return "OK|" + txt;
+            return "WARNING|" + txt + "; memory stick profile " + (sticks > 0 ? "read only in part" : "not read") + ": " + why;
+        }
         static List<string> SpdLinhas()
         {
             List<string> d = new List<string>();
@@ -302,6 +311,7 @@ namespace BunoTunner
                         if (!cnt.ContainsKey(ck)) { cnt[ck] = 0; ord.Add(ck); }
                         cnt[ck]++;
                     }
+                    if (SpdLeitor.Nota.Length > 0) d.Add("Memory stick profile: part of the slots was skipped (" + SpdLeitor.Nota + ")");
                     foreach (string ck in ord) { int ci = ck.IndexOf('\x01'); d.Add("Memory stick profile " + ck.Substring(0, ci) + (cnt[ck] > 1 ? " (" + cnt[ck] + " sticks)" : "") + ": " + ck.Substring(ci + 1)); }
                 }
             }
@@ -408,7 +418,7 @@ namespace BunoTunner
                 List<string> av = new List<string>();
                 string res;
                 string mine = "";
-                try { mine = Instalacao.Sha256(Application.ExecutablePath); } catch (Exception ex) { d.Add("SHA-256 of BunoTunner.exe: could not read it (" + ex.Message + ")"); }
+                try { mine = Instalacao.Sha256(Application.ExecutablePath); } catch (Exception ex) { d.Add("SHA-256 of BunoTunner.exe: could not read it (" + FromWin(ex.Message) + ")"); }
                 string pub = null, why = null, tag = Xp.Version;
                 try
                 {
@@ -424,8 +434,8 @@ namespace BunoTunner
                 catch (Exception ex)
                 {
                     WebException we = ex as WebException; HttpWebResponse hr = we == null ? null : we.Response as HttpWebResponse;
-                    why = hr != null && (int)hr.StatusCode == 404 ? tag + " is not published on GitHub (test version?)" : "GitHub did not respond (" + ex.Message + ")";
-                    Diag.Net("api.github.com", hr != null ? ((int)hr.StatusCode).ToString() : ex.Message);
+                    why = hr != null && (int)hr.StatusCode == 404 ? tag + " is not published on GitHub (test version?)" : "GitHub did not respond (" + FromWin(ex.Message) + ")";
+                    Diag.Net("api.github.com", hr != null ? ((int)hr.StatusCode).ToString() : FromWin(ex.Message));
                     Net.Close(ex);
                 }
                 if (pub != null && mine.Length > 0)
@@ -452,7 +462,7 @@ namespace BunoTunner
                         if (bad > 0) av.Add(nm + " with " + bad + " invalid line(s)");
                         if (ok == 0 && f == ini) av.Add(nm + " is empty");
                     }
-                    catch (Exception ex) { d.Add(nm + ": does not open (" + ex.Message + ")"); av.Add(nm + " does not open"); }
+                    catch (Exception ex) { d.Add(nm + ": does not open (" + FromWin(ex.Message) + ")"); av.Add(nm + " does not open"); }
                 }
                 try
                 {
@@ -461,7 +471,7 @@ namespace BunoTunner
                     d.Add("Settings folder (" + Instalacao.Dados + "): writes and reads " + (lido ? "ok" : "with differences"));
                     if (!lido) av.Add("the settings folder did not return what was written");
                 }
-                catch (Exception ex) { d.Add("Settings folder (" + Instalacao.Dados + "): does not accept writing (" + ex.Message + ")"); av.Add("the settings folder does not accept writing"); }
+                catch (Exception ex) { d.Add("Settings folder (" + Instalacao.Dados + "): does not accept writing (" + FromWin(ex.Message) + ")"); av.Add("the settings folder does not accept writing"); }
                 if (av.Count > 0) return "WARNING|" + string.Join(" · ", av.ToArray());
                 return "OK|" + res + " · settings ok";
             });
@@ -520,6 +530,7 @@ namespace BunoTunner
             add("RAM — modules", delegate(List<string> d)
             {
                 List<RamMod> mods = RamInfo.Collect();
+                int spdN = SpdLeitor.Obter().Count; string spdWhy = SpdLeitor.Nota; bool spdEnd = SpdLeitor.Terminou;
                 List<string> spdL = SpdLinhas();
                 if (mods.Count == 0) { d.AddRange(spdL); return "FAILED|no module read (WMI Win32_PhysicalMemory)"; }
                 long tot = 0; List<string> parts = new List<string>();
@@ -532,9 +543,10 @@ namespace BunoTunner
                     if (pn.Length > 0 && !parts.Contains(pn)) parts.Add(pn);
                 }
                 d.AddRange(spdL);
+                if (spdN >= mods.Count) spdWhy = "";   // todos os pentes lidos: so um lugar vazio foi pulado
                 RamMod f = mods[0];
                 Pc("RAM", Gb(tot) + " " + f.Type + " " + (f.Conf > 0 ? f.Conf : f.Speed) + " MT/s — " + mods.Count + " module" + (mods.Count > 1 ? "s" : "") + (parts.Count > 0 ? " (" + string.Join(" / ", parts.ToArray()) + ")" : ""));
-                return "OK|" + mods.Count + " module(s), " + Gb(tot);
+                return RamStatus(mods.Count + " module(s), " + Gb(tot), f.Type, spdN, spdWhy, spdEnd);
             });
             add("RAM — timings", delegate(List<string> d)
             {
@@ -569,17 +581,17 @@ namespace BunoTunner
                             if (Regex.IsMatch(r[0], "UUID|série|serial", RegexOptions.IgnoreCase)) continue;
                             if (r[0].StartsWith("---") && (r[1] ?? "").Trim().Length == 0) d.Add("  " + r[0]);   // v1.61: titulo, sem ":"
                             else d.Add("  " + r[0] + ": " + r[1]);
-                            if (r[0].StartsWith("Driver") && drv.Length == 0) drv = r[1];
+                            if ((r[0].StartsWith("Driver") || r[0] == "NVIDIA driver") && drv.Length == 0) drv = r[1];   // v1.70 (H3): o rotulo da NVIDIA mudou na v1.69
                             if (r[0] == "VBIOS") vb = r[1];
                         }
                     }
-                    catch (Exception ex) { d.Add("  error reading the specifications: " + ex.GetType().Name + " — " + ex.Message); }
+                    catch (Exception ex) { d.Add("  error reading the specifications: " + ex.GetType().Name + " — " + FromWin(ex.Message)); }
                     names.Add(g.Name + (drv.Length > 0 ? " · driver " + drv : "") + (vb.Length > 0 ? " · VBIOS " + vb : ""));
                     string v = g.Nv ? "NV" : g.Vendor == "AMD" ? "AMD" : g.Vendor == "Intel" ? "INTEL" : (g.Vendor ?? "GPU").ToUpperInvariant();
                     if (!vend.Contains(v)) vend.Add(v);
                 }
                 foreach (string[] w in Wmi("SELECT Name, DriverVersion, DriverDate FROM Win32_VideoController", "Name", "DriverVersion", "DriverDate"))
-                    d.Add("Windows: " + w[0] + " — driver " + w[1] + (w[2].Length >= 8 ? " (" + w[2].Substring(6, 2) + "/" + w[2].Substring(4, 2) + "/" + w[2].Substring(0, 4) + ")" : ""));
+                    d.Add("Windows: " + w[0] + " — driver " + w[1] + (w[2].Length >= 8 ? " (" + w[2].Substring(0, 4) + "-" + w[2].Substring(4, 2) + "-" + w[2].Substring(6, 2) + ")" : ""));   // v1.70 (H5): ano-mes-dia
                 if (gs.Count == 0) return "FAILED|no GPU found by the BunoTunner readers";
                 Pc("GPU", string.Join(" + ", names.ToArray()));
                 gpuShort = string.Join("+", vend.ToArray());
@@ -618,7 +630,7 @@ namespace BunoTunner
                         double? cv = oc.CoreVolt();
                         if (cv.HasValue) d.Add("  Core voltage now: " + cv.Value.ToString("0.000", CultureInfo.InvariantCulture) + " V");
                     }
-                    catch (Exception ex) { d.Add("  Voltage: error reading — " + ex.GetType().Name + " — " + ex.Message); }
+                    catch (Exception ex) { d.Add("  Voltage: error reading — " + ex.GetType().Name + " — " + FromWin(ex.Message)); }
                 }
                 if (n == 0) return "N/SUP|no GPU";
                 int sup = n - ns;
@@ -807,8 +819,8 @@ namespace BunoTunner
                 }
                 Pc("Disks", string.Join(" · ", sum.ToArray()));
                 string tail = (bad > 0 ? " · " + bad + " with " + StoragePage.HAtencao + "/" + StoragePage.HRuim + " health" : "");
-                if (nvme > nvOk) return "WARNING|" + l.Count + " disks; NVMe log not read on " + (nvme - nvOk) + " of " + nvme + tail;
-                return "OK|" + l.Count + " disks, S.M.A.R.T. on " + smart + (nvme > 0 ? ", NVMe log " + nvOk + "/" + nvme : "") + tail;
+                if (nvme > nvOk) return "WARNING|" + l.Count + (l.Count == 1 ? " disk" : " disks") + "; NVMe log not read on " + (nvme - nvOk) + " of " + nvme + tail;
+                return "OK|" + l.Count + (l.Count == 1 ? " disk" : " disks") + ", S.M.A.R.T. on " + smart + (nvme > 0 ? ", NVMe log " + nvOk + "/" + nvme : "") + tail;
             });
             add("Internet / network (adapter list only)", delegate(List<string> d)
             {
@@ -979,7 +991,7 @@ namespace BunoTunner
             System.Threading.Thread t = new System.Threading.Thread(delegate()
             {
                 try { r = f(dd) ?? "FAILED|no response"; }
-                catch (Exception ex) { r = "FAILED|error: " + ex.GetType().Name + " — " + ex.Message; }
+                catch (Exception ex) { r = "FAILED|error: " + ex.GetType().Name + " — " + FromWin(ex.Message); }
             });
             t.IsBackground = true; t.Name = "DiagStep"; t.Start();
             Stopwatch sw = Stopwatch.StartNew(); bool end = false;
@@ -1031,20 +1043,66 @@ namespace BunoTunner
             foreach (string l in Startup.Text().Replace("\r", "").Split('\n')) if (l.Trim().Length > 0) sb.AppendLine("  " + l.TrimEnd());
             return Privacy(sb.ToString());
         }
-        // tira nome de usuario, nome do PC e pastas pessoais
-        public static string Privacy(string s)
+        // tira nome de usuario, nome do PC e pastas pessoais do relatorio inteiro
+        public static string Privacy(string s) { return Privacy(s, false); }
+        // v1.70 (H4): texto que veio do Windows (mensagem de erro): esconde o nome mesmo quando ele e uma palavra comum
+        public static string FromWin(string s) { return Privacy(s, true); }
+        static string Privacy(string s, bool win)
         {
+            try { return Privacy(s, win, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName ?? "", Environment.UserDomainName ?? "", Environment.MachineName ?? ""); }
+            catch (Exception) { return s; }
+        }
+        const string Ini = @"(?<![A-Za-z0-9])", Fim = @"(?![A-Za-z0-9])";
+        // v1.70 (H4): se a conta ou o PC se chama "User", "Admin", "Memory"..., o nome so e trocado onde e mesmo o nome (pastas, \\PC, PC\conta e
+        // mensagens do Windows); antes o texto fixo do relatorio saia com "<user>" no meio. Nome que nao e palavra do programa: trocado em tudo
+        public static string Privacy(string s, bool win, string prof, string user, string dom, string pcName)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            const RegexOptions ic = RegexOptions.IgnoreCase;
+            if (prof.Length > 3) s = Regex.Replace(s, Regex.Escape(prof) + Fim, "%USERPROFILE%", ic);
+            // pasta de qualquer conta (o programa aberto como administrador por outra conta)
+            s = Regex.Replace(s, @"(?<=[A-Z]:[\\/]{1,2}Users[\\/]{1,2})(?!(?:Public|Default|Default User|All Users)[\\/])[^\\/:*?""<>|\r\n]+(?=[\\/])", "<user>", ic);
+            if (user.Length > 0)
+            {
+                string u = Regex.Escape(user), d = @"\.|AzureAD|MicrosoftAccount";
+                if (dom.Length > 0) d += "|" + Regex.Escape(dom);
+                if (pcName.Length > 0) d += "|" + Regex.Escape(pcName);
+                s = Regex.Replace(s, @"(?<=(?:^|[^A-Za-z0-9\\])(?:" + d + @")\\)" + u + Fim, "<user>", ic);
+                s = Regex.Replace(s, @"(?<=[A-Z]:[\\/]{1,2}Users[\\/]{1,2})" + u + Fim, "<user>", ic);
+                if (win ? user.Length >= 2 : user.Length >= 3 && !Palavras().Contains(user)) s = Regex.Replace(s, Ini + u + Fim, "<user>", ic);
+            }
+            if (pcName.Length > 0)
+            {
+                string m = Regex.Escape(pcName);
+                s = Regex.Replace(s, @"(?<=\\\\)" + m + Fim + @"|(?<![A-Za-z0-9\\])" + m + @"(?=\\<user>)", "<pc>", ic);
+                if (win ? pcName.Length >= 2 : pcName.Length >= 3 && !Palavras().Contains(pcName)) s = Regex.Replace(s, Ini + m + Fim, "<pc>", ic);
+            }
+            return s;
+        }
+        // todas as palavras dos textos do proprio programa, lidas dos metadados do .exe (os textos ficam um depois do outro, sem precisar de lista
+        // a parte). Ficam de fora os nomes da lista de aplicativos ("Bruno" e um app) e os enderecos de sites
+        static HashSet<string> palavras;
+        static HashSet<string> Palavras()
+        {
+            if (palavras != null) return palavras;
+            HashSet<string> r = new HashSet<string>(StringComparer.OrdinalIgnoreCase), fora = new HashSet<string>();
+            foreach (string w in "user admin administrator guest owner pc computer desktop laptop home windows public default".Split(' ')) r.Add(w);
             try
             {
-                string prof = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-                if (prof.Length > 3) s = Regex.Replace(s, Regex.Escape(prof), "%USERPROFILE%", RegexOptions.IgnoreCase);
-                string u = Environment.UserName ?? "";
-                if (u.Length >= 3) s = Regex.Replace(s, @"(?<![A-Za-z0-9])" + Regex.Escape(u) + @"(?![A-Za-z0-9])", "<user>", RegexOptions.IgnoreCase);
-                string m = Environment.MachineName ?? "";
-                if (m.Length >= 3) s = Regex.Replace(s, @"(?<![A-Za-z0-9])" + Regex.Escape(m) + @"(?![A-Za-z0-9])", "<pc>", RegexOptions.IgnoreCase);
+                foreach (AppInstaller.App a in AppInstaller.Apps) { fora.Add(a.Name); fora.Add(a.Id); fora.Add(a.Desc); fora.Add(a.Site); fora.Add(a.Match); }
+                Module mod = typeof(DiagRun).Module; int pos = 1;
+                while (pos < 0xFFFFFF)
+                {
+                    string t = mod.ResolveString(0x70000000 | pos);   // passou do ultimo texto: ArgumentException
+                    int n = t.Length * 2 + 1; pos += n + (n < 0x80 ? 1 : n < 0x4000 ? 2 : 4);
+                    if (fora.Contains(t)) continue;
+                    foreach (string p in t.Split(' ', '\n', '\t'))
+                        if (p.IndexOf("://") < 0) foreach (Match x in Regex.Matches(p, "[A-Za-z0-9]{2,}")) r.Add(x.Value);
+                }
             }
             catch (Exception) { }
-            return s;
+            r.Remove("Buno");   // nome do autor (creditos e atalhos internos): nao e texto do relatorio
+            return palavras = r;
         }
     }
 

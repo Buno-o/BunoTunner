@@ -84,9 +84,11 @@ namespace BunoTunner
             lock (lk)
             {
                 if (mx != null) return mx;
-                // so ABRE (nao cria): o da biblioteca e criado com acesso para todos; um criado aqui teria acesso restrito
-                try { mx = Mutex.OpenExisting(Name, MutexRights.Synchronize | MutexRights.Modify); } catch (Exception) { }
-                if (mx == null) { try { mx = Mutex.OpenExisting(Name, MutexRights.Synchronize); } catch (Exception) { } }
+                // so ABRE (nao cria): o da biblioteca e criado com acesso para todos; um criado aqui teria acesso restrito.
+                // v1.70 (H7): TryOpenExisting: a trava que ainda nao existe e normal e nao vira mais uma excecao no relatorio
+                Mutex m;
+                try { if (Mutex.TryOpenExisting(Name, MutexRights.Synchronize | MutexRights.Modify, out m)) mx = m; else return null; } catch (Exception) { }
+                if (mx == null) { try { if (Mutex.TryOpenExisting(Name, MutexRights.Synchronize, out m)) mx = m; } catch (Exception) { } }
                 return mx;
             }
         }
