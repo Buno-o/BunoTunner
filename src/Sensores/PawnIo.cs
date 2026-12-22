@@ -51,10 +51,11 @@ namespace BunoTunner
         }
 
         // Baixa e executa o instalador oficial (pede permissao de administrador). Chamado pelo botao do menu Ventoinhas.
-        public static void InstallNow(Control owner)
+        public static void InstallNow(Control owner) { InstallNow(owner, true); }
+        public static void InstallNow(Control owner, bool ask)
         {
             if (Installed()) { MessageBox.Show(owner, "PawnIO is already installed.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
-            if (MessageBox.Show(owner, "Download and install PawnIO now?\n\nThe official installer (github.com/namazso/PawnIO.Setup) will be downloaded and will ask for administrator permission.", "BunoTunner - PawnIO", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (ask && MessageBox.Show(owner, "Download and install PawnIO now?\n\nThe official installer (github.com/namazso/PawnIO.Setup) will be downloaded and will ask for administrator permission.", "BunoTunner - PawnIO", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             owner.Enabled = false;
             Th.ThreadPool.QueueUserWorkItem(delegate
             {
@@ -111,8 +112,9 @@ namespace BunoTunner
             });
         }
 
-        // Chamado em toda inicializacao: se o PawnIO nao estiver instalado, recomenda e leva ao download.
-        public static void CheckAtStartup(IWin32Window owner)
+        // Chamado ao abrir a janela: se o PawnIO nao estiver instalado, recomenda e instala. v1.71: antes mandava baixar e instalar a mao, embora o
+        // programa ja soubesse instalar sozinho (se a instalacao automatica falhar, ela oferece o download no navegador)
+        public static void CheckAtStartup(Control owner)
         {
             if (Installed()) return;
             DialogResult r = MessageBox.Show(owner,
@@ -120,20 +122,9 @@ namespace BunoTunner
                 "Why?\n" +
                 "PawnIO is a signed, open-source driver that LibreHardwareMonitor (used by BunoTunner) needs to access the hardware. " +
                 "Without it these have no reading: several CPU and motherboard temperature sensors, control of the fans connected to the motherboard, and the RAM timings.\n\n" +
-                "Do you want to open the official download now?\n(Yes = downloads PawnIO_setup.exe; No = continue without it. This notice appears at every start while it is not installed.)",
+                "Do you want to install it now?\n(Yes = downloads the official installer from github.com/namazso/PawnIO.Setup, checks it and runs it; No = continue without it. This notice appears every time the window opens while it is not installed.)",
                 "BunoTunner - PawnIO recommended", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-            if (r != DialogResult.Yes) return;
-            try
-            {
-                ProcessStartInfo psi = new ProcessStartInfo("https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe");
-                psi.UseShellExecute = true;
-                Proc.Open(psi);
-            }
-            catch (Exception)
-            {
-                try { Proc.Open("https://pawnio.eu"); } catch (Exception) { }
-            }
-            MessageBox.Show(owner, "After downloading, run PawnIO_setup.exe (as administrator), finish the installation and open BunoTunner again.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (r == DialogResult.Yes) InstallNow(owner, false);
         }
     }
 }

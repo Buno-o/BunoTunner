@@ -30,15 +30,41 @@ namespace BunoTunner
     // ------------------------------------------------------------------
     //  Controles desenhados no estilo XP
     // ------------------------------------------------------------------
+    // v1.71: Click de um controle desenhado por nos (Control + StandardClick) dispara com QUALQUER botao do mouse; aqui so vale o esquerdo.
+    // Sem MouseEventArgs = veio do teclado ou do proprio programa
+    static class Clique { public static bool Ok(EventArgs e) { MouseEventArgs m = e as MouseEventArgs; return m == null || m.Button == MouseButtons.Left; } }
+
     class XpButton : Control
     {
-        bool hot, down;
+        bool hot, down, key;
         public bool Red;   // botao vermelho (acao agressiva)
         public XpButton()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.StandardClick, true);
+            SetStyle(ControlStyles.StandardDoubleClick, false);   // v1.71: cliques rapidos contam todos (o 2o virava "duplo clique" e se perdia), como nos botoes do Windows
             Font = Xp.Ui; Size = new Size(90, 24); TabStop = true;
+        }
+        // v1.71: so o botao esquerdo; e, com o foco (Tab), Enter e Espaco acionam, com o contorno pontilhado do Windows mostrando onde ele esta
+        protected override void OnClick(EventArgs e) { if (Clique.Ok(e)) base.OnClick(e); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.Handled || e.Modifiers != Keys.None) return;
+            if (e.KeyCode == Keys.Enter) { e.Handled = true; OnClick(EventArgs.Empty); }
+            else if (e.KeyCode == Keys.Space) { e.Handled = true; key = true; if (!down) { down = true; Invalidate(); } }
+        }
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            base.OnKeyUp(e);
+            if (e.KeyCode == Keys.Space && key) { key = false; down = false; Invalidate(); e.Handled = true; OnClick(EventArgs.Empty); }
+        }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { if (key) { key = false; down = false; } Invalidate(); base.OnLostFocus(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Desenha(e);
+            if (Focused && Enabled && ShowFocusCues && !Xp.Bevel && Width > 12 && Height > 12) ControlPaint.DrawFocusRectangle(e.Graphics, new Rectangle(3, 3, Width - 6, Height - 6));
         }
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hot = false; down = false; Invalidate(); base.OnMouseLeave(e); }
@@ -46,7 +72,7 @@ namespace BunoTunner
         protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
         protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
         protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
-        protected override void OnPaint(PaintEventArgs e)
+        void Desenha(PaintEventArgs e)
         {
             if (Width < 1 || Height < 1) return;   // v1.66: o pincel de degrade da erro com tamanho 0
             Graphics g = e.Graphics;
@@ -116,12 +142,13 @@ namespace BunoTunner
     // Radio / CheckBox estilo XP
     class XpOption : Control
     {
-        bool chk, hot;
+        bool chk, hot, key;
         public bool Radio;
         public event EventHandler CheckedChanged;
         public XpOption()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            SetStyle(ControlStyles.StandardDoubleClick, false);   // v1.71: ver XpButton
             Font = Xp.Ui; Size = new Size(200, 18);
             MouseEnter += delegate { hot = true; Invalidate(); };
             MouseLeave += delegate { hot = false; Invalidate(); };
@@ -143,7 +170,12 @@ namespace BunoTunner
                 if (CheckedChanged != null) CheckedChanged(this, EventArgs.Empty);
             }
         }
-        protected override void OnClick(EventArgs e) { if (Radio) Checked = true; else Checked = !Checked; base.OnClick(e); }
+        protected override void OnClick(EventArgs e) { if (!Clique.Ok(e)) return; if (Radio) Checked = true; else Checked = !Checked; base.OnClick(e); }
+        // v1.71: com o foco (Tab), Espaco marca/desmarca
+        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (!e.Handled && e.KeyData == Keys.Space) { e.Handled = true; key = true; } }
+        protected override void OnKeyUp(KeyEventArgs e) { base.OnKeyUp(e); if (e.KeyCode == Keys.Space && key) { key = false; e.Handled = true; OnClick(EventArgs.Empty); } }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { key = false; Invalidate(); base.OnLostFocus(e); }
         protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -176,6 +208,7 @@ namespace BunoTunner
                 }
             }
             TextRenderer.DrawText(g, Text, Font, new Point(ox + 18, (Height - Font.Height) / 2), Enabled ? Xp.Text : Xp.Dis);
+            if (Focused && Enabled && ShowFocusCues) ControlPaint.DrawFocusRectangle(g, new Rectangle(0, 0, Width, Height));
         }
     }
 
@@ -346,6 +379,7 @@ namespace BunoTunner
                 using (Pen wp = new Pen(Color.FromArgb(210, 255, 255, 255)))
                     g.DrawPath(wp, p2);
             Size sz = TextRenderer.MeasureText(title, Xp.UiBold);
+            if (string.IsNullOrEmpty(title)) return;   // v1.71: sem titulo nao abre o vao na linha de cima
             using (SolidBrush b = new SolidBrush(BackColor)) g.FillRectangle(b, 9, 0, sz.Width + 2, 16);
             TextRenderer.DrawText(g, title, Xp.UiBold, new Point(9, 1), Xp.GroupText);
         }
@@ -501,6 +535,7 @@ namespace BunoTunner
             Size = new Size(size, size);
             Cursor = Cursors.Hand;
         }
+        protected override void OnClick(EventArgs e) { if (Clique.Ok(e)) base.OnClick(e); }   // v1.71. O 2o clique rapido continua ignorado: num icone de iniciar/parar, o duplo clique abriria e fecharia o teste
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hot = false; down = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { down = true; Invalidate(); } base.OnMouseDown(e); }
@@ -1358,6 +1393,13 @@ namespace BunoTunner
     class Series
     {
         public Sn Sn; public Color Color; public List<float> V = new List<float>();
+        public List<DateTime> T = new List<DateTime>();   // v1.71: hora de cada amostra (para o Export history)
+        public void Add(float v, DateTime t)
+        {
+            V.Add(v); T.Add(t);
+            if (V.Count > XpGraph.Store) { V.RemoveAt(0); T.RemoveAt(0); }
+        }
+        public void Clear() { V.Clear(); T.Clear(); }
     }
 
     class XpGraph : Control
@@ -1378,6 +1420,8 @@ namespace BunoTunner
         static bool IsPct(string t) { return t == "Load" || t == "Control" || t == "Level"; }
         static string Secs(double s) { return s >= 120 ? ((int)(s / 60)) + " min" : (s >= 10 ? ((int)s) + " s" : s.ToString("0.0") + " s"); }
         static string Num(float v) { return v.ToString("0.##"); }
+        // v1.71: sem normalizar, o eixo usa a unidade escolhida no sensor (a mesma da caixa do mouse); antes o eixo ficava na unidade original
+        float C(Series s, float v) { return Normalize ? v : s.Sn.Conv(v); }
         Rectangle Plot() { return new Rectangle(50, 8, Math.Max(10, Width - 60), Math.Max(10, Height - 30)); }
 
         protected override void OnMouseMove(MouseEventArgs e) { hoverX = e.X; Invalidate(); base.OnMouseMove(e); }
@@ -1410,7 +1454,7 @@ namespace BunoTunner
             foreach (Series s in Items)
             {
                 int n = Math.Min(s.V.Count, window);
-                for (int i = s.V.Count - n; i < s.V.Count; i++) gmax = Math.Max(gmax, s.V[i]);
+                for (int i = s.V.Count - n; i < s.V.Count; i++) gmax = Math.Max(gmax, C(s, s.V[i]));
             }
             if (gmax <= 0) gmax = 1;
             gmax *= 1.1f;
@@ -1455,7 +1499,7 @@ namespace BunoTunner
                 PointF[] pts = new PointF[n];
                 for (int i = 0; i < n; i++)
                 {
-                    float v = s.V[s.V.Count - n + i];
+                    float v = C(s, s.V[s.V.Count - n + i]);
                     float x = pl.Right - (n - 1 - i) * step;
                     float y = pl.Bottom - Math.Max(0f, Math.Min(1f, v / scale)) * pl.Height;
                     pts[i] = new PointF(x, y);

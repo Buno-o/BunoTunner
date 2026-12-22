@@ -404,6 +404,10 @@ namespace BunoTunner
             if (n > 0) l.RemoveRange(0, n);
         }
 
+        // v1.71: o horario dos eventos (EVENT_HEADER.TimeStamp) vem do Windows em unidades fixas de 100 ns (a sessao nao pede PROCESS_TRACE_MODE_RAW_TIMESTAMP),
+        // e nao na frequencia do contador do PC. Com o HPET ligado (useplatformclock) ou no Windows 10 antigo as duas sao diferentes e o FPS saia errado.
+        // Kq.Last / PidInfo.Last (hora em que o evento CHEGOU) continuam no Stopwatch
+        const long TsHz = 10000000;
         static void OnEvent(IntPtr rec)
         {
             try
@@ -423,7 +427,7 @@ namespace BunoTunner
                         PidInfo pk; if (!pids.TryGetValue(pid, out pk)) { pk = new PidInfo(); pids[pid] = pk; }
                         Kq kq; if (!pk.K.TryGetValue(id, out kq)) { kq = new Kq(); pk.K[id] = kq; }
                         Ins(kq.Q, ts); if (ts > kq.Newest) kq.Newest = ts; kq.Last = arrive;
-                        Trim(kq.Q, kq.Newest - Stopwatch.Frequency * 40);
+                        Trim(kq.Q, kq.Newest - TsHz * 40);
                     }
                     return;
                 }
@@ -431,7 +435,7 @@ namespace BunoTunner
                 {
                     PidInfo pi; if (!pids.TryGetValue(pid, out pi)) { pi = new PidInfo(); pids[pid] = pi; }
                     Ins(pi.Q, ts); if (ts > pi.Newest) pi.Newest = ts; pi.Last = arrive; if (d9) pi.D9 = true;
-                    Trim(pi.Q, pi.Newest - Stopwatch.Frequency * 40);   // ~40 s: o grafico pega os ultimos 300 quadros mesmo com FPS baixo
+                    Trim(pi.Q, pi.Newest - TsHz * 40);   // ~40 s: o grafico pega os ultimos 300 quadros mesmo com FPS baixo
                 }
             }
             catch (Exception) { }
@@ -456,7 +460,7 @@ namespace BunoTunner
                     }
                     if (q == null) return false;
                 }
-                long cut = newest - hz; int n = 0;
+                long cut = newest - TsHz; int n = 0;
                 foreach (long t in q) if (t > cut) n++;
                 fps = n;
             }
@@ -478,14 +482,14 @@ namespace BunoTunner
                 if (pi.Last != 0 && now - pi.Last <= hz * 3) { q = pi.Q; newest = pi.Newest; }
                 else foreach (int id in KIds) { Kq kq; if (pi.K.TryGetValue(id, out kq) && now - kq.Last <= hz * 3) { q = kq.Q; newest = kq.Newest; break; } }
                 if (q == null) return false;
-                long cut = newest - hz * 10; List<long> l = new List<long>();
+                long cut = newest - TsHz * 10; List<long> l = new List<long>();
                 foreach (long t in q) if (t > cut) l.Add(t);
                 ts = l.ToArray();
             }
             if (ts.Length < 12) return false;
             int n = ts.Length - 1; double[] d = new double[n];
-            for (int i = 0; i < n; i++) d[i] = (ts[i + 1] - ts[i]) * 1000.0 / hz;
-            cur = d[n - 1]; avg = (ts[n] - ts[0]) * 1000.0 / hz / n;
+            for (int i = 0; i < n; i++) d[i] = (ts[i + 1] - ts[i]) * 1000.0 / TsHz;
+            cur = d[n - 1]; avg = (ts[n] - ts[0]) * 1000.0 / TsHz / n;
             Array.Sort(d); Array.Reverse(d);   // do pior para o melhor
             int k1 = Math.Max(1, (int)Math.Ceiling(n * 0.01)), k2 = Math.Max(1, (int)Math.Ceiling(n * 0.001)); double a1 = 0, a2 = 0;
             for (int i = 0; i < k1; i++) a1 += d[i]; for (int i = 0; i < k2; i++) a2 += d[i];
@@ -505,13 +509,13 @@ namespace BunoTunner
                 if (pi.Last != 0 && now - pi.Last <= hz * 3) { q = pi.Q; newest = pi.Newest; }
                 else foreach (int id in KIds) { Kq kq; if (pi.K.TryGetValue(id, out kq) && now - kq.Last <= hz * 3) { q = kq.Q; newest = kq.Newest; break; } }
                 if (q == null) return null;
-                long cut = newest - (long)(hz * secs);
+                long cut = newest - (long)(TsHz * secs);
                 foreach (long t in q) if (t > cut) l.Add(t);
             }
             if (l.Count < 3) return null;
             int st = Math.Max(0, l.Count - 1 - max);
             float[] d = new float[l.Count - 1 - st];
-            for (int i = st; i < l.Count - 1; i++) d[i - st] = (float)((l[i + 1] - l[i]) * 1000.0 / hz);
+            for (int i = st; i < l.Count - 1; i++) d[i - st] = (float)((l[i + 1] - l[i]) * 1000.0 / TsHz);
             return d;
         }
 
@@ -713,7 +717,7 @@ namespace BunoTunner
         }
         // v1.65: o nome que aparece na tecla (pelo teclado configurado no Windows) em vez do nome interno ("OemOpenBrackets" -> "[")
         [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
-        static string TeclaNome(int vk)
+        public static string TeclaNome(int vk)
         {
             string n = ((Keys)vk).ToString();
             if (vk >= 0x30 && vk <= 0x39) return ((char)vk).ToString();   // D0..D9 -> 0..9
@@ -1770,15 +1774,17 @@ namespace BunoTunner
             foreach (int v in Sizes) cbSize.Items.Add(v + "%");
             UI.Lbl(body, "Opacity:", 450, 9); cbOp = Combo(body, 520, 5, 70);
             foreach (int v in Ops) cbOp.Items.Add(v + "%");
-            UI.Lbl(body, "Layout:", 608, 9); cbLay = Combo(body, 650, 5, 126); cbLay.DropDownWidth = 230;
+            UI.Lbl(body, "Layout:", 600, 9); cbLay = Combo(body, 650, 5, 126); cbLay.DropDownWidth = 230;
             foreach (OverlayForm.LD x in OverlayForm.Layouts) cbLay.Items.Add(x.Name);
             cbLay.MaxDropDownItems = 30;
                         cbMode.Items.Add("Only in games (fullscreen or borderless)");
             cbMode.Items.Add("In any program that renders with DirectX");
             cbMode.Items.Add("Always (for testing)");
             UI.Lbl(body, "Hotkey:", 8, 41);
-            btnKey = UI.Btn(body, "", 48, 36, 209, delegate { capturing = true; Overlay.PauseKey(true); btnKey.Text = "Press the shortcut..."; });
-            btnKey.Text = "Show/hide: " + Overlay.KeyName() + (Overlay.KeyOk ? "" : " (in use!)");
+            btnKey = UI.Btn(body, "", 54, 36, 203, delegate { capturing = true; keyNote = null; Overlay.PauseKey(true); KeyLabel(); });
+            // v1.71: desistiu clicando em outro lugar (antes a proxima tecla digitada virava o atalho)
+            btnKey.LostFocus += delegate { if (capturing) { capturing = false; Overlay.PauseKey(false); KeyLabel(); } };
+            KeyLabel();
             UI.Lbl(body, "Header title:", 276, 41); txHdr = UI.Txt(body, 372, 36, 190, "");
             chkValBox = UI.Opt(body, "Value outline", 572, 38, 200, false);
             txHdr.Box.MaxLength = 24;
@@ -1965,6 +1971,8 @@ namespace BunoTunner
                 else if (code == Keys.Delete || code == Keys.Back) { Overlay.KeyVk = 0; Overlay.KeyMods = 0; }
                 else
                 {
+                    // v1.71: uma letra sozinha deixaria de funcionar em todo o Windows (o atalho e global): mesma regra do atalho de limpar a memoria
+                    if ((keyData & (Keys.Control | Keys.Shift | Keys.Alt)) == 0 && !(code >= Keys.F1 && code <= Keys.F24)) { KeyMsg("Use Ctrl, Shift or Alt + key"); return true; }
                     Overlay.KeyVk = (int)code;
                     Overlay.KeyMods = ((keyData & Keys.Control) != 0 ? 1 : 0) | ((keyData & Keys.Shift) != 0 ? 2 : 0) | ((keyData & Keys.Alt) != 0 ? 4 : 0);
                 }
@@ -1985,6 +1993,16 @@ namespace BunoTunner
                 if (open == null || !open.DroppedDown) { Close(); return true; }
             }
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        string keyNote;   // aviso no lugar do atalho, por alguns segundos
+        void KeyLabel() { if (btnKey != null) btnKey.Text = capturing ? "Press the shortcut..." : keyNote ?? "Show/hide: " + Overlay.KeyName() + (Overlay.KeyOk ? "" : " (in use!)"); }
+        void KeyMsg(string t)
+        {
+            keyNote = t; KeyLabel();
+            Timer tk = new Timer(); tk.Interval = 2500;
+            tk.Tick += delegate { tk.Stop(); tk.Dispose(); if (!IsDisposed && keyNote == t) { keyNote = null; KeyLabel(); } };
+            tk.Start();
         }
 
         void DoExport()
@@ -2016,7 +2034,7 @@ namespace BunoTunner
                         chkCompact.Checked = Overlay.Compact; chkColName.Checked = Overlay.ColName; SyncLook();
                         cbHot.SelectedIndex = Overlay.HotTemp <= 0 ? 0 : Math.Max(1, Math.Min(cbHot.Items.Count - 1, (Overlay.HotTemp - 70) / 5 + 1));
                         building = false;
-                        btnKey.Text = "Show/hide: " + Overlay.KeyName();
+                        KeyLabel();
                         MessageBox.Show(this, "Settings imported. Press Ctrl+Z to go back to the previous ones.", "In-game overlay");
                     }
                 }
@@ -2099,7 +2117,7 @@ namespace BunoTunner
         {
             if (IsDisposed) return;
             btnEdit.Text = Overlay.Editing ? "Finish editing" : "Edit on screen";
-            if (!capturing) btnKey.Text = "Show/hide: " + Overlay.KeyName() + (Overlay.KeyOk ? "" : " (in use!)");
+            KeyLabel();
             building = true;
             int si = Array.IndexOf(Sizes, Overlay.Scale), oi = Array.IndexOf(Ops, Overlay.Opac);
             if (si >= 0) cbSize.SelectedIndex = si; if (oi >= 0) cbOp.SelectedIndex = oi;

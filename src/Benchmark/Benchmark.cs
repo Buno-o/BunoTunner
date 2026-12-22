@@ -156,6 +156,9 @@ namespace BunoTunner
     class BenchCanvas : Control
     {
         public bool HudOnly; public int Kind; public double Rate, Temp = double.NaN, Elapsed, Total; public string Unit = "", Extra = ""; public long Errors;
+        public int WErr = -1;   // v1.71: erros de hardware do Windows (WHEA) durante o teste; -1 = sem leitura
+        // no teste de GPU ninguem confere a conta: mostra os erros do Windows em vez de um "Errors: 0" que nada verifica
+        public string ErrText { get { return Kind == 0 ? "Windows errors: " + (WErr < 0 ? "-" : WErr.ToString()) : "Errors: " + Errors; } }
         static readonly string[] Names = { "GPU - 3D filament render (OpenGL)", "CPU - block-based 3D render (ray tracing)", "FPU - floating-point wave mesh", "RAM - memory map", "SSD - disk block map" };
         Timer tm = new Timer();
         DateTime t0 = DateTime.UtcNow, fpsT = DateTime.UtcNow; int frames; double fps;
@@ -450,6 +453,33 @@ namespace BunoTunner
                 return -1;
             }
         }
+        // v1.71: o render usa sorteios diferentes a cada vez, entao nada conferia a conta (o "0 errors" era sempre 0). Depois de cada bloco cada
+        // thread refaz uma amostra FIXA da mesma cena (2048 raios, ~0,5% do bloco) e compara bit a bit com a referencia; a diferenca e erro do
+        // processador. Os raios entram na contagem, entao a pontuacao continua comparavel
+        static readonly object chkLk = new object(); static bool chkHas; static long chkRef;
+        static long Sample(ref long rays)
+        {
+            Random rn = new Random(20261222); long h = 17;
+            double pitch = 14.0 * Math.PI / 180.0, sp = Math.Sin(pitch), cp = Math.Cos(pitch);
+            for (int i = 0; i < 2048; i++)
+            {
+                double u = (rn.NextDouble() * 2 - 1) * 0.5, v = (1 - rn.NextDouble() * 2) * 0.5, dx = u, dy = -sp + cp * v, dz = cp + sp * v, dl = Math.Sqrt(dx * dx + dy * dy + dz * dz), cr, cg, cb;
+                Trace(0, 1.78, -5.8, dx / dl, dy / dl, dz / dl, rn, ref rays, out cr, out cg, out cb);
+                unchecked { h = h * 31 + BitConverter.DoubleToInt64Bits(cr); h = h * 31 + BitConverter.DoubleToInt64Bits(cg); h = h * 31 + BitConverter.DoubleToInt64Bits(cb); }
+            }
+            return h;
+        }
+        static bool SampleOk(ref long rays)
+        {
+            if (!chkHas)
+                lock (chkLk)
+                    if (!chkHas)
+                    {
+                        long z = 0, a = Sample(ref z); for (int i = 0; i < 8; i++) { long c = Sample(ref z); if (c == a) break; a = c; }   // a referencia precisa sair igual duas vezes
+                        chkRef = a; chkHas = true;
+                    }
+            return Sample(ref rays) == chkRef;
+        }
         void CpuLoop()
         {
             Bench.PinNext();
@@ -476,6 +506,7 @@ namespace BunoTunner
                         int ir = (int)(255 * Math.Sqrt(Math.Min(1, 0.85 * sr / SPP))), ig = (int)(255 * Math.Sqrt(Math.Min(1, 0.85 * sg / SPP))), ib = (int)(255 * Math.Sqrt(Math.Min(1, 0.85 * sb / SPP)));
                         pix[y * W + x] = unchecked((int)0xFF000000) | (ir << 16) | (ig << 8) | ib;
                     }
+                if (!quit && !Bench.Stop && !SampleOk(ref rays)) Th.Interlocked.Increment(ref Bench.Errors);
                 Th.Interlocked.Add(ref Bench.Counter, rays);
                 lock (lk) { bstate[b] = 2; doneB++; if (doneB >= NB) { finishedAt = DateTime.UtcNow; lastPass = (finishedAt - passStart).TotalSeconds; if (bestPass <= 0 || lastPass < bestPass) bestPass = lastPass; } }
             }
@@ -788,15 +819,16 @@ namespace BunoTunner
             g.SmoothingMode = SmoothingMode.AntiAlias;
             if ((DateTime.UtcNow - ssdHistT).TotalMilliseconds >= 700) { ssdHistT = DateTime.UtcNow; ssdHist.Add(Rate); if (ssdHist.Count > 400) ssdHist.RemoveAt(0); }
             double dt = ssdLastT < 0 ? 0 : Math.Max(0, Math.Min(0.2, t - ssdLastT)); ssdLastT = t;
-            int ph = Math.Max(0, Math.Min(2, Bench.SsdPhase)), smb = Math.Max(1, Bench.SsdMb);
+            int ph = Math.Max(0, Math.Min(4, Bench.SsdPhase)), smb = Math.Max(1, Bench.SsdMb);
             Color cW = Color.FromArgb(70, 150, 255), cR = Color.FromArgb(60, 200, 110), cK = Color.FromArgb(240, 200, 40);
-            Color acc = ph == 2 ? cK : (ph == 1 ? cR : cW);
-            string[] pn = { "Sequential write (1 MB)", "Sequential read + verification", "Random 4K read" };
+            bool rn = ph == 2 || ph == 3;   // v1.71: a escrita 4K aparecia como "Sequential write (1 MB)", com a barra parada em 0
+            Color acc = ph == 2 ? cK : (ph == 1 || ph == 4 ? cR : cW);
+            string[] pn = { "Sequential write (1 MB)", "Sequential read (1 MB)", "Random 4K read", "Random 4K write", "Checking the data written (not measured)" };
             using (Font lf = new Font("Tahoma", 9f))
                 TextRenderer.DrawText(g, pn[ph], lf, new Point(r.X + 14, r.Y + 2), acc);
             // barra de progresso brilhante
             Rectangle bar = new Rectangle(r.X + 10, r.Y + 24, r.Width - 20, 22);
-            double pf = ph < 2 ? Math.Min(1.0, (Bench.SsdPos + 1) / (double)smb) : (t * 0.35) % 1.0;
+            double pf = !rn ? Math.Min(1.0, (Bench.SsdPos + 1) / (double)smb) : (t * 0.35) % 1.0;
             using (GraphicsPath bp = Xp.Round(bar, 5))
             {
                 using (LinearGradientBrush tb = new LinearGradientBrush(bar, Color.FromArgb(8, 12, 34), Color.FromArgb(26, 34, 78), 90f)) g.FillPath(tb, bp);
@@ -849,7 +881,7 @@ namespace BunoTunner
             using (Pen fp = new Pen(Color.FromArgb(60, 60, 70))) g.DrawRectangle(fp, gr);
             // disco girando e agulha balancando
             ssdAng = (ssdAng + dt * (200 + Math.Min(Math.Max(Rate, 0), 600) * 0.5)) % 360;
-            double sw = ph == 2 ? 2.6 * Math.Sin(t * 7.3) * Math.Sin(t * 1.9 + 1) + 0.9 * Math.Sin(t * 13.1) : 1.1 * Math.Sin(t * 2.3) + 0.45 * Math.Sin(t * 5.7);
+            double sw = rn ? 2.6 * Math.Sin(t * 7.3) * Math.Sin(t * 1.9 + 1) + 0.9 * Math.Sin(t * 13.1) : 1.1 * Math.Sin(t * 2.3) + 0.45 * Math.Sin(t * 5.7);
             ssdArm = sw;
             SsdFx.Draw(g, hd, ssdAng, ssdArm);
             using (Pen fp = new Pen(Color.FromArgb(60, 60, 70))) g.DrawRectangle(fp, hd);
@@ -882,7 +914,7 @@ namespace BunoTunner
                 string tt = double.IsNaN(Temp) ? "-" : Temp.ToString("0") + " °C";
                 int es = (int)Elapsed, tot = (int)Total;
                 string tm2 = (es / 60).ToString("00") + ":" + (es % 60).ToString("00") + (tot > 0 ? " / " + (tot / 60).ToString("00") + ":" + (tot % 60).ToString("00") : "");
-                string info = "Temperature: " + tt + "     Time: " + tm2 + "     Errors: " + Errors + (Kind == 0 || Kind == 2 ? "     Render FPS: " + fps.ToString("0") : "") + (Kind == 1 ? "     Score: " + (Rate * 100).ToString("0") + " pts" : "");
+                string info = "Temperature: " + tt + "     Time: " + tm2 + "     " + ErrText + (Kind == 0 || Kind == 2 ? "     Render FPS: " + fps.ToString("0") : "") + (Kind == 1 ? "     Score: " + (Rate * 100).ToString("0") + " pts" : "");
                 TextRenderer.DrawText(g, info, fs, new Point(12, Height - 36), Kind == 2 ? Color.FromArgb(225, 190, 110) : Color.FromArgb(200, 200, 200));
                 if (!string.IsNullOrEmpty(Extra)) TextRenderer.DrawText(g, Extra, fs, new Point(12, Height - 20), Color.FromArgb(150, 150, 150));
             }
@@ -983,7 +1015,16 @@ namespace BunoTunner
             return hit == small.Count || (hit >= 2 && hit * 10 >= small.Count * 8);
         }
         public static long Counter, Errors;
-        public static volatile string Extra = "", Fail;
+        public static volatile string Extra = "", Fail, Note;   // Note (v1.71): aviso do motor para o usuario, mostrado uma vez
+        public static volatile bool DriverLost;                 // v1.71: o driver de video parou de responder no meio do teste
+        // o erro do render e de driver que caiu? (dispositivo removido/reiniciado no DirectX, VK_ERROR_DEVICE_LOST, contexto perdido, processo do render encerrado)
+        public static bool IsLost(string e)
+        {
+            e = e ?? "";
+            foreach (string k in new string[] { "device removed", "0x887A0005", "0x887A0006", "0x887A0007", "0x887A0020", "VkResult -4)", "context lost", "render process ended" })
+                if (e.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
         // estado REAL dos testes de RAM e SSD (o desenho do render le estes campos)
         public const int RamChunk = 8 * 1024 * 1024;                    // palavras de 8 bytes por bloco (64 MB)
         public static volatile byte[] RamState = new byte[0];            // por bloco: 0 parado, 1 gravando, 2 conferindo, 3 conferido sem erro, 4 com erro
@@ -1016,7 +1057,7 @@ namespace BunoTunner
         }
         public static volatile byte[] SsdMap = new byte[128];            // mapa do arquivo de teste: 0 intocado, 1 gravado, 2 lido e conferido, 3 erro
         public static int[] SsdHit = new int[512];                       // ultimo acesso 4K aleatorio por regiao do arquivo (TickCount)
-        public static volatile int SsdPhase, SsdMb, SsdPos;              // fase: 0 escrita seq, 1 leitura seq, 2 leitura 4K aleatoria
+        public static volatile int SsdPhase, SsdMb, SsdPos;              // fase: 0 escrita seq, 1 leitura seq, 2 leitura 4K aleatoria, 3 escrita 4K aleatoria, 4 conferencia
         static int alive;
         public static bool Alive { get { return Th.Interlocked.CompareExchange(ref alive, 0, 0) > 0; } }
 
@@ -1137,7 +1178,7 @@ namespace BunoTunner
         // kind: 0 GPU, 1 CPU, 2 FPU, 3 RAM, 4 SSD
         public static void Start(int kind, int threads, int ramPct, string drive, int ssdMb, string gpuName)
         {
-            Stop = false; Counter = 0; Errors = 0; Extra = ""; Fail = null;
+            Stop = false; Counter = 0; Errors = 0; Extra = ""; Fail = null; Note = null; DriverLost = false;
             switch (kind)
             {
                 case 0:
@@ -1506,7 +1547,7 @@ namespace BunoTunner
 
         static void SsdRun(string drive, int mb)
         {
-            SsdDone = false; SsdProg = 0; SsdInfo = ""; Array.Clear(SsdMbs, 0, SsdMbs.Length); Array.Clear(SsdIops, 0, SsdIops.Length);
+            SsdDone = false; SsdProg = 0; SsdVerMb = 0; SsdInfo = ""; Array.Clear(SsdMbs, 0, SsdMbs.Length); Array.Clear(SsdIops, 0, SsdIops.Length);
             string path = Path.Combine(drive, "BunoTunner_bench.tmp");
             try
             {
@@ -1542,7 +1583,7 @@ namespace BunoTunner
                         for (int rw = 1; rw >= 0 && !Stop; rw--)   // escrita primeiro (cria o conteudo), depois leitura
                         {
                             bool write = rw == 1; double mbps, iops;
-                            if (!SsdPass(h, write, rndS[t], blkS[t], qS[t], mb, 5.0, 5.0, write ? 0 : (rndS[t] ? 2 : 1), out mbps, out iops)) { if (Fail != null) return; break; }
+                            if (!SsdPass(h, write, rndS[t], blkS[t], qS[t], mb, 5.0, 5.0, write ? (rndS[t] ? 3 : 0) : (rndS[t] ? 2 : 1), out mbps, out iops)) { if (Fail != null) return; break; }
                             if (mbps > SsdMbs[t * 2 + rw]) { SsdMbs[t * 2 + rw] = mbps; SsdIops[t * 2 + rw] = iops; }   // vale o melhor valor entre as passadas
                             SsdProg = (pass * 8 + t * 2 + (write ? 1 : 2)) * 100 / (passes * 8);
                             StringBuilder sb = new StringBuilder("Pass " + (pass + 1) + "/" + passes + ":  ");
@@ -1550,9 +1591,61 @@ namespace BunoTunner
                             Extra = sb.ToString() + "  (read / write)";
                         }
                     }
+                if (!Stop && Fail == null) { SsdProg = 99; SsdVerify(h, mb); }
                 if (!Stop && Fail == null) { SsdProg = 100; SsdDone = true; }
             }
             finally { CloseHandle(h); }
+        }
+
+        // v1.71: a leitura comparava so 8 bytes por bloco de 1 MB, num buffer que ja comecava com o valor certo. Agora, depois das medicoes (nao entra
+        // na velocidade), le o arquivo do comeco ao fim num buffer "sujo" e compara cada pagina de 4 KB com o que foi escrito. Ate 20 s (HDD com
+        // arquivo grande: confere uma parte, e o resultado diz quanto)
+        public static volatile int SsdVerMb;
+        [DllImport("msvcrt.dll", CallingConvention = CallingConvention.Cdecl)] static extern int memcmp(IntPtr a, IntPtr b, UIntPtr n);
+        static IntPtr Off(IntPtr p, long o) { return new IntPtr(p.ToInt64() + o); }
+        // b = 1 MB lido, r = 1 MB esperado. A escrita 4K aleatoria grava a 1a pagina do padrao em qualquer lugar: tambem vale
+        static bool SsdBlockOk(IntPtr b, IntPtr r)
+        {
+            if (memcmp(b, r, (UIntPtr)(1u << 20)) == 0) return true;
+            for (int p = 0; p < 256; p++) if (memcmp(Off(b, p * 4096L), Off(r, p * 4096L), (UIntPtr)4096u) != 0 && memcmp(Off(b, p * 4096L), r, (UIntPtr)4096u) != 0) return false;
+            return true;
+        }
+        static void SsdRef(IntPtr r)
+        {
+            byte[] rb = new byte[1 << 20]; new Random(777).NextBytes(rb); Marshal.Copy(rb, 0, r, rb.Length);   // o mesmo padrao do SsdPass
+            Marshal.WriteInt32(r, 0, SsdMagic); Marshal.WriteInt32(r, 4, ~SsdMagic);
+        }
+        static void SsdVerify(IntPtr h, int mb)
+        {
+            const int BLK = 1 << 20; int ovOff = IntPtr.Size * 2; bool pend = false;
+            IntPtr raw = Marshal.AllocHGlobal(BLK + 4096), rf = Marshal.AllocHGlobal(BLK), ov = Marshal.AllocHGlobal(IntPtr.Size * 3 + 8), ev = CreateEvent(IntPtr.Zero, false, false, IntPtr.Zero);
+            try
+            {
+                IntPtr b = new IntPtr((raw.ToInt64() + 4095) & ~4095L); SsdRef(rf);
+                Array.Clear(SsdMap, 0, SsdMap.Length); SsdPos = 0; SsdPhase = 4; Extra = "Checking the data written (not measured)...";
+                Stopwatch sw = Stopwatch.StartNew();
+                for (int k = 0; k < mb && !Stop && sw.Elapsed.TotalSeconds < 20; k++)
+                {
+                    for (int p = 0; p < 256; p++) Marshal.WriteInt64(b, p * 4096, ~(long)k);   // suja cada pagina: leitura que nao aconteceu nao passa
+                    long off = (long)k * BLK; uint dummy;
+                    Marshal.WriteIntPtr(ov, 0, IntPtr.Zero); Marshal.WriteIntPtr(ov, IntPtr.Size, IntPtr.Zero);
+                    Marshal.WriteInt32(ov, ovOff, (int)(off & 0xFFFFFFFF)); Marshal.WriteInt32(ov, ovOff + 4, (int)(off >> 32)); Marshal.WriteIntPtr(ov, ovOff + 8, ev);
+                    if (!ReadFile(h, b, BLK, out dummy, ov) && Marshal.GetLastWin32Error() != 997) { Fail = "Read error (" + Marshal.GetLastWin32Error() + ")"; return; }
+                    pend = true;
+                    DateTime lim = DateTime.UtcNow.AddSeconds(60);
+                    while (Marshal.ReadInt32(ov, 0) == 0x103) { WaitForMultipleObjects(1, new IntPtr[] { ev }, false, 1000); if (DateTime.UtcNow > lim) { Fail = "Timed out waiting for the disk."; return; } }
+                    pend = false;
+                    if (Marshal.ReadInt32(ov, 0) != 0 || Marshal.ReadIntPtr(ov, IntPtr.Size).ToInt64() != BLK) { Fail = "Read error (status " + Marshal.ReadInt32(ov, 0).ToString("X") + ")"; return; }
+                    int mc = (int)Math.Min(127L, (long)k * 128 / mb); bool ok = SsdBlockOk(b, rf);
+                    if (!ok) { Th.Interlocked.Increment(ref Errors); SsdMap[mc] = 3; } else if (SsdMap[mc] != 3) SsdMap[mc] = 2;
+                    Th.Interlocked.Add(ref Counter, BLK); SsdPos = k; SsdVerMb = k + 1;
+                }
+            }
+            finally
+            {
+                if (!pend) { Marshal.FreeHGlobal(raw); Marshal.FreeHGlobal(ov); if (ev != IntPtr.Zero) CloseHandle(ev); }   // pedido ainda pendente: o disco pode escrever nessa memoria
+                Marshal.FreeHGlobal(rf);
+            }
         }
 
         // ---------- GPU (OpenCL) ----------
@@ -1575,6 +1668,11 @@ namespace BunoTunner
             "  for (int i = g; i < n; i += stride) b[i] = a[i] * 2.0f + 1.0f;\n" +
             "}\n";
 
+        static void ClFail(int err)
+        {
+            DriverLost = Th.Interlocked.Read(ref Counter) > 0;
+            Fail = DriverLost ? "the graphics driver stopped responding during the test (OpenCL error " + err + ")" : "OpenCL: error " + err + " at the start of the calculation.";
+        }
         static void GpuRun(string gpuName)
         {
             uint np;
@@ -1594,11 +1692,22 @@ namespace BunoTunner
                     Cl.GetDevStr(d, 0x102B, (IntPtr)256, sb, out rs);
                     string n = sb.ToString().Trim();
                     if (first == IntPtr.Zero) { first = d; firstName = n; }
+                    // v1.71: na AMD o nome do OpenCL e o codigo do chip ("gfx1032"); o nome da placa vem em CL_DEVICE_BOARD_NAME_AMD
+                    if (dev == IntPtr.Zero && gpuName != null)
+                    {
+                        StringBuilder bn = new StringBuilder(256); string bs = "";
+                        try { if (Cl.GetDevStr(d, 0x4038, (IntPtr)256, bn, out rs) == 0) bs = bn.ToString().Trim(); } catch (Exception) { }
+                        if (bs.Length > 0 && (string.Equals(bs, gpuName, StringComparison.OrdinalIgnoreCase) || GpuNameMatch(bs, gpuName))) { dev = d; devName = bs; }
+                    }
                     if (dev == IntPtr.Zero && gpuName != null && n.Length > 0 &&
                         (gpuName.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf(gpuName, StringComparison.OrdinalIgnoreCase) >= 0 || GpuNameMatch(n, gpuName))) { dev = d; devName = n; }
                 }
             }
-            if (dev == IntPtr.Zero) { dev = first; devName = firstName; }
+            if (dev == IntPtr.Zero)
+            {
+                dev = first; devName = firstName;
+                if (dev != IntPtr.Zero && !string.IsNullOrEmpty(gpuName)) Note = "OpenCL did not find '" + gpuName + "': the test is running on '" + devName + "'.";   // v1.71: antes trocava de placa sem avisar
+            }
             if (dev == IntPtr.Zero) { Fail = "No GPU found by OpenCL."; return; }
 
             ulong gmem = 0, maxAlloc = 0; IntPtr rr;
@@ -1651,7 +1760,7 @@ namespace BunoTunner
                     err = Cl.clEnqueueNDRangeKernel(q, kBurn, 1, null, gsz, null, 0, IntPtr.Zero, IntPtr.Zero);
                     if (err == 0) err = Cl.clFinish(q);
                     sw.Stop();
-                    if (err != 0) { Fail = "OpenCL: error " + err + " during the calculation (the driver may have restarted)."; break; }
+                    if (err != 0) { ClFail(err); break; }
                     double ms = sw.Elapsed.TotalMilliseconds;
                     Th.Interlocked.Add(ref Counter, (long)items * iters * 16);
                     // mantem cada disparo curto (~40-150 ms) para nao acionar o TDR do Windows
@@ -1665,7 +1774,7 @@ namespace BunoTunner
                         }
                         if (err == 0) err = Cl.clFinish(q);
                         sw.Stop();
-                        if (err == 0)
+                        if (err != 0) { ClFail(err); break; }
                         {
                             double gbs = 6.0 * nel * 8 / 1e9 / Math.Max(0.0001, sw.Elapsed.TotalSeconds);
                             Extra = devName + "  |  VRAM " + gbs.ToString("0") + " GB/s";

@@ -506,7 +506,16 @@ namespace BunoTunner
             return ex.Message.Trim() + " (" + hex + ")" + (hint.Length > 0 ? " - " + hint : "");
         }
 
-        // garante que o servico do Windows Update esteja ligado
+        // garante que o servico do Windows Update esteja ligado (v1.71: se estava desativado, volta a ficar no fim: ver Run)
+        static bool wuWasOff;
+        static void RestoreWuService(Action<string> log)
+        {
+            if (!wuWasOff) return;
+            wuWasOff = false; int c;
+            Proc.Run("sc.exe", "stop wuauserv", 20000, out c);
+            Proc.Run("sc.exe", "config wuauserv start= disabled", 15000, out c);
+            log(c == 0 ? "The Windows Update service was disabled again, as it was before." : "Could not disable the Windows Update service again (code " + c + "): it was left on manual start.");
+        }
         static void EnsureWuService(Action<string> log)
         {
             int c;
@@ -514,6 +523,7 @@ namespace BunoTunner
             {
                 log("  The Windows Update service is disabled; enabling it for this operation...");
                 Proc.Run("sc.exe", "config wuauserv start= demand", 15000, out c);
+                if (c == 0) wuWasOff = true;
             }
             Proc.Run("sc.exe", "start wuauserv", 15000, out c);
             Proc.Run("sc.exe", "start bits", 15000, out c);
@@ -583,6 +593,14 @@ namespace BunoTunner
 
         // Windows Update + Catalogo do Microsoft Update (todos os dispositivos). confirm(lista) decide se instala.
         public static void Run(bool install, Action<string> log, Func<string, bool> confirm, Action<string> done)
+        {
+            // o 'done' so depois de devolver o servico: ele libera os botoes e comeca a parte do fabricante
+            string res = ""; wuWasOff = false;
+            try { Run0(install, log, confirm, delegate(string r) { res = r; }); }
+            finally { try { RestoreWuService(delegate(string s) { ToFile(s); log(s); }); } catch (Exception) { } }
+            done(res);
+        }
+        static void Run0(bool install, Action<string> log, Func<string, bool> confirm, Action<string> done)
         {
             string result = "";
             try
@@ -904,6 +922,26 @@ namespace BunoTunner
             return false;
         }
 
+        // v1.71: notebook pelo tipo do gabinete; a bateria sozinha nao serve (um nobreak USB aparece como bateria num desktop)
+        static bool IsNotebook()
+        {
+            try
+            {
+                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT ChassisTypes FROM Win32_SystemEnclosure"))
+                    foreach (ManagementObject m in Wmi.Each(s))
+                    {
+                        ushort[] t = m["ChassisTypes"] as ushort[]; if (t == null) continue;
+                        foreach (ushort x in t)
+                        {
+                            if (x == 8 || x == 9 || x == 10 || x == 14 || x == 30 || x == 31 || x == 32) return true;
+                            if (x >= 3 && x <= 7 || x == 13 || x == 15 || x == 16 || x == 35 || x == 36) return false;
+                        }
+                    }
+            }
+            catch (Exception) { }
+            return HasBattery();
+        }
+
         // ---------------- NVIDIA ----------------
         static string NvVer(string drv)
         {
@@ -922,11 +960,19 @@ namespace BunoTunner
             return l;
         }
 
+        static List<string[]> NvOrder(List<string[]> series, bool notebook)
+        {
+            List<string[]> a = new List<string[]>(), b = new List<string[]>();
+            foreach (string[] s in series) if ((s[0].IndexOf("Notebook", StringComparison.OrdinalIgnoreCase) >= 0) == notebook) a.Add(s); else b.Add(s);
+            a.AddRange(b); return a;
+        }
+
         static bool NvIds(string gpu, out string ps, out string pf)
         {
             ps = pf = null;
             string want = Norm(gpu);
-            foreach (string[] ser in NvList(2, "1"))
+            // v1.71: "GeForce GTX 1050" existe na serie de desktop e na "(Notebooks)", que tem outro instalador: procura primeiro na do tipo deste PC
+            foreach (string[] ser in NvOrder(NvList(2, "1"), IsNotebook()))
                 foreach (string[] prod in NvList(3, ser[1]))
                     if (Norm(prod[0]) == want) { ps = ser[1]; pf = prod[1]; return true; }
             return false;

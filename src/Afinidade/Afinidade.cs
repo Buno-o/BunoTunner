@@ -323,7 +323,7 @@ namespace BunoTunner
                 if (p.Mem >= 1 && p.Mem <= 5) { Marshal.WriteInt32(b, 0, p.Mem); if (!SetProcessInformation(h, 0, b, 4)) err.Add("RAM"); }
                 if (p.Io >= 1 && p.Io <= 3) { int io = p.Io - 1; if (NtSetInformationProcess(h, 33, ref io, 4) < 0) err.Add("disk"); }
                 if (p.GPrio >= 1 && p.GPrio <= 5) { if (D3DKMTSetProcessSchedulingPriorityClass(h, p.GPrio - 1) < 0) err.Add("GPU"); }
-                if (p.Eco >= 0) { Marshal.WriteInt32(b, 0, 1); Marshal.WriteInt32(b, 4, p.Eco == 1 ? 1 : 0); Marshal.WriteInt32(b, 8, p.Eco == 1 ? 1 : 0); if (!SetProcessInformation(h, 4, b, 12)) err.Add("EcoQoS"); }
+                if (p.Eco >= 0) { Marshal.WriteInt32(b, 0, 1); Marshal.WriteInt32(b, 4, p.Eco == 2 ? 0 : 1); Marshal.WriteInt32(b, 8, p.Eco == 1 ? 1 : 0); if (!SetProcessInformation(h, 4, b, 12)) err.Add("EcoQoS"); }
                 if (p.Boost >= 0 && !SetProcessPriorityBoost(h, p.Boost == 0)) err.Add("boost");
             }
             catch (Exception ex) { err.Add(ex.Message); }
@@ -345,7 +345,9 @@ namespace BunoTunner
         // padrao do Windows: todos os nucleos, prioridade normal, RAM normal, disco normal, GPU normal, sem modo de eficiencia, com boost
         public static AffPreset Defaults()
         {
-            AffPreset d = new AffPreset(); d.Name = "default"; d.Sel = CpuTopo.Enc(CpuTopo.All()); d.Prio = 3; d.Mem = 5; d.Io = 3; d.GPrio = 3; d.Eco = 0; d.Boost = 1; d.GPref = -1;
+            AffPreset d = new AffPreset(); d.Name = "default"; d.Sel = CpuTopo.Enc(CpuTopo.All()); d.Prio = 3; d.Mem = 5; d.Io = 3; d.GPrio = 3; d.Boost = 1;
+            d.Eco = 2;      // v1.71: 2 = o Windows decide (0 desligava tambem a eficiencia automatica do Windows)
+            d.GPref = 0;    // v1.71: placa de video tambem volta para "o Windows decide"
             return d;
         }
     }
@@ -436,11 +438,11 @@ namespace BunoTunner
         static Dictionary<string, CounterSample> prev = new Dictionary<string, CounterSample>();
         static readonly object lk = new object();
         public class Use { public float Max; public Dictionary<string, float> Eng = new Dictionary<string, float>(); public long DedMB, ShMB; }
-        static bool off;
+        static DateTime offAt = DateTime.MinValue;   // v1.71: uma falha do contador para a leitura por 30 s (antes desligava a coluna GPU ate reabrir o programa)
         public static Dictionary<int, Use> Sample()
         {
             Dictionary<int, Use> r = new Dictionary<int, Use>();
-            if (off) return r;
+            if ((DateTime.UtcNow - offAt).TotalSeconds < 30) return r;
             lock (lk)
             {
                 try
@@ -462,7 +464,7 @@ namespace BunoTunner
                     prev = now;
                     foreach (Use u in r.Values) foreach (float v in u.Eng.Values) u.Max = Math.Max(u.Max, Math.Min(100f, v));
                 }
-                catch (Exception) { off = true; }
+                catch (Exception) { offAt = DateTime.UtcNow; prev = new Dictionary<string, CounterSample>(); }
                 try
                 {
                     InstanceDataCollectionCollection mem = new PerformanceCounterCategory("GPU Process Memory").ReadCategory();
@@ -488,7 +490,7 @@ namespace BunoTunner
     // preset: nucleos + prioridades. 0 / -1 = manter o que o processo ja tem
     class AffPreset
     {
-        public string Name, Sel = ""; public int Prio, Mem, Io, GPrio, GPref = -1, Eco = -1, Boost = -1; public bool Auto;
+        public string Name, Sel = ""; public int Prio, Mem, Io, GPrio, GPref = -1, Eco = -1, Boost = -1; public bool Auto;   // Eco: 0 desligado, 1 ligado, 2 o Windows decide
         public AffPreset Clone() { return (AffPreset)MemberwiseClone(); }
     }
 
@@ -502,6 +504,7 @@ namespace BunoTunner
         public static readonly List<AffRule> Rules = new List<AffRule>();
         public static readonly object Lk = new object();
         static readonly HashSet<int> applied = new HashSet<int>();
+        static readonly Dictionary<int, int> tries = new Dictionary<int, int>();   // v1.71: tentativas de cada processo (logo ao abrir ele ainda pode recusar)
         public static bool RulesOn { get { return Settings.Get("aff.rulesOn", "0") == "1"; } set { Settings.Set("aff.rulesOn", value ? "1" : "0"); } }
         static readonly string[] Blocked = { "system", "idle", "registry", "smss", "csrss", "wininit", "services", "lsass", "winlogon", "memory compression", "secure system" };
         public static bool IsBlocked(string name) { return Array.IndexOf(Blocked, (name ?? "").ToLower()) >= 0; }
@@ -600,6 +603,7 @@ namespace BunoTunner
             if (a.GPref == 0) l.Add("GPU Windows decides"); else if (a.GPref == 1) l.Add("GPU Power saving"); else if (a.GPref == 2) l.Add("GPU High perf.");
             if ((t = Lv(ProcTune.PrioNames, a.GPrio)) != null) l.Add("GPU prio. " + t);
             if (a.Eco == 1) l.Add("EcoQoS");
+            if (a.Boost == 0) l.Add("Priority boost off"); else if (a.Boost == 1 && l.Count == 0) l.Add("Priority boost on");   // v1.71: dizia "No changes"
             return l.Count == 0 ? "No changes" : string.Join(" · ", l.ToArray());
         }
         public static AffRule RuleFor(string proc)
@@ -647,6 +651,7 @@ namespace BunoTunner
             lock (applied)
             {
                 applied.RemoveWhere(delegate(int pid) { return !alive.Contains(pid); });
+                foreach (int pid in new List<int>(tries.Keys)) if (!alive.Contains(pid)) tries.Remove(pid);
                 foreach (ProcRow r in rows)
                 {
                     if (applied.Contains(r.Pid) || IsBlocked(r.Name)) continue;
@@ -657,8 +662,11 @@ namespace BunoTunner
                         if (pn != r.Name.ToLower()) continue;
                         AffPreset a = CfgOf(rule); if (a == null) continue;
                         string e = ProcTune.Apply(r.Pid, a);
-                        rule.Last = DateTime.Now; applied.Add(r.Pid);
-                        msg = "Rule applied: " + r.Name + " (PID " + r.Pid + ")" + (e != null ? " (" + e + ")" : "");
+                        // v1.71: falhou na abertura do programa: tenta de novo nas proximas atualizacoes (ate 4 vezes) em vez de contar como aplicada
+                        if (e != null) { int n; tries.TryGetValue(r.Pid, out n); tries[r.Pid] = ++n; if (n < 4) continue; }
+                        if (e == null) rule.Last = DateTime.Now;
+                        applied.Add(r.Pid);
+                        msg = (e == null ? "Rule applied: " : e == "access denied" ? "Rule NOT applied: " : "Rule applied in part: ") + r.Name + " (PID " + r.Pid + ")" + (e != null ? " (" + e + ")" : "");
                     }
                 }
             }
@@ -803,7 +811,12 @@ namespace BunoTunner
         }
 
         public void Shutdown() { timer.Stop(); }
-        void RulesText() { chkRules.Text = "Automatic rules on (" + AffStore.ActiveRules() + ")"; chkRules.Invalidate(); }
+        // v1.71: a caixa acompanha quando a regra e criada ou ligada em outra janela (ficava desmarcada com as regras ligadas)
+        void RulesText()
+        {
+            string t = "Automatic rules on (" + AffStore.ActiveRules() + ")"; if (chkRules.Text != t) chkRules.Text = t;
+            if (chkRules.Checked != AffStore.RulesOn) chkRules.Checked = AffStore.RulesOn;
+        }
         void Msg(string t, bool err) { lblMsg.ForeColor = err ? Xp.Bad : Xp.Good; lblMsg.Text = t; }
 
         // ---------- menu do botao direito ----------
@@ -898,6 +911,7 @@ namespace BunoTunner
         // ---------- lista de processos ----------
         public void Refresh2()
         {
+            RulesText();
             if (busy) return;
             busy = true;
             bool vis = Visible;

@@ -31,6 +31,7 @@ namespace BunoTunner
     {
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (keyData == Keys.Escape && txSearch != null && txSearch.Box.Focused && txSearch.Text.Length > 0) { txSearch.Text = ""; return true; }   // v1.71: na busca, Esc limpa (de novo: fecha)
             if (keyData == Keys.Escape) { Close(); return true; }
             if (keyData == Keys.F1) { ShowHelp(); return true; }   // v1.59: a ajuda existia mas nada a abria
             return base.ProcessCmdKey(ref msg, keyData);
@@ -193,7 +194,7 @@ namespace BunoTunner
             UI.Lbl(f, "Search (Ctrl+F):", 4, 10, Xp.UiBold);
             txSearch = UI.Txt(f, 104, 6, 190, "");
             UI.Btn(f, "X", 298, 5, 24, delegate { txSearch.Text = ""; txSearch.Box.Focus(); });
-            UI.Lbl(f, "Type:", 334, 10, Xp.UiBold);
+            UI.Lbl(f, "Type:", 326, 10, Xp.UiBold);
             cbType = new ComboBox(); cbType.DropDownStyle = ComboBoxStyle.DropDownList; cbType.Font = Xp.Ui;
             cbType.SetBounds(368, 6, 120, 22); f.Controls.Add(cbType);
             cbType.Items.Add("All types");
@@ -205,7 +206,7 @@ namespace BunoTunner
             UI.Btn(f, "Uncheck all", 846, 5, 110, delegate { ClearPlot(); });
             // v1.66: icones de sensores na bandeja do Windows (numero desenhado pelo proprio BunoTunner)
             XpButton bTray = UI.Btn(f, "Tray icons...", 962, 5, 134, delegate { TrayIconsForm.Open(this); });
-            tip.SetToolTip(bTray, "Shows the value of chosen sensors as icons in the Windows tray (next to the clock), with colors by value range.");
+            tip.SetToolTip(bTray, "Shows the value of chosen sensors as icons in the Windows tray (next to the clock), each with the color you choose.");
             tip.SetToolTip(txSearch, "Type part of the name. Several words = all must appear (e.g. core temp). Ctrl+A selects all.");
             tip.SetToolTip(txSearch.Box, "Type part of the name. Several words = all must appear (e.g. core temp). Ctrl+A selects all.");
             tip.SetToolTip(cbType, "Filter by measurement type (temperature, usage, clock...)");
@@ -223,7 +224,7 @@ namespace BunoTunner
             lbCat.SelectedIndex = 0;
             lblHint = new Label(); lblHint.Dock = DockStyle.Top; lblHint.Height = 34; lblHint.Font = Xp.Ui; lblHint.ForeColor = Xp.Dim;
             lblHint.Text = DefaultHint;
-            lblHint.Click += delegate { if (hintDriver) DriverHelp(); };
+            lblHint.Click += delegate(object o, EventArgs e) { if (hintDriver && Clique.Ok(e)) DriverHelp(); };
             left.Controls.Add(lv); left.Controls.Add(lbCat); left.Controls.Add(lblHint);
             tip.SetToolTip(lbCat, "Choose what you want to see: GPU, CPU, motherboard, memory, disks, fans...");
         }
@@ -231,14 +232,14 @@ namespace BunoTunner
         {
             Panel gt = new Panel(); gt.Dock = DockStyle.Top; gt.Height = 30;
             UI.Lbl(gt, "Window:", 4, 9, Xp.UiBold);
-            cbWin = new ComboBox(); cbWin.DropDownStyle = ComboBoxStyle.DropDownList; cbWin.Font = Xp.Ui; cbWin.SetBounds(52, 5, 70, 22);
+            cbWin = new ComboBox(); cbWin.DropDownStyle = ComboBoxStyle.DropDownList; cbWin.Font = Xp.Ui; cbWin.SetBounds(56, 5, 68, 22);
             gt.Controls.Add(cbWin);
             cbWin.Items.AddRange(new object[] { "1 min", "2 min", "5 min", "10 min", "30 min" });
             cbWin.SelectedIndex = 1;
             chkNorm = UI.Opt(gt, "Normalize scale", 128, 6, 124, false); chkNorm.Checked = true;
             btnPause = UI.Btn(gt, "Pause", 256, 3, 66, null);
             btnPause.Click += delegate { graph.Paused = !graph.Paused; btnPause.Text = graph.Paused ? "Continue" : "Pause"; graph.Invalidate(); };
-            UI.Btn(gt, "Clear history", 326, 3, 112, delegate { foreach (Series s in graph.Items) s.V.Clear(); graph.Invalidate(); });
+            UI.Btn(gt, "Clear history", 326, 3, 112, delegate { foreach (Series s in graph.Items) s.Clear(); graph.Invalidate(); });
             tip.SetToolTip(chkNorm, "On: each line uses its own scale (0-100%). Off: same scale for all.");
             tip.SetToolTip(graph, "Hover over the graph to see the values at each moment");
             graph.Dock = DockStyle.Fill;
@@ -331,13 +332,24 @@ namespace BunoTunner
 
         void DriverHelp()
         {
-            if (MessageBox.Show(
-                "CPU sensors (temperature, voltage, power) need the LibreHardwareMonitor driver, and it is unable to read this CPU.\n\n" +
-                "Common causes:\n" +
-                "1) Windows \"Memory integrity\" (Core isolation) or Defender blocking the driver: turn it off in Windows Security > Device security > Core isolation and restart the PC.\n" +
-                "2) LibreHardwareMonitor version too old for your CPU: use the latest one (newer versions may require the PawnIO driver).\n" +
-                "3) Third-party antivirus.\n\n" +
-                "Meanwhile the program uses Windows thermal zones (less accurate).\n\nOpen the Core isolation screen now?",
+            // v1.71: o motivo principal e a falta do PawnIO, que o programa instala sozinho. O texto antigo mandava desligar a "Memory integrity"
+            // (o PawnIO e assinado e funciona com ela ligada) e trocar uma DLL que vai dentro do .exe
+            if (!PawnIo.Installed())
+            {
+                if (MessageBox.Show(this,
+                    "The CPU sensors (temperature, voltage, power) are read with the PawnIO driver, and it is not installed.\n\n" +
+                    "PawnIO is signed, open source and works with Windows \"Memory integrity\" turned on.\n\n" +
+                    "Until then the program uses the Windows thermal zones (less accurate).\n\nDownload and install PawnIO now?",
+                    "CPU sensors without reading", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) PawnIo.InstallNow(this, false);
+                return;
+            }
+            if (MessageBox.Show(this,
+                "The CPU sensors (temperature, voltage, power) are read with the PawnIO driver. It is installed, but this CPU is not being read.\n\n" +
+                "What to try, in this order:\n" +
+                "1) Close and reopen BunoTunner; if PawnIO was just installed, restart the PC.\n" +
+                "2) See if the antivirus, an anti-cheat or Windows Security blocked the driver.\n" +
+                "3) Update BunoTunner: a very new CPU needs a newer sensor library, which comes inside the program.\n\n" +
+                "Meanwhile the program uses the Windows thermal zones (less accurate).\n\nOpen the device security screen of Windows Security now?",
                 "CPU sensors without reading", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             try { Proc.Open("windowsdefender://coreisolation"); } catch (Exception) { }
         }
@@ -453,13 +465,13 @@ namespace BunoTunner
 
         // v1.66: a janela copiava a lista na hora de abrir; sensores que entram depois (fase 2 ~3 s depois: discos/RAM/rede; RPM que aparece
         // depois) so apareciam fechando e abrindo de novo. Agora a lista e relida do SensorHub quando ele ganha sensores novos
-        int hubSeen = -1;
+        int hubSeen = -1; DateTime tileAt = DateTime.UtcNow;
         void FollowHub()
         {
             List<Sn> g = SensorHub.GpuSensors, p = SensorHub.PcSensors;
             int n = g.Count + p.Count;
             if (n == hubSeen) return;
-            hubSeen = n;
+            hubSeen = n; tileAt = DateTime.MinValue;
             if (n == list.Count) return;   // a lista da janela ja e a do SensorHub
             HashSet<Sn> had = new HashSet<Sn>(list);
             List<Sn> all = new List<Sn>(); all.AddRange(g); all.AddRange(p);
@@ -490,9 +502,11 @@ namespace BunoTunner
                 lblHint.Text = needHint ? "(!) CPU sensors are not being read by the driver (temperature/voltage/power). Click here to see how to fix it." : DefaultHint;
             }
 
+            bool reacha = (DateTime.UtcNow - tileAt).TotalSeconds >= 10; if (reacha) tileAt = DateTime.UtcNow;
             for (int i = 0; i < tiles.Length; i++)
             {
-                if (tileSn[i] == null) tileSn[i] = Find(list, tiles[i]);
+                // v1.71: procura de novo a cada 10 s ou sem leitura (o cartao ficava preso ao primeiro que respondeu ao abrir, mesmo aparecendo um melhor depois)
+                if (tileSn[i] == null || !tileSn[i].Last.HasValue || reacha) tileSn[i] = Find(list, tiles[i]) ?? tileSn[i];
                 Sn t = tileSn[i];
                 tileVal[i].Text = (t != null && t.Last.HasValue) ? t.Fmt(t.Last) : "-";
                 Color c = Xp.GroupText;
@@ -517,12 +531,12 @@ namespace BunoTunner
             }
             lv.EndUpdate();
 
+            DateTime agora = DateTime.Now;
             if (!graph.Paused)
                 foreach (Series se in graph.Items)
                 {
                     if (!se.Sn.Last.HasValue) continue;
-                    se.V.Add(se.Sn.Last.Value);
-                    if (se.V.Count > XpGraph.Store) se.V.RemoveAt(0);
+                    se.Add(se.Sn.Last.Value, agora);
                 }
             graph.Invalidate();
             if (DateTime.UtcNow > infoUntil) InfoText(lv.Items.Count);
@@ -541,14 +555,17 @@ namespace BunoTunner
         void SetAlertDlg()
         {
             if (lv.SelectedItems.Count == 0) return;
-            Sn s = (Sn)lv.SelectedItems[0].Tag;
+            // v1.71: com varios selecionados o alerta vale para todos os do mesmo tipo (antes so para o primeiro)
+            Sn s = (Sn)lv.SelectedItems[0].Tag; List<Sn> al = new List<Sn>(); int skip = 0;
+            foreach (ListViewItem it in lv.SelectedItems) { Sn x = (Sn)it.Tag; if (x.Type == s.Type) al.Add(x); else skip++; }
             string cur = s.AlertAbove.HasValue ? s.AlertAbove.Value.ToString("0.##") : "";
-            string r = PromptForm.Ask(this, "Alert", "Notify (sound + status bar) when \"" + s.Name + "\" goes above (" + Sn.Unit(s.Type) + "):", cur);
+            string who = al.Count == 1 ? "\"" + s.Name + "\" goes" : "any of the " + al.Count + " selected sensors goes";
+            string r = PromptForm.Ask(this, "Alert", "Notify (sound + status bar) when " + who + " above (" + Sn.Unit(s.Type) + "):", cur);
             if (r == null || r.Length == 0) return;
             float v;
             if (!float.TryParse(r.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) { Say("Invalid value."); return; }
-            SensorHub.SetAlert(s, v);
-            Say("Alert set: " + s.Name + " > " + v.ToString("0.##") + " " + Sn.Unit(s.Type));
+            foreach (Sn x in al) SensorHub.SetAlert(x, v);
+            Say("Alert set: " + (al.Count == 1 ? s.Name : al.Count + " sensors") + " > " + v.ToString("0.##") + " " + Sn.Unit(s.Type) + (skip > 0 ? "  (" + skip + " of another type skipped)" : ""));
         }
 
         void RemoveAlert()
@@ -606,19 +623,25 @@ namespace BunoTunner
             if (f == null) return;
             try
             {
-                int max = 0;
-                foreach (Series s in graph.Items) max = Math.Max(max, s.V.Count);
-                StringBuilder sb = new StringBuilder("Seconds");
+                // v1.71: a hora real de cada leitura (antes "Seconds" contava amostras: com o intervalo de 500 ms o tempo saia em dobro)
+                StringBuilder sb = new StringBuilder("Time;Seconds");
                 foreach (Series s in graph.Items) sb.Append(";" + Csv(s.Sn.Name + " (" + Sn.Unit(s.Sn.Type) + ")"));
                 sb.AppendLine();
-                for (int i = 0; i < max; i++)
+                SortedDictionary<DateTime, float?[]> rows = new SortedDictionary<DateTime, float?[]>();
+                for (int k = 0; k < graph.Items.Count; k++)
                 {
-                    sb.Append(-(max - 1 - i));
-                    foreach (Series s in graph.Items)
+                    Series s = graph.Items[k];
+                    for (int i = 0; i < s.V.Count && i < s.T.Count; i++)
                     {
-                        int idx = s.V.Count - (max - i);
-                        sb.Append(";" + (idx >= 0 ? s.V[idx].ToString("0.##") : ""));
+                        float?[] r; if (!rows.TryGetValue(s.T[i], out r)) { r = new float?[graph.Items.Count]; rows[s.T[i]] = r; }
+                        r[k] = s.V[i];
                     }
+                }
+                DateTime last = DateTime.MinValue; foreach (DateTime t in rows.Keys) last = t;
+                foreach (KeyValuePair<DateTime, float?[]> r in rows)
+                {
+                    sb.Append(r.Key.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) + ";" + (r.Key - last).TotalSeconds.ToString("0.0"));
+                    foreach (float? v in r.Value) sb.Append(";" + (v.HasValue ? v.Value.ToString("0.##") : ""));
                     sb.AppendLine();
                 }
                 File.WriteAllText(f, sb.ToString(), new UTF8Encoding(true));

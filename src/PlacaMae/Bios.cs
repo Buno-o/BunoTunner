@@ -50,7 +50,7 @@ namespace BunoTunner
     static class MoboWeb
     {
         public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";   // v1.55: versao atual do Chrome
-        public const string WikiUA = "BunoTunner/1.70 (https://github.com/Buno-o/BunoTunner)";
+        public const string WikiUA = "BunoTunner/1.71 (https://github.com/Buno-o/BunoTunner)";
         static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
@@ -571,22 +571,26 @@ namespace BunoTunner
             name = Safe(name);
             if (name == "motherboard" || name.IndexOf('.') < 0) name = Safe(d.Model + "_BIOS_" + f.Version) + ".zip";
             string dst = Path.Combine(BiosDir(d), name), part = dst + ".part";
-            using (HttpWebResponse rs = Open(f.Url, 30000, false, RefererFor(f.Url)))   // v1.55: mesmo cuidado do 403 no download
-            using (Stream st = rs.GetResponseStream())
-            using (FileStream fs = new FileStream(part, FileMode.Create, FileAccess.Write))
+            try
             {
-                long total = rs.ContentLength, have = 0; byte[] buf = new byte[81920]; int n; DateTime last = DateTime.MinValue;
-                while ((n = st.Read(buf, 0, buf.Length)) > 0)
+                using (HttpWebResponse rs = Open(f.Url, 30000, false, RefererFor(f.Url)))   // v1.55: mesmo cuidado do 403 no download
+                using (Stream st = rs.GetResponseStream())
+                using (FileStream fs = new FileStream(part, FileMode.Create, FileAccess.Write))
                 {
-                    fs.Write(buf, 0, n); have += n;
-                    if (log != null && (DateTime.UtcNow - last).TotalMilliseconds > 400)
+                    long total = rs.ContentLength, have = 0; byte[] buf = new byte[81920]; int n; DateTime last = DateTime.MinValue;
+                    while ((n = st.Read(buf, 0, buf.Length)) > 0)
                     {
-                        last = DateTime.UtcNow;
-                        log(total > 0 ? (have * 100 / total) + "%  (" + Mb(have) + " / " + Mb(total) + ")" : Mb(have));
+                        fs.Write(buf, 0, n); have += n;
+                        if (log != null && (DateTime.UtcNow - last).TotalMilliseconds > 400)
+                        {
+                            last = DateTime.UtcNow;
+                            log(total > 0 ? (have * 100 / total) + "%  (" + Mb(have) + " / " + Mb(total) + ")" : Mb(have));
+                        }
                     }
+                    if (total > 0 && have < total) throw new IOException("the download stopped midway");
                 }
-                if (total > 0 && have < total) throw new IOException("the download stopped midway");
             }
+            catch (Exception) { try { File.Delete(part); } catch (Exception) { } throw; }   // v1.71: nao deixa o ".part" na pasta
             if (File.Exists(dst)) File.Delete(dst);
             File.Move(part, dst);
             return dst;

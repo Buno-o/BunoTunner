@@ -133,7 +133,7 @@ namespace BunoTunner
                     own = new Font(Xp.Big.FontFamily, sz, Xp.Big.Style); vf = own;
                 }
             }
-            TextRenderer.DrawText(g, Value, vf, new Rectangle(12, 22, Width - 16, Height - 24), Xp.Text, TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | (Small ? TextFormatFlags.Top : TextFormatFlags.VerticalCenter));
+            TextRenderer.DrawText(g, Value, vf, new Rectangle(Small ? 12 : 15, 22, Width - (Small ? 16 : 17), Height - 24), Xp.Text, TextFormatFlags.Left | TextFormatFlags.NoPrefix | (Small ? TextFormatFlags.WordBreak | TextFormatFlags.Top : TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter));
             if (own != null) own.Dispose();
         }
     }
@@ -260,9 +260,10 @@ namespace BunoTunner
         }
         void UI2(Action a) { try { BeginInvoke(a); } catch (Exception) { } }
 
+        volatile string phErr;   // v1.71: ultimo motivo de uma conexao recusada na fase
         void Run()
         {
-            string err = null;
+            string err = null; bool mb = false;   // mb: ja passou do ping (o medidor esta em Mbps)
             try
             {
                 ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;   // TLS 1.2
@@ -289,14 +290,14 @@ namespace BunoTunner
                     UI2(delegate { lblPing.Text = mn.ToString("0") + " ms"; lblJit.Text = jit.ToString("0.0") + " ms"; lblPing.Accent = Q(mn, 30, 80, true); lblJit.Accent = Q(jit, 5, 15, true); });
                 }
                 // 2) download   3) upload
-                if (!cancel) { double d = Phase(false); hDown = d; UI2(delegate { lblDown.Text = d.ToString("0.0") + " Mbps"; lblDown.Accent = Q(d, 50, 10, false); }); }
+                if (!cancel) { mb = true; double d = Phase(false); hDown = d; UI2(delegate { lblDown.Text = d.ToString("0.0") + " Mbps"; lblDown.Accent = Q(d, 50, 10, false); }); }
                 if (!cancel) { double u = Phase(true); hUp = u; UI2(delegate { lblUp.Text = u.ToString("0.0") + " Mbps"; lblUp.Accent = Q(u, 20, 5, false); }); }
             }
             catch (Exception ex) { err = ex.Message; }
             UI2(delegate
             {
                 tm.Stop(); running = false; bStart.Text = "Start test";
-                gauge.Caption = err != null ? "Failed" : (cancel ? "Cancelled" : "Done"); gauge.Unit = "Mbps";
+                gauge.Caption = err != null ? "Failed" : (cancel ? "Cancelled" : "Done"); gauge.Unit = mb ? "Mbps" : "ms";
                 lblMsg.Text = err != null ? "Could not measure (no internet or network block?): " + err : (cancel ? "Test cancelled." : "Test finished.");
                 if (err == null && !cancel) { lblQual.Text = Verdict(); AddHist(); } else lblQual.Text = "-";
             });
@@ -319,6 +320,7 @@ namespace BunoTunner
         double Phase(bool up)
         {
             const int Secs = 10, Warm = 1500, N = 4;
+            phErr = null;
             System.Threading.Interlocked.Exchange(ref bytes, 0); lastB = 0; ema = 0; lastT = DateTime.UtcNow;
             UI2(delegate { gauge.Reset(); gauge.Caption = up ? "Upload" : "Download"; gauge.Unit = "Mbps"; lblMsg.Text = up ? "Measuring upload..." : "Measuring download..."; tm.Start(); });
             DateTime end = DateTime.UtcNow.AddSeconds(Secs);
@@ -349,12 +351,13 @@ namespace BunoTunner
                                 using (WebResponse rs = rq.GetResponse())
                                 using (Stream s = rs.GetResponseStream())
                                 {
+                                    if ((rs.ContentType ?? "").StartsWith("text/html", StringComparison.OrdinalIgnoreCase)) throw new Exception("a web page came back instead of the test data (Wi-Fi login page or block)");
                                     int n;
                                     while (!cancel && DateTime.UtcNow < end && (n = s.Read(buf, 0, buf.Length)) > 0) System.Threading.Interlocked.Add(ref bytes, n);
                                 }
                             rq.Abort();
                         }
-                        catch (Exception) { if (cancel || DateTime.UtcNow >= end) break; System.Threading.Thread.Sleep(200); }
+                        catch (Exception ex) { if (cancel || DateTime.UtcNow >= end) break; phErr = ex.Message; System.Threading.Thread.Sleep(200); }
                     }
                 });
                 t.IsBackground = true; t.Start(); ths.Add(t);
@@ -370,7 +373,10 @@ namespace BunoTunner
             foreach (System.Threading.Thread t in ths) t.Join(1500);
             UI2(delegate { tm.Stop(); });
             double secs = (t1 - t0).TotalSeconds;
-            return marked && secs > 0.5 ? (b1 - b0) * 8.0 / 1e6 / secs : 0;
+            double mbps = marked && secs > 0.5 ? (b1 - b0) * 8.0 / 1e6 / secs : 0;
+            // v1.71: nada passou = o servidor recusou ou algo bloqueou. Antes virava "0.0 Mbps", salvo no historico como "slow download"
+            if (!cancel && mbps < 0.05) throw new Exception((up ? "upload" : "download") + " did not start" + (phErr != null ? " - " + phErr : ""));
+            return mbps;
         }
 
         // ---------- informacoes (so ao clicar) ----------

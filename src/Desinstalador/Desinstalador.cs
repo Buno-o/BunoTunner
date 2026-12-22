@@ -493,7 +493,7 @@ namespace BunoTunner
                             p.Icon = V(k, "DisplayIcon");
                             long kb; if (long.TryParse(V(k, "EstimatedSize"), out kb)) p.SizeKb = kb;
                             string d = V(k, "InstallDate");
-                            if (d.Length == 8) p.Date = d.Substring(6, 2) + "/" + d.Substring(4, 2) + "/" + d.Substring(0, 4);
+                            if (d.Length == 8) p.Date = d.Substring(0, 4) + "-" + d.Substring(4, 2) + "-" + d.Substring(6, 2);   // v1.71: ano-mes-dia, como no resto do programa
                             if (p.Loc.Length == 0)
                             {
                                 string ico = p.Icon.Trim('"');
@@ -554,7 +554,7 @@ namespace BunoTunner
             if (lvP.SelectedItems.Count == 0 && sel != null) { sel = null; ShowSel(); UpdateButtons(); }
             else if (lvP.SelectedItems.Count > 0) lvP.SelectedItems[0].EnsureVisible();
         }
-        static string DateKey(string d) { return d.Length == 10 ? d.Substring(6, 4) + d.Substring(3, 2) + d.Substring(0, 2) : ""; }
+        static string DateKey(string d) { return d.Length == 10 ? d.Replace("-", "") : ""; }
 
         void PickManual()
         {
@@ -862,14 +862,16 @@ namespace BunoTunner
             Busy(true, "Creating restore point (may take a minute)...");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                int code;
-                Proc.Run("powershell.exe", "-NoProfile -Command \"Checkpoint-Computer -Description 'Buno Tunner - before removing " + name.Replace("'", "").Replace("\"", "") + "' -RestorePointType MODIFY_SETTINGS\"", 120000, out code);
+                // v1.71: o Windows so cria 1 ponto por 24 h e, no limite, o comando termina sem erro e so avisa: dizia "created" sem ter criado (mesma
+                // checagem dos drivers). Nome do programa sem o espaco ("Buno Tunner")
+                int code; string script = "try { $w=$null; Checkpoint-Computer -Description 'BunoTunner - before removing " + name.Replace("'", "").Replace("\"", "") + "' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningAction SilentlyContinue -WarningVariable w; if ($w) { 'EXISTS' } else { 'OK' } } catch { 'FAIL' }";
+                string rp = Proc.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"" + script + "\"", 120000, out code).Trim();
                 try
                 {
                     BeginInvoke(new Action(delegate
                     {
                         Busy(false, null);
-                        Msg(code == 0 ? "Restore point created." : "Could not create the restore point (Windows limits it to 1 per 24 h, or system protection is off). Continuing.", code == 0 ? 1 : 2);
+                        Msg(rp.EndsWith("OK") ? "Restore point created." : rp.EndsWith("EXISTS") ? "There is already a restore point from the last 24 h (Windows only creates one per day); it works as the point to go back to." : "Could not create the restore point (System Protection may be off). Continuing.", rp.EndsWith("OK") || rp.EndsWith("EXISTS") ? 1 : 2);
                         then();
                     }));
                 }
@@ -925,7 +927,7 @@ namespace BunoTunner
             try
             {
                 foreach (string f in Directory.GetFiles(d)) { if (--budget < 0) return t; try { t += new FileInfo(f).Length; } catch (Exception) { } }
-                foreach (string s in Directory.GetDirectories(d)) { if (budget < 0) return t; t += DirSize(s, ref budget); }
+                foreach (string s in Directory.GetDirectories(d)) { if (budget < 0) return t; if (!Arvore.Link(s)) t += DirSize(s, ref budget); }
             }
             catch (Exception) { }
             return t;
@@ -1130,7 +1132,7 @@ namespace BunoTunner
             Busy(true, "Removing...");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                int ok = 0; rebootN = 0; List<string> fails = new List<string>();
+                int ok = 0; rebootN = 0; List<string> fails = new List<string>(); HashSet<ULeft> gone = new HashSet<ULeft>();
                 if (kp != null && run.Count > 0) KillProcs(kp);
                 string bdir = Path.Combine(Instalacao.Dados, "BunoTunner_backup\\" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
                 int regN = 0;
@@ -1139,7 +1141,7 @@ namespace BunoTunner
                     try
                     {
                         string err = RemoveOne(l, bin, bak, bdir, ref regN);
-                        if (err == null) ok++; else fails.Add(l.Kind + " " + l.Target + " -> " + err);
+                        if (err == null) { ok++; gone.Add(l); } else fails.Add(l.Kind + " " + l.Target + " -> " + err);
                     }
                     catch (Exception ex) { fails.Add(l.Kind + " " + l.Target + " -> " + ex.Message); }
                 }
@@ -1148,7 +1150,10 @@ namespace BunoTunner
                     BeginInvoke(new Action(delegate
                     {
                         Busy(false, null);
-                        lvL.Items.Clear(); UpdateSum();
+                        // v1.71: sai da lista so o que foi removido (antes sumia tudo, inclusive o que falhou e o que nao estava marcado)
+                        lvL.BeginUpdate();
+                        for (int i = lvL.Items.Count - 1; i >= 0; i--) if (gone.Contains((ULeft)lvL.Items[i].Tag)) lvL.Items.RemoveAt(i);
+                        lvL.EndUpdate(); UpdateSum();
                         Msg(ok + " item(s) removed" + (fails.Count > 0 ? ", " + fails.Count + " failed." : ".") + (rebootN > 0 ? " " + rebootN + " file(s) in use will be deleted on the next Windows restart." : "") + (bak && regN > 0 ? " Registry copies in BunoTunner_backup." : ""), fails.Count > 0 ? 2 : 1);
                         if (fails.Count > 0)
                             MessageBox.Show(FindForm(), "Could not remove:" + "\n\n" + string.Join("\n", fails.GetRange(0, Math.Min(12, fails.Count)).ToArray()) + "\n\n" + "If the file is in use, close the program (or use 'Forced removal') and try again; or restart the PC.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -1229,14 +1234,35 @@ namespace BunoTunner
         static string ForceDelete(string path, bool dir)
         {
             int c;
-            Proc.Run("takeown.exe", "/f \"" + path + "\"" + (dir ? " /r" : ""), 60000, out c);
-            Proc.Run("icacls.exe", "\"" + path + "\" /grant *S-1-5-32-544:F" + (dir ? " /t" : "") + " /c /q", 60000, out c);
-            bool longo = false;
+            // v1.71: a propria pasta e um atalho de pasta: apaga so o atalho
+            if (dir && Arvore.Link(path))
+            {
+                try { Directory.Delete(path); } catch (Exception ex) { return ex.Message; }
+                return Directory.Exists(path) ? "in use" : null;
+            }
+            bool longo = false, rec = false;
+            // v1.71: takeown /r e icacls /t atravessam atalhos de pasta (junction/symlink) e mudariam as permissoes do destino. Primeiro apaga os
+            // atalhos (so eles); a troca de dono da arvore inteira de uma vez so roda se nao sobrou nenhum. Senao, vai pasta por pasta
+            if (dir)
+            {
+                Own(path);
+                Arvore t = Arvore.Ler(path, Own);
+                foreach (string lk in t.Links) try { Directory.Delete(lk); } catch (Exception) { Own(Path.GetDirectoryName(lk)); try { Directory.Delete(lk); } catch (Exception) { } }
+                rec = t.Denied.Count == 0; foreach (string lk in t.Links) if (Arvore.Link(lk)) rec = false;
+                foreach (string f in t.Files) if (Arvore.Link(f)) { try { File.Delete(f); } catch (Exception) { } if (Arvore.Link(f)) rec = false; }   // atalho simbolico de arquivo: idem
+                if (!rec) { int k = 0; foreach (string sd in t.Dirs) { if (++k > 400) break; Own(sd); } }
+            }
+            if (!dir || rec)
+            {
+                Proc.Run("takeown.exe", "/f \"" + path + "\"" + (dir ? " /r" : ""), 60000, out c);
+                Proc.Run("icacls.exe", "\"" + path + "\" /grant *S-1-5-32-544:F" + (dir ? " /t" : "") + " /c /q", 60000, out c);
+            }
             try
             {
                 if (dir)
                 {
-                    foreach (string f in Directory.GetFiles(path, "*", SearchOption.AllDirectories)) { try { File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); } catch (Exception) { } }
+                    Arvore t = Arvore.Ler(path, null); longo = t.Longo;
+                    foreach (string f in t.Files) { try { File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); } catch (PathTooLongException) { longo = true; } catch (Exception) { } }
                     try { Directory.Delete(path, true); } catch (PathTooLongException) { longo = true; } catch (Exception) { }
                 }
                 else { File.SetAttributes(path, FileAttributes.Normal); File.Delete(path); }
@@ -1257,7 +1283,7 @@ namespace BunoTunner
             try
             {
                 List<string> files = new List<string>(), dirs = new List<string>();
-                if (dir) { files.AddRange(Directory.GetFiles(path, "*", SearchOption.AllDirectories)); dirs.AddRange(Directory.GetDirectories(path, "*", SearchOption.AllDirectories)); dirs.Sort(delegate(string a, string b) { return b.Length.CompareTo(a.Length); }); dirs.Add(path); }
+                if (dir) { Arvore t = Arvore.Ler(path, null); files.AddRange(t.Files); dirs.AddRange(t.Fundo()); dirs.Add(path); }
                 else files.Add(path);
                 bool ok = true;
                 foreach (string f in files) { if (MoveFileEx(f, null, 4)) rebootN++; else ok = false; }
@@ -1267,13 +1293,21 @@ namespace BunoTunner
             catch (Exception ex) { return ex.Message; }
         }
 
+        // dono e controle total para o grupo Administradores, so nesta pasta (com ela, os arquivos de dentro podem ser apagados)
+        static bool Own(string dir)
+        {
+            int c; Proc.Run("takeown.exe", "/f \"" + dir + "\"", 20000, out c);
+            Proc.Run("icacls.exe", "\"" + dir + "\" /grant *S-1-5-32-544:F /c /q", 20000, out c);
+            return c == 0;
+        }
+
         // v1.66: conta arquivos e pastas que sobraram (sem parar no caminho longo demais: conta como sobra e marca 'longo')
         static int Sobra(string dir, ref bool longo, int nivel)
         {
             int n = 0;
             if (nivel > 64) return 0;
             try { n += Directory.GetFiles(dir).Length; } catch (PathTooLongException) { longo = true; n++; } catch (Exception) { }
-            try { foreach (string d in Directory.GetDirectories(dir)) n += 1 + Sobra(d, ref longo, nivel + 1); } catch (PathTooLongException) { longo = true; n++; } catch (Exception) { }
+            try { foreach (string d in Directory.GetDirectories(dir)) n += 1 + (Arvore.Link(d) ? 0 : Sobra(d, ref longo, nivel + 1)); } catch (PathTooLongException) { longo = true; n++; } catch (Exception) { }
             return n;
         }
 

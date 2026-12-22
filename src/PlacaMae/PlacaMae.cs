@@ -92,6 +92,8 @@ namespace BunoTunner
             string n = Convert.ToString(Reg(Registry.LocalMachine, k, "ProductName"));
             string dv = Convert.ToString(Reg(Registry.LocalMachine, k, "DisplayVersion"));
             string b = Convert.ToString(Reg(Registry.LocalMachine, k, "CurrentBuild"));
+            // v1.71: no Windows 11 a Microsoft deixou "Windows 10" neste valor do registro: o que vale e o numero do build
+            int bn; if (int.TryParse(b, out bn) && bn >= 22000) n = n.Replace("Windows 10", "Windows 11");
             return (n + " " + dv + " (build " + b + ")").Trim();
         }
 
@@ -105,7 +107,6 @@ namespace BunoTunner
             l.Add(new string[] { "Virtualization in firmware (VT-x / AMD-V)", Feature(21) });
             l.Add(new string[] { "SLAT (nested paging)", Feature(20) });
             l.Add(new string[] { "DEP / NX (execution protection)", Feature(12) });
-            l.Add(new string[] { "Memory integrity (HVCI)", Hvci() });
             l.Add(new string[] { "Fast Startup", FastStartup() });
             return l;
         }
@@ -137,7 +138,18 @@ namespace BunoTunner
                 tpm = Convert.ToBoolean(en) ? On : Off;
                 if (ver != null) tpm += " (v" + ver.ToString().Split(',')[0].Trim() + ")";
             }
-            l.Add(new string[] { "TPM", tpm });
+            l.Add(new string[] { "TPM", tpm });   // a 1a linha e lida por posicao (pagina Motherboard)
+
+            // v1.71: se a protecao esta RODANDO (antes era so a configuracao do registro). SecurityServicesRunning: 2 = HVCI
+            string hvci = Hvci();
+            Array run = Wmi(@"\\.\root\Microsoft\Windows\DeviceGuard", "SELECT * FROM Win32_DeviceGuard", "SecurityServicesRunning") as Array;
+            if (run == null) hvci += " (setting)";
+            else
+            {
+                bool on = false; foreach (object o in run) if (Convert.ToInt32(o) == 2) on = true;
+                hvci = on ? On + " (running)" : Is(hvci, On) ? Off + " (turned on in the settings, but not running: restart pending or an incompatible driver)" : Off;
+            }
+            l.Add(new string[] { "Memory integrity (HVCI)", hvci });
 
             object vbs = Wmi(@"\\.\root\Microsoft\Windows\DeviceGuard", "SELECT * FROM Win32_DeviceGuard", "VirtualizationBasedSecurityStatus");
             string vb = NA;

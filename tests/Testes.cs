@@ -74,6 +74,7 @@ class Testes
         Try("English only", English);
         Try("installation (.bto and tasks)", InstalacaoBto);
         Try("report: names hidden, memory sticks", Relatorio);
+        Try("fixes of v1.71", V171);
         Try("Install applications", Aplicativos);
 
         Console.WriteLine();
@@ -267,6 +268,59 @@ class Testes
         Chk("AMD voltage: the other controls keep their names", nm(46, 800) == "Maximum voltage" && nm(3, 750) == "Voltage point V1" && nm(7, 900) == "Voltage point V3" && nm(39, -50) == "Zone offset 1", nm(39, -50));
     }
 
+    // v1.71: folder walk that never leaves the folder, and other corrected calculations
+    static void V171()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "bt-test-" + Guid.NewGuid().ToString("N")), inside = Path.Combine(dir, "in"), outside = Path.Combine(dir, "out"), lnk = Path.Combine(Path.Combine(inside, "a"), "link");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(Path.Combine(inside, "a"), "b")); Directory.CreateDirectory(outside);
+            File.WriteAllText(Path.Combine(outside, "keep.txt"), "x"); File.WriteAllText(Path.Combine(Path.Combine(Path.Combine(inside, "a"), "b"), "f.txt"), "x"); File.WriteAllText(Path.Combine(inside, "g.txt"), "x");
+            bool win = Path.DirectorySeparatorChar == '\\';
+            System.Diagnostics.ProcessStartInfo psi = win ? new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c mklink /J \"" + lnk + "\" \"" + outside + "\"") : new System.Diagnostics.ProcessStartInfo("ln", "-s \"" + outside + "\" \"" + lnk + "\"");
+            psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.RedirectStandardOutput = true; using (System.Diagnostics.Process p = System.Diagnostics.Process.Start(psi)) { p.StandardOutput.ReadToEnd(); p.WaitForExit(); }
+            object w = Call("Arvore", "Ler", inside, null); Type wt = w.GetType();
+            IList fs = (IList)wt.GetField("Files").GetValue(w), ds = (IList)wt.GetField("Dirs").GetValue(w), ls = (IList)wt.GetField("Links").GetValue(w); IList deep = (IList)wt.GetMethod("Fundo").Invoke(w, null);
+            Chk("folder walk: does not enter a folder shortcut", Directory.Exists(lnk) && fs.Count == 2 && ds.Count == 2 && ls.Count == 1 && (string)ls[0] == lnk, fs.Count + " files, " + ds.Count + " folders, " + ls.Count + " shortcut");
+            Chk("folder walk: deepest folders first", deep.Count == 3 && (string)deep[2] == Path.Combine(inside, "a"), null);
+            Directory.Delete(lnk);
+            Chk("deleting the shortcut keeps the files on the other side", !Directory.Exists(lnk) && File.Exists(Path.Combine(outside, "keep.txt")), null);
+        }
+        finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+
+        long r1 = 0, r2 = 0; object[] a1 = { r1 }, a2 = { r2 }; long h1 = (long)M("BenchCanvas", "Sample", 1).Invoke(null, a1), h2 = (long)M("BenchCanvas", "Sample", 1).Invoke(null, a2);
+        Chk("CPU test: the fixed sample gives the same result", h1 == h2 && (long)a1[0] == (long)a2[0] && (long)a1[0] > 2048, (long)a1[0] + " rays");
+        IntPtr a0 = System.Runtime.InteropServices.Marshal.AllocHGlobal(1 << 20), b0 = System.Runtime.InteropServices.Marshal.AllocHGlobal(1 << 20);
+        try
+        {
+            Call("Bench", "SsdRef", a0); Call("Bench", "SsdRef", b0); Func<bool> same = delegate { return (bool)Call("Bench", "SsdBlockOk", b0, a0); };
+            bool eq = same(); byte old = System.Runtime.InteropServices.Marshal.ReadByte(b0, 777777); System.Runtime.InteropServices.Marshal.WriteByte(b0, 777777, (byte)(old ^ 1)); bool one = same(); System.Runtime.InteropServices.Marshal.WriteByte(b0, 777777, old);
+            byte[] pg = new byte[4096]; System.Runtime.InteropServices.Marshal.Copy(a0, pg, 0, 4096); System.Runtime.InteropServices.Marshal.Copy(pg, 0, new IntPtr(b0.ToInt64() + 40 * 4096), 4096);
+            Chk("SSD test: one wrong bit in 1 MB is found, a random 4K write is accepted", eq && !one && same(), null);
+        }
+        finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(a0); System.Runtime.InteropServices.Marshal.FreeHGlobal(b0); }
+        Chk("GPU test: driver crash recognized", (bool)Call("Bench", "IsLost", "Present failed (0x887A0005, device removed 0x887A0006)") && (bool)Call("Bench", "IsLost", "vkQueueSubmit failed (VkResult -4)") && !(bool)Call("Bench", "IsLost", "vkCreateInstance failed (VkResult -9)"), null);
+
+        System.Globalization.CultureInfo ci = System.Threading.Thread.CurrentThread.CurrentCulture; string us, br;
+        try { System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US"); us = (string)Call("TimerRes", "Ms", (uint)5000); System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("pt-BR"); br = (string)Call("TimerRes", "Ms", (uint)156250); }
+        finally { System.Threading.Thread.CurrentThread.CurrentCulture = ci; }
+        Chk("timer names in the Windows number format", us == "0.5 ms" && br == "15,625 ms", us + " / " + br);
+        List<string[]> ser = new List<string[]> { new string[] { "GeForce 10 Series", "101" }, new string[] { "GeForce 10 Series (Notebooks)", "102" } };
+        foreach (Type t in A.GetTypes())
+        {
+            MethodInfo m = t.GetMethod("NvOrder", BindingFlags.Static | BindingFlags.NonPublic); if (m == null) continue;
+            List<string[]> nb = (List<string[]>)m.Invoke(null, new object[] { ser, true }), dk = (List<string[]>)m.Invoke(null, new object[] { ser, false });
+            Chk("NVIDIA driver: laptop series first on a laptop", nb[0][1] == "102" && dk[0][1] == "101" && nb.Count == 2 && dk.Count == 2, nb[0][0]);
+        }
+        object d = Activator.CreateInstance(Ty("DiskInfo"), true); Type at = Ty("DiskInfo").GetNestedType("Attr"); object x = Activator.CreateInstance(at);
+        at.GetField("Id").SetValue(x, 187); at.GetField("Val").SetValue(x, 99); at.GetField("Raw").SetValue(x, 3L); IList smart = (IList)Ty("DiskInfo").GetField("Smart").GetValue(d); smart.Add(x);
+        object[] jd = { false, false }; Ty("DiskInfo").GetMethod("Judge").Invoke(d, jd); bool w187 = (bool)jd[1]; at.GetField("Id").SetValue(x, 199); Ty("DiskInfo").GetMethod("Judge").Invoke(d, jd);
+        Chk("disk health: uncorrectable errors count, cable errors only warn on their line", w187 && !(bool)jd[1] && (int)Ty("DiskInfo").GetMethod("RowWarns").Invoke(d, null) == 1, null);
+        object pr = Activator.CreateInstance(Ty("AffPreset")); Ty("AffPreset").GetField("Boost").SetValue(pr, 0);
+        Chk("affinity: a rule with only priority boost has a summary", (string)Call("AffStore", "Summary", pr) == "Priority boost off", (string)Call("AffStore", "Summary", pr));
+        Chk("shortcut of a card that left the PC: message", ((string)Call("OcShortcut", "NotFound", "RTX 9")).Contains("RTX 9"), null);
+    }
+
     // v1.70: list of applications and where the .exe of the ones without an installer is
     static void Aplicativos()
     {
@@ -281,7 +335,7 @@ class Testes
             try { new System.Text.RegularExpressions.Regex(rx); } catch (Exception) { bad += "regex of " + n + "; "; }
             string[] l = (string[])t.GetField("Links").GetValue(a); if (l != null) foreach (string e in l) { links++; if (e.IndexOf(".exe|") < 1) bad += "shortcut of " + n + "; "; }
         }
-        Chk("applications: names, ids, categories and detection", apps.Length >= 206 && cats.Length == 11 && links == 5 && bad.Length == 0, apps.Length + " applications " + bad);
+        Chk("applications: names, ids, categories and detection", apps.Length >= 206 && cats.Length == 11 && links == 11 && bad.Length == 0, apps.Length + " applications " + bad);
 
         string dir = Path.Combine(Path.GetTempPath(), "bt-test-" + Guid.NewGuid().ToString("N")), sfx = "_Microsoft.Winget.Source_8wekyb3d8bbwe";
         FieldInfo roots = Ty("AppLinks").GetField("Roots"); object old = roots.GetValue(null);
@@ -297,6 +351,18 @@ class Testes
             Chk("program found in the 4 kinds of folder", find("mersenne.prime95", "prime95.exe") == p95 && find("CGSecurity.TestDisk", "qphotorec_win.exe") == pr && find("GodotEngine.GodotEngine", "Godot_v*.exe") == gd, find("GodotEngine.GodotEngine", "Godot_v*.exe"));
             Chk("two versions: the newest one", find("Genymobile.scrcpy", "scrcpy.exe") == sc, find("Genymobile.scrcpy", "scrcpy.exe"));
             Chk("package not installed: nothing", find("Rufus.Rufus", "rufus*.exe") == null, null);
+            // v1.71: the six older applications that winget only unpacks (file names from the official manifests)
+            string[][] six = { new string[] { "OCBase.OCCT.Personal", "OCCT.exe", "" }, new string[] { "Maxon.CinebenchR23", "Cinebench.exe", "" }, new string[] { "Rufus.Rufus", "rufus.exe", "" },
+                new string[] { "Ventoy.Ventoy", "ventoy-1.1.18/Ventoy2Disk.exe", "ventoy-1.1.18/altexe/Ventoy2Disk_X64.exe" }, new string[] { "Microsoft.Sysinternals.ProcessExplorer", "procexp64.exe", "procexp64a.exe" },
+                new string[] { "Microsoft.Sysinternals.Autoruns", "Autoruns64.exe", "autorunsc64.exe" } };
+            string miss = "";
+            foreach (string[] s in six)
+            {
+                string want = mk((s[0].StartsWith("Rufus") ? "user/" : "pf/") + s[0] + sfx + "/" + s[1]); if (s[2].Length > 0) mk("pf/" + s[0] + sfx + "/" + s[2]);   // Rufus: installed before, in the account folder
+                string pat = null; foreach (object a in apps) if ((string)a.GetType().GetField("Id").GetValue(a) == s[0]) { string[] l = (string[])a.GetType().GetField("Links").GetValue(a); if (l != null) pat = l[0].Substring(0, l[0].IndexOf('|')); }
+                if (pat == null || find(s[0], pat) != want) miss += s[0] + " ";
+            }
+            Chk("OCCT, Cinebench R23, Rufus, Ventoy, Process Explorer, Autoruns: right program", miss.Length == 0, miss);
         }
         finally { roots.SetValue(null, old); try { Directory.Delete(dir, true); } catch (Exception) { } }
     }

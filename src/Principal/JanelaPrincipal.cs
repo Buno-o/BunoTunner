@@ -192,7 +192,13 @@ namespace BunoTunner
                 try { File.Delete(Application.ExecutablePath + ".old"); } catch (Exception) { }
                 bool trayStart = false;
                 foreach (string a in Environment.GetCommandLineArgs()) if (a == "--tray") trayStart = true;
-                if (trayStart && tray != null && Settings.Get("tray", "1") == "1") Hide(); else ForceFront();
+                if (trayStart && tray != null && Settings.Get("tray", "1") == "1") Hide();
+                else
+                {
+                    ForceFront();
+                    // v1.71: com a janela ja aberta (antes vinha primeiro, ate ao iniciar com o Windows na bandeja) e com a instalacao automatica
+                    BeginInvoke(new Action(delegate { try { PawnIo.CheckAtStartup(this); } catch (Exception) { } }));
+                }
                 StartGpuExtras();
                 ramPage.LoadAsync();
                 // WMI e lento: coleta a CPU em segundo plano para nao travar a janela
@@ -212,7 +218,7 @@ namespace BunoTunner
             if (cmb.Items.Count > 0) cmb.SelectedIndex = PreferredGpu();   // v1.57: a dedicada primeiro
             else
             {
-                MessageBox.Show("No graphics card was detected.\nRun as administrator and check the libs folder.", "BunoTunner");
+                MessageBox.Show("No graphics card was detected.\nInstall or update the graphics driver and open BunoTunner as administrator.", "BunoTunner");
             }
 
             timer.Interval = 1000;
@@ -363,16 +369,20 @@ namespace BunoTunner
         {
             if (cur == null || !cur.Nv) return;
             int mn = UI.Int(core ? txLockC1 : txLockM1, 0), mx = UI.Int(core ? txLockC2 : txLockM2, 0);
-            if (mn <= 0 || mx < mn) { lblOcMsg.Text = "Enter valid min and max."; return; }
+            if (mn <= 0 || mx < mn) { lblOcMsg.ForeColor = Xp.Bad; lblOcMsg.Text = "Enter valid min and max."; return; }
             int r = core ? Nvml.LockGpu(cur.H, (uint)mn, (uint)mx) : Nvml.LockMem(cur.H, (uint)mn, (uint)mx);
-            lblOcMsg.Text = r == 0 ? "Clock locked." : "Failed: " + Nvml.Err(r);
+            lblOcMsg.ForeColor = r == 0 ? Xp.Good : Xp.Bad;   // v1.71: a cor ficava a da mensagem anterior
+            lblOcMsg.Text = r == 0 ? (core ? "Core" : "Memory") + " clock locked." : "Failed: " + Nvml.Err(r);
         }
 
         void UnlockClocks()
         {
             if (cur == null || !cur.Nv) return;
             int a = Nvml.UnlockGpu(cur.H), b = Nvml.UnlockMem(cur.H);
-            lblOcMsg.Text = (a == 0 || b == 0) ? "Clocks unlocked." : "Failed: " + Nvml.Err(a);
+            // v1.71: dizia "unlocked" com so uma das duas liberada. Placa que nao tem um dos bloqueios (nao suportado) nao conta como falha
+            bool na = a == NvOc.NvNotSup, nb = b == NvOc.NvNotSup, ok = (a == 0 && (b == 0 || nb)) || (na && b == 0);
+            lblOcMsg.ForeColor = ok ? Xp.Good : Xp.Bad;
+            lblOcMsg.Text = ok ? "Clocks unlocked." : a == 0 ? "Core clock unlocked; memory clock failed: " + Nvml.Err(b) : b == 0 ? "Memory clock unlocked; core clock failed: " + Nvml.Err(a) : "Failed: " + Nvml.Err(na ? b : a);
         }
 
         // Configura um slider a partir da capacidade lida do driver
@@ -416,17 +426,17 @@ namespace BunoTunner
         {
             GpuOc oc = cur == null ? null : cur.Oc;
             if (oc == null) { lblOcMsg.ForeColor = Xp.Bad; lblOcMsg.Text = "Overclock unavailable for this GPU. " + (cur != null ? cur.OcWhy : ""); return; }
+            if (!Instalacao.IsInstalled) { Instalacao.PedirInstalar(this); return; }   // v1.60: atalhos de OC so com o programa instalado (v1.71: avisa antes de pedir o nome)
             OcShortcut.Profile p = new OcShortcut.Profile();
             p.Gpu = cur.Name;
             if (oc.Core.Ok) p.Core = slCore.Value;
             if (oc.Mem.Ok) p.Mem = slMem.Value;
-            if (oc.Power.Ok) p.Pow = slPow.Value;
+            if (oc.Power.Ok) { p.Pow = slPow.Value; if (oc.Power.Unit.Length > 0) p.PowUnit = oc.Power.Unit; }
             if (oc.Temp.Ok) p.Temp = slTemp.Value;
             string def = "OC " + Brands.Short(cur.Name, Brands.Gpu(cur.Name, "")) + (p.Core.HasValue ? " " + (p.Core.Value >= 0 ? "+" : "") + p.Core.Value : "") + (p.Mem.HasValue ? " " + (p.Mem.Value >= 0 ? "+" : "") + p.Mem.Value : "");
             string name = PromptForm.Ask(this, "Create OC shortcut", "Shortcut name (shown under the desktop icon):" + "\n" + p.Summary(), def);
             if (string.IsNullOrEmpty(name)) return;
             p.Name = name;
-            if (!Instalacao.IsInstalled) { Instalacao.PedirInstalar(this); return; }   // v1.60: atalhos de OC so com o programa instalado
             bool ok; string r = OcShortcut.Create(p, out ok);
             lblOcMsg.ForeColor = ok ? Xp.Good : Xp.Bad; lblOcMsg.Text = r;
         }
@@ -437,11 +447,11 @@ namespace BunoTunner
             if (p == null) return;
             Gpu g = OcShortcut.Pick(SensorHub.Gpus, p.Gpu);
             bool bad = true; string r;
-            if (g == null) r = "No graphics card with overclock available was found.";
+            if (g == null) r = OcShortcut.NotFound(p.Gpu);
             else r = OcShortcut.ApplyTo(g, p, out bad);
             if (g != null && g == cur) { try { LoadOc(); } catch (Exception) { } }
             lblOcMsg.ForeColor = bad ? Xp.Bad : Xp.Good; lblOcMsg.Text = "Shortcut \"" + p.Name + "\": " + r;
-            try { if (tray != null && tray.Visible) tray.ShowBalloonTip(4000, "OC applied: " + p.Name, r.Length > 240 ? r.Substring(0, 240) : r, bad ? ToolTipIcon.Warning : ToolTipIcon.Info); } catch (Exception) { }
+            try { if (tray != null && tray.Visible) tray.ShowBalloonTip(4000, (g == null || (bad && r.IndexOf(": OK", StringComparison.Ordinal) < 0) ? "OC NOT applied: " : bad ? "OC applied with warnings: " : "OC applied: ") + p.Name, r.Length > 240 ? r.Substring(0, 240) : r, bad ? ToolTipIcon.Warning : ToolTipIcon.Info); } catch (Exception) { }
         }
 
         void ResetOc()
@@ -589,7 +599,7 @@ namespace BunoTunner
 
         // um cartao por teste (grade de 2 colunas): icone que inicia/para, descricao, duracao e opcoes do teste
         static readonly int[] BenchPos = { 1, 0, 4, 2, 3 };   // posicao de cada teste (indice: 0 GPU, 1 CPU, 2 FPU, 3 RAM, 4 SSD) -> CPU, GPU, RAM, SSD, FPU
-        XpGroup BenchBlock(int k, string title, string desc, string icon, string tipText, int descW = 300)
+        XpGroup BenchBlock(int k, string title, string desc, string icon, string tipText, int descW = 300, int descH = 46)
         {
             XpGroup g = new XpGroup(); g.Title = title; g.SetBounds(0, BenchPos[k] * 74, 676, 70);
             XpIconButton b = new XpIconButton(icon, 48); b.Location = new Point(12, 19); b.Badge = 1;
@@ -598,7 +608,7 @@ namespace BunoTunner
             tip.SetToolTip(b, tipText);
             g.Controls.Add(b); bBtn[k] = b;
             Label d = UI.Lbl(g, desc, 72, 20, Xp.Ui, Xp.Dim);
-            d.AutoSize = false; d.SetBounds(72, 20, descW, 46);
+            d.AutoSize = false; d.SetBounds(72, 20, descW, descH);
             cbDurK[k] = Combo(g, 448, 20, 110, "30 s", "1 min", "5 min", "10 min", "Until stopped"); cbDurK[k].SelectedIndex = 1; cbDurK[k].Visible = false;   // duracao removida da tela: CPU/FPU/RAM/GPU rodam 1 min, o SSD termina sozinho
             return g;
         }
@@ -621,7 +631,7 @@ namespace BunoTunner
         {
             Panel p = new Panel(); p.Dock = DockStyle.Fill;
 
-            XpGroup gG = BenchBlock(0, "GPU  -  3D render (FurMark style)", "OpenGL, Vulkan or DirectX 12 window with a filament ball and shader; shows the FPS. Close the window to stop the test.", "gpu", "Start / stop the GPU stress");
+            XpGroup gG = BenchBlock(0, "GPU  -  3D render (FurMark style)", "OpenGL, Vulkan or DirectX 12 window with a filament ball; shows the FPS. Close the window to stop.", "gpu", "Start / stop the GPU stress", 306, 30);
             UI.Lbl(gG, "API:", 384, 24);
             cbBApi = Combo(gG, 448, 20, 110, "OpenGL", "Vulkan", "DirectX 12"); { int ai; if (!int.TryParse(Settings.Get("benchApi", "0"), out ai) || ai < 0 || ai > 2) ai = 0; cbBApi.SelectedIndex = ai; }
             tip.SetToolTip(cbBApi, "Graphics API of the render. Vulkan and DirectX 12 run in a separate process (if the driver fails, BunoTunner stays open) and open on the selected card. FPS is only comparable within the same API: OpenGL usually gives much lower FPS than Vulkan and DirectX 12 in the same scene.");
@@ -678,6 +688,7 @@ namespace BunoTunner
             XpGroup gK = new XpGroup(); gK.Title = "Controls and safety"; gK.SetBounds(0, 376, 676, 56);
             chkBSafe = UI.Opt(gK, "Stop if above", 12, 28, 150, false); chkBSafe.Checked = true;
             txBTemp = UI.Txt(gK, 168, 25, 40, "95");
+            txBTemp.Box.Leave += delegate { txBTemp.Text = BenchLimit().ToString(); };
             UI.Lbl(gK, "\u00B0C", 212, 29);
             pbBench = new XpProgress(); pbBench.SetBounds(300, 29, 364, 18);
             btnBSeq = UI.Btn(gK, "Run sequence (CPU, FPU, RAM, GPU)", 12, 170, 316, delegate { ToggleSeq(); });
@@ -803,6 +814,25 @@ namespace BunoTunner
             cbBThrF.Enabled = !run; cbBThr.Enabled = !run; cbBFur.Enabled = !run; cbBApi.Enabled = !run; cbBRam.Enabled = !run; cbBDrive.Enabled = !run; cbBSize.Enabled = !run; cbBPass.Enabled = !run;
         }
 
+        // v1.71: limite de temperatura em uso: enquanto o numero esta sendo digitado ("9" a caminho de "90") vale o ultimo valido
+        int bLimit = 95;
+        int BenchLimit() { int v = UI.Int(txBTemp, 0); if (v >= 40 && v <= 115) bLimit = v; return bLimit; }
+        // discos fisicos do drive em teste, para ler a temperatura DELE (antes era a do primeiro disco do PC)
+        List<int> bDisks = new List<int>();
+        static int DiskNumber(Sn s)
+        {
+            // identificador da biblioteca: "/nvme/0", "/ssd/1", "/hdd/2" (o ultimo numero e o do disco no Windows)
+            try { string id = s.Ls == null ? "" : s.Ls.Hardware.Identifier.ToString(); int n; return int.TryParse(id.Substring(id.LastIndexOf('/') + 1), out n) ? n : -1; } catch (Exception) { return -1; }
+        }
+        // configuracao do teste em andamento: a "Variation" so compara com uma corrida igual
+        class BTag { public double Avg; public string Cfg; }
+        string BenchCfg()
+        {
+            string c = bKind + "|" + bU + "|";
+            if (bKind == 0) return c + (bExt ? cbBApi.SelectedIndex + "|" + cbBFur.SelectedIndex : "OpenCL") + "|" + Bench.GpuName;
+            if (bKind == 4) return c + (cbBDrive.SelectedItem as string) + "|" + cbBSize.SelectedIndex;
+            return bKind == 3 ? c : c + cbBThr.SelectedIndex;
+        }
         void ToggleBench(int pick)
         {
             if (bRunning) { StopBench("Interrupted by the user."); return; }
@@ -833,6 +863,7 @@ namespace BunoTunner
             {
                 if (drive == null) { BenchAviso("No drive available for the SSD test.", true); return; }
             }
+            bDisks = kind == 4 && drive.Length > 0 ? StoragePage.VolumeDisks(drive.Substring(0, 1)) : new List<int>();
             BenchSave(kind); bGlChecked = false;
             string gname = cur != null ? cur.Name : null; Bench.GpuName = gname ?? "";
             bExt = kind <= 2; bU = BUnit[kind]; bSc = BScale[kind];
@@ -840,7 +871,7 @@ namespace BunoTunner
             bFallback = delegate { Bench.Start(kind, thr, ramPct, drive, mb, gname); };
             if (bExt)
             {
-                Bench.Stop = false; Th.Interlocked.Exchange(ref Bench.Counter, 0); Th.Interlocked.Exchange(ref Bench.Errors, 0); Bench.Extra = ""; Bench.Fail = null;
+                Bench.Stop = false; Th.Interlocked.Exchange(ref Bench.Counter, 0); Th.Interlocked.Exchange(ref Bench.Errors, 0); Bench.Extra = ""; Bench.Fail = null; Bench.Note = null; Bench.DriverLost = false;
             }
             else Bench.Start(kind, thr, ramPct, drive, mb, gname);
             bKind = kind; bRunning = true; bStart = DateTime.UtcNow; bLastT = bStart; bLast = 0;
@@ -881,8 +912,15 @@ namespace BunoTunner
                 int? t = cur == null ? null : cur.Temp();
                 return t.HasValue ? (float?)t.Value : null;
             }
-            string pre = kind == 4 ? "Storage" : "Processor";
-            string[] names = kind == 4 ? new string[] { "" } : new string[] { "Package", "Tdie", "Tctl", "Core Max", "Core", "" };
+            if (kind == 4)
+            {
+                // sem saber qual e o disco (RAM Disk, Storage Spaces): sem leitura, em vez da temperatura de outro
+                foreach (Sn s in SensorHub.PcSensors)
+                    if (s.Group.StartsWith("Storage") && s.Type == "Temperature" && s.IsRealTemp && s.Last.HasValue && bDisks.Contains(DiskNumber(s))) return s.Last;
+                return null;
+            }
+            string pre = "Processor";
+            string[] names = new string[] { "Package", "Tdie", "Tctl", "Core Max", "Core", "" };
             foreach (string nm in names)
                 foreach (Sn s in SensorHub.PcSensors)
                     if (s.Group.StartsWith(pre) && s.Type == "Temperature" && s.IsRealTemp && s.Last.HasValue && s.Name.IndexOf(nm, StringComparison.OrdinalIgnoreCase) >= 0)
@@ -912,6 +950,14 @@ namespace BunoTunner
             }
             if (bExt && bKind == 0 && rf != null && rf.Gl != null && rf.Gl.State == 2)
             {
+                // v1.71: ja tinha desenhado e parou = o driver caiu (ou o render quebrou) NO MEIO do teste: o teste falhou. Antes trocava para o
+                // OpenCL e podia terminar em "Done." com 0 erros. A troca continua so para quem nem consegue abrir
+                if (Th.Interlocked.Read(ref Bench.Counter) > 0)
+                {
+                    string why = rf.Gl.ApiName + ": " + rf.Gl.Error; Bench.DriverLost = Bench.IsLost(rf.Gl.Error);
+                    StopBench(BEndFail + (Bench.DriverLost ? "the graphics driver stopped responding during the test (" : "the render stopped during the test (") + why + ")");
+                    return;
+                }
                 bExt = false; bU = BUnit[0]; bSc = BScale[0]; bLast = 0; bLastT = DateTime.UtcNow;
                 if (rf.Cv != null) rf.Cv.Unit = bU;
                 lblBMsg.Text = rf.Gl.ApiName + " unavailable (" + rf.Gl.Error + "): using the OpenCL test."; bNote = lblBMsg.Text;
@@ -932,18 +978,18 @@ namespace BunoTunner
             foreach (Series se in grBench.Items)
             {
                 if (!se.Sn.Last.HasValue) continue;
-                se.V.Add(se.Sn.Last.Value);
-                if (se.V.Count > XpGraph.Store) se.V.RemoveAt(0);
+                se.Add(se.Sn.Last.Value, now);
             }
             grBench.Invalidate();
             if (elapsed > 1.5) { bSum += rate; bSq += rate * rate; bN++; if (rate > bPeak) bPeak = rate; }
 
             string u = bU;
+            if (Bench.Note != null) { bNote = Bench.Note; Bench.Note = null; BenchAvisoDepois(bNote); }
             long errs = Th.Interlocked.Read(ref Bench.Errors);
             if (rf != null && !rf.IsDisposed)
             {
                 rf.Text = "BunoTunner - " + BName[bKind] + ": " + rate.ToString("0.0") + " " + bU + " (Esc closes and stops)"; rf.Invalidate(new Rectangle(0, 0, rf.Width, 32));
-                rf.Cv.Rate = rate; rf.Cv.Temp = t.HasValue ? t.Value : double.NaN; rf.Cv.Elapsed = elapsed; rf.Cv.Errors = errs; rf.Cv.Extra = Bench.Extra;
+                rf.Cv.Rate = rate; rf.Cv.Temp = t.HasValue ? t.Value : double.NaN; rf.Cv.Elapsed = elapsed; rf.Cv.Errors = errs; rf.Cv.Extra = Bench.Extra; rf.Cv.WErr = Whea.Ok ? Whea.Count : -1;
             }
             SetRate(rate.ToString("0.0") + " " + u);
             lblBAvg.Text = bN > 0 ? (bSum / bN).ToString("0.0") + " " + u : "-";
@@ -953,7 +999,8 @@ namespace BunoTunner
             // v1.66: "Erros: 0 no calculo | 0 do Windows (WHEA)" (sem leitura do log do Windows = so o calculo)
             if (errs > 0 && bFirstErr < 0) bFirstErr = (int)elapsed;
             bool wok = Whea.Ok; int wn = wok ? Whea.Count : 0;
-            string et = errs + " in the calculation" + (wok ? "  |  " + wn + " from Windows (WHEA)" : "");
+            // v1.71: o teste de GPU nao confere contas: so os erros do Windows
+            string et = bKind == 0 ? (wok ? wn + " from Windows (WHEA)" : "-") : errs + " in the calculation" + (wok ? "  |  " + wn + " from Windows (WHEA)" : "");
             if (lblBErr.Tag as string != et) { lblBErr.Tag = et; lblBErr.Text = et; }
             lblBErr.ForeColor = errs > 0 || wn > 0 ? Xp.Bad : Xp.Text;
             int es = (int)elapsed;
@@ -973,7 +1020,7 @@ namespace BunoTunner
 
             if (bKind == 1 && rf != null && rf.Cv != null && rf.Cv.LastPassSec > 0) { bCpuTime = rf.Cv.LastPassSec; StopBench(BEndOk); return; }
             if (Bench.Fail != null) { StopBench(BEndFail + Bench.Fail); return; }
-            if (chkBSafe.Checked && t.HasValue && t.Value >= UI.Int(txBTemp, 95)) { bTempHit = true; StopBench("Stopped for safety: temperature of " + t.Value.ToString("0") + " \u00B0C."); return; }
+            if (chkBSafe.Checked && t.HasValue && t.Value >= BenchLimit()) { bTempHit = true; StopBench("Stopped for safety: temperature of " + t.Value.ToString("0") + " \u00B0C."); return; }
             if (bDurSec > 0 && elapsed >= bDurSec) { StopBench(BEndOk); return; }
             if (elapsed > 3 && !bExt && !Bench.Alive) { StopBench((bKind == 4 && Bench.SsdDone) || (bKind == 3 && bRamTarget > 0 && Bench.RamPassesDone >= bRamTarget) ? BEndOk : "Test ended."); return; }
         }
@@ -981,11 +1028,11 @@ namespace BunoTunner
         string BenchDelta()
         {
             if (bN < 1) return "-";
-            double avg = bSum / bN;
+            double avg = bSum / bN; string cfg = BenchCfg();
             foreach (ListViewItem x in lvBench.Items)
-                if (x.SubItems[0].Text == BName[bKind] && x.Tag is double)
+                if (x.Tag is BTag && ((BTag)x.Tag).Cfg == cfg)
                 {
-                    double pv = (double)x.Tag;
+                    double pv = ((BTag)x.Tag).Avg;
                     if (pv > 0) { double d = (avg - pv) / pv * 100; return (d >= 0 ? "+" : "") + d.ToString("0.0") + "%"; }
                 }
             return "-";
@@ -1020,9 +1067,9 @@ namespace BunoTunner
             ListViewItem it = new ListViewItem(new string[] {
                 BName[bKind], ((int)el) + " s",
                 bN > 0 ? (bSum / bN).ToString("0.0") + " " + u : "-", bPeak.ToString("0.0") + " " + u,
-                errs.ToString(), bTempMax > 0 ? bTempMax.ToString("0") : "-", BenchStab(), BenchDelta() });
-            if (errs > 0) it.ForeColor = Xp.Bad;
-            it.Tag = bN > 0 ? bSum / bN : 0.0;
+                bKind == 0 ? "-" : errs.ToString(), bTempMax > 0 ? bTempMax.ToString("0") : "-", BenchStab(), BenchDelta() });
+            if (errs > 0 || (bKind == 0 && Bench.DriverLost)) it.ForeColor = Xp.Bad;
+            it.Tag = new BTag { Avg = bN > 0 ? bSum / bN : 0.0, Cfg = BenchCfg() };
             lvBench.Items.Insert(0, it);
             if (wasRun && msg.StartsWith(BEndOk)) { try { System.Media.SystemSounds.Asterisk.Play(); } catch (Exception) { } }
             if (bKind == 1 && bN > 0) msg += "  CPU score: " + (bSum / bN * 100).ToString("0") + " pts (" + (cbBThr.SelectedIndex == 2 ? "1 thread" : "multi") + ").";
@@ -1127,6 +1174,7 @@ namespace BunoTunner
             else if (fail) { r.State = 3; r.Why = msg.Length > BEndFail.Length ? msg.Substring(BEndFail.Length) : ""; }
             else if (okEnd || bSemFim) r.State = 0;
             else r.State = 1;
+            r.DriverLost = bKind == 0 && fail && Bench.DriverLost;
             string u = bU, avg = bN > 0 ? (bSum / bN).ToString("0.0") : "-", pk = bPeak.ToString("0.0");
             string thr = (cbBThr.SelectedIndex == 2 ? "1 thread" : cbBThr.SelectedIndex == 1 ? "half of the threads" : "all threads");
             switch (bKind)
@@ -1161,7 +1209,8 @@ namespace BunoTunner
                         for (int k = 0; k < 4; k++)
                             if (Bench.SsdMbs[k * 2] > 0 || Bench.SsdMbs[k * 2 + 1] > 0)
                                 r.Extra.Add(new string[] { Bench.SsdNames[k] + ":", Bench.SsdMbs[k * 2].ToString("0") + " / " + Bench.SsdMbs[k * 2 + 1].ToString("0") + " MB/s  (" + "read / write)" });
-                        if (Bench.SsdDone) { r.SsdDrive = drv; r.SsdMb = Bench.SsdMb; }
+                        if (Bench.SsdDone) { r.SsdDrive = drv; r.SsdMb = Bench.SsdMb; r.SsdAll = Bench.SsdVerMb >= Bench.SsdMb; }
+                        if (Bench.SsdVerMb > 0) r.Extra.Add(new string[] { "Data checked:", Bench.SsdVerMb.ToString("N0") + " of " + Bench.SsdMb.ToString("N0") + " MB" });
                         break;
                     }
             }
@@ -1172,7 +1221,7 @@ namespace BunoTunner
                 if (m > 0) { double vr = 100 * sd / m; r.Variation = vr.ToString("0.0") + " %"; r.VarWarn = vr >= 10; }
             }
             r.TempCap = (bKind == 0 ? "Maximum GPU temperature:" : bKind == 4 ? "Maximum drive temperature:" : "Maximum CPU temperature:");
-            r.TempRead = bTempMax > 0; r.TempMax = bTempMax; r.SafeOn = chkBSafe.Checked; r.TempLimit = UI.Int(txBTemp, 95); r.TempHit = bTempHit;
+            r.TempRead = bTempMax > 0; r.TempMax = bTempMax; r.SafeOn = chkBSafe.Checked; r.TempLimit = BenchLimit(); r.TempHit = bTempHit;
             r.CalcErrors = errs; r.FirstErrSec = bFirstErr; r.VerifyErrors = bKind == 3 || bKind == 4;
             return r;
         }
@@ -1182,7 +1231,7 @@ namespace BunoTunner
             if (r.WheaOk)
             {
                 if (r.WheaCount > 0)
-                    endMsg += r.CalcErrors == 0 ? "  The calculation passed, but Windows logged " + r.WheaSummary + " during the test: unstable."
+                    endMsg += r.CalcErrors == 0 ? (r.Kind == 0 ? "  During the test" : "  The calculation passed, but") + " Windows logged " + r.WheaSummary + (r.Kind == 0 ? "" : " during the test") + ": unstable."
                                                 : "  Windows also logged " + r.WheaSummary + ".";
                 else if (r.State == 0 && r.CalcErrors == 0) endMsg += "  Passed: 0 hardware errors from Windows.";
             }
@@ -1279,8 +1328,8 @@ namespace BunoTunner
                     if (s.Group.Contains("Thermal zone")) acpi = true; else drv = true;
                 }
             if (drv) return "OK - sensor driver working";
-            if (acpi) return "Driver WITHOUT CPU reading (Memory integrity/Defender?) - using Windows thermal zone";
-            return "No temperature reading - see the README (driver blocked?)";
+            if (acpi) return (PawnIo.Installed() ? "The driver is not reading this CPU" : "PawnIO is not installed") + " - using the Windows thermal zone (open Sensors for help)";
+            return PawnIo.Installed() ? "No temperature reading (open Sensors for help)" : "No temperature reading: PawnIO is not installed (\"Install PawnIO\" button at the top)";
         }
 
         void UpdateCpuLive()

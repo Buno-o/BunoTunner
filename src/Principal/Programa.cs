@@ -178,7 +178,8 @@ namespace BunoTunner
             try
             {
                 string[] ca = Environment.GetCommandLineArgs();
-                for (int i = 1; i + 1 < ca.Length; i++) if (ca[i] == "--restart") { int pid; if (int.TryParse(ca[i + 1], out pid)) try { using (Process rp = Process.GetProcessById(pid)) rp.WaitForExit(8000); } catch (Exception) { } }
+                for (int i = 1; i + 1 < ca.Length; i++) if (ca[i] == "--restart") { int pid; if (int.TryParse(ca[i + 1], out pid)) try { using (Process rp = Process.GetProcessById(pid)) rp.WaitForExit(60000);   // v1.71: fechar pode passar de 8 s (sensores, ventoinhas); antes o novo desistia por ver o antigo aberto, e o programa nao voltava
+                    } catch (Exception) { } }
             }
             catch (Exception) { }
             AppDomain.CurrentDomain.AssemblyResolve += Resolve;
@@ -273,8 +274,7 @@ namespace BunoTunner
                 Xp.SetTheme(Xp.IdOf(Settings.Get("theme", "luna")));
                 try { XFastRam.Housekeeping(); } catch (Exception) { }
                 Application.EnableVisualStyles();
-                try { PawnIo.CheckAtStartup(null); } catch (Exception) { }
-                Startup.Mark("theme and PawnIO checked");
+                Startup.Mark("theme loaded");
                 Startup.ShowSplash();
                 // v1.59: em segundo plano, mantem a copia protegida das tarefas agendadas atualizada (e migra as tarefas antigas)
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { System.Threading.Thread.Sleep(8000); Instalacao.Manter(); } catch (Exception) { } });
@@ -512,7 +512,12 @@ namespace BunoTunner
                 }
                 catch (Exception)
                 {
-                    try { List<string> l2 = new List<string>(); foreach (KeyValuePair<string, string> p in d) l2.Add(p.Key + "=" + Esc(p.Value)); File.WriteAllLines(path, l2.ToArray(), Encoding.UTF8); } catch (Exception) { }
+                    try { List<string> l2 = new List<string>(); foreach (KeyValuePair<string, string> p in d) l2.Add(p.Key + "=" + Esc(p.Value)); File.WriteAllLines(path, l2.ToArray(), Encoding.UTF8); } catch (Exception)
+                    {
+                        // v1.71: as duas gravacoes falharam (antivirus, disco cheio): a mudanca continua pendente e tenta de novo daqui a 5 s
+                        dirty = true;
+                        try { if (saveTm != null) saveTm.Change(5000, System.Threading.Timeout.Infinite); } catch (Exception) { }
+                    }
                 }
             }
         }

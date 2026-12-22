@@ -61,7 +61,8 @@ namespace BunoTunner
         public static string AttrName(int id) { string s; return AttrNames.TryGetValue(id, out s) ? s : "Attribute"; }
         // v1.52: saude geral como o CrystalDiskInfo: atributo abaixo do limite = Ruim; setores realocados (05), pendentes (C5) e
         // incorrigiveis (C6) acima de 0 = Atencao; NVMe: aviso critico / reserva abaixo do limite = Ruim, erros de midia = Atencao.
-        // Os demais atributos (CRC, timeouts, ECC...) aparecem marcados so na propria linha, sem mudar a saude geral.
+        // v1.71: tambem partida do motor repetida (0A, so HD), erro de ponta a ponta (B8) e erro nao corrigido relatado (BB) = Atencao.
+        // Os demais atributos (CRC do cabo, timeouts, realocacoes...) aparecem marcados so na propria linha, sem mudar a saude geral.
         public void Judge(out bool bad, out bool warn)
         {
             bad = Predict; warn = false; List<string> why = new List<string>();
@@ -70,7 +71,7 @@ namespace BunoTunner
             {
                 if (a.Thr > 0 && a.Val > 0 && a.Val <= a.Thr && a.Id != 190 && a.Id != 194) { bad = true; why.Add(AttrName(a.Id) + " below the threshold"); }
                 long r = RawFor(a);
-                if ((a.Id == 5 || a.Id == 197 || a.Id == 198) && r > 0) { warn = true; why.Add(r.ToString("N0") + " " + AttrName(a.Id).ToLower()); }
+                if ((a.Id == 5 || a.Id == 197 || a.Id == 198 || a.Id == 184 || a.Id == 187 || (a.Id == 10 && !IsSsd)) && r > 0) { warn = true; why.Add(r.ToString("N0") + " " + AttrName(a.Id).ToLower()); }
             }
             if (NvCrit > 0) { bad = true; why.Add("critical warning from the NVMe controller (0x" + NvCrit.ToString("X2") + ")"); }
             if (NvSpare >= 0 && NvSpareThr > 0 && NvSpare < NvSpareThr) { bad = true; why.Add("available spare below threshold"); }
@@ -80,6 +81,9 @@ namespace BunoTunner
             if (!double.IsNaN(Life) && Life < 10) { warn = true; why.Add("little remaining life"); }
             Reason = string.Join("; ", why.ToArray());
         }
+        // atributos que so avisam na linha (a tela diz isso ao lado do "All good")
+        public static bool OnlyRow(int id) { return id == 183 || id == 188 || id == 196 || id == 199; }
+        public int RowWarns() { int n = 0; foreach (Attr a in Smart) if (OnlyRow(a.Id) && RawFor(a) > 0) n++; return n; }
         // valor bruto usado nas regras: 188 (timeouts) junta 3 contadores de 16 bits -> so os 16 bits de baixo; temperatura -> 1o byte; resto -> 32 bits de baixo
         public static long RawFor(Attr a)
         {
@@ -712,7 +716,7 @@ namespace BunoTunner
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool DeviceIoControl(IntPtr h, uint code, IntPtr inBuf, int inSize, IntPtr outBuf, int outSize, out int ret, IntPtr ov);
         [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
         // discos fisicos (numeros) que formam o volume da letra (IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS)
-        static List<int> VolumeDisks(string letter)
+        public static List<int> VolumeDisks(string letter)
         {
             List<int> r = new List<int>();
             IntPtr h = CreateFile(@"\\.\" + letter + ":", 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
@@ -801,7 +805,7 @@ namespace BunoTunner
             int k = 0; foreach (DiskInfo x in disks) { if (x == d) break; if (Util.Norm(x.Name) == n) k++; }
             List<string> groups = new List<string>();
             foreach (Sn s in SensorHub.PcSensors)
-                if (s.Group.StartsWith("Storage") && (Util.Norm(s.Group).Contains(n) || n.Contains(Util.Norm(s.Group.Substring(Math.Min(s.Group.Length, 24))))) && !groups.Contains(s.Group)) groups.Add(s.Group);
+                if (s.Group.StartsWith("Storage") && (Util.Norm(s.Group).Contains(n) || n.Contains(Util.Norm(s.Group.Substring(Math.Min(s.Group.Length, 20))))) && !groups.Contains(s.Group)) groups.Add(s.Group);
             if (groups.Count == 0) return r;
             if (k >= groups.Count) return r;
             string g = groups[k];
@@ -858,7 +862,8 @@ namespace BunoTunner
             string adv; int nk;
             if (h == HRuim) { adv = "WARNING: the disk indicates imminent failure or little remaining life" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Back up NOW and plan the replacement."; nk = 2; }
             else if (h == HAtencao) { adv = "There are signs of wear or errors" + (d.Reason.Length > 0 ? " (" + d.Reason + ")" : "") + ". Keep your backup up to date and keep an eye on it."; nk = 1; }
-            else if (h == HBoa) { adv = d.IsSsd ? "✓ All good. SSDs lose life as data is written; below 10% needs attention." : "✓ All good. On HDDs, watch errors and temperature (ideally below 50 °C)."; nk = 0; }
+            else if (h == HBoa) { adv = d.IsSsd ? "✓ All good. SSDs lose life as data is written; below 10% needs attention." : "✓ All good. On HDDs, watch errors and temperature (ideally below 50 °C)."; nk = 0;
+                int rw = d.RowWarns(); if (rw > 0) adv = "✓ The disk itself is good. " + rw + " attribute(s) marked \"Attention\" below (cable errors, timeouts, reallocation events) only matter if the number keeps growing."; }
             else if (h == "RAM") { adv = "Virtual disk in RAM: very fast, but the content disappears on restart."; nk = 3; }
             else { adv = "Windows did not report S.M.A.R.T. for this disk (common on USB disks and RAID controllers)."; nk = 3; }
             note.Kind = nk; note.Text = adv;
@@ -947,7 +952,7 @@ namespace BunoTunner
                     if (at != null)
                     {
                         if (at.Thr > 0 && at.Val > 0 && at.Val <= at.Thr) st = HRuim;
-                        else if ((id == 5 || id == 10 || id == 183 || id == 184 || id == 187 || id == 188 || id == 196 || id == 197 || id == 198 || id == 199) && DiskInfo.RawFor(at) > 0) st = HAtencao;
+                        else if ((id == 5 || (id == 10 && !d.IsSsd) || id == 184 || id == 187 || id == 197 || id == 198 || DiskInfo.OnlyRow(id)) && DiskInfo.RawFor(at) > 0) st = HAtencao;
                     }
                 }
                 else if (r[2] == "rerr" || r[2] == "werr") st = r[1] == "-" ? "" : r[1] != "0" ? HAtencao : "OK";

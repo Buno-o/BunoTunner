@@ -245,8 +245,16 @@ namespace BunoTunner
                 if (File.Exists(Exe) && Sha256(Exe) == Sha256(cur)) return true;
                 string tmp = Exe + ".new";
                 File.Copy(cur, tmp, true);
-                if (File.Exists(Exe)) File.Move(Exe, old);   // um .exe em uso pode ser renomeado
-                File.Move(tmp, Exe);
+                bool ren = false;
+                if (File.Exists(Exe)) { File.Move(Exe, old); ren = true; }   // um .exe em uso pode ser renomeado
+                try { File.Move(tmp, Exe); }
+                catch (Exception)
+                {
+                    // v1.71: a troca falhou no meio: devolve o que estava instalado (antes ficava sem BunoTunner.exe na pasta)
+                    if (ren) try { if (!File.Exists(Exe)) File.Move(old, Exe); } catch (Exception) { }
+                    try { File.Delete(tmp); } catch (Exception) { }
+                    throw;
+                }
                 try { File.Delete(old); } catch (Exception) { }
                 return true;
             }

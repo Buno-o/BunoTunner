@@ -341,7 +341,7 @@ namespace BunoTunner
                     foreach (string rn in asm.GetManifestResourceNames())
                         if (rn.EndsWith("AmdFamily17.bin", StringComparison.OrdinalIgnoreCase))
                             using (Stream st = asm.GetManifestResourceStream(rn)) { MemoryStream ms = new MemoryStream(); st.CopyTo(ms); blob = ms.ToArray(); }
-                    if (blob == null) { DiagWhy += "the LibreHardwareMonitorLib.dll in the libs folder does not include the PawnIO module (old DLL: update it); "; return false; }
+                    if (blob == null) { DiagWhy += "the sensor library inside this BunoTunner has no PawnIO module for AMD (install the latest BunoTunner version); "; return false; }
                     IntPtr lib = LoadLibraryW(dll);
                     if (lib == IntPtr.Zero) { DiagWhy += "failed to load PawnIOLib.dll; "; return false; }
                     IntPtr po = GetProcAddress(lib, "pawnio_open"), pl = GetProcAddress(lib, "pawnio_load"), px = GetProcAddress(lib, "pawnio_execute");
@@ -812,7 +812,7 @@ namespace BunoTunner
                             if (mi.Name.IndexOf("Smn", StringComparison.OrdinalIgnoreCase) >= 0) ms.Append(mi.Name + " ");
                         sb.AppendLine("  type " + t.FullName + (ms.Length > 0 ? "  [" + ms + "]" : ""));
                     }
-                if (n == 0) sb.AppendLine("  no PawnIO type in the DLL (old DLL: update LibreHardwareMonitorLib.dll)");
+                if (n == 0) sb.AppendLine("  no PawnIO type in the sensor library (install the latest BunoTunner version)");
                 n = 0;
                 foreach (string rn in asm.GetManifestResourceNames())
                     if (rn.IndexOf("Pawn", StringComparison.OrdinalIgnoreCase) >= 0) { if (n++ > 10) break; sb.AppendLine("  feature " + rn); }

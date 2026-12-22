@@ -907,6 +907,8 @@ namespace BunoTunner
         [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate void DUniform2f(int loc, float a, float b);
         [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int DSwapInterval(int i);
 
+        // v1.71: o Windows reiniciou o driver no meio do teste (GL_CONTEXT_LOST); o OpenGL so avisa a quem pergunta
+        static bool GlLost() { for (int i = 0; i < 8; i++) { uint e = glGetError(); if (e == 0x0507) return true; if (e == 0) return false; } return false; }
         public string GlVersion = "", GlVendor = "";   // State, Error, Renderer, Hud e LoadTxt vem de RenderHost
         volatile bool quit;
         public override void StopRender() { quit = true; } volatile int vw = 640, vh = 400;
@@ -976,7 +978,7 @@ namespace BunoTunner
             string ts = double.IsNaN(tmp) ? "--" : tmp.ToString("0");
             int es = hd != null ? (int)hd.Elapsed : 0, tot = hd != null ? (int)hd.Total : 0;
             string tm2 = (es / 60).ToString("00") + ":" + (es % 60).ToString("00") + (tot > 0 ? " / " + (tot / 60).ToString("00") + ":" + (tot % 60).ToString("00") : "");
-            long errs = hd != null ? hd.Errors : 0;
+            string errs = hd != null ? hd.ErrText : "";
             double avgR = hd != null ? hd.Rate : 0;
             using (Graphics g = Graphics.FromImage(hudBmp))
             using (Font fT = new Font("Consolas", 11f, FontStyle.Bold), fS = new Font("Consolas", 8.5f, FontStyle.Bold), fBig = new Font("Consolas", 26f, FontStyle.Bold), fMid = new Font("Consolas", 13f, FontStyle.Bold), fGold = new Font("Consolas", 21f, FontStyle.Bold))
@@ -1024,7 +1026,7 @@ namespace BunoTunner
                     g.DrawString(mm, fS, bR, new RectangleF(0, 130, LW - 8, 16), far);
                     // embaixo, esquerda
                     g.DrawString("THE GOLDEN FURBALL", fGold, bGold, 8, LH - 70);
-                    g.DrawString("Time: " + tm2 + "    Errors: " + errs, fS, bW, 10, LH - 36);
+                    g.DrawString("Time: " + tm2 + "    " + errs, fS, bW, 10, LH - 36);
                     g.DrawString("Average FPS of the test: " + avgR.ToString("0") + "    Load: " + LoadTxt, fS, bW, 10, LH - 21);
                 }
             }
@@ -1291,7 +1293,7 @@ namespace BunoTunner
                         Bench.Extra = rend + "  |  " + LoadTxt + "  |  " + Math.Min(vbos.Count, xtDraw) + " blocks/frame";
                     }
                     frCnt++;
-                    if ((DateTime.UtcNow - frT).TotalSeconds >= 0.5) { fpsNow = frCnt / (DateTime.UtcNow - frT).TotalSeconds; frCnt = 0; frT = DateTime.UtcNow; }
+                    if ((DateTime.UtcNow - frT).TotalSeconds >= 0.5) { fpsNow = frCnt / (DateTime.UtcNow - frT).TotalSeconds; frCnt = 0; frT = DateTime.UtcNow; if (GlLost()) throw new Exception("OpenGL context lost"); }
                     if (hudOk)
                     {
                         try
@@ -1459,14 +1461,14 @@ namespace BunoTunner
             Graphics g = e.Graphics; g.Clear(Color.Black);
             using (Pen p = new Pen(Color.FromArgb(70, 60, 30))) g.DrawLine(p, 0, 0, Width, 0);
             Color grey = Color.FromArgb(170, 170, 170);
-            double tmp = cv != null ? cv.Temp : double.NaN; int es = cv != null ? (int)cv.Elapsed : 0;
-            string tm2 = (es / 60).ToString("00") + ":" + (es % 60).ToString("00");
+            double tmp = cv != null ? cv.Temp : double.NaN; int es = cv != null ? (int)cv.Elapsed : 0, tot = cv != null ? (int)cv.Total : 0;
+            string tm2 = (es / 60).ToString("00") + ":" + (es % 60).ToString("00") + (tot > 0 ? " / " + (tot / 60).ToString("00") + ":" + (tot % 60).ToString("00") : "");
             using (Font fT = new Font("Consolas", 10f, FontStyle.Bold), fS = new Font("Consolas", 8.5f, FontStyle.Bold), fBig = new Font("Consolas", 20f, FontStyle.Bold))
             {
                 string l1 = "FURBALL BENCHMARK " + Xp.Version + "   " + h.ApiVer + "   " + Size2();
                 TextRenderer.DrawText(g, l1, fT, new Point(8, 5), Color.FromArgb(255, 140, 20));
                 TextRenderer.DrawText(g, "GPU: " + (h.Renderer.Length > 0 ? h.Renderer : "-"), fS, new Point(8, 23), grey);
-                TextRenderer.DrawText(g, "Time: " + tm2 + "    Errors: " + (cv != null ? cv.Errors : 0) + "    Load: " + h.LoadTxt, fS, new Rectangle(8, 38, Width - 230, 16), Color.White, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(g, "Time: " + tm2 + "    " + (cv != null ? cv.ErrText : "") + "    Load: " + h.LoadTxt, fS, new Rectangle(8, 38, Width - 230, 16), Color.White, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 float fpsv = h.FpsNow; TextRenderer.DrawText(g, fpsv.ToString("0") + " FPS", fBig, new Rectangle(Width - 220, 2, 212, 32), Color.White, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
                 TextRenderer.DrawText(g, "GPU temp.: " + (double.IsNaN(tmp) ? "--" : tmp.ToString("0")) + "°C", fS, new Rectangle(Width - 220, 36, 212, 18), Color.FromArgb(235, 60, 50), TextFormatFlags.Right);
             }
@@ -1635,7 +1637,7 @@ namespace BunoTunner
             Th.Thread rt = new Th.Thread(delegate()
             {
                 try { if (api == "vk") VkR.Run(h); else Dx12R.Run(h); }
-                catch (Exception ex) { Out("ERR " + ex.Message); }
+                catch (Exception ex) { Out("FR " + Th.Interlocked.Read(ref Frames)); Out("ERR " + ex.Message); }   // v1.71: os quadros antes: diz se caiu no meio do teste ou ao abrir
                 Quit = true;
             });
             rt.IsBackground = true; rt.Name = "render-" + api; rt.Start();

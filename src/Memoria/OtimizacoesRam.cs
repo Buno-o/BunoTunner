@@ -226,6 +226,7 @@ namespace BunoTunner
         // limpa a memoria conforme as opcoes; devolve o texto do resultado
         public static string Clean(bool ws, bool cache, bool mod, bool sb)
         {
+            if (!ws && !cache && !mod && !sb) return "Nothing to clean: tick at least one option in \"What to clean\".";   // v1.71: dizia "Memory cleaned"
             lock (lk)
             {
                 long t0, f0, t1, f1; int l0, l1;
@@ -281,7 +282,7 @@ namespace BunoTunner
         public static string KeyName()
         {
             if (Vk == 0) return "";
-            return ((Mods & 1) != 0 ? "Ctrl+" : "") + ((Mods & 2) != 0 ? "Shift+" : "") + ((Mods & 4) != 0 ? "Alt+" : "") + ((Keys)Vk).ToString();
+            return ((Mods & 1) != 0 ? "Ctrl+" : "") + ((Mods & 2) != 0 ? "Shift+" : "") + ((Mods & 4) != 0 ? "Alt+" : "") + Overlay.TeclaNome(Vk);   // v1.71: o nome que aparece na tecla ("]"), nao o interno ("Oem6")
         }
         public static void SetKey(int mods, int vk) { Mods = mods; Vk = vk; Settings.Set("mc_hk", mods + "," + vk); Apply(); }
         public static void Pause(bool p) { paused = p; Apply(); }
@@ -343,7 +344,9 @@ namespace BunoTunner
         [DllImport("ntdll.dll")] static extern int NtSetTimerResolution(uint desired, bool set, out uint actual);
         [DllImport("ntdll.dll")] static extern int NtQueryTimerResolution(out uint min, out uint max, out uint cur);
         public static readonly uint[] Steps = { 5000, 6000, 8000, 10000, 20000, 50000, 100000, 156250 };
-        public static readonly string[] Names = { "0,5 ms", "0,6 ms", "0,8 ms", "1 ms", "2 ms", "5 ms", "10 ms", "15.625 ms (Windows default)" };
+        // v1.71: no formato de numero do Windows (antes "0,5 ms" com virgula fixa e "15.625 ms" com ponto)
+        public static string Ms(uint step) { return (step / 10000.0).ToString("0.###") + " ms"; }
+        public static string[] Names { get { string[] n = new string[Steps.Length]; for (int i = 0; i < n.Length; i++) n[i] = Ms(Steps[i]) + (Steps[i] == 156250 ? " (Windows default)" : ""); return n; } }
         public static bool Active; public static uint Req;
         public static int Selected { get { int i; if (!int.TryParse(Settings.Get("tr_idx", "0"), out i) || i < 0 || i >= Steps.Length) i = 0; return i; } }
         public static bool Query(out double minMs, out double maxMs, out double curMs)

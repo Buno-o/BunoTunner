@@ -468,25 +468,36 @@ namespace BunoTunner
             return Regex.Replace(txt, @"EXITCODE=-?\d+\s*", "").Trim();
         }
         // executa um programa sem prender a janela: entrada fechada (nada fica esperando tecla) e tempo limite de verdade
-        public static string Run2(string exe, string args, int timeoutMs, out int code)
+        public static string Run2(string exe, string args, int timeoutMs, out int code) { return Run2(exe, args, timeoutMs, out code, null); }
+        public const int Stopped = -7171;   // v1.71: codigo de quem parou de esperar a pedido do usuario (o processo continua sozinho)
+        public static string Run2(string exe, string args, int timeoutMs, out int code, Func<bool> stop)
         {
-            code = -1;
+            code = -1; bool soltar = true;
             try
             {
                 ProcessStartInfo psi = new ProcessStartInfo(exe, args);
                 psi.UseShellExecute = false; psi.CreateNoWindow = true;
                 psi.RedirectStandardOutput = true; psi.RedirectStandardError = true; psi.RedirectStandardInput = true;
                 StringBuilder sb = new StringBuilder();
-                using (Process p = Process.Start(psi))
+                Process p = Process.Start(psi);
+                try
                 {
                     p.OutputDataReceived += delegate(object o, DataReceivedEventArgs e) { if (e.Data != null) lock (sb) sb.AppendLine(e.Data); };
                     p.ErrorDataReceived += delegate(object o, DataReceivedEventArgs e) { if (e.Data != null) lock (sb) sb.AppendLine(e.Data); };
                     p.BeginOutputReadLine(); p.BeginErrorReadLine();
                     try { p.StandardInput.Close(); } catch (Exception) { }
-                    if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch (Exception) { } lock (sb) return sb.ToString().Trim() + "\n(timed out)"; }
+                    DateTime fim = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+                    while (stop != null && !p.WaitForExit(200))
+                    {
+                        // nao fecha o processo nem a saida dele: matar um instalador no meio deixaria o programa pela metade
+                        if (stop()) { code = Stopped; soltar = false; return ""; }
+                        if (DateTime.UtcNow >= fim) break;
+                    }
+                    if (!p.WaitForExit(stop == null ? timeoutMs : 0)) { try { p.Kill(); } catch (Exception) { } lock (sb) return sb.ToString().Trim() + "\n(timed out)"; }
                     p.WaitForExit();
                     code = p.ExitCode; lock (sb) return sb.ToString().Trim();
                 }
+                finally { if (soltar) p.Dispose(); }
             }
             catch (Exception ex) { return "Error running " + exe + ": " + ex.Message; }
         }
@@ -581,6 +592,12 @@ namespace BunoTunner
             {
                 string sc = RevertScript; Directory.CreateDirectory(Path.GetDirectoryName(sc));
                 StringBuilder sb = new StringBuilder("@echo off\r\nchcp 65001 >nul\r\n");
+                // v1.71: sair da conta e entrar de novo sem reiniciar: o RAM Disk continua ligado, entao nao desfaz nada e fica para a proxima entrada
+                // (o RunOnce so vale uma vez). Antes os atalhos de cache eram desfeitos com o disco ainda ativo
+                string dl = DiskLetter();
+                if (dl.Length == 1)
+                    sb.Append("if not exist \"").Append(dl).Append(":\\XFastRAM\\\" goto revert\r\n")
+                      .Append("reg add \"HKCU\\").Append(RunOnceKey).Append("\" /v ").Append(RunOnceName).Append(" /t REG_SZ /d \"cmd.exe /c \\\"\\\"").Append(sc).Append("\\\"\\\"\" /f >nul\r\nexit /b\r\n:revert\r\n");
                 foreach (string[] p in links)
                     sb.Append("rmdir \"").Append(p[0]).Append("\"\r\nif not exist \"").Append(p[0]).Append("\" if exist \"").Append(p[1]).Append("\" move \"").Append(p[1]).Append("\" \"").Append(p[0]).Append("\" >nul\r\n");
                 sb.Append("del \"%~f0\"\r\n");

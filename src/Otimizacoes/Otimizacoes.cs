@@ -32,6 +32,21 @@ namespace BunoTunner
         // cada otimizacao e uma linha padrao: titulo, descricao, botao principal (e opcional de desfazer) e o resultado
         int top;
         Panel box = new Panel();
+        // v1.71: altura de um texto quebrado em varias linhas (a descricao tinha 2 linhas fixas e o resultado 1: o resto era cortado, inclusive o
+        // aviso do BitLocker "have the recovery key at hand")
+        readonly ToolTip tipO = new ToolTip();
+        static int Alt(string t, int w, int min) { return Math.Max(min, TextRenderer.MeasureText(string.IsNullOrEmpty(t) ? "X" : t, Xp.Ui, new Size(w, 4000), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 2); }
+        // o texto do resultado mudou: o bloco cresce/encolhe e os de baixo acompanham
+        void StFit(XpGroup g, Label st)
+        {
+            tipO.SetToolTip(st, st.Text);
+            int d = Alt(st.Text, st.Width, 18) - st.Height;
+            if (d == 0 || g.Parent == null) return;
+            box.SuspendLayout();
+            foreach (Control c in box.Controls) if (c != g && c.Top > g.Top) c.Top += d;
+            st.Height += d; g.Height += d;
+            box.ResumeLayout(true);
+        }
 
         public OptPage()
         {
@@ -55,7 +70,7 @@ namespace BunoTunner
             Add("Ultimate Performance power plan", "Creates the \"Ultimate Performance\" plan (powercfg -duplicatescheme) and activates it right away (powercfg -setactive). Keeps the CPU/GPU without power saving; on a laptop it uses more battery. Undo goes back to the Balanced plan and removes the created one.",
                 "Create and activate", delegate { return UltPlan(true); },
                 "Undo", delegate { return UltPlan(false); },
-                delegate { int c; string o = Proc.Run("powercfg.exe", "/getactivescheme", 20000, out c); return IsUlt(o) ? "Status: Ultimate Performance ACTIVE" : "Status: another plan active"; }, null);
+                delegate { int c; string o = Proc.Run("powercfg.exe", "/getactivescheme", 20000, out c); string own = Settings.Get("ult.guid", ""); return IsUlt(o) || (own.Length > 0 && o.IndexOf(own, StringComparison.OrdinalIgnoreCase) >= 0) ? "Status: Ultimate Performance ACTIVE" : "Status: another plan active"; }, null);
             Add("Mouse acceleration (Enhance pointer precision)", "When off, the pointer always moves the same distance for the same hand movement (recommended for games). Applies instantly, no reboot.",
                 "Disable", delegate { return Mouse(false); },
                 "Enable", delegate { return Mouse(true); },
@@ -214,12 +229,15 @@ namespace BunoTunner
         static string TwState(Tw t)
         {
             if (t.Regs.Length == 0) return "";
-            int on = 0;
+            // v1.71: um valor que o ajuste REMOVE ja falta num Windows sem mexer: sozinho nao conta (dizia "partially applied" no padrao e depois do Undo)
+            int on = 0, set = 0;
             foreach (R r in t.Regs)
             {
                 object cur = Get(r.M, r.Path, r.Name);
-                if (r.Val == null ? cur == null : (cur != null && cur.ToString() == r.Val.ToString())) on++;
+                if (r.Val == null) { if (cur == null) on++; }
+                else if (cur != null && cur.ToString() == r.Val.ToString()) { on++; set++; }
             }
+            if (set == 0) on = 0;
             return on == t.Regs.Length ? "Status: APPLIED" : on == 0 ? "Status: Windows default" : "Status: partially applied";
         }
 
@@ -334,7 +352,8 @@ namespace BunoTunner
                 {
                     string f = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", @"Packages\Microsoft.WindowsStore_8wekyb3d8bbwe\LocalState\store.db");
                     if (!File.Exists(f)) return "store.db not found (open the Microsoft Store once and try again)";
-                    int c; string o = Proc.Run("icacls.exe", "\"" + f + "\" " + (on ? "/deny" : "/grant") + " *S-1-1-0:F", 20000, out c);
+                    // v1.71: desfazer = tirar a regra "Todos" (o /grant antigo deixava controle total para qualquer conta; /remove limpa isso tambem)
+                    int c; string o = Proc.Run("icacls.exe", "\"" + f + "\" " + (on ? "/deny *S-1-1-0:F" : "/remove *S-1-1-0"), 20000, out c);
                     return c == 0 ? null : "icacls failed: " + o.Trim();
                 } });
             AddTw(new Tw { Title = "Brave - remove extra features", Desc = "Brave policies: turns off Rewards, Wallet, VPN, Leo (AI), News, Talk, Tor, statistics, P3A and metrics reports. Takes effect when Brave is reopened.",
@@ -351,7 +370,7 @@ namespace BunoTunner
             XpGroup g = new XpGroup(); g.Title = "Install applications"; g.SetBounds(12, top, 638, 70); top += 80;
             Label d = UI.Lbl(g, "Pick browsers, tools, games and other programs from a list; BunoTunner downloads and installs all the selected ones by itself.", 12, 24, Xp.Ui, Xp.Dim);
             d.AutoSize = false; d.SetBounds(12, 24, 490, 36);
-            XpButton bApps = UI.Btn(g, "Install applications...", 508, 24, 128, delegate { new AppInstallForm().ShowDialog(FindForm()); }); bApps.Height = 28;
+            XpButton bApps = UI.Btn(g, "Install applications...", 508, 24, 128, delegate { using (AppInstallForm f = new AppInstallForm()) f.ShowDialog(FindForm()); }); bApps.Height = 28;
             box.Controls.Add(g);
         }
 
@@ -396,7 +415,8 @@ namespace BunoTunner
             Section("Drivers", "Keep the GPU, chipset and other devices up to date.", false, true);
             XpGroup g = new XpGroup(); g.Title = "Update drivers (all devices, GPU and Chipset)"; g.SetBounds(12, top, 638, 148);
             Label d = UI.Lbl(g, "Scans every device and looks for newer drivers on Windows Update and the Microsoft Catalog and, for the graphics card (NVIDIA / AMD / Intel) and the AMD chipset, directly on the manufacturer's website. Before installing, it creates a restore point and checks the digital signature (and the SHA-256 hash on Windows Update); if anything was altered, nothing is installed. The manufacturer installers are downloaded and opened for you to finish; for Intel, it opens the Intel Driver & Support Assistant.", 12, 22, Xp.Ui, Xp.Dim);
-            d.AutoSize = false; d.SetBounds(12, 22, 624, 58);
+            int dh = Alt(d.Text, 618, 58), dy = dh - 58; d.UseMnemonic = false;   // v1.71: altura pela medida do texto
+            d.AutoSize = false; d.SetBounds(12, 22, 624, dh); g.Height += dy;
             XpButton bGo = UI.Btn(g, "Update drivers", 12, 86, 150, null);
             XpButton bScan = UI.Btn(g, "Check only", 170, 86, 120, null);
             bGo.Height = 24; bScan.Height = 24;
@@ -477,8 +497,9 @@ namespace BunoTunner
             };
             bGo.Click += delegate { start(true); };
             bScan.Click += delegate { start(false); };
+            foreach (Control c in g.Controls) if (c != d) c.Top += dy;
             box.Controls.Add(g);
-            top += 158;
+            top += 158 + dy;
         }
 
         static RegistryKey Root(bool machine) { return RegistryKey.OpenBaseKey(machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser, RegistryView.Registry64); }
@@ -543,7 +564,7 @@ namespace BunoTunner
                                 if (n.StartsWith("$I", StringComparison.OrdinalIgnoreCase)) { items++; continue; }
                                 try
                                 {
-                                    if (Directory.Exists(e)) { foreach (string f in Directory.GetFiles(e, "*", SearchOption.AllDirectories)) try { size += new FileInfo(f).Length; } catch (Exception) { } }
+                                    if (Directory.Exists(e)) { foreach (string f in Arvore.Ler(e, null).Files) try { size += new FileInfo(f).Length; } catch (Exception) { } }
                                     else size += new FileInfo(e).Length;
                                 }
                                 catch (Exception) { }
@@ -566,11 +587,10 @@ namespace BunoTunner
                 if (d.Length < 8 || !Directory.Exists(d)) continue;
                 try
                 {
-                    foreach (string f in Directory.GetFiles(d, "*", SearchOption.AllDirectories))
+                    Arvore t = Arvore.Ler(d, null);   // v1.71: nao atravessa atalhos de pasta; uma subpasta sem acesso nao pula as outras
+                    foreach (string f in t.Files)
                         try { long sz = new FileInfo(f).Length; File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); freed += sz; files++; } catch (Exception) { }
-                    string[] subs = Directory.GetDirectories(d, "*", SearchOption.AllDirectories);
-                    Array.Sort(subs, delegate(string x, string y) { return y.Length.CompareTo(x.Length); });
-                    foreach (string sd in subs) try { Directory.Delete(sd); } catch (Exception) { }
+                    foreach (string sd in t.Fundo()) try { Directory.Delete(sd); } catch (Exception) { }   // so vazias; num atalho sai o atalho, nao o destino
                 }
                 catch (Exception) { }
             }
@@ -611,9 +631,12 @@ namespace BunoTunner
             System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(t, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
             return m.Success ? m.Value : null;
         }
+        // v1.71: o plano criado aqui e reconhecido pelo GUID guardado; o nome so vale em ingles/portugues (em outro idioma cada clique criava mais um plano)
         static string UltFind()
         {
             int c; string o = Proc.Run("powercfg.exe", "/list", 20000, out c);
+            string own = Settings.Get("ult.guid", "");
+            if (own.Length > 0 && o.IndexOf(own, StringComparison.OrdinalIgnoreCase) >= 0) return own;
             foreach (string ln in o.Split('\n')) if (IsUlt(ln)) { string g = FirstGuid(ln); if (g != null) return g; }
             return null;
         }
@@ -629,6 +652,7 @@ namespace BunoTunner
                     if (c != 0) return "Failed: " + o.Trim();
                     guid = FirstGuid(o) ?? UltFind();
                     if (guid == null) return "Failed: the plan was created but was not found in the list.";
+                    Settings.Set("ult.guid", guid);
                 }
                 string o2 = Proc.Run("powercfg.exe", "-setactive " + guid, 20000, out c);
                 return c == 0 ? "Ultimate Performance plan created and ACTIVATED." : "Failed: " + o2.Trim();
@@ -637,6 +661,7 @@ namespace BunoTunner
             string o3 = Proc.Run("powercfg.exe", "-setactive " + BalGuid, 20000, out c);
             if (c != 0) return "Failed: " + o3.Trim();
             if (g2 != null) Proc.Run("powercfg.exe", "-delete " + g2, 20000, out c);
+            Settings.Set("ult.guid", "");
             return "Balanced plan activated and the Ultimate Performance plan removed.";
         }
 
@@ -658,11 +683,13 @@ namespace BunoTunner
 
         Label Add(string title, string desc, string runText, Func<string> run, string undoText, Func<string> undo, Func<string> state, string confirm)
         {
-            XpGroup g = new XpGroup(); g.Title = title; g.SetBounds(12, top, 638, 78); top += 88;
+            int dh = Alt(desc, 494, 32);
+            XpGroup g = new XpGroup(); g.Title = title; g.SetBounds(12, top, 638, 46 + dh); top += 56 + dh;
             Label d = UI.Lbl(g, desc, 12, 22, Xp.Ui, Xp.Dim);
-            d.AutoSize = false; d.SetBounds(12, 22, 500, 32);
-            Label st = UI.Lbl(g, "", 12, 56, Xp.Ui, Xp.GroupText);
-            st.AutoSize = false; st.SetBounds(12, 56, 500, 18);
+            d.AutoSize = false; d.UseMnemonic = false; d.SetBounds(12, 22, 500, dh);
+            Label st = UI.Lbl(g, "", 12, 24 + dh, Xp.Ui, Xp.GroupText);
+            st.AutoSize = false; st.UseMnemonic = false; st.SetBounds(12, 24 + dh, 500, 18);
+            st.TextChanged += delegate { StFit(g, st); };
             if (state != null) System.Threading.ThreadPool.QueueUserWorkItem(delegate { string t; try { t = state(); } catch (Exception) { t = ""; } Post(delegate { if (st.Text.Length == 0) st.Text = t; }); });
             XpButton b1 = UI.Btn(g, runText, 524, 22, 112, null);
             XpButton b2 = undoText != null ? UI.Btn(g, undoText, 524, 50, 112, null) : null;

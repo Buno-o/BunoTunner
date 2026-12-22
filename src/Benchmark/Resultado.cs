@@ -29,8 +29,10 @@ namespace BunoTunner
         public bool WheaOk; public int WheaCount; public string WheaSummary = "", WheaKinds = ""; public DateTime WheaFirst;
         public List<string[]> Extra = new List<string[]>();   // linhas a mais { rotulo, valor }
         public string SsdDrive; public int SsdMb;
+        public bool SsdAll = true;               // v1.71: o arquivo inteiro foi conferido
+        public bool DriverLost;                  // v1.71 (GPU): o driver de video parou de responder no meio do teste
 
-        public bool Red { get { return CalcErrors > 0 || (WheaOk && WheaCount > 0); } }
+        public bool Red { get { return CalcErrors > 0 || DriverLost || (WheaOk && WheaCount > 0); } }
         // 0 verde, 1 vermelho, 2 cinza (incompleto), 3 laranja (temperatura)
         public int Look { get { if (Red) return 1; if (State == 2) return 3; if (State == 1 || State == 3) return 2; return 0; } }
     }
@@ -102,7 +104,7 @@ namespace BunoTunner
             StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false;
             int look = r.Look;
             Color a1, a2, bd, tc, sc; int sm; string title;
-            if (look == 1) { a1 = Color.FromArgb(255, 228, 222); a2 = Color.FromArgb(246, 178, 166); bd = Color.FromArgb(190, 50, 36); tc = Color.FromArgb(140, 20, 10); sc = Color.FromArgb(214, 50, 34); sm = 1; title = "Unstable: errors found"; }
+            if (look == 1) { a1 = Color.FromArgb(255, 228, 222); a2 = Color.FromArgb(246, 178, 166); bd = Color.FromArgb(190, 50, 36); tc = Color.FromArgb(140, 20, 10); sc = Color.FromArgb(214, 50, 34); sm = 1; title = r.DriverLost && r.CalcErrors == 0 ? "Unstable: the graphics driver stopped responding" : "Unstable: errors found"; }
             else if (look == 2) { a1 = Color.FromArgb(240, 240, 240); a2 = Color.FromArgb(208, 208, 208); bd = Color.FromArgb(128, 128, 128); tc = Color.FromArgb(70, 70, 70); sc = Color.FromArgb(130, 130, 130); sm = 2; title = "Incomplete test"; }
             else if (look == 3) { a1 = Color.FromArgb(255, 238, 214); a2 = Color.FromArgb(250, 200, 140); bd = Color.FromArgb(210, 120, 20); tc = Color.FromArgb(150, 70, 0); sc = Color.FromArgb(230, 120, 20); sm = 2; title = "Stopped by temperature"; }
             else { a1 = Color.FromArgb(226, 245, 214); a2 = Color.FromArgb(188, 228, 160); bd = Color.FromArgb(70, 150, 40); tc = Color.FromArgb(24, 96, 16); sc = Color.FromArgb(52, 160, 40); sm = 0; title = "Stable: no errors found"; }
@@ -145,7 +147,9 @@ namespace BunoTunner
             y = Linha(g, y, r.TempCap, tv, !r.TempRead ? 2 : (r.TempHit ? 2 : 0), !r.TempRead ? Grey : Orange, xv);
             // erros
             string ev = r.CalcErrors.ToString() + (r.CalcErrors > 0 && r.FirstErrSec >= 0 ? "  (" + "the first at " + Mmss(r.FirstErrSec) + ")" : "");
-            y = Linha(g, y, (r.VerifyErrors ? "Verification errors:" : "Calculation errors:"), ev, r.CalcErrors > 0 ? 1 : 0, RedC, xv);
+            // v1.71: o teste de GPU nao confere contas; o que ele vigia e o driver (e os erros do Windows, na linha de baixo)
+            if (r.Kind == 0) y = Linha(g, y, "Graphics driver:", r.DriverLost ? "stopped responding during the test" : r.State == 3 ? "test failed" : "no crash during the test", r.DriverLost ? 1 : r.State == 3 ? 2 : 0, r.DriverLost ? RedC : Grey, xv);
+            else y = Linha(g, y, (r.VerifyErrors ? "Verification errors:" : "Calculation errors:"), ev, r.CalcErrors > 0 ? 1 : 0, RedC, xv);
             if (r.WheaOk)
             {
                 string wv = r.WheaCount == 0 ? "0  (" + "none logged)" : r.WheaSummary + "\n" + "the first at " + r.WheaFirst.ToString("HH:mm");
@@ -224,7 +228,8 @@ namespace BunoTunner
                 }
                 else if (r.Kind == 0)
                 {
-                    what = calc ? "The graphics card got calculations wrong that should always give the same result. This means instability: core or video memory overclock too high, aggressive undervolt or high temperature."
+                    what = r.DriverLost ? "The test drew normally and then the graphics driver stopped responding. Windows restarts the driver when that happens. It means instability: core or video memory overclock too high, aggressive undervolt, not enough power or high temperature." + (hw ? " Windows also logged hardware errors (" + r.WheaKinds + ")." : "") + (r.Why.IndexOf('(') > 0 ? "\nDetail: " + r.Why.Substring(r.Why.IndexOf('(') + 1).TrimEnd(')') : "")
+                         : calc ? "The graphics card got calculations wrong that should always give the same result. This means instability: core or video memory overclock too high, aggressive undervolt or high temperature."
                                 : "Windows logged hardware errors during the graphics card test (" + r.WheaKinds + "). This is usually a GPU or video memory overclock/undervolt at its limit, a PCIe riser/cable or high temperature.";
                     todo = "What to do: undo your last graphics card change (core/memory clock or voltage) and run the test again. Only consider it stable when it runs the whole time without any error.";
                 }
@@ -243,7 +248,9 @@ namespace BunoTunner
                 return "The test was stopped before the end, so it is not possible to say whether the system is stable. Run it again until the end." + (r.Why.Length > 0 ? "\n" + "Reason: " + r.Why : "");
             if (r.Kind == 3) return "Test finished with no errors: the memory was stable with these settings. For more confidence, repeat with more passes (4 or Endless).";
             if (r.Kind == 1) return "Render finished with no errors. To test stability for longer, use the FPU test with 30 min or 1 hour.";
-            if (r.Kind == 4) return "Test finished with no errors: everything written to the drive was read back the same.";
+            if (r.Kind == 4) return "Test finished with no errors: " + (r.SsdAll ? "everything written to the drive was read back the same." : "all the data checked was read back the same.");
+            // v1.71: o teste de GPU nao confere contas (o texto antigo dava a entender que sim)
+            if (r.Kind == 0) return "Test finished: the graphics driver did not crash" + (r.WheaOk ? " and Windows logged no hardware errors" : "") + ". The image itself is not checked by the program: flickering, coloured dots or missing pieces on screen also mean instability. For more confidence, repeat with a longer duration (30 min or 1 hour).";
             return "Test finished with no errors: the system was stable with these settings. For more confidence, repeat with a longer duration (30 min or 1 hour).";
         }
     }

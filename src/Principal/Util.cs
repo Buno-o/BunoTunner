@@ -4,7 +4,9 @@
 //  Funcoes pequenas usadas por mais de uma parte do programa
 // =====================================================================
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
@@ -48,6 +50,47 @@ namespace BunoTunner
         {
             t = Math.Max(0, Math.Min(1, t));
             return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        }
+    }
+
+    // v1.71: tudo o que ha dentro de uma pasta, SEM SAIR DELA: um atalho de pasta (junction/symlink) entra na lista Links e nunca e aberto. O
+    // SearchOption.AllDirectories do .NET Framework atravessa esses atalhos (apagaria arquivos de outro lugar) e para tudo na primeira subpasta
+    // sem acesso; aqui a subpasta sem acesso vai para Denied e o resto continua
+    class Arvore
+    {
+        public List<string> Files = new List<string>(), Dirs = new List<string>(), Links = new List<string>(), Denied = new List<string>();
+        public bool Longo;   // algum caminho com mais de 260 caracteres
+        public static bool Link(string dir) { try { return (File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0; } catch (Exception) { return false; } }
+        // 'open' (opcional) tenta liberar uma pasta sem acesso; devolve true para listar de novo
+        public static Arvore Ler(string root, Func<string, bool> open) { Arvore a = new Arvore(); a.Add(root, 0, open); return a; }
+        void Add(string dir, int level, Func<string, bool> open)
+        {
+            if (level > 128) return;
+            string[] fs = null, ds = null;
+            for (int k = 0; k < 2 && ds == null; k++)
+            {
+                try { fs = Directory.GetFiles(dir); ds = Directory.GetDirectories(dir); }
+                catch (PathTooLongException) { Longo = true; return; }
+                catch (UnauthorizedAccessException) { if (k == 1 || open == null || !open(dir)) { Denied.Add(dir); return; } }
+                catch (Exception) { return; }   // sumiu no meio do caminho
+            }
+            Files.AddRange(fs);
+            foreach (string d in ds)
+            {
+                FileAttributes at;
+                try { at = File.GetAttributes(d); }
+                catch (PathTooLongException) { Longo = true; continue; }
+                catch (Exception) { Denied.Add(d); continue; }   // sem saber se e um atalho, nao entra
+                if ((at & FileAttributes.ReparsePoint) != 0) { Links.Add(d); continue; }
+                Dirs.Add(d); Add(d, level + 1, open);
+            }
+        }
+        // pastas (e atalhos de pasta) da mais funda para a mais rasa, na ordem de apagar
+        public List<string> Fundo()
+        {
+            List<string> l = new List<string>(Links); l.AddRange(Dirs);
+            l.Sort(delegate(string a, string b) { return b.Length.CompareTo(a.Length); });
+            return l;
         }
     }
 }

@@ -331,8 +331,9 @@ namespace BunoTunner
         public static void ClearBack(Control c, Graphics g)
         {
             Control p = c.Parent;
-            g.Clear(p != null ? p.BackColor : Face);
-            if (Theme == 7 && p != null && Fx.Acrylic(p)) Fx.DrawAcrylic(c, g);
+            Control q = p; while (q != null && q.BackColor.A < 255) q = q.Parent;   // painel transparente: a cor de quem esta atras dele (limpar com Transparent sai preto)
+            g.Clear(q != null ? q.BackColor : Face);
+            if (Theme == 7 && q != null && Fx.Acrylic(q)) Fx.DrawAcrylic(c, g);
         }
 
         public static void ApplyAll()
@@ -390,7 +391,7 @@ namespace BunoTunner
         }
 
         // Logo: esfera dourada 3D em pixel art (grade 20x20, ampliada sem suavizar)
-        public const string Version = "v1.70";
+        public const string Version = "v1.71";
         public const int LogoGrid = 20;
         // v1.58: icone das janelas criado uma vez so (antes cada janela criava um icone novo que nunca era liberado)
         static Icon appIcon;

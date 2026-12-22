@@ -594,7 +594,9 @@ namespace BunoTunner
                 Temp.Ok = true; Temp.Min = tmin.HasValue ? (int)tmin.Value : 60; Temp.Max = tmax.HasValue ? (int)tmax.Value : 95;
                 if ((int)tcur.Value > Temp.Max) Temp.Max = (int)tcur.Value;
                 if ((int)tcur.Value < Temp.Min) Temp.Min = (int)tcur.Value;
-                Temp.Cur = (int)tcur.Value; Temp.Def = Temp.Cur; defTemp = Temp.Cur;
+                // v1.71: o NVML nao informa o limite de fabrica: vale o que estava na placa antes de o BunoTunner mudar (guardado em SetTemp). Antes o
+                // "original" era o valor atual a cada leitura, e o "Reset all" podia manter o limite mudado
+                Temp.Cur = (int)tcur.Value; int t0; defTemp = int.TryParse(Settings.Get(TKey, ""), out t0) && t0 >= 40 && t0 <= 120 ? t0 : Temp.Cur; Temp.Def = defTemp;
             }
             else Temp.Why = "temperature limit not adjustable on this card";
         }
@@ -625,17 +627,31 @@ namespace BunoTunner
         public override string SetTemp(int v)
         {
             if (!Temp.Ok) return "not supported on this card";
+            uint? now = Nvml.TempThr(g.H, 5);
+            if (now.HasValue && (int)now.Value != v && Settings.Get(TKey, "").Length == 0) Settings.Set(TKey, now.Value.ToString());   // o valor de antes da 1a mudanca
             int r = Nvml.SetTempThr(g.H, 5, v);
             return r == 0 ? "OK" : Nvml.Err(r);
         }
         public override string ResetAll()
         {
-            g.SetClockOffset(true, 0); g.SetClockOffset(false, 0);
-            if (defPowerMw > 0) Nvml.SetPower(g.H, defPowerMw);
-            if (defTemp > 0) Nvml.SetTempThr(g.H, 5, defTemp);
-            Nvml.UnlockGpu(g.H); Nvml.UnlockMem(g.H);
-            return "OK";
+            string a = g.SetClockOffset(true, 0), b = g.SetClockOffset(false, 0); int p = 0, t = 0;
+            if (defPowerMw > 0) p = Nvml.SetPower(g.H, defPowerMw);
+            if (defTemp > 0) t = Nvml.SetTempThr(g.H, 5, defTemp);
+            int u1 = Nvml.UnlockGpu(g.H), u2 = Nvml.UnlockMem(g.H);
+            // v1.71: confere lendo a placa (antes dizia "Original values restored" mesmo com erro). O que a placa nem deixa mudar nao conta
+            List<string> l = new List<string>();
+            int? c = Nvml.GpcOffset(g.H), m = Nvml.MemOffset(g.H); uint? pl = Nvml.PowerLimit(g.H), tl = Nvml.TempThr(g.H, 5);
+            if (c.HasValue && c.Value != 0) l.Add("core clock still at " + (c.Value > 0 ? "+" : "") + c.Value + " MHz (" + a + ")");
+            if (m.HasValue && m.Value != 0) l.Add("memory clock still at " + (m.Value > 0 ? "+" : "") + m.Value / Gpu.MemFactor + " MHz (" + b + ")");
+            if (Power.Ok && defPowerMw > 0 && pl.HasValue && Math.Abs((long)pl.Value - defPowerMw) > 1000) l.Add("power limit still at " + pl.Value / 1000 + " W (" + Nvml.Err(p) + ")");
+            if (Temp.Ok && defTemp > 0 && tl.HasValue && (int)tl.Value != defTemp) l.Add("temperature limit still at " + tl.Value + " \u00B0C (" + Nvml.Err(t) + ")");
+            else Settings.Set(TKey, "");
+            if (u1 != 0 && u1 != NvNotSup && u1 != -999) l.Add("core clock lock: " + Nvml.Err(u1));
+            if (u2 != 0 && u2 != NvNotSup && u2 != -999) l.Add("memory clock lock: " + Nvml.Err(u2));
+            return l.Count == 0 ? "OK" : string.Join("; ", l.ToArray());
         }
+        public const int NvNotSup = 3;   // NVML_ERROR_NOT_SUPPORTED
+        string TKey { get { return "nv.temp0." + g.Name + "#" + g.NvIndex; } }
         public override List<VoltCtl> Volts()
         {
             List<VoltCtl> l = new List<VoltCtl>();

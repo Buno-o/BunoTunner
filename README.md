@@ -24,12 +24,24 @@ Free code signing provided by [SignPath.io](https://signpath.io), certificate by
 
 ## Privacy policy
 
-BunoTunner does not collect, store or send personal data and has no telemetry. It only accesses the network when you ask for it:
+BunoTunner does not collect, store or send personal data and has no telemetry. Settings, histories and logs stay on your PC. It has no server of its own; it only contacts the addresses below, and only when you use the function in question. As with any website, the site contacted sees your IP address.
 
-- **Check for updates** button: contacts `api.github.com` and downloads the new `BunoTunner.exe` from this repository's Releases.
-- **Windows driver updater**: uses the Windows Update service of your own PC.
-- **Internet test**: downloads/uploads test data to the speed-test server.
-- Donation buttons open PayPal / LivePix in your browser.
+Only when you click:
+
+- **Check for updates**: `api.github.com` and the new `BunoTunner.exe` from this repository's Releases.
+- **Update drivers / Check only**: the Windows Update service of your own PC, the Microsoft Update Catalog (`catalog.update.microsoft.com`) and the website of your graphics card and chipset manufacturer (NVIDIA, AMD or Intel). The hardware IDs and the model names are used in the search.
+- **Install applications**: Microsoft's winget (which downloads each program from its publisher), `api.github.com` for ArtCraft and, when winget is missing, `aka.ms` / `github.com` to install it.
+- **Install PawnIO**: the official installer from `github.com/namazso/PawnIO.Setup`.
+- **GPU voltage (RTX 50)**: `mVolt+.exe` from its author's GitHub, only if you choose to download it.
+- **Latest BIOS / LookUp**: the website of your motherboard manufacturer.
+- **Internet test**: test data from/to `speed.cloudflare.com`. **Show network information**: `ipinfo.io` and `api64.ipify.org`, to show your public IP.
+- Donation buttons, TechPowerUp pages, web searches and official sites open in your browser.
+
+When you open these parts of the program:
+
+- **Install applications** window: icons that are not inside the program and not on your PC yet (Google and DuckDuckGo icon services, or the application's own site). They are saved on your PC.
+- **Motherboard** page: on AMD boards whose BIOS does not report the AGESA version, the BIOS list on the manufacturer's website; the brand logo, the first time (Wikidata, Wikipedia or Google's icon service).
+- **Diagnostic report**: `api.github.com`, to check that your `BunoTunner.exe` is the published one. The report itself is not sent anywhere: it stays on your PC for you to read, and account and PC names are hidden in it.
 
 ## Building from source
 

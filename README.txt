@@ -2,25 +2,30 @@ BUNO'S TUNNER  -  GPU Tweaker (Windows XP look, portable)
 =============================================================
 
 WHAT IT IS
-  Single-file program (BunoTunner.exe), no installation needed. Controls fans
-  (% and RPM), overclocks (NVIDIA), shows all the specifications and sensors.
+  Single-file program (BunoTunner.exe). It works without installing and can also install itself in Program Files.
+  Fans (%, RPM and curves), graphics card overclocking and voltage (NVIDIA, AMD and Intel), specifications, sensors
+  with alerts, in-game overlay and tray icons, RAM timings and XMP/EXPO profile, benchmark and stability tests, disk health,
+  process affinity, uninstaller, driver updates, application installer, internet test and Windows optimizations.
 
 HOW TO BUILD THE .EXE (once, ~2 minutes, no need to install Visual Studio)
-  1) Download LibreHardwareMonitor (GitHub: LibreHardwareMonitor/LibreHardwareMonitor,
-     Releases tab, .zip file). Prefer version 0.9.4 (built-in driver, 100% portable);
-     newer versions may ask for the PawnIO driver to read the motherboard/CPU.
-  2) Extract the zip and copy ALL the .dll files to the "libs" folder (next to build.bat).
+  1) Download LibreHardwareMonitorLib 0.9.6 and its dependencies (NuGet package or the .zip in the Releases of
+     GitHub: LibreHardwareMonitor/LibreHardwareMonitor).
+  2) Copy ALL the .dll files to the "libs" folder (next to build.bat).
   3) Double-click build.bat  ->  it creates BunoTunner.exe (uses the compiler that ships with Windows).
   4) Run BunoTunner.exe (it asks for Administrator permission; it is required).
   The final .exe carries the DLLs inside it: you can copy only that file to a USB drive.
 
 REQUIREMENTS
-  Windows 10/11 x64 (.NET Framework 4.x, already included) and the NVIDIA driver installed (for NVML).
+  Windows 10/11 x64 (.NET Framework 4.x, already included) and the driver of your graphics card.
+  PawnIO (signed, open-source driver) to read the CPU and motherboard sensors, control the motherboard fans and read the
+  RAM timings: the "Install PawnIO" button at the top installs it.
 
 REAL LIMITS (not a program failure)
-  - NVIDIA fans: uses NVML; if the driver refuses, it tries LibreHardwareMonitor.
-  - Voltage/current: NVML does not provide them; they only appear if LibreHardwareMonitor exposes them.
-  - OC (core/mem/TDP/temp limit/lock clock): NVIDIA only in this version.
+  - NVIDIA: clocks, power, temperature limit, clock lock and fans through NVML/NvAPI; "Voltage Boost" on GTX 10 and newer; the
+    voltage offsets of the RTX 50 need the mVolt+ program (by b00nz), which is not included.
+  - AMD (Overdrive8) and Intel Arc (IGCL): what the driver exposes for the card; the rest appears as "unavailable", with the reason.
+  - Laptops: the manufacturer usually locks the power limit and the fans.
+  - Motherboard fans: only on boards whose sensor chip the LibreHardwareMonitor library knows.
   - Crossbar/Uncore clock: NVIDIA does not expose it in a public API; it cannot be changed.
   - Use at your own risk; start with small values.
 
@@ -1195,3 +1200,32 @@ v1.70 (TEST)
 - AMD graphics cards: the voltage control that receives the voltage itself (e.g. RX 6600, 773 to 1150 mV) is now called "Maximum voltage", and the tip says that lowering it is an undervolt. It was called "Voltage offset". Only the name changed.
 - Diagnostic report: "RAM - modules" is a warning, not OK, when the memory sticks did not answer; it never waits for them, and the timings show which step is still running and for how long. The NVIDIA driver version is back in the summary, driver dates are year-month-day, and "1 disks" and "board without ECC" were corrected.
 - Diagnostic report: with a Windows account called "User", "Admin" or another common word, the report's own sentences came out changed ("<user> name"). The account name and the PC name are still hidden in folders and in Windows messages.
+
+v1.71 (TEST)
+- Install applications: OCCT, Cinebench R23, Rufus, Ventoy, Process Explorer and Autoruns install again (winget only unpacks them, and refused to do it when asked by a program running as administrator). BunoTunner creates their Start menu shortcuts, as it already did for Prime95, scrcpy, TestDisk and Godot. If one of them is already in the folder of your Windows account, nothing is duplicated.
+- Install applications: "Cancel" button (a stuck installer held the window for up to 30 minutes); the applications that failed stay checked; "Installed" appears right after installing; the search also looks at the tips.
+- GPU test: if the graphics driver crashes in the middle of the test, the result is now a failure ("the graphics driver stopped responding"). Before, the program silently switched to the OpenCL test and could end in "Done" with 0 errors. The switch still happens when the chosen API cannot open.
+- GPU test: the screen and the result no longer say "0 calculation errors", because this test does not check calculations: they show the driver and the hardware errors logged by Windows. DirectX 12 and Vulkan show the total time, and there is a warning when OpenCL runs on another card.
+- CPU test: the calculation is now really checked: after each block, a fixed sample of the scene is redone and compared bit by bit. The score remains comparable.
+- SSD test: at the end, the whole test file is read again and compared with what was written (outside the measured time, up to 20 s); before, only 8 bytes of each MB were compared. The temperature is that of the tested drive, not of the first one in the PC. The 4K write has its own name on the screen.
+- Benchmark: "Variation" only compares with a test with the same settings; the temperature limit is no longer read while you are typing it.
+- Clean temporary files and forced removal in the Uninstaller: they no longer follow folder shortcuts (junctions), which could delete files outside the folder, and one folder without access no longer makes the others be skipped.
+- Fans: after the PC wakes from sleep, the fixed speeds and the curves are sent again (the motherboard goes back to automatic while it sleeps). After "Identify", a fan with a curve no longer stays at 100%.
+- Fans: if the 100% of the safety is refused, the program says so and tries again every second; a refused fixed speed is also retried. "Set by RPM" no longer turns back into a curve when you reopen the program, "Fixed" shows the minimum applied (pump 60%, CPU and case 20%) and an RPM sensor that appears later is shown.
+- RTX 50 voltage: "Apply" sends the offsets again after a restart (it answered "already applied" without applying). NVIDIA "Reset all" goes back to the temperature limit from before the change and says what could not be restored.
+- Overclock: messages and colors match what happened (Lock, Unlock, shortcuts, voltage); a shortcut made for a card that is no longer in the PC does not touch the other one; on AMD the shortcut shows the power limit in %.
+- Overlay: FPS, frame time and 1% low without RivaTuner were wrong when Windows uses another timer (HPET / useplatformclock). The show/hide hotkey needs Ctrl, Shift or Alt (or F1 to F24), because a single letter stopped working in all of Windows, and clicking elsewhere cancels the capture.
+- Memory optimizations: the black strips between the blocks are gone, the timer state is visible, the key has its real name and the result of "Clean now" appears next to the button.
+- Sensors: "Graph history (CSV)" has the real time of each reading; Esc in the search clears it; an alert can be set on several sensors at once; the graph axis uses the chosen unit; the cards at the top follow sensors that appear later.
+- PawnIO: the notice at startup installs it by itself instead of sending you to download it, comes after the window and does not appear when starting with Windows in the tray. The help for CPU sensors without reading now points to PawnIO.
+- Optimizations: descriptions and results are no longer cut (including the BitLocker warning). "Disable telemetry" no longer says "partially applied" on an untouched Windows, the undo of the Store recommendations no longer leaves the file open to every account, and the Ultimate Performance plan is recognized in any language.
+- Drivers: on laptops, the NVIDIA driver is searched first in the laptop series (GTX 10 cards have the same name in both). If the Windows Update service was disabled, it goes back to disabled at the end.
+- Uninstaller: it only says "Restore point created" when Windows really created it; items that failed or were not checked stay in the list; dates are year-month-day.
+- Disks: spin retries, end-to-end errors and reported uncorrectable errors now count for the health of the disk; the other warnings are explained.
+- Internet test: a refused or blocked connection is a failure, not a "0.0 Mbps" saved in the history.
+- Affinity: "Automatic rules on" follows the other windows, a rule that fails when a program opens is tried again, "Restore defaults" gives the efficiency mode and the graphics card choice back to Windows, and the GPU column recovers after a failed reading.
+- Motherboard: "Latest BIOS" says when you already have it; an interrupted download leaves no file behind. CPU specifications: Windows 11 is no longer shown as Windows 10, and "Memory integrity" shows whether it is really running.
+- XFast RAM: signing out and in again without restarting no longer undoes the cache shortcuts while the RAM disk is still active.
+- Buttons, checkboxes and icons only answer to the left mouse button; quick clicks on buttons and checkboxes all count; Space and Enter work on the selected one.
+- Layout: texts that touched or covered boxes in Sensors, Overlay, Benchmark, Fans > Curve and Internet.
+- After an update, the program waits longer for the old one to close (sometimes it did not reopen). If the settings cannot be saved, it tries again; if the installation fails halfway, the previous version is put back.

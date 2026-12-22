@@ -228,6 +228,10 @@ namespace BunoTunner
             p.Controls.Add(n); return n;
         }
         static int[] Vals(NumericUpDown[] r) { int[] v = new int[4]; for (int i = 0; i < 4; i++) v[i] = (int)r[i].Value; return v; }
+        static bool Any(int[] v) { foreach (int x in v) if (x != 0) return true; return false; }
+        [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
+        // hora em que o Windows ligou (para saber se os offsets salvos sao de antes do reinicio)
+        static long BootMin() { try { return (DateTime.UtcNow - TimeSpan.FromMilliseconds(GetTickCount64())).Ticks / TimeSpan.TicksPerMinute; } catch (Exception) { return 0; } }
         static string Csv(int[] v) { string[] s = new string[v.Length]; for (int i = 0; i < v.Length; i++) s[i] = v[i].ToString(CultureInfo.InvariantCulture); return string.Join(",", s); }
         static string Desc(int[] v) { return "VMIN " + Sg(v[0]) + " · REL " + Sg(v[1]) + " · ALT/OP " + Sg(v[2]) + " · OV " + Sg(v[3]) + " mV"; }
         static string Sg(int v) { return v > 0 ? "+" + v : v.ToString(); }
@@ -323,6 +327,8 @@ namespace BunoTunner
             chkLink.Checked = a[1] == a[2] && b[1] == b[2];
             chkXoc.Checked = false;
             bool have = exe != null;
+            long bt; if (have && (Any(a) || Any(b)) && long.TryParse(Settings.Get("mvolt.boot", "0"), out bt) && Math.Abs(bt - BootMin()) > 5)
+                Msg("The offsets shown are the last ones you used. The card forgets them when Windows restarts: click Apply to use them again.", false);
             foreach (NumericUpDown n in nv) n.Enabled = have; foreach (NumericUpDown n in ms) n.Enabled = have;
             chkLink.Enabled = chkXoc.Enabled = bOpen.Enabled = bStatus.Enabled = have;
             bGet.Text = (have ? "Change / update..." : "Download / choose mVolt+...");
@@ -464,7 +470,9 @@ namespace BunoTunner
                 if (v > c.Def) raise = true;
             }
             int[] a = Vals(nv), b = Vals(ms); bool xoc = chkXoc.Checked;
-            bool mv = rtx50 && MVolt.Exe() != null && (Csv(a) != Settings.Get("mvolt.nv", "0,0,0,0") || Csv(b) != Settings.Get("mvolt.ms", "0,0,0,0") || xoc);
+            // v1.71: os valores ficam salvos, mas a placa os esquece quando o Windows (ou o driver) reinicia: com algum diferente de 0, Apply sempre manda
+            // de novo. Antes comparava so com o arquivo e respondia "the values are already applied" sem aplicar nada
+            bool mv = rtx50 && MVolt.Exe() != null && (xoc || Any(a) || Any(b) || Csv(a) != Settings.Get("mvolt.nv", "0,0,0,0") || Csv(b) != Settings.Get("mvolt.ms", "0,0,0,0"));
             if (mv)
             {
                 lines.Add("NVVDD  " + Desc(a)); lines.Add("MSVDD  " + Desc(b)); if (xoc) lines.Add("XOC mode on");
@@ -478,13 +486,13 @@ namespace BunoTunner
                 string r = oc.SetVolts(ch); res.Add(r); if (!GpuOc.IsOk(r)) bad = true;
                 else foreach (KeyValuePair<string, int> k in ch) foreach (VoltCtl c in ctls) if (c.Key == k.Key) c.Cur = k.Value;
             }
-            if (!mv) { Msg("Applied: " + string.Join(" · ", lines.ToArray()) + " — " + string.Join(" | ", res.ToArray()), bad); return; }
+            if (!mv) { Msg((bad ? "Not applied: " : "Applied: ") + string.Join(" · ", lines.ToArray()) + " — " + string.Join(" | ", res.ToArray()), bad); return; }
             string done = string.Join(" | ", res.ToArray());
             RunMv("--nvvdd-offsets " + Csv(a) + " --msvdd-offsets " + Csv(b) + (xoc ? " --xoc" : ""), "applying the offsets", delegate(int code, string o)
             {
-                if (code == 0) { Settings.Set("mvolt.nv", Csv(a)); Settings.Set("mvolt.ms", Csv(b)); }
+                if (code == 0) { Settings.Set("mvolt.nv", Csv(a)); Settings.Set("mvolt.ms", Csv(b)); Settings.Set("mvolt.boot", BootMin().ToString()); }
                 string mvR = code == 0 ? "mVolt+ OK" : "mVolt+ refused (" + code + "): " + Short(o);
-                Msg("Applied: NVVDD " + Desc(a) + " · MSVDD " + Desc(b) + (done.Length > 0 ? " — " + done : "") + " — " + mvR + (code == 0 ? " · To go back to default: \"Reset all\"." : ""), bad || code != 0);
+                Msg((code != 0 ? "Not applied: NVVDD " : bad ? "Partly applied: NVVDD " : "Applied: NVVDD ") + Desc(a) + " · MSVDD " + Desc(b) + (done.Length > 0 ? " — " + done : "") + " — " + mvR + (code == 0 ? " · To go back to default: \"Reset all\"." : ""), bad || code != 0);
             });
         }
         static string Short(string o) { o = Regex.Replace(o ?? "", @"\s+", " ").Trim(); return o.Length > 260 ? o.Substring(0, 260) + "..." : o; }

@@ -44,6 +44,7 @@ namespace BunoTunner
         {
             public string Name = "", Gpu = "";
             public int? Core, Mem, Pow, Temp;
+            public string PowUnit = "W";   // v1.71: na AMD o limite e em % (dizia "TDP 10 W")
             public string Args()
             {
                 StringBuilder sb = new StringBuilder("--oc \"" + Name + "\" --oc-gpu \"" + Gpu.Replace("\"", "") + "\"");
@@ -76,7 +77,7 @@ namespace BunoTunner
                 List<string> l = new List<string>();
                 if (Core.HasValue) l.Add("Core " + (Core.Value >= 0 ? "+" : "") + Core.Value + " MHz");
                 if (Mem.HasValue) l.Add("Mem " + (Mem.Value >= 0 ? "+" : "") + Mem.Value + " MHz");
-                if (Pow.HasValue) l.Add("TDP " + Pow.Value + " W");
+                if (Pow.HasValue) l.Add("TDP " + (PowUnit == "%" && Pow.Value >= 0 ? "+" : "") + Pow.Value + " " + PowUnit);
                 if (Temp.HasValue) l.Add("Temp " + Temp.Value + " \u00B0C");
                 return string.Join(", ", l.ToArray());
             }
@@ -289,10 +290,13 @@ namespace BunoTunner
             bad = b;
             return string.Join("\n", lines.ToArray());
         }
+        public static string NotFound(string name) { return string.IsNullOrEmpty(name) ? "No graphics card with overclock available was found." : "The card of this shortcut (" + name + ") was not found, so nothing was applied. Create the shortcut again for the current card."; }
         public static Gpu Pick(List<Gpu> gs, string name)
         {
             foreach (Gpu g in gs) if (g.Oc != null && string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)) return g;
-            foreach (Gpu g in gs) if (g.Oc != null) return g;
+            foreach (Gpu g in gs) if (g.Oc != null && Bench.GpuNameMatch(g.Name, name)) return g;   // o mesmo modelo escrito de outro jeito
+            // v1.71: a placa do atalho saiu do PC: nao aplica o overclock dela em outra (so um atalho sem placa anotada usa a primeira)
+            if (string.IsNullOrEmpty(name)) foreach (Gpu g in gs) if (g.Oc != null) return g;
             return null;
         }
 
@@ -300,7 +304,7 @@ namespace BunoTunner
         public static int RunHeadless(string[] args)
         {
             Profile p = Profile.Parse(args);
-            string msg; bool bad = true;
+            string msg; bool bad = true, feito = false;
             try
             {
                 List<Gpu> gs = new List<Gpu>();
@@ -323,12 +327,12 @@ namespace BunoTunner
                 catch (Exception) { }
                 foreach (Gpu g in gs) g.AttachOc();
                 Gpu t = Pick(gs, p.Gpu);
-                msg = t == null ? "No graphics card with overclock available was found." : ApplyTo(t, p, out bad);
+                msg = t == null ? NotFound(p.Gpu) : ApplyTo(t, p, out bad); feito = t != null && (!bad || msg.IndexOf(": OK", StringComparison.Ordinal) >= 0);
                 if (t != null) msg = t.Name + "\n" + msg;
             }
             catch (Exception ex) { msg = ex.Message; }
             try { Nvml.Shutdown(); } catch (Exception) { }
-            Notify((bad ? "OC applied with warnings" : "OC applied") + ": " + p.Name, msg, bad);
+            Notify((!feito ? "OC NOT applied" : bad ? "OC applied with warnings" : "OC applied") + ": " + p.Name, msg, bad);
             return bad ? 1 : 0;
         }
 

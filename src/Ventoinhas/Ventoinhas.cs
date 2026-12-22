@@ -35,7 +35,8 @@ namespace BunoTunner
         public string Name, Origin, Key, Custom = "";
         public Gpu Gpu; public Sn Rpm; public LHM.ISensor Ctl;
         public int Mode, Manual = 50, CMinT = 40, CMinP = 30, CMaxT = 80, CMaxP = 100, Last = -1, RpmMax;   // Mode: 0 automatico, 1 fixo, 2 curva
-        public bool Boost;
+        public bool Boost, BoostOk, Wake;        // BoostOk: o 100% da seguranca foi aceito; Wake: o PC acabou de acordar (ver Set)
+        public string Fail = ""; public DateTime Retry = DateTime.MinValue;   // ultima recusa mostrada e quando tentar de novo
         public FanCurve Curve; public double CurOut = -1; public float TRef = float.NaN;
         public bool Controllable { get { return (Gpu != null && Gpu.CanFan) || Ctl != null; } }
         public string Display { get { return Custom.Length > 0 ? Custom : Name; } }
@@ -71,10 +72,16 @@ namespace BunoTunner
         public bool Set(int pct, out string msg)
         {
             pct = Math.Max(MinPct, Math.Min(100, pct));
-            if (Gpu != null) return Gpu.SetFan(pct, out msg);
+            if (Gpu != null) { if (Wake) { Wake = false; string x; Gpu.SetFanAuto(out x); } return Gpu.SetFan(pct, out msg); }
             if (Ctl != null && Ctl.Control != null)
             {
-                try { Ctl.Control.SetSoftware(pct); msg = "OK: " + pct + "%"; return true; }
+                try
+                {
+                    // v1.71: a biblioteca ignora um valor igual ao ultimo que ela mandou; depois de suspender/acordar a placa-mae ja voltou
+                    // ao automatico, entao solta o controle antes para o comando ir de verdade
+                    if (Wake) { Ctl.Control.SetDefault(); Wake = false; }
+                    Ctl.Control.SetSoftware(pct); msg = "OK: " + pct + "%"; return true;
+                }
                 catch (Exception ex) { msg = ex.Message; return false; }
             }
             msg = "This fan is read-only."; return false;
@@ -95,6 +102,32 @@ namespace BunoTunner
     {
         public static List<FanCh> All = new List<FanCh>();
         static bool built;
+        // v1.71: sensores de RPM que so aparecem depois da primeira leitura: entram na linha do controle deles, ou como linha nova.
+        // Devolve true se a lista mudou
+        public static bool Late()
+        {
+            if (!built) return false;
+            HashSet<Sn> seen = new HashSet<Sn>(); HashSet<LHM.ISensor> ctl = new HashSet<LHM.ISensor>();
+            foreach (FanCh c in All) { if (c.Rpm != null) seen.Add(c.Rpm); if (c.Ctl != null) ctl.Add(c.Ctl); }
+            bool ch = false;
+            foreach (Sn s in SensorHub.PcSensors)
+            {
+                if (s.Type == "Control" && s.Ls != null && s.Ls.Control != null && !ctl.Contains(s.Ls))
+                {
+                    FanCh c = new FanCh(); c.Ctl = s.Ls; c.Name = s.Name; c.Origin = s.Group; c.Key = s.Key; c.Custom = Settings.Get("fan.name." + c.Key, "");
+                    All.Add(c); ctl.Add(s.Ls); ch = true;
+                }
+            }
+            foreach (Sn f in SensorHub.PcSensors)
+            {
+                if (f.Type != "Fan" || seen.Contains(f)) continue;
+                string d = Digits(f.Name); FanCh to = null;
+                foreach (FanCh c in All) if (c.Ctl != null && c.Rpm == null && c.Origin == f.Group && (c.Name == f.Name || (d.Length > 0 && Digits(c.Name) == d))) { to = c; break; }
+                if (to == null) { to = new FanCh(); to.Name = f.Name; to.Origin = f.Group; to.Key = f.Key; to.Custom = Settings.Get("fan.name." + to.Key, ""); All.Add(to); }
+                to.Rpm = f; ch = true;
+            }
+            return ch;
+        }
         static string Digits(string t)
         {
             int e = t.Length - 1;
@@ -306,9 +339,27 @@ namespace BunoTunner
             tip.InitialDelay = 300; tip.AutoPopDelay = 9000;
             BuildList(); BuildMode(); BuildApply(); BuildMenu();
             LoadUi();
+            try { Microsoft.Win32.SystemEvents.PowerModeChanged += delegate(object o, Microsoft.Win32.PowerModeChangedEventArgs e) { if (e.Mode == Microsoft.Win32.PowerModes.Resume) wakeAt = DateTime.UtcNow.AddSeconds(5); }; } catch (Exception) { }
             lv.SelectedIndexChanged += delegate { UpdateSel(); SyncModeToSel(); };
             UpdateSel();
         }
+
+        // v1.71: PC acordou da suspensao: 5 s depois (sensores e driver ja de volta) reenvia o modo de cada ventoinha
+        DateTime wakeAt = DateTime.MaxValue, lateAt = DateTime.MinValue;
+        void Wake()
+        {
+            int n = 0;
+            foreach (FanCh c in FanHub.All)
+            {
+                if (!c.Controllable || c.Mode == 0) continue;
+                c.Wake = true; c.Last = -1; c.CurOut = -1; c.TRef = float.NaN; c.Boost = false; c.BoostOk = false; c.Retry = DateTime.MinValue; n++;
+            }
+            if (n > 0) Msg("The PC woke up: the setting of " + n + " fan(s) was sent again.", false);
+        }
+
+        // limite de seguranca em uso: enquanto o numero esta sendo digitado ("9" a caminho de "90") vale o ultimo valido
+        int safeUse = 85;
+        int SafeNow() { int v = UI.Int(txSafe, 0); if (v >= 60 && v <= 100) safeUse = v; return safeUse; }
 
         // lembra a ultima configuracao da tela (modo, %, seguranca) entre as aberturas do programa
         void LoadUi()
@@ -328,11 +379,14 @@ namespace BunoTunner
             // curvas continuam valendo ao abrir o programa (so enquanto ele estiver aberto)
             foreach (FanCh c in FanHub.All)
                 if (c.Controllable && Settings.Get("fan.mode." + c.Key, "") == "2")
-                {
-                    FanCurve f = FanCurve.Load(Settings.Get("fan.curve." + c.Key, ""));
-                    if (f != null) { c.Mode = 2; c.Curve = f; c.CurOut = -1; }
-                }
+                    LoadCurveMode(c);
             txSafe.Box.Leave += delegate { int t = Math.Max(60, Math.Min(100, UI.Int(txSafe, 85))); txSafe.Text = t.ToString(); Settings.Set("fan.ui.safet", t.ToString()); };
+        }
+
+        static void LoadCurveMode(FanCh c)
+        {
+            FanCurve f = FanCurve.Load(Settings.Get("fan.curve." + c.Key, ""));
+            if (f != null) { c.Mode = 2; c.Curve = f; c.CurOut = -1; }
         }
 
         void UpdateSel()
@@ -346,6 +400,14 @@ namespace BunoTunner
 
         public void SetGpu(Gpu g) { }   // v1.58: a GPU guardada aqui nunca era usada; a chamada fica para a pagina continuar igual
 
+        void AddRow(FanCh c)
+        {
+            ListViewItem it = new ListViewItem(new string[] { c.Display, c.Controllable ? c.RoleName : c.RoleName + " (read-only)", c.Origin, "-", "-", "-" });
+            it.Tag = c;
+            if (!c.Controllable) it.ForeColor = Xp.Dim;
+            lv.Items.Add(it); items[c] = it;
+        }
+
         void BuildList()
         {
             XpGroup g = new XpGroup(); gList = g; g.Title = "Detected fans (Ctrl/Shift = several)"; g.SetBounds(0, 0, 676, 286); g.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -355,13 +417,7 @@ namespace BunoTunner
             lv.Columns.Add("%", 50); lv.Columns.Add("Mode", 86); lv.ShowItemToolTips = true;
             UI.DoubleBuffer(lv);
             g.Controls.Add(lv);
-            foreach (FanCh c in FanHub.All)
-            {
-                ListViewItem it = new ListViewItem(new string[] { c.Display, c.Controllable ? c.RoleName : c.RoleName + " (read-only)", c.Origin, "-", "-", "-" });
-                it.Tag = c;
-                if (!c.Controllable) it.ForeColor = Xp.Dim;
-                lv.Items.Add(it); items[c] = it;
-            }
+            foreach (FanCh c in FanHub.All) AddRow(c);
             if (FanHub.All.Count == 0)
                 lv.Items.Add(new ListViewItem(new string[] { "No fan found", "", "The motherboard may not expose the fans to Windows", "", "", "" }));
             lblSel = UI.Lbl(g, "", 10, 27, Xp.UiBold, Xp.Dim); lblSel.AutoSize = false; lblSel.SetBounds(10, 27, 400, 18); lblSel.Visible = false;
@@ -421,7 +477,7 @@ namespace BunoTunner
             }
             txPct.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { optManual.Checked = true; ApplySel(); } };
             UI.Lbl(m, "Target RPM:", 12, 54);
-            txRpm = UI.Txt(m, 74, 50, 60, "1200");
+            txRpm = UI.Txt(m, 78, 50, 56, "1200");
             txRpm.Box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) ByRpm(); };
             XpButton bRpm = UI.Btn(m, "Set by RPM", 144, 48, 112, delegate { ByRpm(); });
             tip.SetToolTip(bRpm, "Use \"Identify\" first to measure the maximum RPM.");
@@ -445,7 +501,7 @@ namespace BunoTunner
             for (int k = 0; k < 3; k++)
             {
                 int kk = k;
-                UI.Btn(c, pn[k], rx, 140 + k * 26, 120, delegate { FanCurve f = FanCurve.Preset(kk); ReadCurveFields(f); ed.Curve = f; ed.Invalidate(); CurveEdited(); }).Height = 24;
+                UI.Btn(c, pn[k], rx, 137 + k * 26, 120, delegate { FanCurve f = FanCurve.Preset(kk); ReadCurveFields(f); ed.Curve = f; ed.Invalidate(); CurveEdited(); }).Height = 24;
             }
             ed.Edited += delegate { CurveEdited(); };
             cbSrc.SelectedIndexChanged += delegate { if (!curveLoading) { ed.Curve.Src = SrcKey(); CurveEdited(); } };
@@ -631,16 +687,16 @@ namespace BunoTunner
             int ok = 0; string last = "";
             foreach (FanCh c in sel)
             {
-                c.Boost = false; c.Last = -1;
+                c.Boost = false; c.BoostOk = false; c.Last = -1; c.Fail = ""; c.Retry = DateTime.MinValue;
                 string m;
                 if (optCurve.Checked) { ReadCurveFields(ed.Curve); SetCurve(c, ed.Curve.Clone()); c.CurOut = -1; ok++; last = ""; continue; }
                 Settings.Set("fan.mode." + c.Key, "");
                 if (optAuto.Checked) { c.Mode = 0; if (c.Auto(out m)) ok++; last = m; }
                 else
                 {
-                    c.Mode = 1; c.Manual = sl.Value;
-                    if (c.Set(c.Manual, out m)) { ok++; c.Last = Math.Max(c.MinPct, c.Manual); }
-                    last = m;
+                    c.Mode = 1; c.Manual = Math.Max(c.MinPct, sl.Value);   // o minimo do tipo (bomba 60%, CPU/gabinete 20%) aparece na lista como e
+                    if (c.Set(c.Manual, out m)) { ok++; c.Last = c.Manual; } else FailLater(c, m);
+                    last = m + (c.Manual > sl.Value ? " (minimum for this type)" : "");
                 }
             }
             Msg(ok + " of " + sel.Count + " fan(s) applied. " + last, ok == 0);
@@ -648,17 +704,21 @@ namespace BunoTunner
 
         void ByRpm()
         {
-            int target = UI.Int(txRpm, 0), ok = 0, nomax = 0;
+            int target = UI.Int(txRpm, 0), ok = 0, nomax = 0; string bad = "";
             foreach (FanCh c in Selected())
             {
                 if (c.RpmMax <= 0) { nomax++; continue; }
                 int pct = (int)Math.Round(target * 100.0 / c.RpmMax);
-                c.Mode = 1; c.Manual = Math.Max(c.MinPct, Math.Min(100, pct)); c.Last = -1; c.Boost = false;
-                string m; c.Set(c.Manual, out m); ok++;
+                c.Mode = 1; c.Manual = Math.Max(c.MinPct, Math.Min(100, pct)); c.Last = -1; c.Boost = false; c.BoostOk = false;
+                Settings.Set("fan.mode." + c.Key, "");   // deixou de ser curva: nao volta a ela ao reabrir o programa
+                string m; if (c.Set(c.Manual, out m)) { ok++; c.Last = c.Manual; } else { FailLater(c, m); bad = " " + c.Display + ": " + m; }
             }
             if (ok > 0) optManual.Checked = true;
-            Msg(ok + " adjusted." + (nomax > 0 ? " " + nomax + " no measured max RPM: use \"Identify\" first." : ""), ok == 0);
+            Msg(ok + " adjusted." + bad + (nomax > 0 ? " " + nomax + " no measured max RPM: use \"Identify\" first." : ""), ok == 0);
         }
+
+        // comando recusado: guarda o motivo (para nao repetir a mesma mensagem) e tenta de novo daqui a 5 s
+        static void FailLater(FanCh c, string m) { c.Fail = m ?? ""; c.Retry = DateTime.UtcNow.AddSeconds(5); }
 
         void Identify()
         {
@@ -671,7 +731,7 @@ namespace BunoTunner
 
         void AllAuto()
         {
-            foreach (FanCh c in FanHub.All) if (c.Controllable) { c.Mode = 0; c.Boost = false; Settings.Set("fan.mode." + c.Key, ""); string m; c.Auto(out m); }
+            foreach (FanCh c in FanHub.All) if (c.Controllable) { c.Mode = 0; c.Boost = false; c.BoostOk = false; Settings.Set("fan.mode." + c.Key, ""); string m; c.Auto(out m); }
             optAuto.Checked = true;
             Msg("All fans went back to automatic.", false);
         }
@@ -698,12 +758,24 @@ namespace BunoTunner
                     int? r = c.RpmNow();
                     if (r.HasValue && r.Value > 0) c.RpmMax = r.Value;
                     string m;
-                    if (c.Mode == 1) c.Set(c.Manual, out m); else if (c.Mode == 2) c.CurOut = -1; else c.Auto(out m);
+                    // fixo e curva: o laco abaixo reenvia ja nesta passada (c.Last = -1); sem isso uma curva com o mesmo alvo de antes ficava em 100%
+                    if (c.Mode == 0) c.Auto(out m); else { c.Last = -1; c.CurOut = -1; c.BoostOk = false; c.Retry = DateTime.MinValue; }
                 }
                 identList.Clear();
                 Msg("Identification finished: max RPM saved (used in \"Set by RPM\").", false);
             }
-            bool safeOn = chkSafe.Checked; int safeT = UI.Int(txSafe, 85);
+            if (now >= wakeAt) { wakeAt = DateTime.MaxValue; Wake(); }
+            if (now >= lateAt)
+            {
+                lateAt = now.AddSeconds(5); int n0 = FanHub.All.Count;
+                if (FanHub.Late())
+                {
+                    if (items.Count == 0) lv.Items.Clear();   // tira a linha "No fan found"
+                    for (int i = n0; i < FanHub.All.Count; i++) { FanCh c = FanHub.All[i]; if (c.Controllable && Settings.Get("fan.mode." + c.Key, "") == "2") LoadCurveMode(c); AddRow(c); }
+                    UpdateSel();
+                }
+            }
+            bool safeOn = chkSafe.Checked; int safeT = SafeNow();
             foreach (FanCh c in FanHub.All)
             {
                 if (!c.Controllable || identList.Contains(c)) continue;
@@ -712,14 +784,11 @@ namespace BunoTunner
                 float? t = TempOf(c);
                 if (safeOn && t.HasValue && t.Value >= safeT)
                 {
-                    if (!c.Boost) { c.Boost = true; string m1; c.Set(100, out m1); Msg("SECURITY: " + c.Display + " at 100% (" + t.Value.ToString("0") + " \u00B0C).", true); }
+                    Secure(c, t.Value, now);
                     continue;
                 }
-                if (c.Boost) { if (t.HasValue && t.Value < safeT - 5) { c.Boost = false; c.Last = -1; } else continue; }
-                if (c.Last < 0 || Math.Abs(c.Manual - c.Last) >= 1)
-                {
-                    string m2; c.Set(c.Manual, out m2); c.Last = c.Manual;
-                }
+                if (c.Boost) { if (t.HasValue && t.Value < safeT - 5) { c.Boost = false; c.BoostOk = false; c.Last = -1; } else continue; }
+                if ((c.Last < 0 || Math.Abs(c.Manual - c.Last) >= 1) && now >= c.Retry) Send(c, c.Manual);
             }
             if (visible) UpdateUi();
             if (visible && ed != null && optCurve.Checked)
@@ -738,10 +807,10 @@ namespace BunoTunner
             if (!t.HasValue) return;   // sem leitura: mantem a ultima velocidade
             if (safeOn && t.Value >= safeT)
             {
-                if (!c.Boost) { c.Boost = true; string m1; c.Set(100, out m1); c.CurOut = 100; Msg("SECURITY: " + c.Display + " at 100% (" + t.Value.ToString("0") + " \u00B0C).", true); }
+                Secure(c, t.Value, DateTime.UtcNow); c.CurOut = 100;
                 return;
             }
-            if (c.Boost) { if (t.Value < safeT - 5) c.Boost = false; else return; }
+            if (c.Boost) { if (t.Value < safeT - 5) { c.Boost = false; c.BoostOk = false; c.Last = -1; } else return; }
             if (float.IsNaN(c.TRef) || t.Value >= c.TRef) c.TRef = t.Value;
             else if (c.TRef - t.Value > c.Curve.Hyst) c.TRef = t.Value + c.Curve.Hyst;
             double target = Math.Max(c.MinPct, Math.Min(100, c.Curve.Eval(c.TRef)));
@@ -750,7 +819,27 @@ namespace BunoTunner
             else if (target < o) o = c.Curve.Down <= 0 ? target : Math.Max(target, o - 100.0 / c.Curve.Down);
             c.CurOut = o;
             int pct = (int)Math.Round(o);
-            if (c.Last != pct) { string m2; if (c.Set(pct, out m2)) c.Last = pct; }
+            if (c.Last != pct && DateTime.UtcNow >= c.Retry) Send(c, pct);
+        }
+
+        // manda o % e so marca como aplicado se foi aceito; recusado, avisa uma vez e tenta de novo a cada 5 s
+        void Send(FanCh c, int pct)
+        {
+            string m;
+            if (c.Set(pct, out m)) { c.Last = pct; c.Fail = ""; c.Retry = DateTime.MinValue; return; }
+            bool rep = c.Fail == (m ?? ""); FailLater(c, m);
+            if (!rep) Msg(c.Display + ": " + pct + "% was not accepted (" + (m ?? "").TrimEnd('.') + "). Trying again every 5 s.", true);
+        }
+
+        // temperatura acima do limite: 100%. Se o comando for recusado, diz isso (em vez de "at 100%") e insiste a cada passada
+        void Secure(FanCh c, float t, DateTime now)
+        {
+            bool first = !c.Boost; c.Boost = true;
+            if (first) c.BoostOk = false; else if (c.BoostOk) return;
+            string m; c.BoostOk = c.Set(100, out m);
+            string at = " (" + t.ToString("0") + " \u00B0C)";
+            if (c.BoostOk) Msg("SECURITY: " + c.Display + " at 100%" + at + ".", true);
+            else if (first) Msg("SECURITY: " + c.Display + " could NOT be set to 100%" + at + ": " + (m ?? "").TrimEnd('.') + ". Trying again every second.", true);
         }
 
 

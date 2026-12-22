@@ -76,7 +76,7 @@ namespace BunoTunner
             "#", "Physical interface (PHY)",
             "tPHYWRD", "tPHYWRD:", "tPHYWRL", "tPHYWRL:", "tPHYRDL", "tPHYRDL:", "RDDATAEN", "RdDataEn:", "CmdStgCnt", "CmdStgCnt:", "RcvrWait", "RcvrWait:" };
         string lastKind = "";
-        Label lblTrState; XpProgress pbMc; Label lblMcMem; ComboBox cbTr, cbMcPct; XpOption chkTrAuto; XpButton btnHk; Timer mcTm; bool hkCap; ToolTip rtip = new ToolTip();
+        Label lblTrState; XpProgress pbMc; Label lblMcMem, lblMcRes; ComboBox cbTr, cbMcPct; XpOption chkTrAuto; XpButton btnHk; Timer mcTm; bool hkCap; ToolTip rtip = new ToolTip();
 
         Label Head(Control g, string t, int x, int y, int w)
         {
@@ -114,7 +114,7 @@ namespace BunoTunner
             oa.Checked = MemClean.Opt("mc_auto", false);
             oa.CheckedChanged += delegate { Settings.Set("mc_auto", oa.Checked ? "1" : "0"); };
             Label oal = UI.Lbl(g, "when RAM usage exceeds", 32, 148, Xp.Ui, Xp.GroupText); oal.AutoSize = false; oal.SetBounds(32, 148, 180, 15);
-            oal.Click += delegate { oa.Checked = !oa.Checked; };
+            oal.Click += delegate(object o, EventArgs e) { if (Clique.Ok(e)) oa.Checked = !oa.Checked; };
             rtip.SetToolTip(oa, "Checks the memory every 5 seconds and cleans it automatically when it goes over the limit (at most once per minute).");
             rtip.SetToolTip(oal, "Checks the memory every 5 seconds and cleans it automatically when it goes over the limit (at most once per minute).");
             cbMcPct = new ComboBox(); cbMcPct.DropDownStyle = ComboBoxStyle.DropDownList; cbMcPct.Font = Xp.Ui; cbMcPct.SetBounds(232, 136, 76, 22);
@@ -140,6 +140,8 @@ namespace BunoTunner
             }
             XpButton bNow = UI.Btn(g, "Clean now", 14, 292, 110, delegate { System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { MemClean.CleanSaved(); } catch (Exception) { } }); }); bNow.Height = 26;
             rtip.SetToolTip(bNow, "Cleans now, with the options checked above.");
+            // v1.71: o resultado aparecia so na dica do "Total / Free / In use"
+            lblMcRes = UI.Lbl(g, "", 130, 291, Xp.Ui, Xp.GroupText); lblMcRes.AutoSize = false; lblMcRes.SetBounds(130, 290, 184, 30); lblMcRes.TextAlign = ContentAlignment.MiddleLeft;
             optHost.Controls.Add(g);
             MemClean.Cleaned += delegate(string r)
             {
@@ -147,7 +149,7 @@ namespace BunoTunner
                 {
                     BeginInvoke(new Action(delegate
                     {
-                        UpdateMc(); rtip.SetToolTip(lblMcMem, r);
+                        UpdateMc(); rtip.SetToolTip(lblMcMem, r); rtip.SetToolTip(lblMcRes, r + "\n" + DateTime.Now.ToString("T")); lblMcRes.Text = r;
                     }));
                 }
                 catch (Exception) { }
@@ -197,10 +199,10 @@ namespace BunoTunner
         void BuildTimerRes()
         {
             XpGroup g = new XpGroup(); g.Title = ""; g.SetBounds(334, 0, 322, 132);
-            Head(g, "Timer resolution", 15, 0, 292);
-            lblTrState = UI.Lbl(g, "", 150, 11, Xp.UiBold, Xp.Dim); lblTrState.AutoSize = false; lblTrState.SetBounds(150, 1, 155, 16); lblTrState.TextAlign = ContentAlignment.MiddleRight;
+            Head(g, "Timer resolution", 15, 0, 292).Width = 130;   // v1.71: a faixa do titulo cobria o estado ("Active", "Stopped", o motivo da recusa); a linha embaixo continua inteira
+            lblTrState = UI.Lbl(g, "", 150, 11, Xp.UiBold, Xp.Dim); lblTrState.AutoSize = false; lblTrState.SetBounds(150, 1, 155, 16); lblTrState.TextAlign = ContentAlignment.MiddleRight; lblTrState.AutoEllipsis = true;
             UI.Lbl(g, "Request:", 15, 35);
-            cbTr = new ComboBox(); cbTr.DropDownStyle = ComboBoxStyle.DropDownList; cbTr.Font = Xp.Ui; cbTr.SetBounds(60, 30, 102, 22); cbTr.DropDownWidth = 210;
+            cbTr = new ComboBox(); cbTr.DropDownStyle = ComboBoxStyle.DropDownList; cbTr.Font = Xp.Ui; cbTr.SetBounds(66, 30, 102, 22); cbTr.DropDownWidth = 210;
             foreach (string n in TimerRes.Names) cbTr.Items.Add(n);
             cbTr.SelectedIndex = TimerRes.Selected;
             cbTr.SelectedIndexChanged += delegate { Settings.Set("tr_idx", cbTr.SelectedIndex.ToString()); if (TimerRes.Active) TrStart(); UpdateTr(); };
@@ -209,12 +211,12 @@ namespace BunoTunner
             XpButton bp = UI.Btn(g, "Stop", 206, 57, 100, delegate { TimerRes.Stop(); lblTrState.ForeColor = Xp.Dim; UpdateTr(); });
             bi.Height = 23; bp.Height = 23;
             rtip.SetToolTip(bi, "Asks Windows for this timer resolution. It stays active while BunoTunner is open or until you click Stop. Lower resolutions make Windows more responsive (games, audio) but use a little more power. On Windows 11 it may apply only to BunoTunner itself.");
-            rtip.SetToolTip(bp, "Goes back to the Windows default (15.625 ms).");
+            rtip.SetToolTip(bp, "Goes back to the Windows default (" + TimerRes.Ms(156250) + ").");
             chkTrAuto = UI.Opt(g, "", 13, 66, 18, false);
             chkTrAuto.Checked = Settings.Get("tr_auto", "0") == "1";
             chkTrAuto.CheckedChanged += delegate { Settings.Set("tr_auto", chkTrAuto.Checked ? "1" : "0"); };
             Label la = UI.Lbl(g, "Apply automatically when BunoTunner opens", 32, 70, Xp.Ui, Xp.GroupText); la.AutoSize = false; la.SetBounds(33, 64, 168, 30);
-            la.Click += delegate { chkTrAuto.Checked = !chkTrAuto.Checked; };
+            la.Click += delegate(object o, EventArgs e) { if (Clique.Ok(e)) chkTrAuto.Checked = !chkTrAuto.Checked; };
             foreach (Control c in g.Controls) c.Top += 20;
             optHost.Controls.Add(g); g.BringToFront();
             // canos decorativos no vao entre os blocos (nao passam por cima de nenhum texto)
@@ -227,7 +229,7 @@ namespace BunoTunner
         {
             lblTrState.ForeColor = Xp.Dim;
             string e = TimerRes.Start(cbTr.SelectedIndex);
-            if (e != null) { lblTrState.ForeColor = Xp.Bad; lblTrState.Text = e; }
+            if (e != null) { lblTrState.ForeColor = Xp.Bad; lblTrState.Text = e; rtip.SetToolTip(lblTrState, e); }
             UpdateTr();
         }
 
@@ -425,7 +427,7 @@ namespace BunoTunner
                     try { BeginInvoke(new Action(delegate { try { Clipboard.SetText(d); } catch (Exception) { } MessageBox.Show(this, d + "\n(copied to the clipboard)", "BunoTunner - timings diagnostics"); })); } catch (Exception) { }
                 });
             });
-            UI.Btn(this, "XFast RAM...", 222, 2, 110, delegate { new XFastRamForm().ShowDialog(FindForm()); });
+            UI.Btn(this, "XFast RAM...", 222, 2, 110, delegate { using (XFastRamForm f = new XFastRamForm()) f.ShowDialog(FindForm()); });
             XpButton bo = UI.Btn(this, "Optimizations...", 338, 2, 120, delegate { using (RamOptForm f = new RamOptForm(this, optHost)) f.ShowDialog(FindForm()); OptStatus(); });
             bo.Font = Xp.UiBold;
         }
@@ -454,7 +456,7 @@ namespace BunoTunner
             lblBw.AutoSize = false; lblBw.AutoEllipsis = true; lblBw.SetBounds(14, 94, 630, 20);
             RuleLine rl = new RuleLine(); rl.SetBounds(14, 116, 628, 2); g.Controls.Add(rl);
             lblOptSt = UI.Lbl(g, "", 14, 122, Xp.Ui, Xp.Good); lblOptSt.AutoSize = false; lblOptSt.AutoEllipsis = true; lblOptSt.SetBounds(14, 122, 630, 16);
-            lblOptSt.Cursor = Cursors.Hand; lblOptSt.Click += delegate { using (RamOptForm f = new RamOptForm(this, optHost)) f.ShowDialog(FindForm()); OptStatus(); };
+            lblOptSt.Cursor = Cursors.Hand; lblOptSt.Click += delegate(object o, EventArgs e) { if (Clique.Ok(e)) using (RamOptForm f = new RamOptForm(this, optHost)) f.ShowDialog(FindForm()); OptStatus(); };
             Controls.Add(g);
             OptStatus();
         }

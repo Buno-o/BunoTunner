@@ -217,12 +217,18 @@ namespace BunoTunner
             if (f.Beta && stable != null) sb.AppendLine("   Latest stable: " + desc(stable));
             sb.AppendLine("   Installed now: " + d.BiosVer + (d.BiosDate.Length > 0 ? " — " + d.BiosDate : ""));
             sb.AppendLine();
+            // v1.71: diz se a instalada ja e a mais nova (antes oferecia baixar a mesma BIOS sem avisar)
+            bool same = FwScan.SameVer(f, d.BiosVer), sameSt = stable != null && FwScan.SameVer(stable, d.BiosVer), known = false;
+            foreach (BiosFile x in l) if (FwScan.SameVer(x, d.BiosVer)) known = true;
+            sb.AppendLine(same ? "You already have the latest BIOS: there is no need to download it." : sameSt ? "You already have the latest stable BIOS; the newer one is a beta."
+                : known ? "The one on the website is newer than yours." : "Your version is not in the website's list: compare the versions and dates before updating.");
+            sb.AppendLine();
             string rn = RevNote(r);
             if (rn.Length > 0) sb.Append(rn);
             if (f.Beta) sb.AppendLine("Note: this is a beta (test) BIOS.");
             sb.AppendLine("BunoTunner only downloads the file; the update is done by the BIOS itself (EZ Flash, M-Flash, Q-Flash, Instant Flash...).");
             sb.AppendLine();
-            sb.Append("Yes = download to Downloads\\BunoTunner\\BIOS\nNo = open the official BIOS page");
+            sb.Append((same ? "Yes = download it anyway to " : "Yes = download to ") + "Downloads\\BunoTunner\\BIOS\nNo = open the official BIOS page");
             DialogResult res = MessageBox.Show(this, sb.ToString(), "BunoTunner", MessageBoxButtons.YesNoCancel, r.RevGuess ? MessageBoxIcon.Warning : MessageBoxIcon.Question);
             if (res == DialogResult.No) MoboWeb.OpenUrl(this, r.Page);
             if (res != DialogResult.Yes) { Msg("", false); busy = false; hdr.Extra.Enabled = true; return; }

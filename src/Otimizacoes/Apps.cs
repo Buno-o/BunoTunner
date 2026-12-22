@@ -34,6 +34,7 @@ namespace BunoTunner
         {
             public string Name, Id, Cat, Desc, Site, Match;
             public string Tip = "";    // v1.70: dica ao passar o mouse no cartao
+            // nomes conferidos no codigo do winget (um .exe solto recebe o nome de "Commands" do manifesto: OCCT.exe, rufus.exe) e nos manifestos
             public string[] Links;     // v1.70: "exe|nome do atalho": o winget so descompacta estes (sem instalador); quem cria o atalho e o AppLinks
             public App(string n, string id, string cat, string desc, string site, string match) { Name = n; Id = id; Cat = cat; Desc = desc; Site = site; Match = match; }
         }
@@ -127,9 +128,9 @@ namespace BunoTunner
             new App("MSI Afterburner", "Guru3D.Afterburner", "Hardware and tests", "Graphics card OC", "", "MSI Afterburner"),
             new App("RivaTuner (RTSS)", "Guru3D.RTSS", "Hardware and tests", "Works with BunoTunner's overlay", "guru3d.com", "RivaTuner Statistics Server"),
             new App("MFG SUPER MOTION", "@mfgsm", "Hardware and tests", "Frame generation for any game (GitHub page)", "mfgsm.com", "MFG SUPER MOTION"),   // v1.63
-            new App("OCCT", "OCBase.OCCT.Personal", "Hardware and tests", "Stability test", "ocbase.com", "^OCCT"),
+            new App("OCCT", "OCBase.OCCT.Personal", "Hardware and tests", "Stability test", "ocbase.com", "^OCCT") { Links = new string[] { "OCCT*.exe|OCCT" } },
             new App("FurMark 2", "Geeks3D.FurMark.2", "Hardware and tests", "Graphics card stress test", "geeks3d.com", "FurMark"),
-            new App("Cinebench R23", "Maxon.CinebenchR23", "Hardware and tests", "CPU benchmark", "maxon.net", "Cinebench"),
+            new App("Cinebench R23", "Maxon.CinebenchR23", "Hardware and tests", "CPU benchmark", "maxon.net", "Cinebench") { Links = new string[] { "Cinebench.exe|Cinebench R23" } },
             new App("DDU", "Wagnardsoft.DisplayDriverUninstaller", "Hardware and tests", "Removes the video driver completely", "wagnardsoft.com", ""),
             new App("NVCleanstall", "TechPowerUp.NVCleanstall", "Hardware and tests", "NVIDIA driver without extras", "techpowerup.com", "NVCleanstall"),
             new App("OpenRGB", "OpenRGB.OpenRGB", "Hardware and tests", "RGB for every brand", "openrgb.org", "OpenRGB"),
@@ -156,13 +157,13 @@ namespace BunoTunner
             new App("Bulk Crap Uninstaller", "Klocman.BulkCrapUninstaller", "Utilities", "Uninstalls several at once", "bcuninstaller.com", "BCUninstaller|Bulk Crap Uninstaller"),
             new App("WizTree", "AntibodySoftware.WizTree", "Utilities", "What is filling your disk", "diskanalyzer.com", "WizTree"),
             new App("TreeSize Free", "JAMSoftware.TreeSize.Free", "Utilities", "Folder sizes", "jam-software.com", "TreeSize"),
-            new App("Rufus", "Rufus.Rufus", "Utilities", "Windows boot USB drive", "rufus.ie", ""),
-            new App("Ventoy", "Ventoy.Ventoy", "Utilities", "USB drive with several ISOs", "ventoy.net", ""),
+            new App("Rufus", "Rufus.Rufus", "Utilities", "Windows boot USB drive", "rufus.ie", "") { Links = new string[] { "rufus*.exe|Rufus" } },
+            new App("Ventoy", "Ventoy.Ventoy", "Utilities", "USB drive with several ISOs", "ventoy.net", "") { Links = new string[] { "Ventoy2Disk.exe|Ventoy" } },
             new App("balenaEtcher", "Balena.Etcher", "Utilities", "Writes images to USB/SD", "", "balenaEtcher"),
             new App("UniGetUI", "Devolutions.UniGetUI", "Utilities", "Updates all your programs", "marticliment.com", "UniGetUI|WingetUI"),
             new App("Windows Terminal", "Microsoft.WindowsTerminal", "Utilities", "Modern terminal", "", ""),
-            new App("Process Explorer", "Microsoft.Sysinternals.ProcessExplorer", "Utilities", "Advanced task manager", "learn.microsoft.com/sysinternals", ""),
-            new App("Autoruns", "Microsoft.Sysinternals.Autoruns", "Utilities", "Everything that starts with Windows", "learn.microsoft.com/sysinternals", ""),
+            new App("Process Explorer", "Microsoft.Sysinternals.ProcessExplorer", "Utilities", "Advanced task manager", "learn.microsoft.com/sysinternals", "") { Links = new string[] { "procexp64.exe|Process Explorer" } },
+            new App("Autoruns", "Microsoft.Sysinternals.Autoruns", "Utilities", "Everything that starts with Windows", "learn.microsoft.com/sysinternals", "") { Links = new string[] { "Autoruns64.exe|Autoruns" } },
             new App("Malwarebytes", "Malwarebytes.Malwarebytes", "Utilities", "Anti-malware", "", "Malwarebytes"),
             new App("Bitwarden", "Bitwarden.Bitwarden", "Utilities", "Password manager", "", "^Bitwarden"),
             new App("KeePassXC", "KeePassXCTeam.KeePassXC", "Utilities", "Offline passwords", "", "KeePassXC"),
@@ -359,12 +360,15 @@ namespace BunoTunner
             return null;
         }
 
+        public static volatile bool Stop;   // v1.71: botao Cancel da janela
+        static bool Stopping() { return Stop; }
+
         // confere (sem baixar nada) se o aplicativo existe na fonte; devolve null se ok ou o motivo
         public static string Check(App a)
         {
             if (a.Id == "@artcraft") { string err; return ArtUrl(out err) != null ? null : "ArtCraft: " + err; }
             if (a.Id == "@exitlag" || a.Id == "@mfgsm" || a.Id == "@losslesscut") return null;
-            int c; string o = XFastRam.Run2(wg, "show --id " + a.Id + " --exact --source winget --accept-source-agreements --disable-interactivity", 120000, out c);
+            int c; string o = XFastRam.Run2(wg, "show --id " + a.Id + " --exact --source winget --accept-source-agreements --disable-interactivity", 120000, out c, Stopping);
             return c == 0 ? null : "not found in winget" + (o.Length > 0 ? " (" + Last(o) + ")" : "");
         }
 
@@ -409,14 +413,20 @@ namespace BunoTunner
                     try { File.Delete(f); } catch (Exception) { }
                     return new string[] { "error", "the downloaded installer has no valid digital signature (" + (st.Length > 0 ? st : "?") + ") nor a published SHA-256 that matches; for safety it was not installed" };
                 }
-                string o2 = XFastRam.Run2("msiexec.exe", "/i \"" + f + "\" /qn /norestart", 1200000, out c);
+                string o2 = XFastRam.Run2("msiexec.exe", "/i \"" + f + "\" /qn /norestart", 1200000, out c, Stopping);
+                if (c == XFastRam.Stopped) return new string[] { "stop", "" };   // o msiexec ainda usa o arquivo
                 try { File.Delete(f); } catch (Exception) { }
                 return c == 0 || c == 3010 ? new string[] { "ok", Path.GetFileName(url) } : new string[] { "error", "msiexec code " + c + (o2.Length > 0 ? ": " + Last(o2) : "") };
             }
             // v1.70: sem instalador = para todas as contas (Arquivos de Programas\WinGet\Packages): o winget 1.30 recusa a pasta do usuario quando quem
             // pede e um programa aberto como administrador (0x8A15007D), e assim o atalho abre em qualquer conta
-            string o = XFastRam.Run2(wg, "install --id " + a.Id + " --exact --source winget" + (a.Links != null ? " --scope machine" : "") + " --silent --accept-package-agreements --accept-source-agreements --disable-interactivity", 1800000, out c);
+            string o = XFastRam.Run2(wg, "install --id " + a.Id + " --exact --source winget" + (a.Links != null ? " --scope machine" : "") + " --silent --accept-package-agreements --accept-source-agreements --disable-interactivity", 1800000, out c, Stopping);
+            if (c == XFastRam.Stopped) return new string[] { "stop", "" };
             if (c == 0) return new string[] { "ok", "" };
+            // v1.71: ja existe na pasta desta conta (instalado antes, sem ser "para todas as contas"): o winget nao a atualiza a pedido de um
+            // programa aberto como administrador. Nao e falha nem ganha copia: o atalho aponta para o que ja esta la
+            if (a.Links != null && c == unchecked((int)0x8A15007D) && AppLinks.Folder(a.Id) != null)
+                return new string[] { "already", "in the folder of this Windows account (winget only updates it from a program that is not running as administrator)" };
             if (c == unchecked((int)0x8A150061) || c == unchecked((int)0x8A15002B)) return new string[] { "already", "" };
             return new string[] { "error", "winget code 0x" + c.ToString("X8") + (o.Length > 0 ? ": " + Last(o) : "") };
         }
@@ -428,6 +438,8 @@ namespace BunoTunner
         public static readonly object Lk = new object();
         static List<KeyValuePair<string, string>> reg;   // DisplayName, DisplayIcon
         static HashSet<string> wgIds;
+        static readonly HashSet<string> novos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // v1.71: instalados agora, ate o winget ser consultado de novo
+        public static void Added(string id) { lock (Lk) novos.Add(id); }
         public static void LoadRegistry()
         {
             List<KeyValuePair<string, string>> l = new List<KeyValuePair<string, string>>();
@@ -463,6 +475,7 @@ namespace BunoTunner
         public static void LoadWinget()
         {
             if (!AppInstaller.FindWinget()) return;
+            List<string> antes; lock (Lk) antes = new List<string>(novos);
             string f = Path.Combine(Path.GetTempPath(), "BunoTunner-winget-export.json");
             try
             {
@@ -470,7 +483,7 @@ namespace BunoTunner
                 if (!File.Exists(f)) return;
                 HashSet<string> s = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (Match m in Regex.Matches(File.ReadAllText(f), "\"PackageIdentifier\"\\s*:\\s*\"([^\"]+)\"")) s.Add(m.Groups[1].Value);
-                lock (Lk) wgIds = s;
+                lock (Lk) { wgIds = s; foreach (string id in antes) novos.Remove(id); }
             }
             catch (Exception) { }
             finally { try { File.Delete(f); } catch (Exception) { } }
@@ -482,6 +495,7 @@ namespace BunoTunner
             lock (Lk)
             {
                 if (wgIds != null && !a.Id.StartsWith("@") && wgIds.Contains(a.Id)) { FindIcon(a, out icon); return true; }
+                if (novos.Contains(a.Id)) { FindIcon(a, out icon); return true; }
                 return FindIcon(a, out icon);
             }
         }
@@ -619,6 +633,7 @@ namespace BunoTunner
         public AppTile(AppInstaller.App a)
         {
             App = a; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.StandardDoubleClick, false);   // v1.71: o 2o clique rapido tambem conta
             Height = 46; Cursor = Cursors.Hand;
         }
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
@@ -674,6 +689,7 @@ namespace BunoTunner
     class CatItem : Control
     {
         public string Key, Caption; public int Count; public bool Sel; bool hot;
+        protected override void OnClick(EventArgs e) { if (Clique.Ok(e)) base.OnClick(e); }   // v1.71
         public CatItem() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true); BackColor = Color.Transparent; Height = 22; Cursor = Cursors.Hand; }
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
@@ -750,12 +766,12 @@ namespace BunoTunner
             lblSt = UI.Lbl(body, "Ready. Check the applications and click Install.", 8, 536, Xp.UiBold, Xp.GroupText); lblSt.AutoSize = false; lblSt.AutoEllipsis = true; lblSt.SetBounds(8, 536, 360, 18);
             pb = new ProgressBar(); pb.SetBounds(374, 535, 506, 16); body.Controls.Add(pb);
             lnkLog = UI.Lbl(body, "▸ Show details (log)", 8, 566, Xp.Ui, Xp.GroupText); lnkLog.Cursor = Cursors.Hand; lnkLog.Font = new Font(Xp.Ui, FontStyle.Underline);
-            lnkLog.Click += delegate { ToggleLog(); };
+            lnkLog.Click += delegate(object o, EventArgs e) { if (Clique.Ok(e)) ToggleLog(); };
             UI.Lbl(body, "Installed with Microsoft's winget (official repository). Internet required.", 170, 566, Xp.Ui, Xp.Dim);
             log = new TextBox(); log.Multiline = true; log.ReadOnly = true; log.ScrollBars = ScrollBars.Vertical; log.Visible = false;
             log.Font = new Font("Consolas", 8.5f); log.BackColor = Xp.EditBg; log.ForeColor = Xp.Text; body.Controls.Add(log);
             bInst = UI.Btn(body, "Install", 676, 590, 110, delegate { Go(); }); bInst.Height = 26;
-            bCancel = UI.Btn(body, "Close", 792, 590, 88, delegate { Close(); }); bCancel.Height = 26;
+            bCancel = UI.Btn(body, "Close", 792, 590, 88, delegate { if (busy) StopNow(); else Close(); }); bCancel.Height = 26;
             FormClosing += delegate(object o, FormClosingEventArgs e) { if (busy) e.Cancel = true; };
             Shown += delegate { Relayout(); Counts(); LoadState(); };
             area.Resize += delegate { Relayout(); };
@@ -774,7 +790,7 @@ namespace BunoTunner
         bool Visible1(AppTile t)
         {
             string f = txtFind.Text.Trim();
-            if (f.Length > 0 && t.App.Name.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && t.App.Desc.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && t.App.Desc.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) return false;
+            if (f.Length > 0 && t.App.Name.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && t.App.Desc.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 && t.App.Tip.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) return false;
             if (chkNot.Checked && t.Inst) return false;
             if (catSel == "@chk") return t.Checked;
             if (catSel == "@inst") return t.Inst;
@@ -849,11 +865,19 @@ namespace BunoTunner
             try { BeginInvoke(new Action(delegate { if (IsDisposed) return; foreach (KeyValuePair<AppTile, bool> kv in st) if (kv.Key.Inst != kv.Value) { kv.Key.Inst = kv.Value; kv.Key.Invalidate(); } Relayout(); })); } catch (Exception) { }
         }
 
+        // v1.71: um instalador travado prendia a janela por ate 30 minutos. Cancel para de esperar e nao comeca os proximos; o instalador
+        // que ja abriu nao e fechado a forca (deixaria o programa pela metade)
+        void StopNow()
+        {
+            AppInstaller.Stop = true; bCancel.Enabled = false; bCancel.Text = "Stopping...";
+            Status("Stopping: the remaining applications will not be installed.");
+        }
+
         void Log(string s) { try { BeginInvoke(new Action(delegate { log.AppendText(s + "\r\n"); })); } catch (Exception) { } }
         void Status(string s) { try { BeginInvoke(new Action(delegate { lblSt.Text = s; })); } catch (Exception) { } }
         void SetBusy(bool b)
         {
-            busy = b; bInst.Enabled = !b; bCancel.Enabled = !b; bAll.Enabled = !b; bNone.Enabled = !b;
+            busy = b; bInst.Enabled = !b; bCancel.Enabled = true; bCancel.Text = b ? "Cancel" : "Close"; if (b) AppInstaller.Stop = false; bAll.Enabled = !b; bNone.Enabled = !b;
             foreach (AppTile t in tiles) t.Busy = b;
             try { EnableMenuItem(GetSystemMenu(Handle, false), 0xF060, b ? 0x1u : 0x0u); } catch (Exception) { }   // SC_CLOSE cinza enquanto instala
             Invalidate();
@@ -871,7 +895,7 @@ namespace BunoTunner
 
         void Work(List<AppInstaller.App> sel)
         {
-            int ok = 0, ja = 0, bad = 0, site = 0;
+            int ok = 0, ja = 0, bad = 0, site = 0, no = 0; HashSet<AppInstaller.App> done = new HashSet<AppInstaller.App>();
             try
             {
                 Status("Checking the install method (winget)...");
@@ -890,28 +914,35 @@ namespace BunoTunner
                 List<AppInstaller.App> okList = new List<AppInstaller.App>();
                 foreach (AppInstaller.App a in sel)
                 {
+                    if (AppInstaller.Stop) break;
                     Status("Checking: " + a.Name);
                     string why = AppInstaller.Check(a);
+                    if (AppInstaller.Stop) break;
                     if (why == null) okList.Add(a); else { bad++; Log("[unavailable] " + a.Name + ": " + why); try { BeginInvoke(new Action(delegate { pb.Value = Math.Min(pb.Maximum, pb.Value + 1); })); } catch (Exception) { } }
                 }
                 int n = 0;
+                if (AppInstaller.Stop) { no = sel.Count - bad; okList.Clear(); Log("[cancelled] Nothing was installed."); }
                 foreach (AppInstaller.App a in okList)
                 {
+                    if (AppInstaller.Stop) { no++; Log("[cancelled] " + a.Name + ": not started"); continue; }
                     n++; Status("Installing " + n + "/" + okList.Count + ": " + a.Name + "  (" + "may take a while)");
                     string[] r = AppInstaller.Install(a);
                     if (r[0] == "ok") { ok++; Log("[ok] " + a.Name + (r[1].Length > 0 ? " - " + r[1] : "")); }
-                    else if (r[0] == "already") { ja++; Log("[already installed] " + a.Name); }
+                    else if (r[0] == "already") { ja++; Log("[already installed] " + a.Name + (r[1].Length > 0 ? " - " + r[1] : "")); }
+                    else if (r[0] == "stop") { no++; Log("[cancelled] " + a.Name + ": BunoTunner stopped waiting. Its installer was not closed and may still be running."); continue; }
                     else if (r[0] == "site") { site++; Log("[official site] " + a.Name + ": " + r[1]); }
                     else { bad++; Log("[error] " + a.Name + ": " + r[1]); }
+                    if (r[0] != "error") done.Add(a);
+                    if (r[0] == "ok" || r[0] == "already") AppDetect.Added(a.Id);
                     if (a.Links != null && (r[0] == "ok" || r[0] == "already")) foreach (string l in AppLinks.Create(a)) Log("     " + l);   // v1.70
                     try { BeginInvoke(new Action(delegate { pb.Value = Math.Min(pb.Maximum, pb.Value + 1); })); } catch (Exception) { }
                 }
-                Status("Done: " + ok + " installed" + ", " + ja + " already installed" + ", " + bad + " failed" + (site > 0 ? ", " + site + " via official site" : "") + ".");
+                Status((no > 0 ? "Cancelled: " : "Done: ") + ok + " installed" + ", " + ja + " already installed" + ", " + bad + " failed" + (site > 0 ? ", " + site + " via official site" : "") + (no > 0 ? ", " + no + " not installed" : "") + ".");
             }
             catch (Exception ex) { Log("Error: " + ex.Message); Status("Failed: " + ex.Message); }
             try { AppDetect.LoadRegistry(); } catch (Exception) { }
             Mark();
-            try { BeginInvoke(new Action(delegate { SetBusy(false); pb.Value = pb.Maximum; foreach (AppTile t in tiles) { t.Checked = false; t.Invalidate(); } Counts(); })); } catch (Exception) { }
+            try { BeginInvoke(new Action(delegate { SetBusy(false); pb.Value = pb.Maximum; foreach (AppTile t in tiles) if (done.Contains(t.App)) { t.Checked = false; t.Invalidate(); } Counts(); })); } catch (Exception) { }   // v1.71: os que falharam continuam marcados
         }
     }
 }
