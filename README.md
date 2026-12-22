@@ -30,7 +30,7 @@ Only when you click:
 
 - **Check for updates**: `api.github.com` and the new `BunoTunner.exe` from this repository's Releases.
 - **Update drivers / Check only**: the Windows Update service of your own PC, the Microsoft Update Catalog (`catalog.update.microsoft.com`) and the website of your graphics card and chipset manufacturer (NVIDIA, AMD or Intel). The hardware IDs and the model names are used in the search.
-- **Install applications**: Microsoft's winget (which downloads each program from its publisher), `api.github.com` for ArtCraft and, when winget is missing, `aka.ms` / `github.com` to install it.
+- **Install applications**: Microsoft's winget (which downloads each program from its publisher), `api.github.com` / `github.com` for ArtCraft and MultiSocial and, when winget is missing, `aka.ms` / `github.com` to install it.
 - **Install PawnIO**: the official installer from `github.com/namazso/PawnIO.Setup`.
 - **GPU voltage (RTX 50)**: `mVolt+.exe` from its author's GitHub, only if you choose to download it.
 - **Latest BIOS / LookUp**: the website of your motherboard manufacturer.

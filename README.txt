@@ -1229,3 +1229,9 @@ v1.71 (TEST)
 - Buttons, checkboxes and icons only answer to the left mouse button; quick clicks on buttons and checkboxes all count; Space and Enter work on the selected one.
 - Layout: texts that touched or covered boxes in Sensors, Overlay, Benchmark, Fans > Curve and Internet.
 - After an update, the program waits longer for the old one to close (sometimes it did not reopen). If the settings cannot be saved, it tries again; if the installation fails halfway, the previous version is put back.
+
+v1.72 (TEST)
+- Install applications: MultiSocial (Communication): WhatsApp, Instagram, X, TikTok and other social networks in tabs, by the author of BunoTunner. The installer comes from the latest release on its GitHub and only runs if it matches the SHA-256 published there. "Cancel" also stops the download.
+- RAM: the timings are now read when the program opens, together with the modules, the speed and the XMP/EXPO profile, instead of only when the RAM page is opened for the first time. They are read twice and only shown if both readings are equal; if it does not work, the RAM page reads them when it opens, as before. Nothing is saved to a file: every start reads the PC again, so an overclock made in the BIOS shows up.
+- RAM: the temperature of the memory sticks is read every 5 seconds instead of on every update. It is the only reading that keeps using the sticks after the program opens, so they stay free for RGB programs. The RAM usage (overlay, tray, sensors) comes from Windows and continues live.
+- RAM timings on AMD: the reading now takes turns with the other programs that use the same registers (the sensors of BunoTunner itself and other monitoring programs); two at the same time could give a wrong value.

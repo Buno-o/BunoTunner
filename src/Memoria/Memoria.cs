@@ -273,6 +273,29 @@ namespace BunoTunner
             }
             catch (Exception) { }
         }
+        // v1.72: um registrador SMN e lido em dois passos (escreve o endereco, le o valor). O LibreHardwareMonitor e outros programas fazem o mesmo
+        // no mesmo lugar e combinam a vez por esta trava; sem ela, uma leitura no meio da outra devolve o valor de outro registrador.
+        // Ocupada por mais de 200 ms: le assim mesmo (como antes) e nao espera de novo nesta leitura
+        static System.Threading.Mutex pciMx; static bool pciBusy;
+        static bool PciIn()
+        {
+            if (pciBusy) return false;
+            try
+            {
+                if (pciMx == null)
+                {
+                    System.Threading.Mutex m;
+                    if (!System.Threading.Mutex.TryOpenExisting("Global\\Access_PCI", System.Security.AccessControl.MutexRights.Synchronize | System.Security.AccessControl.MutexRights.Modify, out m)) return false;
+                    pciMx = m;
+                }
+                if (pciMx.WaitOne(200)) return true;
+                pciBusy = true; return false;
+            }
+            catch (System.Threading.AbandonedMutexException) { return true; }   // o outro programa fechou sem soltar: agora e nossa
+            catch (Exception) { pciBusy = true; return false; }
+        }
+        static void PciOut(bool got) { if (got) try { pciMx.ReleaseMutex(); } catch (Exception) { } }
+
         // LibreHardwareMonitor novo: modulo PawnIO "AmdFamily17" (metodo ReadSmn), achado por reflexao
         static object pawnObj; static MethodInfo pawnRd; static bool pawnTried;
         static bool PawnSmn(uint addr, out uint val)
@@ -309,7 +332,8 @@ namespace BunoTunner
                 object[] args = new object[pp.Length];
                 args[0] = addr;
                 for (int i = 1; i < pp.Length; i++) args[i] = pp[i].ParameterType.IsByRef ? (object)0u : (pp[i].ParameterType.IsValueType ? Activator.CreateInstance(pp[i].ParameterType) : null);
-                object res = pawnRd.Invoke(pawnObj, args);
+                object res; bool pci = PciIn();
+                try { res = pawnRd.Invoke(pawnObj, args); } finally { PciOut(pci); }
                 if (pawnRd.ReturnType == typeof(uint)) { val = (uint)res; return true; }
                 if (pawnRd.ReturnType == typeof(bool) && (bool)res && pp.Length > 1 && args[1] is uint) { val = (uint)args[1]; return true; }
                 return false;
@@ -357,7 +381,8 @@ namespace BunoTunner
                 }
                 if (dpExec == null) return false;
                 long[] o = new long[1]; UIntPtr ret;
-                int r = dpExec(dpH, "ioctl_read_smn", new long[] { addr }, (UIntPtr)1u, o, (UIntPtr)1u, out ret);
+                int r; bool pci = PciIn();
+                try { r = dpExec(dpH, "ioctl_read_smn", new long[] { addr }, (UIntPtr)1u, o, (UIntPtr)1u, out ret); } finally { PciOut(pci); }
                 if (r < 0) return false;
                 val = (uint)o[0];
                 return true;
@@ -786,6 +811,11 @@ namespace BunoTunner
         // Tenta o controlador de memoria; se nao der, o CPU-Z (se existir)
         public static string Diagnose()
         {
+            bool minha = System.Threading.Monitor.TryEnter(vez, 20000);
+            try { pciBusy = false; return Diagnose0(); } finally { if (minha) System.Threading.Monitor.Exit(vez); }
+        }
+        static string Diagnose0()
+        {
             StringBuilder sb = new StringBuilder();
             Init();
             sb.AppendLine("CPU: " + CpuId.Vendor);
@@ -829,10 +859,53 @@ namespace BunoTunner
             return sb.ToString();
         }
 
+        // v1.72: uma leitura de cada vez (abertura, aba RAM, relatorio e Diagnostics): duas juntas na primeira vez faziam uma delas achar o driver
+        // "ja tentado" antes de ele terminar de abrir, e responder que nao conseguiu ler
+        static readonly object vez = new object();
+        static Result NativeVez()
+        {
+            if (!System.Threading.Monitor.TryEnter(vez, 20000)) { Result b = new Result(); b.Note = "another reading of the memory controller has not finished yet"; return b; }
+            try { pciBusy = false; return Native(); }
+            catch (Exception ex) { Result n = new Result(); n.Note = ex.Message; return n; }
+            finally { System.Threading.Monitor.Exit(vez); }
+        }
+
+        // v1.72: leitura ao abrir o programa: a MESMA da aba (Native), so do controlador da CPU: nao toca nos pentes nem abre o CPU-Z.
+        // Le duas vezes e so entrega se as duas forem iguais. Em qualquer outro caso devolve null e esquece a tentativa: a aba le quando for
+        // aberta, do zero, exatamente como antes
+        public static Result AtStart()
+        {
+            if (!PawnIo.Installed()) return null;
+            if (!System.Threading.Monitor.TryEnter(vez)) return null;   // a aba ou o relatorio ja estao lendo
+            try
+            {
+                pciBusy = false;
+                Result a = Native(); if (a.V.Count < 6) { Esquecer(); return null; }
+                Result b = Native();
+                return Iguais(a, b) ? b : null;
+            }
+            catch (Exception) { try { Esquecer(); } catch (Exception) { } return null; }
+            finally { System.Threading.Monitor.Exit(vez); }
+        }
+        static bool Iguais(Result a, Result b)
+        {
+            if (a.Kind != b.Kind || a.Source != b.Source || a.V.Count != b.V.Count) return false;
+            foreach (KeyValuePair<string, string> x in a.V) { string v; if (!b.V.TryGetValue(x.Key, out v) || v != x.Value) return false; }
+            return true;
+        }
+        // o driver que nao abriu (ou nao respondeu) pode ser tentado outra vez
+        static void Esquecer()
+        {
+            if (pawnObj != null) try { MethodInfo c = pawnObj.GetType().GetMethod("Close", Type.EmptyTypes); if (c != null) c.Invoke(pawnObj, null); } catch (Exception) { }
+            pawnObj = null; pawnRd = null; pawnTried = false;
+            if (dpExec == null) dpTried = false;
+            if (mch == null) mchTried = false;
+            DiagWhy = ""; MchWhy = "";
+        }
+
         public static Result Read()
         {
-            Result n;
-            try { n = Native(); } catch (Exception ex) { n = new Result(); n.Note = ex.Message; }
+            Result n = NativeVez();
             if (n.V.Count >= 6) return n;
             Result z = null;
             try { z = FromCpuz(); } catch (Exception) { }

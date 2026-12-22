@@ -528,6 +528,19 @@ namespace BunoTunner
             });
         }
 
+        // v1.72: ao abrir o programa. Se a aba ja foi aberta (ou esta lendo), vale a leitura dela; se nao deu, nada muda na tela
+        public void ReadAtStart()
+        {
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                MemRead.Result r = null;
+                try { r = MemRead.AtStart(); } catch (Exception) { }
+                Startup.Mark(r != null ? "RAM timings read (" + r.V.Count + " values)" : "RAM timings: not read at startup, the RAM page reads them when it opens");
+                Startup.Save();
+                if (r != null) try { BeginInvoke(new Action(delegate { if (!readOnce && !reading) ShowRead(r); })); } catch (Exception) { }
+            });
+        }
+
         void ShowRead(MemRead.Result r)
         {
             reading = false;

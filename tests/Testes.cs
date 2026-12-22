@@ -75,6 +75,7 @@ class Testes
         Try("installation (.bto and tasks)", InstalacaoBto);
         Try("report: names hidden, memory sticks", Relatorio);
         Try("fixes of v1.71", V171);
+        Try("RAM timings (real PCs)", V172);
         Try("Install applications", Aplicativos);
 
         Console.WriteLine();
@@ -268,6 +269,43 @@ class Testes
         Chk("AMD voltage: the other controls keep their names", nm(46, 800) == "Maximum voltage" && nm(3, 750) == "Voltage point V1" && nm(7, 900) == "Voltage point V3" && nm(39, -50) == "Zone offset 1", nm(39, -50));
     }
 
+    // v1.72: timings of 4 real PCs (values from their diagnostic reports): a change in the reading that alters any value is caught here
+    class FakeSmn { public static Dictionary<uint, uint> R = new Dictionary<uint, uint>(); public uint ReadSmn(uint a) { uint v; return R.TryGetValue(a, out v) ? v : 0u; } }
+    static int FakeMch(IntPtr h, string name, long[] i, UIntPtr n, long[] o, UIntPtr m, out UIntPtr ret) { uint v; ret = (UIntPtr)1u; o[0] = FakeSmn.R.TryGetValue((uint)i[0], out v) ? v : 0u; return 0; }
+    static readonly string[][] Pcs = {
+        new string[] { "Ryzen 7 5800X3D (DDR4)", "AMD", "25", "33",
+            "50100=200 50200=1936 50204=15152A10 50208=150041 5020C=C000805 50210=1B 50214=C0510 50218=16 50220=45010405 50224=45010607 50228=803 5022C=DC20080 50230=36CD 50234=1B121B08 50238=4000288 50244=7FFE0000 50250=D20000 50254=804000B 50258=21A0B0B 5025C=2A2A 5028C=2980 50000=1 50260=3E8E1226 50264=3E8E1226 50268=3E8E1226 5026C=3E8E1226 50050=87654321 50058=87654321 500D0=50",
+            "ECC Disabled|BurstLength BL8|AggrPD Disabled|PowerDown Disabled|Preamble2t Enabled|GDM Enabled|CR 1T|BankGroupEn Enabled|tRCDWR 21|tRCD 21|tRAS 42|tCAS 16|tRC 65|tRP 21|tRTP 12|tRRD_L 8|tRRD_S 5|tFAW 27|tWTR_L 12|tWTR_S 5|tCWL 16|tWR 22|TRCPAGE 0|RDRDBan 1|tRDRDSCL 5|tRDRDSC 1|tRDRDSD 4|tRDRDDD 5|WRWRBan 1|tWRWRSCL 5|tWRWRSC 1|tWRWRSD 6|tWRWRDD 7|tRDWR 8|tWRRD 3|ZqcsInterval 220|tZQOPER 512|tZQCS 128|tREFI 14029|tMODPDA 27|tMRDPDA 18|tMOD 27|tMRD 8|tDLLK 1024|tXS 648|AggrPwrDownDly 63|PwrDownDly 255|tPD 0|tSTAG 210|tCKE 8|tCPDED 4|tXP 11|tPHYWRD 2|tPHYRDL 26|tPHYWRL 11|RDDATAEN 11|LpExitDly 42|LpDly 42|CmdStgCnt 5|RcvrWait 384|tWRPRE 1|tRDPRE 1|tRFC 550|tRFC2 450|tRFC4 250|MTs 3600|BGS Disabled|BGSAlt Enabled" },
+        new string[] { "Ryzen 5 3600 (DDR4)", "AMD", "23", "113",
+            "50100=200 50200=192D 50204=12122410 50208=120045 5020C=C000805 50210=20 50214=C0410 50218=18 50220=45010404 50224=45010606 50228=704 5022C=B720080 50230=2DAF 50234=18101808 50238=400021C 50244=7FFE0008 50250=AF0000 50254=8040009 50258=2180B0B 5025C=2A2A 5028C=2980 50000=1 50260=3C4C3A0E 50264=3C4C3A0E 50268=3C4C3A0E 5026C=3C4C3A0E 50050=87654321 50058=87654321 500D0=50",
+            "ECC Disabled|BurstLength BL8|AggrPD Disabled|PowerDown Disabled|Preamble2t Enabled|GDM Enabled|CR 1T|BankGroupEn Enabled|tRCDWR 18|tRCD 18|tRAS 36|tCAS 16|tRC 69|tRP 18|tRTP 12|tRRD_L 8|tRRD_S 5|tFAW 32|tWTR_L 12|tWTR_S 4|tCWL 16|tWR 24|TRCPAGE 0|RDRDBan 1|tRDRDSCL 5|tRDRDSC 1|tRDRDSD 4|tRDRDDD 4|WRWRBan 1|tWRWRSCL 5|tWRWRSC 1|tWRWRSD 6|tWRWRDD 6|tRDWR 7|tWRRD 4|ZqcsInterval 183|tZQOPER 512|tZQCS 128|tREFI 11695|tMODPDA 24|tMRDPDA 16|tMOD 24|tMRD 8|tDLLK 1024|tXS 540|AggrPwrDownDly 63|PwrDownDly 255|tPD 8|tSTAG 175|tCKE 8|tCPDED 4|tXP 9|tPHYWRD 2|tPHYRDL 24|tPHYWRL 11|RDDATAEN 11|LpExitDly 42|LpDly 42|CmdStgCnt 5|RcvrWait 384|tWRPRE 1|tRDPRE 1|tRFC 526|tRFC2 391|tRFC4 241|MTs 3000|BGS Disabled|BGSAlt Enabled" },
+        new string[] { "Ryzen 9 7950X3D (DDR5)", "AMD", "25", "97",
+            "50100=300 50200=50BB8 50204=27276620 50208=270090 5020C=17000F08 50210=20 50214=1E081E 50218=5A 5021C=2 50220=8010808 50224=17010F0F 50228=1408 5022C=31765A 50230=2D9D 50234=20202A2A 50238=70004EA 50240=32A0F00 50244=FC00FF17 50248=28EF 50250=70000 50254=F0017 50258=6221214 5025C=2A2A 5028C=2980 502A4=303 502A8=14A 50000=1 50260=29304CC 502C0=239",
+            "ECC Disabled|BurstLength BL16|AggrPD Disabled|PowerDown Disabled|GDM Enabled|CR 1T|BankGroupEn Enabled|tRCDWR 39|tRCD 39|tRAS 102|tCAS 32|tRC 144|tRP 39|tRPpb 0|tRCpb 0|tRTP 23|tRRD_L 15|tRRD_S 8|tFAW 32|tWTR_L 30|tWTR_S 8|tCWL 30|tWR 90|TRCPAGE 0|tPPD 2|RDRDBan 0|tRDRDSCL 8|tRDRDSC 1|tRDRDSD 8|tRDRDDD 8|WRWRBan 0|tWRWRSCL 23|tWRWRSC 1|tWRWRSD 15|tWRWRDD 15|tMW 0|tRDWR 20|tWRRD 8|ZqcsInterval 3|tZQOPER 374|tZQCS 90|tREFI 11677|tMODPDA 32|tMRDPDA 32|tMOD 42|tMRD 42|tDLLK 1792|tXS 1258|tMRRI 3|tMRR 42|tMRW 15|AggrPwrDownDly 63|PwrDownDly 255|tPD 23|tSRX2SRX 10|tSTAB 239|tSTAG 7|tSTAGsb 0|tCKE 0|tCPDED 15|tXP 23|tPHYWRD 6|tPHYRDL 34|tPHYWRL 18|RDDATAEN 20|LpExitDly 42|LpDly 42|CmdStgCnt 5|RcvrWait 384|tWRPRE 4|tRDPRE 3|tECSc 330|tRFC 1228|tRFC2 659|tRFCsb 569|MTs 6000|BGS Enabled|BGSAlt Disabled" },
+        new string[] { "Core i7-7700HQ (DDR4)", "Intel", "6", "158",
+            "4070=29AF0000 4000=2208240F 4004=4617 4008=22149A76 423C=116207C 4238=90000040 4240=62003300 4248=20080 4020=410032 4420=410031 4024=E150406 4424=405 400C=7060406 4010=B0A0909 4014=606161B 4018=7070406 401C=4 5004=10 5008=10",
+            "tCAS 15|tCWL 13|WEODT 0|tAONPD 10|tRCD 15|tRP 15|tRAS 36|tRTP 8|tWRPRE 34|tWR 17|tRC 51|tFAW 23|tRRD_L 6|tRRD_S 4|tCKE 6|tXP 7|tXPDLL 26|tPRPDEN 2|tRDPDEN 20|tWRPDEN 34|tRDRD_sg 6|tRDRD_dg 4|tRDRD_dr 6|tRDRD_dd 7|tRDWR_sg 9|tRDWR_dg 9|tRDWR_dr 10|tRDWR_dd 11|tWRRD_sg 27|tWRRD_dg 22|tWRRD_dr 6|tWRRD_dd 6|tWTR_L 8|tWTR_S 3|tWRWR_sg 6|tWRWR_dg 4|tWRWR_dr 7|tWRWR_dd 7|CR 2T|tREFI 8316|tRFC 278|OREF_RI 64|tREFIx9 72|tXSDLL 768|tXS_Offset 3|tZQOPER 512|tMOD 24|ZQCS_period 128|tZQCS 128|RTL_A0 50|RTL_A1 65|IOL_A0 6|IOL_A1 4|IOL_off 21|RFR_delay 14|RTL_B0 49|RTL_B1 65|IOL_B0 5|IOL_B1 4" },
+    };
+    static void V172()
+    {
+        Type mr = Ty("MemRead"), ci = Ty("CpuId"); BindingFlags bf = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        foreach (string[] pc in Pcs)
+        {
+            bool intel = pc[1] == "Intel"; FakeSmn.R.Clear();
+            foreach (string r in pc[4].Split(' ')) FakeSmn.R[Convert.ToUInt32(r.Split('=')[0], 16)] = Convert.ToUInt32(r.Split('=')[1], 16);
+            ci.GetField("Vendor", bf).SetValue(null, pc[1]); ci.GetField("Family", bf).SetValue(null, int.Parse(pc[2])); ci.GetField("Model", bf).SetValue(null, int.Parse(pc[3])); FieldInfo am = ci.GetField("Amd", bf); if (am != null) am.SetValue(null, !intel);
+            mr.GetField("pawnTried", bf).SetValue(null, true); mr.GetField("dpTried", bf).SetValue(null, true); mr.GetField("mchTried", bf).SetValue(null, true);
+            mr.GetField("pawnObj", bf).SetValue(null, new FakeSmn()); mr.GetField("pawnRd", bf).SetValue(null, typeof(FakeSmn).GetMethod("ReadSmn"));
+            Type pm = mr.GetNestedType("PawnMod", bf), dg = mr.GetNestedType("DPExec", bf); object mod = Activator.CreateInstance(pm, true);
+            pm.GetField("Ex").SetValue(mod, Delegate.CreateDelegate(dg, typeof(Testes).GetMethod("FakeMch", bf))); mr.GetField("mch", bf).SetValue(null, mod);
+            object a = Call("MemRead", "Read"), b = Call("MemRead", "Read"); IDictionary v = (IDictionary)a.GetType().GetField("V").GetValue(a);
+            List<string> l = new List<string>(); foreach (DictionaryEntry e in v) l.Add(e.Key + " " + e.Value);
+            Chk("RAM timings of a real PC: " + pc[0], string.Join("|", l.ToArray()) == pc[5], v.Count + " values");
+            bool same = (bool)Call("MemRead", "Iguais", a, b); object k = null; foreach (object q in v.Keys) { k = q; break; } if (k != null) v[k] = "x";
+            Chk("startup reading: equal readings accepted, a different one refused", same && !(bool)Call("MemRead", "Iguais", a, b), null);
+        }
+    }
+
     // v1.71: folder walk that never leaves the folder, and other corrected calculations
     static void V171()
     {
@@ -335,7 +373,15 @@ class Testes
             try { new System.Text.RegularExpressions.Regex(rx); } catch (Exception) { bad += "regex of " + n + "; "; }
             string[] l = (string[])t.GetField("Links").GetValue(a); if (l != null) foreach (string e in l) { links++; if (e.IndexOf(".exe|") < 1) bad += "shortcut of " + n + "; "; }
         }
-        Chk("applications: names, ids, categories and detection", apps.Length >= 206 && cats.Length == 11 && links == 11 && bad.Length == 0, apps.Length + " applications " + bad);
+        Chk("applications: names, ids, categories and detection", apps.Length >= 207 && cats.Length == 11 && links == 11 && bad.Length == 0, apps.Length + " applications " + bad);
+
+        // v1.72: MultiSocial: address and SHA-256 of the installer in the answer from GitHub (the portable one and other repositories are ignored)
+        string h1 = new string('a', 64), h2 = new string('b', 64), rel = "https://github.com/Buno-o/MultiSocial/releases/download/v1.13.0/";
+        Func<string, string, string> asset = delegate(string u, string h) { return "{\"name\":\"x\",\"uploader\":{\"login\":\"y\"},\"size\":1," + (h == null ? "\"digest\":null," : "\"digest\":\"sha256:" + h + "\",") + "\"download_count\":0,\"browser_download_url\":\"" + u + "\"}"; };
+        Func<string, string[]> ms = delegate(string j) { object[] ar = new object[] { j, null }; string u = (string)M("AppInstaller", "MsAsset", 2).Invoke(null, ar); return new string[] { u, (string)ar[1] }; };
+        string[] g1 = ms("{\"assets\":[" + asset(rel + "MultiSocial-Portable.exe", h1) + "," + asset(rel + "MultiSocial-Setup.exe", h2) + "]}");
+        Chk("MultiSocial: right installer and its SHA-256", g1[0] == rel + "MultiSocial-Setup.exe" && g1[1] == h2, g1[0]);
+        Chk("MultiSocial: without SHA-256 or from another address, nothing", ms("{\"assets\":[" + asset(rel + "MultiSocial-Portable.exe", h1) + "," + asset(rel + "MultiSocial-Setup.exe", null) + "]}")[0] == null && ms("{\"assets\":[" + asset("https://github.com/other/MultiSocial/releases/download/v9/MultiSocial-Setup.exe", h1) + "]}")[0] == null, null);
 
         string dir = Path.Combine(Path.GetTempPath(), "bt-test-" + Guid.NewGuid().ToString("N")), sfx = "_Microsoft.Winget.Source_8wekyb3d8bbwe";
         FieldInfo roots = Ty("AppLinks").GetField("Roots"); object old = roots.GetValue(null);

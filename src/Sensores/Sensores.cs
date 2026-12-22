@@ -443,7 +443,8 @@ namespace BunoTunner
         public static volatile int IntervalMs = 500;
         static DateTime lastSlow = DateTime.MinValue;
         // forca a proxima passada a reler tambem discos, rede e zonas termicas (que normalmente so atualizam a cada 5 s)
-        public static void RefreshNow() { lastSlow = DateTime.MinValue; }
+        static DateTime lastStick = DateTime.MinValue;   // v1.72: ultima leitura da temperatura dos pentes
+        public static void RefreshNow() { lastSlow = DateTime.MinValue; lastStick = DateTime.MinValue; }
         public static void SetInterval(int ms)
         {
             IntervalMs = Math.Max(100, Math.Min(10000, ms));
@@ -871,6 +872,8 @@ namespace BunoTunner
         {
             bool slow = (DateTime.UtcNow - lastSlow).TotalSeconds >= 5;   // discos (SMART) e zonas ACPI so a cada 5 s
             if (slow) { lastSlow = DateTime.UtcNow; AcpiTemp.Refresh(); }
+            // v1.72: a temperatura dos pentes e a unica leitura que continua no SMBus depois da abertura: a cada 5 s, nao a cada passada
+            bool stick = (DateTime.UtcNow - lastStick).TotalSeconds >= 5;
             foreach (LHM.IHardware h in hwList)
             {
                 if (!running) return;
@@ -879,7 +882,8 @@ namespace BunoTunner
                 if (t == "Memory")
                 {
                     // v1.69: pente lido so com a trava do SMBus na mao; ocupada = fica o ultimo valor (antes parava TODOS os sensores)
-                    using (Smbus b = Smbus.Take(30)) if (b != null) { try { UpdateRec(h); } catch (Exception) { } }
+                    if (!stick) continue;
+                    using (Smbus b = Smbus.Take(30)) if (b != null) { lastStick = DateTime.UtcNow; try { UpdateRec(h); } catch (Exception) { } }
                     continue;
                 }
                 try { UpdateRec(h); } catch (Exception) { }

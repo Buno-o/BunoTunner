@@ -27,7 +27,7 @@ using Th = System.Threading;
 
 namespace BunoTunner
 {
-    // ---------- instalador de aplicativos (winget; o ArtCraft Launcher vem direto do GitHub) ----------
+    // ---------- instalador de aplicativos (winget; o ArtCraft Launcher e o MultiSocial vem direto do GitHub) ----------
     static class AppInstaller
     {
         public class App
@@ -39,7 +39,7 @@ namespace BunoTunner
             public App(string n, string id, string cat, string desc, string site, string match) { Name = n; Id = id; Cat = cat; Desc = desc; Site = site; Match = match; }
         }
         public static readonly string[] Cats = { "Browsers", "Games and launchers", "Communication", "Audio, video and streaming", "Image and 3D", "Hardware and tests", "Utilities", "Office", "Remote access and network", "Development and AI", "Windows components" };
-        // Id "@artcraft" = MSI da ultima versao no GitHub; "@exitlag" = nao esta no winget: abre o site oficial;
+        // Id "@artcraft" = MSI da ultima versao no GitHub; "@multisocial" (v1.72) = instalador da ultima versao no GitHub; "@exitlag" = nao esta no winget: abre o site oficial;
         // "@mfgsm" (v1.63) = nao esta no winget e a licenca (PolyForm Strict) nao permite redistribuir: abre a pagina de versoes no GitHub oficial;
         // "@losslesscut" (v1.70) = o pacote do winget e baixado do repositorio de outra pessoa: abre a pagina de versoes no GitHub do autor;
         // os demais sao ids do winget (repositorio oficial, fonte "winget"), conferidos no microsoft/winget-pkgs
@@ -82,6 +82,7 @@ namespace BunoTunner
             new App("Slack", "SlackTechnologies.Slack", "Communication", "Work chat", "slack.com", "^Slack"),
             new App("Element", "Element.Element", "Communication", "Encrypted chat (Matrix)", "element.io", "^Element"),
             new App("Mumble", "Mumble.Mumble.Client", "Communication", "Low-latency voice for games", "mumble.info", "^Mumble"),
+            new App("MultiSocial", "@multisocial", "Communication", "Social networks in tabs", "", "^MultiSocial") { Tip = "WhatsApp, Instagram, X, TikTok and others in one window, separate from your browser. By the author of BunoTunner. The program is in Portuguese." },   // v1.72
             new App("OBS Studio", "OBSProject.OBSStudio", "Audio, video and streaming", "Record and stream", "", "^OBS Studio"),
             new App("Streamlabs", "Streamlabs.Streamlabs", "Audio, video and streaming", "Streaming with alerts and themes", "", "Streamlabs"),
             new App("Spotify", "Spotify.Spotify", "Audio, video and streaming", "Music", "", "^Spotify"),
@@ -360,6 +361,61 @@ namespace BunoTunner
             return null;
         }
 
+        // v1.72: MultiSocial (github.com/Buno-o/MultiSocial): instalador da versao mais nova e o SHA-256 que o GitHub publica para ele. O instalador
+        // nao tem assinatura digital: sem o SHA-256 nao da para conferir, e ai nao instala. Duas tentativas; se falhar, diz onde baixar a mao
+        public const string MsUrl = "https://github.com/Buno-o/MultiSocial/releases/latest";
+        public static string MsAsset(string json, out string sha)
+        {
+            sha = null;
+            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(json, "\"digest\"\\s*:\\s*\"sha256:([0-9a-fA-F]{64})\"[^{}]*?\"browser_download_url\"\\s*:\\s*\"(https://github\\.com/Buno-o/MultiSocial/releases/download/[^\"/]+/MultiSocial-Setup\\.exe)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (!m.Success) return null;
+            sha = m.Groups[1].Value.ToLowerInvariant(); return m.Groups[2].Value;
+        }
+        static string MsSetup(out string err, out string sha)
+        {
+            err = null; sha = null; Tls();
+            for (int k = 0; k < 2 && !Stop; k++)
+            {
+                if (k > 0) System.Threading.Thread.Sleep(1500);
+                try
+                {
+                    using (WebClient w = new WebClient())
+                    {
+                        w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner";
+                        string u = MsAsset(w.DownloadString("https://api.github.com/repos/Buno-o/MultiSocial/releases/latest"), out sha);
+                        if (u != null) return u;
+                        err = "the latest release has no installer with a published SHA-256";
+                    }
+                }
+                catch (Exception ex) { err = ex.Message; Net.Close(ex); }
+            }
+            err = (err ?? "cancelled") + ". You can download it at " + MsUrl;
+            return null;
+        }
+
+        // v1.72: baixa para a pasta segura, sem prender o botao Cancel (o instalador do MultiSocial tem ~120 MB). null = pronto; "" = cancelado
+        static string Baixar(string url, string f)
+        {
+            Tls(); Exception er = null; bool can = false, parado = false; long ult = DateTime.UtcNow.Ticks, falta = 0;
+            using (System.Threading.ManualResetEvent fim = new System.Threading.ManualResetEvent(false)) using (WebClient w = new WebClient())
+            {
+                w.Headers[HttpRequestHeader.UserAgent] = "BunoTunner";
+                w.DownloadProgressChanged += delegate { System.Threading.Interlocked.Exchange(ref ult, DateTime.UtcNow.Ticks); };
+                w.DownloadFileCompleted += delegate(object s, System.ComponentModel.AsyncCompletedEventArgs e) { er = e.Error; can = e.Cancelled; fim.Set(); };
+                w.DownloadFileAsync(new Uri(url), f);
+                while (!fim.WaitOne(200))
+                {
+                    if (!Stop && !parado && new TimeSpan(DateTime.UtcNow.Ticks - System.Threading.Interlocked.Read(ref ult)).TotalSeconds > 60) parado = true;
+                    if (Stop || parado) w.CancelAsync();
+                }
+                // conexao cortada no meio: o WebClient as vezes diz que terminou; confere o tamanho que o servidor informou
+                long tam; if (!can && er == null && w.ResponseHeaders != null && long.TryParse(w.ResponseHeaders["Content-Length"], out tam)) falta = tam - new FileInfo(f).Length;
+            }
+            if (!can && er == null && falta == 0) return null;
+            try { File.Delete(f); } catch (Exception) { }
+            return parado ? "the download stopped receiving data" : Stop ? "" : er != null ? er.Message : "the download was interrupted";
+        }
+
         public static volatile bool Stop;   // v1.71: botao Cancel da janela
         static bool Stopping() { return Stop; }
 
@@ -367,6 +423,12 @@ namespace BunoTunner
         public static string Check(App a)
         {
             if (a.Id == "@artcraft") { string err; return ArtUrl(out err) != null ? null : "ArtCraft: " + err; }
+            if (a.Id == "@multisocial")
+            {
+                if (!Environment.Is64BitOperatingSystem) return "only for 64-bit Windows";
+                string ic, e2, h2; if (AppDetect.Installed(a, out ic)) return null;
+                return MsSetup(out e2, out h2) != null ? null : e2;
+            }
             if (a.Id == "@exitlag" || a.Id == "@mfgsm" || a.Id == "@losslesscut") return null;
             int c; string o = XFastRam.Run2(wg, "show --id " + a.Id + " --exact --source winget --accept-source-agreements --disable-interactivity", 120000, out c, Stopping);
             return c == 0 ? null : "not found in winget" + (o.Length > 0 ? " (" + Last(o) + ")" : "");
@@ -417,6 +479,30 @@ namespace BunoTunner
                 if (c == XFastRam.Stopped) return new string[] { "stop", "" };   // o msiexec ainda usa o arquivo
                 try { File.Delete(f); } catch (Exception) { }
                 return c == 0 || c == 3010 ? new string[] { "ok", Path.GetFileName(url) } : new string[] { "error", "msiexec code " + c + (o2.Length > 0 ? ": " + Last(o2) : "") };
+            }
+            if (a.Id == "@multisocial")
+            {
+                // ja instalado: ele se atualiza sozinho, e o instalador em silencio fecharia o programa aberto
+                string ic; if (AppDetect.Installed(a, out ic)) return new string[] { "already", "it updates itself" };
+                string err, sha; string url = MsSetup(out err, out sha);
+                if (url == null) return Stop ? new string[] { "stop", "nothing was installed" } : new string[] { "error", err };
+                string f; try { f = PastaSegura.Arquivo("BunoTunner-MultiSocial-Setup.exe"); } catch (Exception ex) { return new string[] { "error", ex.Message }; }
+                string d = Baixar(url, f);
+                if (d != null) return d.Length == 0 ? new string[] { "stop", "nothing was installed" } : new string[] { "error", "download failed: " + d };
+                bool same = false; try { same = Instalacao.Sha256(f) == sha; } catch (Exception) { }
+                if (!same)
+                {
+                    try { File.Delete(f); } catch (Exception) { }
+                    return new string[] { "error", "the downloaded installer does not match the SHA-256 published on GitHub; for safety it was not installed" };
+                }
+                // instalador NSIS do electron-builder: /S = em silencio, so para esta conta do Windows (ou onde ja estava), sem abrir o programa no fim
+                string o3 = XFastRam.Run2(f, "/S", 1200000, out c, Stopping);
+                if (c == XFastRam.Stopped) return new string[] { "stop", "" };   // o instalador ainda usa o arquivo
+                try { File.Delete(f); } catch (Exception) { }
+                if (c != 0) return new string[] { "error", "installer code " + c + (o3.Length > 0 ? ": " + Last(o3) : "") };
+                AppDetect.LoadRegistry();
+                if (!AppDetect.Installed(a, out ic)) return new string[] { "error", "the installer closed without installing. You can download it at " + MsUrl };
+                string[] p = url.Split('/'); return new string[] { "ok", "MultiSocial " + p[p.Length - 2] };
             }
             // v1.70: sem instalador = para todas as contas (Arquivos de Programas\WinGet\Packages): o winget 1.30 recusa a pasta do usuario quando quem
             // pede e um programa aberto como administrador (0x8A15007D), e assim o atalho abre em qualquer conta
@@ -661,7 +747,7 @@ namespace BunoTunner
             // logo
             Bitmap lg = Logo; if (lg != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(lg, 27, (Height - 28) / 2, 28, 28); }
             int tx = 62, tw = Width - tx - 6;
-            string tag = Inst ? "Installed" : App.Id == "@exitlag" || App.Id == "@losslesscut" ? "Official site" : App.Id == "@artcraft" || App.Id == "@mfgsm" ? "GitHub" : null;
+            string tag = Inst ? "Installed" : App.Id == "@exitlag" || App.Id == "@losslesscut" ? "Official site" : App.Id == "@artcraft" || App.Id == "@mfgsm" || App.Id == "@multisocial" ? "GitHub" : null;
             int tagW = 0;
             using (Font nf = new Font(Xp.UiBold.FontFamily, Xp.UiBold.Size, FontStyle.Bold))
             {
@@ -929,7 +1015,7 @@ namespace BunoTunner
                     string[] r = AppInstaller.Install(a);
                     if (r[0] == "ok") { ok++; Log("[ok] " + a.Name + (r[1].Length > 0 ? " - " + r[1] : "")); }
                     else if (r[0] == "already") { ja++; Log("[already installed] " + a.Name + (r[1].Length > 0 ? " - " + r[1] : "")); }
-                    else if (r[0] == "stop") { no++; Log("[cancelled] " + a.Name + ": BunoTunner stopped waiting. Its installer was not closed and may still be running."); continue; }
+                    else if (r[0] == "stop") { no++; Log("[cancelled] " + a.Name + ": " + (r[1].Length > 0 ? r[1] : "BunoTunner stopped waiting. Its installer was not closed and may still be running.")); continue; }
                     else if (r[0] == "site") { site++; Log("[official site] " + a.Name + ": " + r[1]); }
                     else { bad++; Log("[error] " + a.Name + ": " + r[1]); }
                     if (r[0] != "error") done.Add(a);

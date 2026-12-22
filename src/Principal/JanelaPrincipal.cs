@@ -200,7 +200,7 @@ namespace BunoTunner
                     BeginInvoke(new Action(delegate { try { PawnIo.CheckAtStartup(this); } catch (Exception) { } }));
                 }
                 StartGpuExtras();
-                ramPage.LoadAsync();
+                ramPage.LoadAsync(); ramPage.ReadAtStart();   // v1.72: modulos e timings ja na abertura
                 // WMI e lento: coleta a CPU em segundo plano para nao travar a janela
                 // v1.66: uma excecao aqui (thread do pool) fechava o programa inteiro
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate
