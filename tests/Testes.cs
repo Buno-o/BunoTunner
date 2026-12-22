@@ -76,6 +76,7 @@ class Testes
         Try("report: names hidden, memory sticks", Relatorio);
         Try("fixes of v1.71", V171);
         Try("RAM timings (real PCs)", V172);
+        Try("CPU test scene", V173);
         Try("Install applications", Aplicativos);
 
         Console.WriteLine();
@@ -306,6 +307,49 @@ class Testes
         }
     }
 
+    // v1.73: the scene of the CPU test must stay exactly as the user chose it (picture 9): same pieces and same colors. If a change makes the
+    // scene simpler or changes the light, it is caught here. The reference is the chosen picture reduced to 32x32 points
+    const string Cena9 =
+        "tbq7trq7trq7trq7t7u7t7u7uLy8ub28vL6+vsC/wMK/w8TCxsfEzMvH0dDL1dPO2NbQ2tfR2NbR1tXR2djT2NbS1dTQ1dTP2NXQ2tfS3NnT4NzV49/Y5+Pb6+fg8O3mub29ub29uLy8uLy8uLy8uLy8uby8ur29vL++s7arvb6ZwcO4x8a6xsa70dDK1dPO2dbQ2tfR" +
+        "2dfR2NfS2dfT2NfS19XR19XQ19XQ2dfR29nT3tvV4t/Y5+Pc7eni8/Dpv8LAwcPBwcPBwMLAv8K/vsG/vcC/vsG/vsC7o6OLeXdLlZRqmZ1UtraMzs3C09HG29jS4N3X4t/Z3dvV29nT2NbR19XQ2NbQ2dfQ2dfQ29jQ4N3W5eHa6ubf7+vk8+/pu723pqiOvL2rkpd5" +
+        "qq2Nr7CXubutyMnDw8S9goBdZ2A+Z2I1g4M9fXtApaRvyMaf6ufe7Onj6+jh5OHa393W3NrU2tjS1NLH0tC+zcq4z8uu19TA4+DY5+Tc7Onh8e7na2xAYWI3Y2Q3W1wxZGU5bG1AY2U2nZ6QZ2JCY147WU8vYFYxZ2A2Zl00f3tCt7R8ysej7erj7+zm7Onj2tbG0c6+" +
+        "19PBqqB+kYFQm4xWrqNqxr+H4NzR5ODZ5+Pb6+ffT0orUU4sUE0sT0orUU0tUk0sUkwsVlEwUkgsU0gsVk0uWE0uXVEwZFo0enU7ko5Rr6140tLD2dnTyMa3in9WmpFml4tji3lNj3xNmYhUoI1Zt6tx19Ky5eHX6OTc6ubdS0cqT0stTEgqTUgqT0srTkkqT0crUkot" +
+        "VEoxVEouWE4wV0wuW1AwaV85Y1g0Z1o1eHA9q6xoubmI1NPJrqiIh3pPhXVHinhLkH1Om4pXnopYrJtjx8CF7urf8u7n8O3lRz8pSkMpSEAoTEQrUk4vTUcqUk4uUEgsYlpDV08wVkwvVkkuWUwvXlMyYVU0YlM0aFo3h4BGn51aubiWpaBwgHBFhnRJi3dMkXxPmoVV" +
+        "q5tftqhr0MeZ9vTt9/Xw+PbyRz0pSkIrS0UrSkMqTEYqS0MpTEQqT0YsUkotUkgtVEkuVUguWEswYFU0m4VauaN4oZJvmIpkf3VIhXlLgXNGhHNHiHVKmYtUqp9dsJ9nuq9tv7J00MeT9vTu9vPu9fLsSUErST8qSkErSkMqTUctTUYsTkcsT0UsU0wvUUYtVUovV0ow" +
+        "mYNb0LuL0buJmoxgr51rybaGyLiTrpt0gnBHh3RJk4RRqaBdrqNiqZlgt6psw7l2yr2L8u7k9PHq8+/nSkEsS0EsTEMsTEQrS0MrTEMrTkYsTUIrT0QsVEovVksxnIlf1L2G17185M2O3MOC2MCA3caI6dWe7Nyx5dKniXhLkH1PmYhVpJJcsaRmtKVqx7t+186c8e3h" +
+        "9PDm9fHoTEIuTEIuTUMtTUQtTEQsTEIsUkovUUYuU0gvWVAzfW1Jx7F56tWa48uK2b980bd0zrVzyLBvz7d35M6S9+3Q6tiukHxQl4NVqJlguKxss55swbJ4z8OM8+7g9/Pp+PTqcWhIT0QwUEUwUEgvUEcuT0QuU0kwVEoxVksyWk80ppBazrZ31Lp4w6ppvqZluqJj" +
+        "vKRlvqZnwalpxq1t6tWc//zzlX9TqJtdtqpotqVsuKJy1sab6N6/9/Lm+fTq+fXrdXFCVkw0V040W1Q1WVAzWE4zV0syVUkyZVw5Y1g1jno/wKpru6VltqFjspxftJ5guKFizbNxybFxwKdl482Q//337NiptqpvtaJvxraC0cWQ2M+b5Nyz5t+55t+46eLAW1c1X1w4" +
+        "X1w4X1s4Xlo4XFc2Xlg3YVw5ZV87Ylk0fGUt2MN/pY86oY47ppFFmYU/iXU0oohFh20zalIj4sqF9uWz7Nqoyb6CzcOL2M+Y3tel4tyu39ml492x4tyw4tuvZ207bXQ+dXxBgIVIjZJOjJBKj5FNl5hTmppXk5RImIkpp5YxlIMkiHUgk4EjjHojZlcaXEwbXEsbaVcf" +
+        "mn0v0LNV186G0s6N0s+M08+Sz8mPzseOxsCEu7R3vrV7t6xzqbJZtLpht7tkur5nur5mvL9lu71muLtlvb9rvb5nj4YlfXMcRkATRDgVYEgaYkoaVkEZV0EcVkcbf3Eimokru6dEzcqBysqD2tWk08+T1dGY086Q2tWg3tir3tin4tuvtrtksLVXt7titrtntrpku75u" +
+        "vsBvxMR2vL1uyMZ6jow2SUUTMy4QLyUQNSYRMCMRMCMSOi8UVEkYc2UdlYIotqpKy8t9zst+ysp60c+MzMqE2tae19SWzsyF19OV1dGQqrFZprFUrLNiqLNbqLJdoatUp7JXp7FTrrZcurxfnKRDPTkSMCwPMCkQKyEPKyAQLiMRPTUTWVAXfnIelYEpubZasLdXw8N6" +
+        "wcN4vMBvy8qGvcFuy8mCwcNzw8Z6x8l9mapLlKVJlaZKoK9UkKNEl6hKmKlKmKZMmqRMpqpdmKNDX2sjKycPLCcPLCYPMSoRODASUUYWYFYYdGgdwbhhzcl7wcBvxMR3vr9qu79ptbxhycl/vMBwtbtks7dixMZ6jaNBf5M+j5tJeYo8aHwxXG8wU2MrT10pRVEmPUgh" +
+        "PkchNz4eLS4VKCYQKCQQKSMPKiQQOTATVUwckpg1wb1xvbtjurlguLdmtrhjvLpnxsV/ub5pxcR4wsNyubtpw8V5Q1IjQE8kO0ciNkMdNkQeNUEcMz8cPEcjNT4dNT4aOEIeNTwbNj4dNjocMTUYMjQXODwaTlMhbnIzaHAwd4UxgI04ipc5nJ9Qgok5kphEpKRJr7Fk" +
+        "vbd1qLFarrNluLtuOUcgNUAePUojPkskPEkjO0ghNT0eLjMYMDUZKSsUKi0VKSgTKysUKioUKiYTKiYTKycTMi8XPUAfREshVWEmWGMnYWsrcnwyY2cvXmYsZW4rcXc4l5ZGqq5fpa5Sj5dEOUEeMTwaOEEeND8cMjwcLjYYKi0WJiYUIiEQHx0NIyMPKykRIh4OIh4O" +
+        "IRwNIhwNJSAOKygQMCsTMi4VNTMZNzQYOzcaPjwcPDcbQj8fPzgdTlIlaWozd3U+cn82e387JigSISIQKSoUJiQRICAOHh0OGxoLGxkMHRsOHhsLLCkOOzMRHhgKHRcKHhcLHxkLIRoMKSANLiYOOjEQSD8UYFUrQD0fPTsaNzEWPTkYQTsZQjwdOS8YOzIZQ0AdR0Ih" +
+        "QERAOz81Oz4wKiwhKioXMC0cNzMjSkc6SUU9MiwcMyoOLicMHRcJHBYJGxQJGxQKHhcKIxwLKiMMOC8OSDoSj3RDaGVXPDgmODMiNC8YRkIjaGVAa2VOWlQ7TkcscWVIR0tLTE1LT09KUU1HUEo8UUg7VE1DWFJIXFRMTEMwOysRSDkSMCMOLyEPMCEPMCEPMiIQMCIP" +
+        "MCUOOC0PRjgR8NmfnodqWllNY2FZW1dGZGFRcWxeeXNng3xukId2o5mGX1ZNWVJKVk9IVk9HVk9HVk5GV09GVk5GVU5GVk1AQzIXX0kdSDcTOyoRQC4SPisSOykROygSPCsSOywRWkMb9eOztJduWFdSWlhTXVtTY19XaGRbbWhecWtgd3BkhHxtVk5GUEpDUElCTkdA" +
+        "T0hATUY/T0c/UkpBUElAVks/UD0eX0kiSDQTRDESRjQSQzESPSsROykRPSkSOScRaU8kqoVJfWtWYlpQY1tQZl1SZl5TaWFVaWFVamNYcGhcfHJjUklATUY+TEQ8SkI6SUE5SkI6TkU8TkU8Ukg9VUo+Tz0kVkAeTjoaSzcYSzcYSTUXRTIVUDoaUTsaSjUYXEQgmHZC" +
+        "bV9PZ1xPZ1xPZ1xPaF1Qa2BSa2BSb2RWcmZXeGxbVEk/T0Y8SUE5SD83SUA3SUA3SkE4TkM4U0c7UUU6Tz8saUwjVT0cTjkaSzYZTTcaUDobVT0cUjsbTjkbX0YhemNEaF1OaFxObGBRb2JSbmJSbmJTcGRUb2JTc2VVdWhXX08+XlM6d31AeoA9amw+g4dLYmk3ZmA7" +
+        "Zl0+WEo6VEY4YEcmYkUfVTwaSDMXSDMXSTQXSDQYSTUYVj4dZ08vdWdVeGpXfW1ad2lXbmFTaV9ReGpXh3VeinhflohjhHVf";
+    static double cenaErro; static long cenaRaios; static bool cenaIgual;
+    static void UsaCena(object k)
+    {
+        Type t = k.GetType(); MethodInfo conf = t.GetMethod("Conferir"), ponto = t.GetMethod("Ponto"); PropertyInfo raios = t.GetProperty("Raios"); byte[] r = Convert.FromBase64String(Cena9); float[] b = new float[32 * 32 * 12];
+        long h1 = (long)conf.Invoke(k, null), n1 = (long)raios.GetValue(k, null), h2 = (long)conf.Invoke(k, null), n2 = (long)raios.GetValue(k, null); cenaIgual = h1 == h2 && n2 == 2 * n1; cenaRaios = n1; double s = 0;
+        for (int i = 0; i < 1024; i++) { int c = (int)ponto.Invoke(k, new object[] { b, i % 32, i / 32, 32, 32, 256 }); for (int j = 0; j < 3; j++) { double d = ((c >> (16 - 8 * j)) & 255) - r[i * 3 + j]; s += d * d; } }
+        cenaErro = Math.Sqrt(s / 3072);
+    }
+    static void V173()
+    {
+        Type ct = Ty("Cena"); BindingFlags bf = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic; object cena = Activator.CreateInstance(ct, true); ct.GetMethod("Preparar").Invoke(cena, null);
+        int tri = ((Array)ct.GetField("T", bf).GetValue(cena)).Length, ins = ((Array)ct.GetField("inst", bf).GetValue(cena)).Length;
+        Chk("CPU scene: every blade of grass, leaf and drop", tri == 937605 && ins == 3956, tri + " pieces, " + ins + " copies");
+        MethodInfo usar = ct.GetMethod("Usar"); usar.Invoke(cena, new object[] { Delegate.CreateDelegate(usar.GetParameters()[0].ParameterType, typeof(Testes).GetMethod("UsaCena", BindingFlags.Static | BindingFlags.NonPublic)) });
+        Chk("CPU test: the fixed sample gives the same result", cenaIgual && cenaRaios > 2048, cenaRaios + " rays");
+        Chk("CPU scene: same picture the user chose", cenaErro < 6, "average difference " + cenaErro.ToString("0.0") + " of 255");
+        Chk("CPU scene: samples per point", (int)ct.GetField("Amostras").GetValue(null) >= 128, null);
+    }
+
     // v1.71: folder walk that never leaves the folder, and other corrected calculations
     static void V171()
     {
@@ -326,8 +370,6 @@ class Testes
         }
         finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
 
-        long r1 = 0, r2 = 0; object[] a1 = { r1 }, a2 = { r2 }; long h1 = (long)M("BenchCanvas", "Sample", 1).Invoke(null, a1), h2 = (long)M("BenchCanvas", "Sample", 1).Invoke(null, a2);
-        Chk("CPU test: the fixed sample gives the same result", h1 == h2 && (long)a1[0] == (long)a2[0] && (long)a1[0] > 2048, (long)a1[0] + " rays");
         IntPtr a0 = System.Runtime.InteropServices.Marshal.AllocHGlobal(1 << 20), b0 = System.Runtime.InteropServices.Marshal.AllocHGlobal(1 << 20);
         try
         {

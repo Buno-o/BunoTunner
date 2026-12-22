@@ -597,20 +597,39 @@ namespace BunoTunner
         static readonly int[] DurSecs = { 300, 600, 900, 1800, 3600, 0 };   // 5, 10, 15, 30 min, 1 hora, sem fim
         Label lblRamEst; bool bSemFim, bTempHit, bMarkChecked; int bFirstErr = -1, bRamTarget; double bRamPassSec; DateTime bBeat; string bNote = "";
 
-        // um cartao por teste (grade de 2 colunas): icone que inicia/para, descricao, duracao e opcoes do teste
+        // v1.73 (layout 2, escolhido pelo usuario): um cartao por teste, todos do mesmo tamanho, ocupando a pagina inteira. As opcoes ficam
+        // sempre em 3 colunas iguais e na mesma ordem: com o que roda (Threads/API/Drive), tamanho (Filaments/Size) e quanto dura
+        // (Duration/Passes). A descricao curta fica a direita; a completa, na dica do icone e da descricao. O icone e o do tema em uso
         static readonly int[] BenchPos = { 1, 0, 4, 2, 3 };   // posicao de cada teste (indice: 0 GPU, 1 CPU, 2 FPU, 3 RAM, 4 SSD) -> CPU, GPU, RAM, SSD, FPU
-        XpGroup BenchBlock(int k, string title, string desc, string icon, string tipText, int descW = 300, int descH = 46)
+        static readonly int[] BenchCol = { 100, 216, 332 }; const int BenchColW = 106;
+        int BenchPitch { get { return sbPitch < 50 ? 105 : 121; } }   // telas baixas: a janela e menor (706 px), os cartoes tambem
+        int BenchY { get { return sbPitch < 50 ? 26 : 34; } }         // linha dos rotulos; as caixas ficam 16 px abaixo
+        XpGroup BenchBlock(int k, string title, string desc, string icon, string tipText)
         {
-            XpGroup g = new XpGroup(); g.Title = title; g.SetBounds(0, BenchPos[k] * 74, 676, 70);
-            XpIconButton b = new XpIconButton(icon, 48); b.Location = new Point(12, 19); b.Badge = 1;
+            int y = BenchY, h = BenchPitch - 6;
+            XpGroup g = new XpGroup(); g.Title = title; g.SetBounds(0, BenchPos[k] * BenchPitch, 676, h); g.TabIndex = BenchPos[k];
+            XpIconButton b = new XpIconButton(icon, 64); b.Location = new Point(16, y - 4); b.Badge = 1;
             int kk = k;
             b.Click += delegate { ToggleBench(kk); };
             tip.SetToolTip(b, tipText);
             g.Controls.Add(b); bBtn[k] = b;
-            Label d = UI.Lbl(g, desc, 72, 20, Xp.Ui, Xp.Dim);
-            d.AutoSize = false; d.SetBounds(72, 20, descW, descH);
-            cbDurK[k] = Combo(g, 448, 20, 110, "30 s", "1 min", "5 min", "10 min", "Until stopped"); cbDurK[k].SelectedIndex = 1; cbDurK[k].Visible = false;   // duracao removida da tela: CPU/FPU/RAM/GPU rodam 1 min, o SSD termina sozinho
+            SepV ln = new SepV(); ln.SetBounds(452, 24, 1, h - 37); g.Controls.Add(ln);
+            Label d = UI.Lbl(g, desc, 466, y, Xp.Ui, Xp.Dim);
+            d.AutoSize = false; d.SetBounds(466, k == 0 ? Math.Max(22, y - 8) : y, 204, k == 0 ? BenchPitch - 77 : 44);   // GPU: em cima do nome da placa
+            tip.SetToolTip(d, tipText);
+            cbDurK[k] = Combo(g, BenchCol[2], y + 16, BenchColW, "30 s", "1 min", "5 min", "10 min", "Until stopped"); cbDurK[k].SelectedIndex = 1; cbDurK[k].Visible = false;   // CPU e SSD terminam sozinhos: sem duracao na tela
             return g;
+        }
+        // rotulo + caixa de opcoes em uma das 3 colunas do cartao
+        ComboBox BenchOpt(XpGroup g, int col, string cap, params string[] items)
+        {
+            UI.Lbl(g, cap, BenchCol[col], BenchY);
+            return Combo(g, BenchCol[col], BenchY + 16, BenchColW, items);
+        }
+        // o teste nao tem escolha nessa coluna: mostra o que ele usa, no mesmo lugar
+        void BenchInfo(XpGroup g, int col, string cap, string val)
+        {
+            UI.Lbl(g, cap, BenchCol[col], BenchY); UI.Lbl(g, val, BenchCol[col], BenchY + 20, Xp.Ui, Xp.Dim);
         }
 
         // "Taxa atual" em fonte grande: se o numero + unidade (ex.: "334,8 GFLOPS") nao cabe, usa uma fonte menor em vez de cortar a unidade
@@ -631,65 +650,60 @@ namespace BunoTunner
         {
             Panel p = new Panel(); p.Dock = DockStyle.Fill;
 
-            XpGroup gG = BenchBlock(0, "GPU  -  3D render (FurMark style)", "OpenGL, Vulkan or DirectX 12 window with a filament ball; shows the FPS. Close the window to stop.", "gpu", "Start / stop the GPU stress", 306, 30);
-            UI.Lbl(gG, "API:", 384, 24);
-            cbBApi = Combo(gG, 448, 20, 110, "OpenGL", "Vulkan", "DirectX 12"); { int ai; if (!int.TryParse(Settings.Get("benchApi", "0"), out ai) || ai < 0 || ai > 2) ai = 0; cbBApi.SelectedIndex = ai; }
+            XpGroup gC = BenchBlock(1, "CPU  -  3D ray tracing (Cinebench style)", "Renders a scene on all cores, block by block. Points = Mrays/s x 100.", "cpuimg", "Start / stop the CPU stress.\nRenders a 3D scene on all cores, block by block, and checks the calculations.\nPoints = Mrays/s x 100. It ends by itself when the picture is ready.");
+            cbBThr = BenchOpt(gC, 0, "Threads:", "All", "Half", "1");
+            BenchInfo(gC, 2, "Duration:", "1 full render");
+            p.Controls.Add(gC);
+
+            XpGroup gG = BenchBlock(0, "GPU  -  3D render (FurMark style)", "Window with a filament ball; shows the FPS. Close the window to stop.", "gpu", "Start / stop the GPU stress.\nOpenGL, Vulkan or DirectX 12 window with a filament ball; shows the FPS.\nClose the window to stop.");
+            cbBApi = BenchOpt(gG, 0, "API:", "OpenGL", "Vulkan", "DirectX 12"); { int ai; if (!int.TryParse(Settings.Get("benchApi", "0"), out ai) || ai < 0 || ai > 2) ai = 0; cbBApi.SelectedIndex = ai; }
             tip.SetToolTip(cbBApi, "Graphics API of the render. Vulkan and DirectX 12 run in a separate process (if the driver fails, BunoTunner stays open) and open on the selected card. FPS is only comparable within the same API: OpenGL usually gives much lower FPS than Vulkan and DirectX 12 in the same scene.");
-            UI.Lbl(gG, "Filaments:", 384, 48);
-            cbBFur = Combo(gG, 448, 44, 110, "50 thousand", "100 thousand", "250 thousand", "500 thousand", "1 million", "EXTREME"); cbBFur.SelectedIndex = 2;
+            cbBFur = BenchOpt(gG, 1, "Filaments:", "50 thousand", "100 thousand", "250 thousand", "500 thousand", "1 million", "EXTREME"); cbBFur.SelectedIndex = 2;
             tip.SetToolTip(cbBFur, "Number of filaments in the render. More filaments = heavier test (lower FPS). EXTREME: fills the VRAM with billions of filaments and uses a very heavy shader; goes past the card's TDP and leaves the FPS very low (on purpose).");
-            UI.Lbl(gG, "Card:", 72, 54);
-            lblBGpu = UI.Lbl(gG, cur != null ? cur.Name : "-", 112, 54, Xp.UiBold, Xp.GroupText);
-            lblBGpu.AutoSize = false; lblBGpu.SetBounds(112, 54, 260, 14);
+            UI.Lbl(gG, "Card:", 466, BenchPitch - 49);
+            lblBGpu = UI.Lbl(gG, cur != null ? cur.Name : "-", 466, BenchPitch - 35, Xp.UiBold, Xp.GroupText);
+            lblBGpu.AutoSize = false; lblBGpu.SetBounds(466, BenchPitch - 35, 202, 27);   // nome comprido: 2 linhas
             tip.SetToolTip(lblBGpu, "The card is the one chosen at the top. If OpenGL opens on another one, the test switches to OpenCL on the chosen card.");
             p.Controls.Add(gG);
 
-            XpGroup gC = BenchBlock(1, "CPU  -  3D ray tracing (Cinebench style)", "Renders a scene on all cores, block by block. Points = Mrays/s x 100.", "cpuimg", "Start / stop the CPU stress");
-            UI.Lbl(gC, "Threads:", 384, 48);
-            cbBThr = Combo(gC, 448, 44, 110, "All", "Half", "1");
-            p.Controls.Add(gC);
+            XpGroup gR = BenchBlock(3, "RAM  -  write and read with verification", "Fills the free memory and runs 9 tests; any difference counts as an error.", "ram", "Start / stop the RAM stress.\nUses as much free memory as possible and runs a battery of 9 tests: address XOR pattern, walking bits,\npseudo-random, moving inversions, AB-BA mirror, block move, modulo 20 and retention.\nAny difference counts as an error.");
+            BenchInfo(gR, 0, "Memory:", "All free memory");
+            cbBRam = Combo(gR, BenchCol[0], BenchY + 16, 70, "25%", "50%", "70%"); cbBRam.SelectedIndex = 1; cbBRam.Visible = false;   // fixo: o teste usa o maximo possivel
+            p.Controls.Add(gR);
 
-            XpGroup gF = BenchBlock(2, "FPU  -  floating-point wave field", "Wave calculation with sine/cosine on all cores; shows estimated GFLOPS.", "fpuimg", "Start / stop the FPU stress");
-            UI.Lbl(gF, "Threads:", 384, 48);
-            cbBThrF = Combo(gF, 448, 44, 110, "All", "Half", "1");
+            XpGroup gS = BenchBlock(4, "SSD  -  CrystalDiskMark style", "4 read and write tests. The temporary file is deleted at the end.", "health", "Start / stop the SSD stress.\nSEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 and RND4K Q1T1 (read and write, 3 to 5 s each).\nThe temporary file is deleted at the end.");
+            cbBDrive = BenchOpt(gS, 0, "Drive:");
+            FillBenchDrives();
+            cbBSize = BenchOpt(gS, 1, "Size:", "512 MB", "1 GB", "2 GB", "4 GB", "8 GB"); cbBSize.SelectedIndex = 1;
+            cbBPass = BenchOpt(gS, 2, "Passes:", "1", "2", "3", "5", "9"); { int pi; if (!int.TryParse(Settings.Get("benchPass", "2"), out pi) || pi < 0 || pi > 4) pi = 2; cbBPass.SelectedIndex = pi; }
+            tip.SetToolTip(cbBPass, "How many times the set of 4 tests repeats. Each test's result is the best value among the passes (like CrystalDiskMark).");
+            p.Controls.Add(gS);
+
+            XpGroup gF = BenchBlock(2, "FPU  -  floating-point wave field", "Sine/cosine calculation on all cores; shows estimated GFLOPS.", "fpuimg", "Start / stop the FPU stress.\nWave calculation with sine/cosine on all cores; shows estimated GFLOPS.");
+            cbBThrF = BenchOpt(gF, 0, "Threads:", "All", "Half", "1");
             cbBThr.SelectedIndexChanged += delegate { if (cbBThrF.SelectedIndex != cbBThr.SelectedIndex) cbBThrF.SelectedIndex = cbBThr.SelectedIndex; };
             cbBThrF.SelectedIndexChanged += delegate { if (cbBThr.SelectedIndex != cbBThrF.SelectedIndex) cbBThr.SelectedIndex = cbBThrF.SelectedIndex; };
             p.Controls.Add(gF);
 
-            XpGroup gR = BenchBlock(3, "RAM  -  write and read with verification", "Uses as much free memory as possible and runs a battery of 9 tests (address XOR pattern, walking bits, pseudo-random, moving inversions, AB-BA mirror, block move, modulo 20, retention); any difference counts as an error.", "ram", "Start / stop the RAM stress", 486);
-            cbBRam = Combo(gR, 490, 44, 70, "25%", "50%", "70%"); cbBRam.SelectedIndex = 1; cbBRam.Visible = false;   // fixo: o teste usa o maximo possivel
-            p.Controls.Add(gR);
-
-            XpGroup gS = BenchBlock(4, "SSD  -  CrystalDiskMark style", "SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 and RND4K Q1T1 (read and write, 3 to 5 s each). The temporary file is deleted at the end.", "health", "Start / stop the SSD stress");
-            UI.Lbl(gS, "Drive:", 384, 48);
-            cbBDrive = Combo(gS, 426, 44, 62);
-            FillBenchDrives();
-            UI.Lbl(gS, "Size:", 496, 48);
-            cbBSize = Combo(gS, 556, 44, 90, "512 MB", "1 GB", "2 GB", "4 GB", "8 GB"); cbBSize.SelectedIndex = 1;
-            UI.Lbl(gS, "Passes:", 384, 24);
-            cbBPass = Combo(gS, 448, 20, 110, "1", "2", "3", "5", "9"); { int pi; if (!int.TryParse(Settings.Get("benchPass", "2"), out pi) || pi < 0 || pi > 4) pi = 2; cbBPass.SelectedIndex = pi; }
-            tip.SetToolTip(cbBPass, "How many times the set of 4 tests repeats. Each test's result is the best value among the passes (like CrystalDiskMark).");
-            p.Controls.Add(gS);
-
-            // v1.66: coluna nova x 566-664, a mesma nos 3 blocos (reaproveita os combos de duracao que estavam escondidos)
+            // v1.66: ponto final dos testes (a 3a coluna)
             DurCol(gG, 0, "bench.dur.gpu", "How long the GPU test runs. At the end the \"Test result\" opens. \"Endless\": runs until you click the icon.");
             DurCol(gF, 2, "bench.dur.fpu", "How long the FPU test runs. At the end the \"Test result\" opens. \"Endless\": runs until you click the icon.");
-            UI.Lbl(gR, "Passes:", 566, 20, Xp.UiBold);
-            ComboBox cr = cbDurK[3]; cr.Items.Clear(); cr.Items.AddRange(new object[] { "1", "2", "3", "4", "Endless" }); cr.SetBounds(566, 36, 98, 22); cr.Visible = true;
+            UI.Lbl(gR, "Passes:", BenchCol[2], BenchY);
+            ComboBox cr = cbDurK[3]; cr.Items.Clear(); cr.Items.AddRange(new object[] { "1", "2", "3", "4", "Endless" }); cr.Visible = true;
             { int ri; if (!int.TryParse(Settings.Get("bench.pass.ram", "1"), out ri) || ri < 0 || ri > 4) ri = 1; cr.SelectedIndex = ri; }
             cr.SelectedIndexChanged += delegate { Settings.Set("bench.pass.ram", cr.SelectedIndex.ToString()); };
             tip.SetToolTip(cr, "How many times the whole battery of 9 tests runs (1 pass = the 9 tests over all the tested memory). At the end the \"Test result\" opens.");
-            lblRamEst = UI.Lbl(gR, "", 566, 57, new Font(Xp.Ui.FontFamily, 7.25f), Xp.Dim);
+            lblRamEst = UI.Lbl(gR, "", BenchCol[2], BenchY + 41, new Font(Xp.Ui.FontFamily, 7.25f), Xp.Dim);
             UpdRamEst();
 
             // cartao de controle: so a seguranca. v1.68 (F3, pedido do usuario): a barra, a taxa, media/pico/temperatura/erros/tempo e a
             // linha de status sairam da tela (o "Resultado do teste" mostra tudo no fim e a janela do render mostra os numeros); por tras
             // tudo continua sendo calculado (controles fora da tela, no grupo g3)
-            XpGroup gK = new XpGroup(); gK.Title = "Controls and safety"; gK.SetBounds(0, 376, 676, 56);
-            chkBSafe = UI.Opt(gK, "Stop if above", 12, 28, 150, false); chkBSafe.Checked = true;
-            txBTemp = UI.Txt(gK, 168, 25, 40, "95");
+            XpGroup gK = new XpGroup(); gK.Title = "Controls and safety"; gK.SetBounds(0, 5 * BenchPitch + 4, 676, 53); gK.TabIndex = 5;
+            chkBSafe = UI.Opt(gK, "Stop if above", 16, 24, 104, false); chkBSafe.Checked = true;
+            txBTemp = UI.Txt(gK, 126, 24, 40, "95");
             txBTemp.Box.Leave += delegate { txBTemp.Text = BenchLimit().ToString(); };
-            UI.Lbl(gK, "\u00B0C", 212, 29);
+            UI.Lbl(gK, "\u00B0C", 171, 26);
             pbBench = new XpProgress(); pbBench.SetBounds(300, 29, 364, 18);
             btnBSeq = UI.Btn(gK, "Run sequence (CPU, FPU, RAM, GPU)", 12, 170, 316, delegate { ToggleSeq(); });
             btnBSeq.Height = 28; btnBSeq.Visible = false;   // botao removido da tela (a logica da sequencia continua no codigo)
@@ -843,6 +857,7 @@ namespace BunoTunner
             }
             else bSeqRun = false;
             if (Bench.Alive) { BenchAviso("Ending the previous test... try again in a moment.", false); return; }
+            if (rf != null && !rf.IsDisposed) rf.Close();   // v1.73: a imagem pronta do teste de CPU anterior ainda pode estar aberta
             int kind = pick;
             bCpuTime = 0;
             // v1.66: GPU e FPU rodam o tempo escolhido (ou sem fim); RAM, o numero de passadas; CPU e SSD terminam sozinhos
@@ -968,9 +983,12 @@ namespace BunoTunner
             DateTime now = DateTime.UtcNow;
             double dt = (now - bLastT).TotalSeconds;
             if (dt < 0.5) return;
+            // v1.73: teste de CPU: enquanto monta a cena nao ha raios para contar, entao o tempo e a media so comecam com o render
+            int cf = bKind == 1 && rf != null && rf.Cv != null ? rf.Cv.Fase : 1;
+            if (cf == 0) { if (Bench.Fail != null) { StopBench(BEndFail + Bench.Fail); return; } bStart = now; bLastT = now; bLast = Th.Interlocked.Read(ref Bench.Counter); return; }
             double elapsed = (now - bStart).TotalSeconds;
             long c = Th.Interlocked.Read(ref Bench.Counter);
-            double rate = (c - bLast) / dt * bSc;
+            double rate = (c - bLast) / dt * bSc; if (cf > 1) rate = bN > 0 ? bSum / bN : rate;   // tirando o granulado: mantem a media na tela
             bLast = c; bLastT = now;
             float? t = BenchTemp(bKind);
             bRateNow = (float)rate; bTempNow = t;
@@ -981,7 +999,7 @@ namespace BunoTunner
                 se.Add(se.Sn.Last.Value, now);
             }
             grBench.Invalidate();
-            if (elapsed > 1.5) { bSum += rate; bSq += rate * rate; bN++; if (rate > bPeak) bPeak = rate; }
+            if (elapsed > 1.5 && cf == 1) { bSum += rate; bSq += rate * rate; bN++; if (rate > bPeak) bPeak = rate; }
 
             string u = bU;
             if (Bench.Note != null) { bNote = Bench.Note; Bench.Note = null; BenchAvisoDepois(bNote); }
@@ -1055,8 +1073,16 @@ namespace BunoTunner
             bool okEnd = msg.StartsWith(BEndOk);
             if (!okEnd && bSeqRun) { bSeqRun = false; bQueue.Clear(); msg += " (sequence cancelled)"; }
             Bench.Stop = true; bRunning = false; tmBench.Stop();
-            try { if (rf != null && !rf.IsDisposed) rf.Close(); } catch { }
-            rf = null;
+            // v1.73: teste de CPU ate o fim: a janela fica aberta com a imagem pronta (antes fechava em menos de 1 s). Fecha com Esc ou no proximo teste
+            if (okEnd && bKind == 1 && !bSeqRun && rf != null && !rf.IsDisposed)
+            {
+                rf.Text = "BunoTunner - Render finished (Esc closes, right-click saves the image)"; rf.Invalidate(new Rectangle(0, 0, rf.Width, 32)); rf.Cv.Pronto();
+            }
+            else
+            {
+                try { if (rf != null && !rf.IsDisposed) rf.Close(); } catch { }
+                rf = null;
+            }
             BenchLock(false);
             for (int bi = 0; bi < 5; bi++) { bBtn[bi].Badge = 1; bBtn[bi].Invalidate(); }
             btnBSeq.Text = bSeqRun && okEnd && bQueue.Count > 0 ? "Stop all" : "Run sequence (CPU, FPU, RAM, GPU)";
@@ -1105,9 +1131,9 @@ namespace BunoTunner
         // ---- v1.66: ponto final, linha de tempo/status e "Resultado do teste" ----
         void DurCol(XpGroup g, int k, string key, string tipText)
         {
-            UI.Lbl(g, "Duration:", 566, 21, Xp.UiBold);
+            UI.Lbl(g, "Duration:", BenchCol[2], BenchY);
             ComboBox c = cbDurK[k]; c.Items.Clear(); c.Items.AddRange(new object[] { "5 min", "10 min", "15 min", "30 min", "1 hour", "Endless" });
-            c.SetBounds(566, 38, 98, 22); c.Visible = true;
+            c.Visible = true;
             int di; if (!int.TryParse(Settings.Get(key, "1"), out di) || di < 0 || di >= DurSecs.Length) di = 1;   // padrao 10 min
             c.SelectedIndex = di;
             c.SelectedIndexChanged += delegate { Settings.Set(key, c.SelectedIndex.ToString()); };

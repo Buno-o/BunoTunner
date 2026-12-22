@@ -27,7 +27,7 @@ if errorlevel 1 (
   %PAUSECMD% & exit /b 1
 )
 echo Compiling for %PLAT% ...
-"%CSC%" /nologo /target:winexe /platform:%PLAT% /optimize+ /codepage:65001 /out:BunoTunner.exe /win32manifest:app.manifest !ICON! /lib:libs /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Management.dll /r:Microsoft.VisualBasic.dll /r:LibreHardwareMonitorLib.dll @obj\recursos.rsp /recurse:src\*.cs
+"%CSC%" /nologo /target:winexe /platform:%PLAT% /unsafe /optimize+ /codepage:65001 /out:BunoTunner.exe /win32manifest:app.manifest !ICON! /lib:libs /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Management.dll /r:Microsoft.VisualBasic.dll /r:LibreHardwareMonitorLib.dll @obj\recursos.rsp /recurse:src\*.cs
 if errorlevel 1 (
   echo.
   echo COMPILATION ERROR - copy the messages above and send them to me.

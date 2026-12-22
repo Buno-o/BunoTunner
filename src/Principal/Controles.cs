@@ -325,6 +325,13 @@ namespace BunoTunner
         }
     }
 
+    // v1.73: divisoria fina em pe, na cor das molduras do tema em uso (cartoes do Benchmark)
+    class SepV : Control
+    {
+        public SepV() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true); TabStop = false; }
+        protected override void OnPaint(PaintEventArgs e) { e.Graphics.Clear(Xp.GroupLine); }
+    }
+
     // linha divisoria 3D (some no tema Steampunk)
     class RuleLine : Control
     {

@@ -174,7 +174,7 @@ namespace BunoTunner
         Bitmap bmp = new Bitmap(W, H, PixelFormat.Format32bppRgb);
 
         public double LastPassSec { get { return lastPass; } }   // segundos do primeiro render completo (0 = ainda nao terminou)
-        public int Progress { get { return doneB >= NB ? 100 : 100 * doneB / NB; } }
+        public int Progress { get { return doneC >= NB ? 100 : 99 * doneB / NB; } }
 
         public BenchCanvas(int kind, int threads)
         {
@@ -207,6 +207,7 @@ namespace BunoTunner
                 }
         }
 
+        public void Pronto() { tm.Stop(); Invalidate(); }   // imagem pronta: nao precisa mais redesenhar 20 vezes por segundo
         public void SavePng()
         {
             using (SaveFileDialog sd = new SaveFileDialog())
@@ -258,162 +259,25 @@ namespace BunoTunner
         }
 
         // ---------- CPU: ray tracing 3D por blocos (como o Cinebench / Blender), todas as threads renderizando ----------
-        // Cena: esfera de ouro espelhada sobre grama, floresta ao fundo (tudo procedural; os reflexos sao calculados por ray tracing na CPU)
-        double camE0, camE1, camE2, camF0, camF1, camF2, camR0, camR2, camU0, camU1, camU2; int[] order; const int SPP = 384;
-        const double LX = 0.92844, LY = 0.18968, LZ = 0.31946;   // direcao do sol (normalizada): baixo, do lado direito, um pouco ao fundo
+        // v1.73: a cena (esfera de ouro no gramado, com a poca na frente) esta em Cena.cs
+        int[] order; Cena cena; float[] buf; readonly object prepLk = new object(); volatile int fase; int nextC, doneC, ativos;
+        // 0 = montando a cena, 1 = renderizando, 2 = tirando o granulado, 3 = pronto. So a fase 1 conta raios
+        public int Fase { get { return fase; } }
 
-        void SetupPass()
+        // a primeira thread monta a cena (com todos os nucleos); as outras esperam
+        bool Preparar()
         {
-            // camera baixa e ligeiramente inclinada para baixo (horizonte a ~25% da altura), esfera ao centro
-            double pitch = 14.0 * Math.PI / 180.0, sp = Math.Sin(pitch), cp = Math.Cos(pitch);
-            camE0 = 0; camE1 = 1.78; camE2 = -5.8;
-            camF0 = 0; camF1 = -sp; camF2 = cp;
-            camR0 = 1; camR2 = 0;
-            camU0 = 0; camU1 = cp; camU2 = sp;
-        }
-
-        static double H2(int x, int y)
-        {
-            unchecked
+            lock (prepLk)
             {
-                int n = x * 374761393 + y * 668265263;
-                n = (n ^ (n >> 13)) * 1274126177; n ^= n >> 16;
-                return (n & 0xFFFFFF) / 16777216.0;
+                if (quit || Bench.Stop) return false;
+                if (fase == 0)
+                {
+                    try { Cena c = new Cena(); c.Parar = delegate { return quit || Bench.Stop; }; c.Preparar(); if (c.Parou) { quit = true; return false; } buf = new float[W * H * Cena.NC]; GC.Collect(); cena = c; }
+                    catch (Exception ex) { Bench.Fail = "could not build the 3D scene: " + (ex is AggregateException && ex.InnerException != null ? ex.InnerException.Message : ex.Message); quit = true; return false; }
+                    lock (lk) { passStart = DateTime.UtcNow; fase = 1; }
+                }
+                return cena != null;
             }
-        }
-        static double Noise(double x, double y)
-        {
-            double fx = Math.Floor(x), fy = Math.Floor(y); int xi = (int)fx, yi = (int)fy;
-            double u = x - fx, v = y - fy; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
-            double a = H2(xi, yi), b = H2(xi + 1, yi), c = H2(xi, yi + 1), d = H2(xi + 1, yi + 1);
-            return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-        }
-        static double Fbm(double x, double y, int oct)
-        {
-            double sum = 0, amp = 0.5, tot = 0;
-            for (int i = 0; i < oct; i++) { sum += amp * Noise(x, y); tot += amp; x = x * 2.03 + 17.1; y = y * 2.03 + 5.3; amp *= 0.5; }
-            return sum / tot;
-        }
-        static double Sm(double a, double b, double x) { double t = (x - a) / (b - a); if (t < 0) t = 0; else if (t > 1) t = 1; return t * t * (3 - 2 * t); }
-
-        static readonly double[] Gard = { 0.9, 1.9, -0.5, -2.3 };
-        // ambiente: ceu quente + floresta densa (copas e troncos) ao redor, sol baixo a direita e luzes de jardim no horizonte
-        static void Env(double dx, double dy, double dz, out double R, out double G, out double Bl)
-        {
-            double e = Math.Abs(dy);
-            double sd = dx * LX + dy * LY + dz * LZ; if (sd < 0) sd = 0;
-            double phi = Math.Atan2(dz, dx);
-            double kk = Sm(0, 0.9, e);
-            double sr = 0.95 - 0.30 * kk, sg = 0.90 - 0.12 * kk, sb = 0.76 + 0.22 * kk;
-            double glow = Math.Pow(sd, 8) * 0.8; sr += glow; sg += glow * 0.8; sb += glow * 0.45;
-            double bigs = sd > 0.9987 ? 1.0 : 0.0;
-            double top = 0.2 + 0.3 * Fbm(phi * 3 + 2, 0.5, 3) + 0.6 * Sm(-0.1, 0.5, dz);
-            double ft = Fbm(phi * 16, e * 12, 5);
-            double sky = Sm(top, top + 0.10, e + 0.42 * (ft - 0.5));
-            double n1 = Fbm(phi * 40 + 3, e * 34, 4), n2 = Fbm(phi * 9 + 9, e * 7, 3);
-            double lit = Sm(0.50, 0.88, n1 * 0.7 + 0.3 * n2 + 0.55 * sd * sd + 0.05 + 0.1 * e);
-            double dk = 0.35 + 0.65 * Sm(0, 0.25, e);
-            double fr = (0.004 + 0.13 * lit) * dk, fg = (0.016 + 0.20 * lit) * dk, fb = (0.003 + 0.02 * lit) * dk;
-            double tr = 0, tg = 0, tb = 0, tw = 0;
-            for (int ly = 0; ly < 3; ly++)
-            {
-                double cell = ly == 0 ? 0.5 : ly == 1 ? 0.16 : 0.08, k2 = phi / cell, ci = Math.Floor(k2); int cii = (int)ci;
-                double hh = H2(cii, 7 + ly * 31), ctr = ci + 0.2 + 0.6 * H2(cii, 9 + ly * 31);
-                double wd = ly == 0 ? 0.035 + 0.04 * H2(cii, 11) : ly == 1 ? 0.025 + 0.03 * H2(cii, 11) : 0.035 + 0.035 * H2(cii, 11);
-                double dd = Math.Abs(k2 - ctr);
-                if (hh > (ly == 0 ? 0.62 : ly == 1 ? 0.4 : 0.5) && e < top + 0.05 && dd < wd)
-                {
-                    double w = (1 - Sm(wd * 0.8, wd, dd)) * (1 - Sm(top - 0.1, top + 0.05, e));
-                    double bark = Fbm(phi * 220 + ly * 7, e * 9, 3), rel = (k2 - ctr) / wd;
-                    double side = Sm(-1, 1, rel * 0.9 + 0.6 * sd + 0.1), dark = ly == 0 ? 1.0 : ly == 1 ? 0.7 : 0.5;
-                    if (tw < 0.5 || ly == 0)
-                    {
-                        tr = (0.012 + 0.10 * side) * (0.5 + 0.8 * bark) * dark; tg = (0.008 + 0.06 * side) * (0.5 + 0.8 * bark) * dark; tb = (0.004 + 0.025 * side) * (0.5 + 0.8 * bark) * dark; tw = w;
-                    }
-                }
-            }
-            double r = sr * sky + fr * (1 - sky), g = sg * sky + fg * (1 - sky), b = sb * sky + fb * (1 - sky);
-            r = r * (1 - tw) + tr * tw; g = g * (1 - tw) + tg * tw; b = b * (1 - tw) + tb * tw;
-            r += 9 * bigs; g += 7.5 * bigs; b += 4.5 * bigs;
-            if (e < 0.08)
-                for (int q = 0; q < Gard.Length; q++)
-                {
-                    double pu = (phi - Gard[q]) / 0.006, pv = (e - 0.03) / 0.008, spot = Math.Exp(-(pu * pu + pv * pv));
-                    r += 3.0 * spot; g += 1.5 * spot; b += 0.3 * spot;
-                }
-            R = r; G = g; Bl = b;
-        }
-
-        static bool HitSphere(double ox, double oy, double oz, double dx, double dy, double dz, out double t)
-        {
-            double lx = ox, ly = oy - 1.0, lz = oz;
-            double b = lx * dx + ly * dy + lz * dz, c = lx * lx + ly * ly + lz * lz - 1.0, disc = b * b - c;
-            t = 0;
-            if (disc <= 0) return false;
-            t = -b - Math.Sqrt(disc);
-            return t > 1e-4;
-        }
-
-        static void Trace(double ox, double oy, double oz, double dx, double dy, double dz, Random rnd, ref long rays, out double R, out double G, out double Bl)
-        {
-            double ar = 0, ag = 0, ab = 0, tr = 1, tg = 1, tb = 1;
-            for (int depth = 0; depth < 5; depth++)
-            {
-                rays++;
-                double ts, tgd = 1e30; bool hs = HitSphere(ox, oy, oz, dx, dy, dz, out ts);
-                if (dy < -1e-6) tgd = -oy / dy;
-                if (!hs) ts = 1e30;
-                if (ts >= 1e29 && (tgd > 70 || tgd < 1e-4))
-                {
-                    double er, eg, eb; Env(dx, dy, dz, out er, out eg, out eb);
-                    ar += tr * er; ag += tg * eg; ab += tb * eb; break;
-                }
-                if (hs && ts < tgd)
-                {
-                    double px = ox + dx * ts, py = oy + dy * ts, pz = oz + dz * ts, nx = px, ny = py - 1.0, nz = pz;
-                    double dn = dx * nx + dy * ny + dz * nz;
-                    double cs = -dn; if (cs < 0) cs = 0; double fw = Math.Pow(1 - cs, 5) * 0.4;
-                    tr *= 0.96; tg *= (0.70 + 0.30 * fw) * 0.96; tb *= (0.20 + 0.80 * fw) * 0.96;
-                    double rx = dx - 2 * dn * nx + (rnd.NextDouble() - 0.5) * 0.004, ry = dy - 2 * dn * ny + (rnd.NextDouble() - 0.5) * 0.004, rz = dz - 2 * dn * nz + (rnd.NextDouble() - 0.5) * 0.004;
-                    double rl = Math.Sqrt(rx * rx + ry * ry + rz * rz);
-                    ox = px + nx * 1e-3; oy = py + ny * 1e-3; oz = pz + nz * 1e-3; dx = rx / rl; dy = ry / rl; dz = rz / rl;
-                    continue;
-                }
-                {
-                    double px = ox + dx * tgd, pz = oz + dz * tgd;
-                    // grama procedural (varias oitavas de ruido = lamina fina + manchas grandes)
-                    double big = Fbm(px * 0.9, pz * 0.9, 3), bl = Fbm(px * 110, pz * 70, 4), bl2 = Fbm(px * 160 + 3, pz * 100, 3);
-                    double gl = 0.25 + 0.45 * bl + 0.3 * big + 0.12 * bl2; if (gl > 1) gl = 1; else if (gl < 0) gl = 0;
-                    double cr = 0.085 + 0.09 * gl, cg = 0.22 + 0.17 * gl, cb = 0.03 + 0.035 * gl;
-                    double ex = Fbm(px * 110 + 0.7, pz * 70, 3) - bl, ez = Fbm(px * 110, pz * 70 + 0.7, 3) - bl;
-                    double nx = -ex * 3.2, nz = -ez * 3.2, ny = 1, nl = Math.Sqrt(nx * nx + ny * ny + nz * nz); nx /= nl; ny /= nl; nz /= nl;
-                    double diff = nx * LX + ny * LY + nz * LZ; if (diff < 0) diff = 0;
-                    // sombra da esfera (sol com tamanho: raio de sombra sorteado) e sombras das arvores (faixas longas no sentido da luz)
-                    double vis = 1, st;
-                    rays++;
-                    double jx = LX + (rnd.NextDouble() - 0.5) * 0.06, jy = LY + (rnd.NextDouble() - 0.5) * 0.06, jz = LZ + (rnd.NextDouble() - 0.5) * 0.06, jl = Math.Sqrt(jx * jx + jy * jy + jz * jz);
-                    if (HitSphere(px, 1e-3, pz, jx / jl, jy / jl, jz / jl, out st)) vis = 0.04;
-                    double aa = -px * 0.945 - pz * 0.325, bb = px * 0.325 - pz * 0.945;
-                    double mask = 0.14 + 0.86 * Sm(0.40, 0.60, Fbm(aa * 0.10 + 4, bb * 0.38, 4));
-                    mask *= 0.25 + 0.75 * Sm(-4.2, -0.6, px + 0.25 * pz + 1.0);
-                    mask *= 1 - 0.65 * Sm(9, 18, pz);
-                    // oclusao ambiente por 4 raios + luz dourada refletida pela esfera
-                    double occ = 0;
-                    for (int q = 0; q < 4; q++)
-                    {
-                        rays++;
-                        double u1 = rnd.NextDouble(), u2 = rnd.NextDouble(), rr = Math.Sqrt(u1), ang = 6.2831853 * u2;
-                        double hx = rr * Math.Cos(ang), hz = rr * Math.Sin(ang), hy = Math.Sqrt(1 - u1);
-                        double qt;
-                        if (HitSphere(px, 1e-3, pz, hx, hy, hz, out qt)) occ += 1;
-                    }
-                    double ao = 1 - 0.6 * occ / 4.0, gb = occ / 4.0, bao = 0.55 + 0.45 * gl, sh = diff * vis * mask;
-                    double wr = (sh * 6.2 + ao * 0.07 + gb * 0.6) * bao, wg = (sh * 5.0 + ao * 0.18 + gb * 0.4) * bao, wb = (sh * 2.6 + ao * 0.24 + gb * 0.1) * bao;
-                    ar += tr * cr * wr; ag += tg * cg * wg; ab += tb * cb * wb;
-                    break;
-                }
-            }
-            R = ar; G = ag; Bl = ab;
         }
 
         int Take()
@@ -440,75 +304,66 @@ namespace BunoTunner
                         }
                         slen++;
                     }
-                    order = l.ToArray(); SetupPass();
+                    order = l.ToArray();
                 }
                 if (nextB < NB) { int b = order[nextB++]; bstate[b] = 1; return b; }
-                if (doneB >= NB && (DateTime.UtcNow - finishedAt).TotalSeconds > 0.8)
+                // v1.73: com todos os blocos prontos, cada um passa pelo filtro de granulado (ele olha os vizinhos). Devolve NB + bloco
+                if (fase == 2 && nextC < NB) { int b = order[nextC++]; bstate[b] = 1; return NB + b; }
+                if (doneC >= NB && (DateTime.UtcNow - finishedAt).TotalSeconds > 2.5)
                 {
-                    pass++; SetupPass();
-                    nextB = 0; doneB = 0; passStart = DateTime.UtcNow;
+                    pass++; fase = 1;
+                    nextB = 0; doneB = 0; nextC = 0; doneC = 0; passStart = DateTime.UtcNow;
                     for (int i = 0; i < NB; i++) bstate[i] = 0;
                     for (int i = 0; i < pix.Length; i++) pix[i] = unchecked((int)0xFF202020);
                 }
                 return -1;
             }
         }
-        // v1.71: o render usa sorteios diferentes a cada vez, entao nada conferia a conta (o "0 errors" era sempre 0). Depois de cada bloco cada
-        // thread refaz uma amostra FIXA da mesma cena (2048 raios, ~0,5% do bloco) e compara bit a bit com a referencia; a diferenca e erro do
-        // processador. Os raios entram na contagem, entao a pontuacao continua comparavel
+        // v1.71: depois de cada bloco cada thread refaz uma amostra FIXA da mesma cena (1024 caminhos de luz) e compara bit a bit com a
+        // referencia; a diferenca e erro do processador. Os raios entram na contagem
         static readonly object chkLk = new object(); static bool chkHas; static long chkRef;
-        static long Sample(ref long rays)
-        {
-            Random rn = new Random(20261222); long h = 17;
-            double pitch = 14.0 * Math.PI / 180.0, sp = Math.Sin(pitch), cp = Math.Cos(pitch);
-            for (int i = 0; i < 2048; i++)
-            {
-                double u = (rn.NextDouble() * 2 - 1) * 0.5, v = (1 - rn.NextDouble() * 2) * 0.5, dx = u, dy = -sp + cp * v, dz = cp + sp * v, dl = Math.Sqrt(dx * dx + dy * dy + dz * dz), cr, cg, cb;
-                Trace(0, 1.78, -5.8, dx / dl, dy / dl, dz / dl, rn, ref rays, out cr, out cg, out cb);
-                unchecked { h = h * 31 + BitConverter.DoubleToInt64Bits(cr); h = h * 31 + BitConverter.DoubleToInt64Bits(cg); h = h * 31 + BitConverter.DoubleToInt64Bits(cb); }
-            }
-            return h;
-        }
-        static bool SampleOk(ref long rays)
+        static bool SampleOk(Cena.Pincel k)
         {
             if (!chkHas)
                 lock (chkLk)
                     if (!chkHas)
                     {
-                        long z = 0, a = Sample(ref z); for (int i = 0; i < 8; i++) { long c = Sample(ref z); if (c == a) break; a = c; }   // a referencia precisa sair igual duas vezes
+                        long a = k.Conferir(); for (int i = 0; i < 8; i++) { long c = k.Conferir(); if (c == a) break; a = c; }   // a referencia precisa sair igual duas vezes
                         chkRef = a; chkHas = true;
                     }
-            return Sample(ref rays) == chkRef;
+            return k.Conferir() == chkRef;
         }
         void CpuLoop()
         {
-            Bench.PinNext();
-            Random rnd = new Random(Th.Thread.CurrentThread.ManagedThreadId * 7919 + Environment.TickCount);
+            Th.Interlocked.Increment(ref ativos); Bench.PinNext();
+            try { if (Preparar()) cena.Usar(CpuBlocos); }
+            finally
+            {
+                // a ultima thread a sair devolve a memoria da cena (~250 MB); a imagem pronta continua na janela
+                if (Th.Interlocked.Decrement(ref ativos) == 0) lock (prepLk) { if (quit || Bench.Stop) { cena = null; buf = null; GC.Collect(); } }
+            }
+        }
+        void CpuBlocos(Cena.Pincel k)
+        {
+            long lidos = 0;
             while (!quit && !Bench.Stop)
             {
                 int b = Take();
                 if (b < 0) { Th.Thread.Sleep(30); continue; }
-                int x0 = (b % NBX) * B, y0 = (b / NBX) * B; long rays = 0;
-                double ex = camE0, ey = camE1, ez = camE2, fx = camF0, fy = camF1, fz = camF2, rx = camR0, rz = camR2, ux = camU0, uy = camU1, uz = camU2;
-                double th = 0.5, asp = W / (double)H;
+                bool limpa = b >= NB; if (limpa) b -= NB; int x0 = (b % NBX) * B, y0 = (b / NBX) * B;
+                if (limpa)
+                {
+                    Cena.Limpar(buf, W, H, x0, y0, B, B, pix);
+                    lock (lk) { bstate[b] = 2; doneC++; if (doneC >= NB) { finishedAt = DateTime.UtcNow; lastPass = (finishedAt - passStart).TotalSeconds; if (bestPass <= 0 || lastPass < bestPass) bestPass = lastPass; fase = 3; } }
+                    continue;
+                }
                 for (int y = y0; y < y0 + B && !quit && !Bench.Stop; y++)
-                    for (int x = x0; x < x0 + B; x++)
-                    {
-                        double sr = 0, sg = 0, sb = 0;
-                        for (int s = 0; s < SPP; s++)
-                        {
-                            double u = ((x + rnd.NextDouble()) / W * 2 - 1) * asp * th, v = (1 - (y + rnd.NextDouble()) / H * 2) * th;
-                            double dx = fx + rx * u + ux * v, dy = fy + uy * v, dz = fz + rz * u + uz * v, dl = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-                            double cr, cg, cb;
-                            Trace(ex, ey, ez, dx / dl, dy / dl, dz / dl, rnd, ref rays, out cr, out cg, out cb);
-                            sr += cr; sg += cg; sb += cb;
-                        }
-                        int ir = (int)(255 * Math.Sqrt(Math.Min(1, 0.85 * sr / SPP))), ig = (int)(255 * Math.Sqrt(Math.Min(1, 0.85 * sg / SPP))), ib = (int)(255 * Math.Sqrt(Math.Min(1, 0.85 * sb / SPP)));
-                        pix[y * W + x] = unchecked((int)0xFF000000) | (ir << 16) | (ig << 8) | ib;
-                    }
-                if (!quit && !Bench.Stop && !SampleOk(ref rays)) Th.Interlocked.Increment(ref Bench.Errors);
-                Th.Interlocked.Add(ref Bench.Counter, rays);
-                lock (lk) { bstate[b] = 2; doneB++; if (doneB >= NB) { finishedAt = DateTime.UtcNow; lastPass = (finishedAt - passStart).TotalSeconds; if (bestPass <= 0 || lastPass < bestPass) bestPass = lastPass; } }
+                {
+                    for (int x = x0; x < x0 + B && !quit && !Bench.Stop; x++) pix[y * W + x] = k.Ponto(buf, x, y, W, H, Cena.Amostras);
+                    long r = k.Raios; Th.Interlocked.Add(ref Bench.Counter, r - lidos); lidos = r;
+                }
+                if (!quit && !Bench.Stop && !SampleOk(k)) Th.Interlocked.Increment(ref Bench.Errors);
+                lock (lk) { bstate[b] = 2; doneB++; if (doneB >= NB && !quit && !Bench.Stop) fase = 2; }
             }
         }
 
@@ -680,7 +535,12 @@ namespace BunoTunner
                 for (int b = 0; b < NB; b++)
                     if (bstate[b] == 1) g.DrawRectangle(p, x0 + (b % NBX) * B * s, y0 + (b / NBX) * B * s, B * s, B * s);
             using (Pen fr = new Pen(Color.FromArgb(120, 120, 120))) g.DrawRectangle(fr, x0, y0, w, h);
-            string st = "Render #" + (pass + 1) + "   " + SPP + " samples/pixel   blocks: " + doneB + "/" + NB + "   time: " + (doneB >= NB ? lastPass : (DateTime.UtcNow - passStart).TotalSeconds).ToString("0.0") + " s";
+            if (fase == 0)
+            {
+                TextRenderer.DrawText(g, "Building the 3D scene: grass, trees, clouds and water...", SystemFonts.DefaultFont, new Rectangle((int)x0, (int)y0, (int)w, (int)h), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+                return;
+            }
+            string st = "Render #" + (pass + 1) + "   " + Cena.Amostras + " samples/pixel   " + (fase == 2 ? "removing the grain: " + doneC : "blocks: " + doneB) + "/" + NB + "   time: " + (fase == 3 ? lastPass : (DateTime.UtcNow - passStart).TotalSeconds).ToString("0.0") + " s";
             if (lastPass > 0) st += "   last: " + lastPass.ToString("0.0") + " s   best: " + bestPass.ToString("0.0") + " s";
             TextRenderer.DrawText(g, st, SystemFonts.DefaultFont, new Point((int)x0 + 4, (int)y0 + 4), Color.White, Color.FromArgb(150, 0, 0, 0));
         }
