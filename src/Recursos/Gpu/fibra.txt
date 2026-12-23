@@ -1,0 +1,235 @@
+// Cena "Fibra de vidro" do teste de GPU (imagem 6, escolhida pelo usuario). NAO simplificar.
+// Um codigo so para as 3 APIs: OpenGL (compilado ao abrir), Vulkan (tools/shaders.py gera os .spv) e DirectX 12 (compilado ao abrir).
+// O cabecalho de cada API troca vec3/float3, textura e posicao; aqui so entra o que as duas linguagens aceitam.
+// K0..K2.xyz = linhas da rotacao do objeto | K0.w = tempo | K1.w, K2.w = largura e altura do alvo
+// K3 = meia largura do fio, ganho da luz dos fios comuns, fracao de fios inteiros acesos, fracao de pontas acesas
+// K4 = passe (0 camera, 1 e 2 sombra de cada luz), ganho dos fios acesos, ganho das pontas, forca da sombra
+// K5 = passo da textura (reducao/borrao) | K5.z = voltas do laco pesado | K5.w = quanto a reducao segura os pontos estourados | K6.w = largura minima do fio
+#define PI 3.14159265
+#define R0 0.42
+#define LEN 0.78
+#define CLR 0.8191520
+#define LR 1.7
+#define SEG 10.0
+CTE vec3 CAM = V3(0.0, 0.1, 5.05), CS = V3(1.0, 0.0, 0.0), CU = V3(0.0, 0.999804, -0.0197981), CF = V3(0.0, -0.0197981, -0.999804);
+CTE vec3 L0 = V3(-0.48795, 0.7807201, 0.39036), LU0 = V3(0.624695, 0.0, 0.7808688), LV0 = V3(0.6096399, 0.6248809, -0.487712), LC0 = V3(7.0, 6.3, 5.25);
+CTE vec3 L1 = V3(0.6991266, 0.2996257, -0.649189), LU1 = V3(-0.6804511, 0.0, -0.7327935), LV1 = V3(-0.2195638, 0.9540568, 0.2038806), LC1 = V3(3.5, 5.25, 7.0);
+CTE vec3 RAIZ = V3(1.0, 0.5, 0.14), PONTA = V3(1.0, 0.6, 0.2), AMBU = V3(0.1, 0.12, 0.18), AMBD = V3(0.05, 0.035, 0.03), GLOWC = V3(1.0, 0.6, 0.22);
+
+vec3 um3(float a) { return V3(a, a, a); }
+float ss(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+float h11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float h12(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += um3(dot(q, q.yzx + um3(33.33))); return fract((q.x + q.y) * q.z); }
+float h13(vec3 q) { q = fract(q * 0.1031); q += um3(dot(q, q.zyx + um3(31.32))); return fract((q.x + q.y) * q.z); }
+float vn(vec3 p)
+{
+    vec3 i = floor(p), f = fract(p); f = f * f * (um3(3.0) - 2.0 * f);
+    return mix(mix(mix(h13(i), h13(i + V3(1, 0, 0)), f.x), mix(h13(i + V3(0, 1, 0)), h13(i + V3(1, 1, 0)), f.x), f.y),
+               mix(mix(h13(i + V3(0, 0, 1)), h13(i + V3(1, 0, 1)), f.x), mix(h13(i + V3(0, 1, 1)), h13(i + V3(1, 1, 1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p) { float a = 0.0, w = 0.5; for (int i = 0; i < 4; i++) { a += w * vn(p); p = p * 2.03 + um3(7.1); w *= 0.5; } return a; }
+vec3 mundo(vec3 o) { return V3(dot(K0.xyz, o), dot(K1.xyz, o), dot(K2.xyz, o)); }            // objeto -> mundo
+vec3 objeto(vec3 m) { return K0.xyz * m.x + K1.xyz * m.y + K2.xyz * m.z; }                    // mundo -> objeto
+
+// estudio: degrade + 3 caixas de luz
+vec3 caixa(vec3 d, vec3 z, vec3 x, vec3 y, float rc, float rs, vec2 hs, float s, vec3 cor)
+{
+    float dz = dot(d, z); if (dz <= 0.02) return um3(0.0);
+    vec2 a = V2(dot(d, x), dot(d, y)) / dz, q = V2(rc * a.x + rs * a.y, -rs * a.x + rc * a.y);
+    float e = ss(hs.x + s, hs.x - s, abs(q.x)) * ss(hs.y + s, hs.y - s, abs(q.y)), nrg = (hs.x * hs.y) / ((hs.x + s * 0.25) * (hs.y + s * 0.25));
+    return cor * (e * nrg * (0.45 + 0.55 * ss(-hs.y, hs.y, q.y)) * ss(0.02, 0.25, dz));
+}
+vec3 env(vec3 d, float ro)
+{
+    vec3 c = mix(AMBD, AMBU, ss(-0.7 - ro, 0.7 + ro, d.y));
+    c += caixa(d, V3(-0.5298129, 0.6622662, 0.5298129), V3(0.7071068, 0.0, 0.7071068), V3(0.4682929, 0.7492686, -0.4682929), 0.9800666, 0.1986693, V2(0.4, 0.6), 0.05 + ro * 0.9, V3(2.75, 2.6125, 2.3375));
+    c += caixa(d, V3(0.9759001, 0.09759001, 0.19518), V3(0.1961161, 0.0, -0.9805807), V3(-0.09569488, 0.9952267, -0.01913898), 1.0, 0.0, V2(0.12, 0.9), 0.05 + ro * 0.9, V3(0.99, 1.54, 2.2));
+    c += caixa(d, V3(0.0, -0.09950372, 0.9950372), V3(1.0, 0.0, 0.0), V3(0.0, 0.9950372, 0.09950372), 1.0, 0.0, V2(2.6, 1.5), 1.3 + ro * 0.9, V3(0.9375, 0.80625, 0.61875));
+    return c;
+}
+
+#ifdef USA_SOMBRA
+// sombra profunda: quanto fio a luz atravessou ate chegar no ponto (8 fatias por luz)
+float fatia(vec4 a, vec4 b, float z)
+{
+    if (z <= 0.0) return a.x * clamp(z + 1.0, 0.0, 1.0);
+    if (z >= 7.0) return b.w;
+    float k = floor(z), t = z - k;
+    if (k < 1.0) return mix(a.x, a.y, t); if (k < 2.0) return mix(a.y, a.z, t); if (k < 3.0) return mix(a.z, a.w, t); if (k < 4.0) return mix(a.w, b.x, t);
+    if (k < 5.0) return mix(b.x, b.y, t); if (k < 6.0) return mix(b.y, b.z, t); return mix(b.z, b.w, t);
+}
+float bola(vec3 p, vec3 l) { float b = dot(p, l); if (b > 0.0) return 1.0; return ss(R0 * 0.88, R0 * 1.072, length(p - l * b)); }
+float somb0(vec3 p, float bias)
+{
+    vec2 n = V2(dot(p, LU0), dot(p, LV0)) / LR; float t = 0.0;
+    if (abs(n.x) <= 1.0 && abs(n.y) <= 1.0) t = fatia(TEX(T0, UVT(n)), TEX(T1, UVT(n)), (-dot(p, L0) / LR * 0.5 + 0.5) * 8.0 - 0.5 - bias);
+    return exp(-K4.w * t) * bola(p, L0);
+}
+float somb1(vec3 p, float bias)
+{
+    vec2 n = V2(dot(p, LU1), dot(p, LV1)) / LR; float t = 0.0;
+    if (abs(n.x) <= 1.0 && abs(n.y) <= 1.0) t = fatia(TEX(T2, UVT(n)), TEX(T3, UVT(n)), (-dot(p, L1) / LR * 0.5 + 0.5) * 8.0 - 0.5 - bias);
+    return exp(-K4.w * t) * bola(p, L1);
+}
+#endif
+
+#ifdef FIO_V
+// 1 instancia = 1 filamento: fita de 10 segmentos virada para a camera. raiz = direcao da raiz + sorteio; guia = fio-guia da mecha + sorteio
+vec3 bez(vec3 n, float s, float L, vec3 jit)
+{
+    vec3 b = n * (R0 * 0.985), d0 = normalize(n + jit), p1 = b + d0 * (L * 0.42), p2 = p1 + normalize(d0 + V3(0.0, -0.3, 0.0)) * (L * 0.58);
+    return mix(mix(b, p1, s), mix(p1, p2, s), s);
+}
+vec3 curva(float s, vec3 n, vec3 g, vec4 r, float L, vec3 jg)
+{
+    vec3 p = bez(n, s, L, (r.xyz - um3(0.5)) * 0.2), pg = bez(g, s, L, jg);
+    float k = clamp(0.35 * pow(max(s, 1e-6), 1.4) * (0.75 + 0.5 * r.y), 0.0, 0.97);
+    p = mix(p, pg + (p - pg) * 0.12, k);
+    float rl = length(p), rm = R0 * (1.004 + 0.10 * r.y * ss(0.0, 0.3, s)); if (rl < rm) p *= rm / rl;
+    return p;
+}
+void fioV(vec4 raiz, vec4 guia, int vid, OUT vec4 pos, OUT vec4 a, OUT vec4 b, OUT vec4 c, OUT vec4 d, OUT vec2 sh)
+{
+    float vi = floor(float(vid) * 0.5), side = (float(vid) - vi * 2.0) * 2.0 - 1.0, s = vi / SEG;
+    vec4 r = V4(raiz.w, guia.w, h11(raiz.w * 913.7 + guia.w * 77.0), h11(guia.w * 571.3 + raiz.w * 131.0));
+    vec3 n = mundo(raiz.xyz), g = mundo(guia.xyz);
+    float rg = h11(dot(g, V3(127.1, 311.7, 74.7)));
+    vec3 jg = (V3(h11(rg * 91.7), h11(rg * 37.1 + 3.0), h11(rg * 53.3 + 9.0)) - um3(0.5)) * 0.32;
+    float L = LEN * (0.45 + 0.88 * pow(max(r.z, 1e-6), 0.8)) * (r.w > 0.985 ? 1.12 : 1.0);
+    vec3 p = curva(s, n, g, r, L, jg), pa = vi > 0.5 ? curva((vi - 1.0) / SEG, n, g, r, L, jg) : p, pb = vi < SEG - 0.5 ? curva((vi + 1.0) / SEG, n, g, r, L, jg) : p;
+    vec3 T = normalize(pb - pa); float w = K3.x * (0.7 + 0.6 * r.x);
+    sh = V2(0.0, 0.0);
+    if (K4.x > 0.5)
+    {
+        bool um = K4.x < 1.5; vec3 l = um ? L0 : L1; vec3 S = normalize(cross(T, l)); float w2 = max(w, 2.0 * LR / 1024.0 * 0.9);
+        vec3 q = p + S * (side * w2); pos = POSN(um ? V2(dot(q, LU0), dot(q, LV0)) / LR : V2(dot(q, LU1), dot(q, LV1)) / LR, 0.5);
+        a = V4(q, side); c = V4(S, w / w2);
+    }
+    else
+    {
+        // c = brilho do estudio nas bordas do fio (por vertice: muda devagar) + cobertura
+        vec3 S = normalize(cross(T, normalize(CAM - p))); float w2 = max(w, K6.w * distance(CAM, p));   // largura minima: vira cobertura parcial
+        vec3 q = p + S * (side * w2), e = q - CAM; float z = dot(e, CF);
+        pos = POSP(V2(dot(e, CS) * 3.2708526 * K2.w / K1.w, dot(e, CU) * 3.2708526), z);
+        a = V4(p, side); c = V4(env(reflect(normalize(p - CAM), S * side), 0.2), w / w2);
+#ifdef USA_SOMBRA
+        float bias = 0.25 + 0.5 * h11(raiz.w * 913.7 + guia.w * 77.0); sh = V2(somb0(p, bias), somb1(p, bias));
+#endif
+    }
+    b = V4(T, s); d = r;
+}
+#endif
+
+#ifdef FIO_F
+float gs(float b, float x) { return exp(-0.5 * x * x / (b * b)) / (sqrt(2.0 * PI) * b); }
+vec4 fioF(vec4 a, vec4 b, vec4 c, vec4 r, vec2 sh)
+{
+    vec3 P = a.xyz, V = normalize(CAM - P), T = normalize(b.xyz); float s = b.w, ed = abs(a.w);
+    vec3 C = mix(RAIZ, PONTA, ss(0.05, 0.95, s + (r.y - 0.5) * 0.3)); C = pow(C, um3(1.0 + (r.w - 0.5))) * mix(1.0, 0.5 + 0.5 * r.x, 0.175);
+    float dep = clamp((length(P) - R0) / (LEN * 1.1), 0.0, 1.0), ao = mix(0.10, 1.0, pow(max(dep, 1e-5), 1.15));
+    float sv = dot(T, V);
+    vec3 cc = C * (gs(0.09, dot(T, L0) + sv) * sh.x * LC0 + gs(0.13, dot(T, L1) + sv) * sh.y * LC1) * 0.0125 + c.xyz * ((0.06 + 0.94 * pow(ed + 1e-5, 4.0)) * 0.188 * ao);
+    bool aceso = r.y < K3.z; float um = 1.0 - s;
+    float nucleo = (um * um * 0.22 + 0.035) * (0.6 + 0.8 * r.z) * 3.0 * (0.4 + 0.6 * r.z);
+    float brilho = ss(0.980, 0.986, s) * (aceso ? 0.35 : (r.y <= K3.w ? 30.0 : 0.0)) * (0.35 + 0.65 * r.w * r.w * (1.0 + 0.5 * sin(K0.w * 2.0 + r.x * 40.0))) * 110.0;
+    vec3 gc = GLOWC * 0.12 * mix(um3(1.0), C, 0.6);
+    // na quantidade de 1 milhao os tres ganhos valem 1; nas outras, a luz total e o numero de pontas acesas continuam iguais
+    vec3 o = aceso ? (cc + gc * (nucleo + brilho)) * (60.07 * K4.y) : (cc + gc * nucleo) * (0.23 * K3.y) + gc * (brilho * 0.23 * K4.z);
+    return V4(min(o * 0.03, um3(60.0)) * c.w, 0.0);
+}
+#endif
+
+#ifdef SOM_F
+// soma a opacidade do fio nas fatias que ficam atras dele (mistura ONE, ONE)
+void somF(vec4 a, vec4 c, OUT vec4 o0, OUT vec4 o1)
+{
+    vec3 l = K4.x < 1.5 ? L0 : L1; float z = (-dot(a.xyz, l) / LR * 0.5 + 0.5) * 8.0 - 0.5;
+    o0 = c.w * clamp(V4(0.5, 1.5, 2.5, 3.5) - V4(z, z, z, z), 0.0, 1.0); o1 = c.w * clamp(V4(4.5, 5.5, 6.5, 7.5) - V4(z, z, z, z), 0.0, 1.0);
+}
+#endif
+
+#ifdef CENA_F
+vec3 bokeh(vec2 q, float sc, float dens, float rad, float seed)
+{
+    vec3 c = um3(0.0); vec2 g = q * sc, i = floor(g);
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++)
+    {
+        vec2 j = i + V2(float(x), float(y)) + V2(seed, seed); float h = h12(j);
+        if (h <= dens)
+        {
+            float d = length(g - (i + V2(float(x), float(y))) - V2(h12(j + V2(3.1, 3.1)), h12(j + V2(9.7, 9.7)))), r = rad * (0.6 + 0.8 * h12(j + V2(5.0, 5.0)));
+            c += V3(h12(j + V2(1.0, 1.0)), h12(j + V2(2.0, 2.0)), h12(j + V2(4.0, 4.0))) * (ss(r, r * 0.88, d) * (0.65 + 0.35 * ss(r * 0.5, r, d)));
+        }
+    }
+    return c;
+}
+vec3 fundo(vec2 n)
+{
+    vec2 q = V2(n.x * K1.w / K2.w, n.y); vec3 c = V3(0.0035, 0.005, 0.012) + V3(0.010, 0.018, 0.042) * exp(-dot(q, q) * 0.7);
+    vec3 b = bokeh(q + V2(K0.w * 0.01, 0.0), 2.6, 0.33, 0.20, 11.0) * V3(0.5, 0.35, 0.22) + bokeh(q, 4.3, 0.25, 0.17, 37.0) * V3(0.12, 0.25, 0.5);
+    return c + b * (0.05 * ss(0.55, 1.5, length(q)));
+}
+// reflexo dos fios na bola: marcha curta dentro do volume deles, com a mesma sombra
+vec4 fiosNaBola(vec3 p, vec3 d)
+{
+    vec3 col = um3(0.0); float tr = 1.0, dt = LEN * 0.13, t = dt * 0.35, vivo = 1.0;
+    for (int i = 0; i < 10; i++)
+    {
+        vec3 q = p + d * t; float r = length(q), k = (r - R0) / LEN; if (k > 1.1) vivo = 0.0;
+        vec3 m = objeto(q / r); float dens = ss(CLR + 0.03, CLR - 0.10, m.z) * mix(1.0, 0.15, clamp(k, 0.0, 1.0)), st = vn(m * 95.0) * 0.6 + vn(m * 210.0) * 0.6; dens *= st * st * 1.7;
+        vec3 C = mix(RAIZ, PONTA, clamp(k * 1.2, 0.0, 1.0)); float a = (1.0 - exp(-dens * dt * 9.0)) * vivo;
+        vec3 L = sqrt(C) * (LC0 * somb0(q, 0.4) + LC1 * somb1(q, 0.4)) * 0.10 + C * mix(AMBD, AMBU, 0.6) * (clamp(k, 0.1, 1.0) * 0.45);
+        col += L * (tr * a); tr *= 1.0 - a; t += dt; dt *= 1.18;
+    }
+    return V4(col, tr);
+}
+float ggx(float nh, float a) { float d = nh * nh * (a * a - 1.0) + 1.0; return a * a / (PI * d * d); }
+vec3 ouro(vec3 p, vec3 n, vec3 rd)
+{
+    vec3 F0 = V3(1.0, 0.57, 0.155), m = objeto(n); float ro = 0.1 + max(0.0, fbm(m * 3.0) - 0.47) * 0.05;
+    n = normalize(n + (V3(vn(m * 9.0), vn(m * 9.0 + um3(5.0)), vn(m * 9.0 + um3(11.0))) - um3(0.5)) * 0.006);
+    vec3 r = reflect(rd, n); float nv = max(dot(n, -rd), 0.0), a = max(ro * ro * 2.0, 0.012); vec3 F = F0 + (um3(1.0) - F0) * pow(max(1.0 - nv, 1e-5), 5.0);
+    vec4 f = fiosNaBola(p, r); vec3 c = (env(r, ro) * f.w + f.xyz * 1.5) * F * 1.2;
+    c += min(ggx(max(dot(n, normalize(L0 - rd)), 0.0), a), 30.0) * max(dot(n, L0), 0.0) * 0.0875 * somb0(p * 1.002, 0.0) * F * LC0;
+    c += min(ggx(max(dot(n, normalize(L1 - rd)), 0.0), a), 30.0) * max(dot(n, L1), 0.0) * 0.0875 * somb1(p * 1.002, 0.0) * F * LC1;
+    return c * mix(0.70, 1.0, ss(CLR - 0.02, CLR + 0.16, m.z));   // escurece junto da raiz dos fios
+}
+void cenaF(vec2 n, OUT vec4 o, OUT float prof)
+{
+    vec3 rd = normalize(CF + CS * (n.x * K1.w / K2.w / 3.2708526) + CU * (n.y / 3.2708526)); vec3 c; prof = 0.99999;
+    float B = dot(CAM, rd), D = B * B - (dot(CAM, CAM) - R0 * R0), t = D > 0.0 ? -B - sqrt(D) : -1.0;
+    if (t > 0.0) { vec3 p = CAM + rd * t; c = ouro(p, p / R0, rd); prof = PROF(dot(p - CAM, CF)); } else c = fundo(n);
+    o = V4(min(c, um3(20.0)), 1.0);
+}
+#endif
+
+#ifdef REDUZ_F
+// metade do tamanho, com peso 1/(1+luz): um ponto estourado nao vira mancha
+vec4 reduzF(vec2 n)
+{
+    vec2 uv = UVT(n); vec4 s = V4(0.0, 0.0, 0.0, 0.0); float w = 0.0;
+    for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { vec4 c = TEX(T0, uv + V2(float(x) - 0.5, float(y) - 0.5) * K5.xy); float k = 1.0 / (1.0 + K5.w * max(c.x, max(c.y, c.z))); s += c * k; w += k; }
+    return s / w;
+}
+#endif
+#ifdef BORRA_F
+vec4 borraF(vec2 n)
+{
+    vec2 uv = UVT(n); vec3 s = TEX(T0, uv).xyz * 0.2; float w = 0.2;
+    for (int i = 1; i <= 8; i++) { float k = 0.2 * exp(-float(i * i) / 22.0); s += (TEX(T0, uv + K5.xy * float(i)).xyz + TEX(T0, uv - K5.xy * float(i)).xyz) * k; w += 2.0 * k; }
+    return V4(s / w, 1.0);
+}
+#endif
+#ifdef FINAL_F
+vec3 filme(vec3 x) { float m = max(x.x, max(x.y, x.z)); x = mix(x, um3(m), 0.06 * ss(1.0, 8.0, m)); return clamp(x * (2.51 * x + um3(0.03)) / (x * (2.43 * x + um3(0.59)) + um3(0.14)), 0.0, 1.0); }
+vec4 finalF(vec2 n, vec2 px)
+{
+    vec2 uv = UVT(n); vec3 c = mix(TEX(T0, uv).xyz, TEX(T1, uv).xyz * 0.45 + TEX(T2, uv).xyz * 0.33 + TEX(T3, uv).xyz * 0.22, 0.22);
+    // laco pesado de contas do teste (o mesmo de antes): o resultado entra na cor, entao a placa nao pode pular
+    vec2 q = V2(n.x * K1.w / K2.w, n.y) * 1.5; float a = 0.0; int nit = int(min(K5.z, 6000.0));
+    LACO for (int i = 0; i < nit; i++) { q = V2(sin(q.y * 1.7 + K0.w) + q.x * 0.3, cos(q.x * 1.3 - K0.w) - q.y * 0.3); a += length(q) * 0.01; }
+    c = filme(c * (0.8 * mix(1.0, 1.0 - dot(n, n) * 0.5184, 0.5)));
+    c = mix(1.055 * pow(max(c, um3(1e-5)), um3(1.0 / 2.4)) - um3(0.055), c * 12.92, V3(c.x < 0.0031308 ? 1.0 : 0.0, c.y < 0.0031308 ? 1.0 : 0.0, c.z < 0.0031308 ? 1.0 : 0.0));
+    return V4(c + um3((h12(px) + h12(px.yx + V2(31.0, 31.0)) - 1.0) * 0.012 + a * 1e-6), 1.0);
+}
+#endif

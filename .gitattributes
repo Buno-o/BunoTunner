@@ -1,5 +1,6 @@
 # files embedded in the .exe: Git must not change line endings nor treat images as text
 src/Recursos/*.txt -text
+src/Recursos/**/*.txt -text
 src/Recursos/**/*.png binary
 src/Recursos/**/*.ico binary
 src/Recursos/**/*.spv binary

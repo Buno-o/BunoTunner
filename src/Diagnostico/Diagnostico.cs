@@ -348,7 +348,7 @@ namespace BunoTunner
                     int c = Res.Names("Icones." + set + ".").Count;
                     if (c < 14) falta.Add("icons " + set + " (" + c + " of 14)");
                 }
-                foreach (string f in new string[] { "OcShortcut.ico", "XFastRam.payload.bin", "Vulkan.sbv.spv", "Vulkan.sbf.spv", "Vulkan.sfv.spv", "Vulkan.sff.spv", "SsdFx.base.png", "SsdFx.plat.png", "SsdFx.arm.png" })
+                foreach (string f in new string[] { "OcShortcut.ico", "XFastRam.payload.bin", "Gpu.fibra.txt", "Vulkan.fv0.spv", "Vulkan.fv1.spv", "Vulkan.ff.spv", "Vulkan.sf.spv", "Vulkan.tv.spv", "Vulkan.cf.spv", "Vulkan.rf.spv", "Vulkan.bf.spv", "Vulkan.zf.spv", "RamFx.mapa.txt", "SsdFx.base.png", "SsdFx.plat.png", "SsdFx.arm.png" })
                     if (!Res.Has(f)) falta.Add(f);
                 int dll = 0;
                 foreach (string r in typeof(Res).Assembly.GetManifestResourceNames()) if (r.EndsWith(".dll.gz", StringComparison.OrdinalIgnoreCase) || r.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) dll++;

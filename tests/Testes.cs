@@ -77,6 +77,7 @@ class Testes
         Try("fixes of v1.71", V171);
         Try("RAM timings (real PCs)", V172);
         Try("CPU test scene", V173);
+        Try("GPU, RAM and SSD test scenes", V174);
         Try("Install applications", Aplicativos);
 
         Console.WriteLine();
@@ -160,14 +161,14 @@ class Testes
         Chk("OC shortcut icon file is .ico", Kind((byte[])Call("Res", "Bytes", "OcShortcut.ico")) == "ICO", null);
         Icon ic = (Icon)Call("OcShortcut", "Ico", 32);
         Chk("OC shortcut icon opens at 32x32 (tray)", ic != null && ic.Width == 32, ic == null ? "null" : ic.Width + "x" + ic.Height);
-        foreach (string s in new string[] { "base", "plat", "arm" }) { Bitmap b = (Bitmap)Call("Res", "Image", "SsdFx." + s + ".png"); Chk("SSD test image (" + s + ")", b != null, null); if (b != null) b.Dispose(); }
+        foreach (string s in new string[] { "base", "plat", "eixo", "brilho", "arm" }) { Bitmap b = (Bitmap)Call("Res", "Image", "SsdFx." + s + ".png"); Chk("SSD test image (" + s + ")", b != null, null); if (b != null) b.Dispose(); }
     }
 
     static void Binarios()
     {
         IDictionary f = (IDictionary)Call("XFastRam", "Unpack");
         Chk("XFastRam: embedded drivers", f != null && f.Contains("imdisk.sys") && f.Contains("awealloc.sys") && f.Contains("imdisk.exe"), f == null ? "null" : f.Count + " files");
-        foreach (string s in new string[] { "sbv", "sbf", "sfv", "sff" })
+        foreach (string s in new string[] { "fv0", "fv1", "ff", "sf", "tv", "cf", "rf", "bf", "zf" })
         {
             byte[] b = (byte[])Call("Res", "Bytes", "Vulkan." + s + ".spv");
             Chk("Vulkan shader " + s, Kind(b) == "SPIR-V" && b.Length % 4 == 0, b == null ? "missing" : b.Length + " bytes");
@@ -348,6 +349,68 @@ class Testes
         Chk("CPU test: the fixed sample gives the same result", cenaIgual && cenaRaios > 2048, cenaRaios + " rays");
         Chk("CPU scene: same picture the user chose", cenaErro < 6, "average difference " + cenaErro.ToString("0.0") + " of 255");
         Chk("CPU scene: samples per point", (int)ct.GetField("Amostras").GetValue(null) >= 128, null);
+    }
+
+    // v1.74: the scenes of the GPU (picture 6), RAM (picture 4) and SSD (picture 9) tests must stay exactly as the user chose them. The references
+    // are the chosen pictures reduced to a few colored squares; the GPU scene needs a graphics card, so here only its files and numbers are checked
+    const string Ram4 =
+        "HRwrGRkmGBckFxYjGBclHx0sFhUiFxcjIB4rGhknHSkrJD41HjEuHzgxQFI9IB4sEhIeExMeExMeFRQhHh4pGhokFRUfFRUdFRUeGRkhEREZFhUfCw0VExMaGkotGkUqHjAoGEYqVUInEREZFxYeCgsSCgsSDA0VFhYhEhMcExMcExQdDA0WEhIbFhYfEREZFxceDQ4V" +
+        "F0QpECIaIi0fFU0pVj0iCwsSDg4VCgsSCgsSDA0VFBQdEBEaDxEaGRkjDA0WExQdDA0VExIaExMbGBcgHD8qDBQTQjIdFEwmRDYnJSEjExIbDA0UCgsSDA0VHx4pDxAYDQ4XGhkiEBEaDA0VDQ4WFBQcEhIaDg4VHCghHR8UTDUeHUYnJiQkPjk4EhEZDA0UCgsSDA0V" +
+        "Kyg2GxokDhAYDxAYDg8WDg8XDA0VCwsRFhUdERAZICAmPSwZSDUkMzUjIhwYJCIoFhUeCgsSCgsSDA0VFRYhFxchDQ8XEhIZCAgNBgUKBAQHBQUJGRYeDQ4WHiAtUDgfLiYpKR8WPCgWGholFRMbCwwTCgsSDA0VGRslHx8pGhokDg8XBAQHBgYKBwYLCgkPFRMbDw8Y" +
+        "GhwpXkgyPDc0GRQOWj8fExQeEA8XDg4WCgsSDA0VGhsmHBwmFxkjDA0UCgoQGRojKCk1KCg2CgsSDA0VDxAZXlRINzMuIh8cZlE4DQ0VDg4WExIaCgsSDA0VGhsmIyQuFRcgHR0lJCUxIiEuERAaHBonCgsTFRQdExQeR0JAEA8PGRcZWFBGBwcLGRgiFRMbCwwTDA0V" +
+        "LCw5Li86FRYfEA4VHBwnNzlKSk5hQUNVFBQbEREZFhchHx8qBAQGEhIZLysrBQUHGBgkDAwTEREaDAwVODhFMzVAFxkiDA0TZWl/Wl1ySElcQkZWCwsTFhYeERIcFhgkBgYKERIaDg4TDAsPFRQfDQ0UERAYDAwULzJAPkNSGhwmBwgMXmR4R0xgPEBQRUlZFRQfGBYe" +
+        "GBghGBomCgoQEREaBgUJCgkOCgkPCgoQCgoREREZPkNTYmp8Gx0nCAgMYWh7RUpbRUlaUFNmSkFkDg4YDAwUFBYgEg8YCwoQAwIEAwMFBwcLCwoRCQkQFBMdUllrjpSiGx0nBwgMY2l9R0tdR0tfUlVph3WpIB4sCwwUDhAaCAcMBQUIAwMFDAwRDg4WGRYdFRMbIR8p" +
+        "cHiKr7S9GhwmCgoObXOHcG6GhH6aVlhtf2+cIR8vDg4WDhAZDQwTDw4XBwcMDQsUDQsSGhgfDg4VHhwnj5ent7zFGRslBwgMd36SeHmScXOJZGJ4QDdVPTZQDQ0WHBwmHxspDgwVEg8cGhckFRMdKSUtCwsTGxokuL/LoKaxGBkjDg0Sd3qPUlJjHx4nDg0WLis/R0Bc" +
+        "HxwmFhUhGBMkHBgmIR0uJCEyLSg8ERAZEhEYEREbztPcgYeUDg0WCAcMCgoPEBAYGx0oIyQwLis/ODNLMCpCJyM6KyQ/KSQ5HBkpMixCV0xyFxYgERAYGBgixcvWa3KDBwYMERIZJSg0NjlJMzJDJyQzNzJJXFJ2e2uabF+KinewUkhrODNKQzxWS0FiExMdHh0lEREa" +
+        "pa28UFhoCwoRLy49Liw7KSQ2FhQfExMcSUFddmeXRT5eUUdrl4K8X1N3HhsqDw4ZExIdIR4nFhYfFRQdfISWPEJRGBghFxUiFRQdFxghGx0mEhMcWU5viXmpPDdRNTBIOzFSGRYoEREaExIaFhUeFxYeFhUeDw8ZU3JmNklEIjEtKEQzJCUsKEQzHiokHy0nSF9ZOzRL" +
+        "LEc5JDQvHispJkIxFRQcKkUzIzEsHiwnKkY0Gh0j";
+    const string Ssd9 =
+        "V15lUllgPkNKNDg+LzM4Y1s9mIVDrJNDpI1Ee24/S0xJRUpRR0xTW2JpV11kWV9mKSwyICIqZmRU1sJs8slE8MI08MI08MI08MI05Lk0jXg5RklOLjI3U1lgRElQTlJbdHBU+e6b/e2T9NJa7cA17sAz7sAz7sEz6rou26ggm3cdIiMmKy80Q0dPZF9O9d9+/vGc/fGd" +
+        "+OJ98MU88cM08cI07r8z364mzZgTwYoIg2cjLDA1QUVMp4Ij5bg09ddm++yV+++Y9NBV2bEz6bwz5bUpzpoWwYoIwIgGvYcJNjEmQkA3wYoLw4wKzZkU570/69qDlZaIZm53Z2trp4UtwYkHwIgGv4cGv4cGbVQaYlUzwIgHwIgHwIgGwYkHkH5Nb3Z+gIePZGx1Y2Zn" +
+        "uoQHwIgGv4gGv4cGkW0Za1wzwIgGwYoKwIgGwIgGdmxQZGt1foaPd36IZGx2r30KwIgGv4gGwIgGmXMYW1E3v4cGwIkIwIgGwIgHk3YuX2ZwYWlya3J6hoZ206MhxY4LwIgGwIgHjm4hP0FCuIQMwIgGv4gGxI0N0JwXrJNFg3xcnY9b69qD++qO58RO26olyZMPc2Q6" +
+        "PkJJgmUjwIgGxI0K0JwW5bUr8MEz8MI08MI08s5SuLWM8eSV+uF52LVESUxNPUFHVFVXr4IW0ZwW3q0k7L0x7sEz7sAz57s1oJRnm5Nn/vCZ5daHZF9DO0BGOT1DODxEPTkwvZUn6Lgt7b8y78E04LlArZtebWxf27pI8tx6lYFGkHM2UkUuQUZLTVJYNjpANjc7hnEx" +
+        "2LA00bRWoqenfHdeup0/u5g3cVoqRDwxmXQoSj4nRUpPVFphVVxiT1RbQkNDfHx5lZ2lcnqDTkIrTz4gRjooNjY8ODtFTEIwMjU9OT1CSlBWWWBnWF9mdXuCkZmibnR8SERENiUYQTAkKy42NDdANDdANjhCMDM7Oj5ESU5UVl1kWF9mRUtRUFZeRkxVJyIhOT1HMTI5" +
+        "KysxLzI6Ky01KSszKSsyOj5ESE1TWF9mWF9mV15lUFZcTFJYQkdMJikwKCoxMzY9MTQ+MzVAMDM7MDM5MjY7UFZcVVxjVl1kUFZdTVNZUllfU1lfKi41KCsyNDdAOT1GMjU/LzE6Ky00PEBFTlRaSE1UMzc8Ki0yJyovPkNIP0RKOD1DOT1DPUFIPEBHPEBHPEBHPkNJ";
+    static double[] Quadros(Bitmap b, int cx, int cy)
+    {
+        int nx = b.Width / cx, ny = b.Height / cy; double[] r = new double[nx * ny * 3];
+        for (int y = 0; y < ny * cy; y++) for (int x = 0; x < nx * cx; x++) { Color c = b.GetPixel(x, y); int o = (y / cy * nx + x / cx) * 3; r[o] += c.R; r[o + 1] += c.G; r[o + 2] += c.B; }
+        for (int i = 0; i < r.Length; i++) r[i] /= cx * cy; return r;
+    }
+    static double Dif(double[] a, byte[] b, int fora) { if (a.Length != b.Length) return 999; double s = 0; for (int i = fora; i < a.Length - fora; i++) s += Math.Abs(a[i] - b[i]); return s / (a.Length - 2 * fora); }   // fora = squares left out at the top and at the bottom
+    static Bitmap Ssd(double ang, double agulha) { Bitmap b = new Bitmap(366, 498); using (Graphics g = Graphics.FromImage(b)) Call("SsdFx", "Draw", g, new Rectangle(0, 0, 366, 498), ang, agulha); return b; }
+    static void V174()
+    {
+        // RAM: the picture with the state of the chosen image, the red channel when there is an error, and each zone showing its real blocks
+        BindingFlags bf = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic; Type rt = Ty("RamFx"); object ram = Activator.CreateInstance(rt, true); MethodInfo qd = rt.GetMethod("Quadro", bf);
+        double[] q = Quadros((Bitmap)qd.Invoke(ram, new object[] { new string[] { "vvvyyw..", "vvyy.w..", "vvvvyyw.", "vyyw...." } }), 41, 15); double d = Dif(q, Convert.FromBase64String(Ram4), 60);   // the first and last rows of the chosen image have the frame and the strip of blocks
+        Chk("RAM scene: same picture the user chose", d < 1, "average difference " + d.ToString("0.00") + " of 255");
+        double[] e = Quadros((Bitmap)qd.Invoke(ram, new object[] { new string[] { "vvvyyw..", "vvyy.w..", "vveevyyw", "vyyw...." } }), 41, 15); double dr = 0, dg = 0; for (int i = 0; i < q.Length; i += 3) { dr += e[i] - q[i]; dg += e[i + 1] - q[i + 1]; }
+        Chk("RAM scene: an error turns the module red", dr > 0 && dg < 0, "red " + (dr * 3 / q.Length).ToString("0.0") + ", green " + (dg * 3 / q.Length).ToString("0.0"));
+        byte[] st = new byte[128]; bool[] bad = new bool[128]; for (int i = 0; i < 128; i++) st[i] = (byte)(i % 16 < 8 ? 3 : (i % 16 < 10 ? 2 : (i % 16 < 12 ? 1 : 0))); bad[2 * 16 + 1] = true; string z = "";
+        for (int c = 0; c < 4; c++) { for (int k = 0; k < 8; k++) { double[] r = new double[4]; Call("RamFx", "Zona", st, bad, 16, c, k, r); z += r[3] > 0 ? "e" : r[2] > 0 ? "v" : r[1] > 0.5 ? "y" : r[0] > 0.5 ? "w" : "."; } z += " "; }
+        Chk("RAM scene: each zone shows its real 64 MB blocks", z == "vvvvyw.. vvvvyw.. evvvyw.. vvvvyw.. ", z);
+        // SSD: same picture, and the shadow and the light stay parked while the disc turns
+        using (Bitmap b0 = Ssd(0, 0)) using (Bitmap b1 = Ssd(35, 0)) using (Bitmap b2 = Ssd(70, 0))
+        {
+            d = Dif(Quadros(b0, 24, 24), Convert.FromBase64String(Ssd9), 0); Chk("SSD scene: same picture the user chose", d < 2, "average difference " + d.ToString("0.00") + " of 255"); int tot = 0, mud = 0;
+            for (int y = 0; y < 351; y++) for (int x = 0; x < 366; x++)
+            {
+                double r = Math.Sqrt((x - 184.5) * (x - 184.5) + (y - 175.5) * (y - 175.5)); if (r < 25 || r > 150) continue; tot++;
+                Color a = b0.GetPixel(x, y), b = b1.GetPixel(x, y), c = b2.GetPixel(x, y); int[] v = { a.R + a.G + a.B, b.R + b.G + b.B, c.R + c.G + c.B }; Array.Sort(v); if (v[1] - v[0] > 24 && v[2] - v[1] > 24 || v[2] - v[0] > 60) mud++;
+            }
+            Chk("SSD scene: only the marks and the holes turn", mud > 0 && mud * 100.0 / tot < 12, (mud * 100.0 / tot).ToString("0.0") + "% of the disc");
+        }
+        // GPU: the Vulkan binaries were made from the current scene text; filaments and constants
+        byte[] txt = (byte[])Call("Res", "Bytes", "Gpu.fibra.txt"), sha = (byte[])Call("Res", "Bytes", "Vulkan.fibra.sha"); string h; using (System.Security.Cryptography.SHA256 s = System.Security.Cryptography.SHA256.Create()) h = BitConverter.ToString(s.ComputeHash(Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(txt).Replace("\r", "")))).Replace("-", "").ToLowerInvariant();
+        Chk("GPU scene: Vulkan shaders match the scene text", sha != null && Encoding.ASCII.GetString(sha).Trim() == h, h.Substring(0, 12));
+        float[] f = (float[])Call("Fibra", "Fios", 20000); bool un = f.Length == 160000; double top = -1; for (int i = 0; i < f.Length; i += 8) { double n = f[i] * f[i] + f[i + 1] * f[i + 1] + f[i + 2] * f[i + 2]; if (Math.Abs(n - 1) > 1e-4 || !(f[i + 3] >= 0 && f[i + 3] < 1 && f[i + 7] >= 0 && f[i + 7] < 1)) un = false; top = Math.Max(top, f[i + 2]); }
+        Chk("GPU scene: filaments start on the sphere, outside the opening", un && top < 0.8192, "highest " + top.ToString("0.000"));
+        float[] k1 = new float[28]; MethodInfo cs = null; foreach (MethodInfo mi in Ty("Fibra").GetMethods(BindingFlags.Static | BindingFlags.Public)) if (mi.Name == "Consts") cs = mi;
+        cs.Invoke(null, new object[] { k1, 5f, 692, 468, 1e6, 0, 0f, 0f, 0f, 1f });
+        Chk("GPU scene: numbers of the chosen picture (1 million)", Math.Abs(k1[12] - 0.001) < 1e-6 && Math.Abs(k1[13] - 1) < 1e-4 && Math.Abs(k1[17] - 1) < 1e-4 && Math.Abs(k1[18] - 1) < 1e-4, k1[12] + " " + k1[13] + " " + k1[17] + " " + k1[18]);
+        Chk("GPU scene: quality by window size", (int)Call("Fibra", "Escala", 692, 468) == 4 && (int)Call("Fibra", "Escala", 1920, 1080) == 2 && (int)Call("Fibra", "Escala", 3840, 2160) == 1, null);
+        Chk("GPU scene: a slow card starts small and goes back", (int)Call("Fibra", "Rampa", 1, 4, 100.0) == 2 && (int)Call("Fibra", "Rampa", 1, 4, 300.0) == 1 && (int)Call("Fibra", "Rampa", 4, 4, 1000.0) == 2, null);
     }
 
     // v1.71: folder walk that never leaves the folder, and other corrected calculations

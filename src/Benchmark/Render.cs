@@ -963,6 +963,18 @@ namespace BunoTunner
         List<double> tHist = new List<double>();
         static readonly Color Gold = Color.FromArgb(255, 196, 40), Orange = Color.FromArgb(255, 140, 20);
 
+        // texto com contorno escuro: a cena nova e clara e ocupa a janela toda
+        static void Tx(Graphics g, string s, Font f, Brush b, float x, float y)
+        {
+            using (SolidBrush k = new SolidBrush(Color.FromArgb(150, 0, 0, 0))) for (int i = 0; i < 8; i++) if (i != 4) g.DrawString(s, f, k, x + (i % 3 - 1), y + (i / 3 - 1));
+            g.DrawString(s, f, b, x, y);
+        }
+        static void Tx(Graphics g, string s, Font f, Brush b, RectangleF r, StringFormat sf)
+        {
+            using (SolidBrush k = new SolidBrush(Color.FromArgb(150, 0, 0, 0))) for (int i = 0; i < 8; i++) if (i != 4) g.DrawString(s, f, k, new RectangleF(r.X + (i % 3 - 1), r.Y + (i / 3 - 1), r.Width, r.Height), sf);
+            g.DrawString(s, f, b, r, sf);
+        }
+
         void HudRender(int w, int h, string rend)
         {
             hudPW = Math.Max(320, Math.Min(2048, w)); hudPH = Math.Max(240, Math.Min(1024, h));
@@ -979,7 +991,7 @@ namespace BunoTunner
             int es = hd != null ? (int)hd.Elapsed : 0, tot = hd != null ? (int)hd.Total : 0;
             string tm2 = (es / 60).ToString("00") + ":" + (es % 60).ToString("00") + (tot > 0 ? " / " + (tot / 60).ToString("00") + ":" + (tot % 60).ToString("00") : "");
             string errs = hd != null ? hd.ErrText : "";
-            double avgR = hd != null ? hd.Rate : 0;
+            double avgR = hd != null ? hd.Media : 0;   // v1.74: a media de verdade (mostrava a taxa do ultimo segundo)
             using (Graphics g = Graphics.FromImage(hudBmp))
             using (Font fT = new Font("Consolas", 11f, FontStyle.Bold), fS = new Font("Consolas", 8.5f, FontStyle.Bold), fBig = new Font("Consolas", 26f, FontStyle.Bold), fMid = new Font("Consolas", 13f, FontStyle.Bold), fGold = new Font("Consolas", 21f, FontStyle.Bold))
             using (StringFormat far = new StringFormat(StringFormatFlags.NoWrap))
@@ -994,20 +1006,20 @@ namespace BunoTunner
                 using (SolidBrush bGold = new SolidBrush(Gold), bOr = new SolidBrush(Orange), bW = new SolidBrush(Color.White), bG = new SolidBrush(grey), bR = new SolidBrush(Color.FromArgb(235, 40, 40)))
                 {
                     // esquerda, topo
-                    g.DrawString("FURBALL BENCHMARK " + Xp.Version, fT, bOr, 8, 6);
-                    g.DrawString(w + "x" + h, fT, bW, 8, 24);
+                    Tx(g, "FURBALL BENCHMARK " + Xp.Version, fT, bOr, 8, 6);
+                    Tx(g, w + "x" + h, fT, bW, 8, 24);
                     string gn = string.IsNullOrEmpty(rend) ? "GPU" : rend;
                     if (gn.Length > 44) gn = gn.Substring(0, 44);
-                    g.DrawString("GPU: " + gn, fS, bG, 8, 46);
-                    g.DrawString("OpenGL " + GlVersion, fS, bG, 8, 59);
-                    g.DrawString(GlVendor, fS, bG, 8, 72);
+                    Tx(g, "GPU: " + gn, fS, bG, 8, 46);
+                    Tx(g, "OpenGL " + GlVersion, fS, bG, 8, 59);
+                    Tx(g, GlVendor, fS, bG, 8, 72);
                     // direita, topo
                     RectangleF rr = new RectangleF(0, 4, LW - 8, 40);
-                    g.DrawString(fpsNow.ToString("0") + " FPS", fBig, bW, rr, far);
+                    Tx(g, fpsNow.ToString("0") + " FPS", fBig, bW, rr, far);
                     float yy = 44;
                     float vw0 = g.MeasureString(ts + "°C", fMid).Width - 6;
-                    g.DrawString("GPU Temp: ", fMid, bW, new RectangleF(0, yy, LW - 8 - vw0, 22), far);
-                    g.DrawString(ts + "°C", fMid, bR, new RectangleF(0, yy, LW - 8, 22), far);
+                    Tx(g, "GPU Temp: ", fMid, bW, new RectangleF(0, yy, LW - 8 - vw0, 22), far);
+                    Tx(g, ts + "°C", fMid, bR, new RectangleF(0, yy, LW - 8, 22), far);
                     // grafico de historico
                     Rectangle gr = new Rectangle(LW - 8 - 170, 70, 170, 56);
                     g.FillRectangle(Brushes.Black, gr);
@@ -1023,11 +1035,11 @@ namespace BunoTunner
                         g.DrawLines(pr, pts);
                     }
                     string mm = tHist.Count > 0 ? "Min: " + mn.ToString("0") + "°C   Max: " + mx.ToString("0") + "°C" : "GPU Temp: " + ts + "°C";
-                    g.DrawString(mm, fS, bR, new RectangleF(0, 130, LW - 8, 16), far);
+                    Tx(g, mm, fS, bR, new RectangleF(0, 130, LW - 8, 16), far);
                     // embaixo, esquerda
-                    g.DrawString("THE GOLDEN FURBALL", fGold, bGold, 8, LH - 70);
-                    g.DrawString("Time: " + tm2 + "    " + errs, fS, bW, 10, LH - 36);
-                    g.DrawString("Average FPS of the test: " + avgR.ToString("0") + "    Load: " + LoadTxt, fS, bW, 10, LH - 21);
+                    Tx(g, "THE GOLDEN FURBALL", fGold, bGold, 8, LH - 70);
+                    Tx(g, "Time: " + tm2 + "    " + errs, fS, bW, 10, LH - 36);
+                    Tx(g, "Average FPS of the test: " + avgR.ToString("0") + "    Load: " + LoadTxt, fS, bW, 10, LH - 21);
                 }
             }
             BitmapData bd = hudBmp.LockBits(new Rectangle(0, 0, 2048, 1024), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
@@ -1046,6 +1058,100 @@ namespace BunoTunner
                 }
             }
             finally { hudBmp.UnlockBits(bd); }
+        }
+
+        // quanto encher da memoria de video no modo EXTREMO (82% do que esta livre)
+        static long AlvoVram()
+        {
+            long target = 2L << 30;
+            try
+            {
+                string ext = Marshal.PtrToStringAnsi(glGetString(0x1F03)) ?? ""; int[] q = new int[4];
+                if (ext.IndexOf("GL_NVX_gpu_memory_info", StringComparison.Ordinal) >= 0) { glGetIntegerv(0x9049, q); if (q[0] > 0) target = (long)(q[0] / 1024.0 * 0.82 * 1048576.0); }
+                else if (ext.IndexOf("GL_ATI_meminfo", StringComparison.Ordinal) >= 0) { glGetIntegerv(0x87FB, q); if (q[0] > 0) target = (long)(q[0] / 1024.0 * 0.82 * 1048576.0); }
+                else target = Math.Min(2L << 30, Bench.AvailPhys() / 4);
+            }
+            catch (Exception) { }
+            return Math.Max(512L << 20, Math.Min(14L << 30, target));
+        }
+
+        // v1.74: cena "Fibra de vidro" (CenaGpu.cs)
+        void RodaFibra(GlFibra fb, IntPtr hdc, string rend)
+        {
+            bool xt = Bench.FurCount < 0; int N = xt ? Fibra.XSTR : Math.Max(10000, Math.Min(1000000, Bench.FurCount)); float it = xt ? 3500f : 1200f;
+            Renderer = rend; LoadTxt = xt ? "EXTREME: allocating the VRAM..." : "Building the filaments..."; Bench.Extra = LoadTxt;
+            List<uint> bl = new List<uint>(); long CH = (long)N * 32, target = xt ? Fibra.Vram(AlvoVram()) : CH;
+            GCHandle gh = GCHandle.Alloc(Fibra.Fios(N), GCHandleType.Pinned);
+            try
+            {
+                while (bl.Count < (xt ? 256 : 1) && (long)(bl.Count + 1) * CH <= target && !quit && !Bench.Stop)
+                {
+                    uint id = fb.Bloco(gh.AddrOfPinnedObject(), CH); if (id == 0) break;   // sem memoria: para aqui
+                    bl.Add(id); if (xt) Bench.Extra = "EXTREME: allocating the VRAM... " + (bl.Count * CH >> 20) + " MB";
+                }
+            }
+            finally { gh.Free(); }
+            if (quit || Bench.Stop) return;
+            if (bl.Count == 0) throw new Exception("could not allocate video memory for the filaments");
+            CultureInfo cc = CultureInfo.CurrentCulture;
+            string load = (xt ? "EXTREME: " + (bl.Count * CH >> 20) + " MB of VRAM, " + ((long)bl.Count * N).ToString("N0", cc) + " filaments" : N.ToString("N0", cc) + " filaments") + " + shader " + (int)it + " it";
+            LoadTxt = load; Bench.Extra = rend + "  |  " + (xt ? load : "OpenGL filament ball (" + load + ")");
+            HudAbre(); State = 1;
+            DateTime t0 = DateTime.UtcNow; int xtDraw = 2, xtRot = 0, noNivel = 0, teto = 4; double lento = 0; fb.Esc = Math.Max(1, Fibra.EscFixa);
+            while (!quit && !Bench.Stop)
+            {
+                DateTime fs = DateTime.UtcNow; float t = Fibra.Tempo(t0); int w = vw, h = vh, alvo = Math.Min(teto, Fibra.Escala(w, h));
+                if (fb.Esc > alvo) { fb.Esc = alvo; noNivel = 0; }
+                int nb = xt ? Math.Min(bl.Count, xtDraw) : 1; uint[] b = new uint[nb];
+                for (int i = 0; i < nb; i++) b[i] = bl[(xtRot + i) % bl.Count];
+                fb.Quadro(w, h, t, b, N, it, xt);
+                if (xt) xtRot = (xtRot + nb) % bl.Count;
+                Conta(); HudQuad(w, h, rend);
+                bool subindo = fb.Esc < alvo || noNivel < 3; if (subindo || xt) glFinish();   // mede o tempo real do quadro
+                SwapBuffers(hdc);
+                Th.Interlocked.Increment(ref Bench.Counter);
+                double ms = (DateTime.UtcNow - fs).TotalMilliseconds; noNivel++;
+                if (subindo) { if (noNivel >= 2) { int e = Fibra.Rampa(fb.Esc, alvo, ms); if (e < fb.Esc) teto = e; if (e != fb.Esc) { fb.Esc = e; noNivel = 0; } } }
+                else if (xt)
+                {
+                    xtDraw = RChild.Adapt(xtDraw, bl.Count, ms);   // ajusta quantos blocos desenhar (mira 0,4 a 0,9 s por quadro: pesadissimo, sem travar o driver)
+                    Bench.Extra = rend + "  |  " + load + "  |  " + Math.Min(bl.Count, xtDraw) + " blocks/frame";
+                }
+                else { lento = ms > 900 ? lento + 1 : 0; if (lento >= 3 && fb.Esc > 1 && Fibra.EscFixa < 0) { teto = fb.Esc / 2; fb.Esc = teto; noNivel = 0; lento = 0; } }
+                if (!subindo || noNivel == 3) LoadTxt = load + (fb.Esc < Fibra.Escala(w, h) ? " (reduced quality: slow card)" : "");
+            }
+        }
+
+        void HudAbre() { hudBmp = new Bitmap(2048, 1024, PixelFormat.Format32bppArgb); hudPx = new byte[2048 * 1024 * 4]; hudPin = GCHandle.Alloc(hudPx, GCHandleType.Pinned); }
+        void Conta()
+        {
+            frCnt++;
+            if ((DateTime.UtcNow - frT).TotalSeconds >= 0.5) { fpsNow = frCnt / (DateTime.UtcNow - frT).TotalSeconds; frCnt = 0; frT = DateTime.UtcNow; if (GlLost()) throw new Exception("OpenGL context lost"); }
+        }
+        // textos por cima do render (textura desenhada pelo GDI+)
+        void HudQuad(int w, int h, string rend)
+        {
+            if (!hudOk) return;
+            try
+            {
+                if (hudTex == 0) { glGenTextures(1, out hudTex); glBindTexture(0xDE1, hudTex); glTexParameteri(0xDE1, 0x2801, 0x2601); glTexParameteri(0xDE1, 0x2800, 0x2601); }
+                glBindTexture(0xDE1, hudTex);
+                if ((DateTime.UtcNow - hudT).TotalMilliseconds >= 200 || hudW != w || hudH != h)
+                {
+                    hudT = DateTime.UtcNow; hudW = w; hudH = h;
+                    HudRender(w, h, rend ?? "");
+                    glTexImage2D(0xDE1, 0, 4, 2048, 1024, 0, 0x1908, 0x1401, hudPin.AddrOfPinnedObject());
+                }
+                glMatrixMode(0x1701); glLoadIdentity(); glMatrixMode(0x1700); glLoadIdentity();
+                glDisable(0xB71); glEnable(0xDE1); glEnable(0xBE2); glBlendFunc(0x302, 0x303); glColor4f(1f, 1f, 1f, 1f);
+                float tu = hudPW / 2048f, tv = hudPH / 1024f;
+                glBegin(7);
+                glTexCoord2f(0, 0); glVertex2f(-1, 1); glTexCoord2f(tu, 0); glVertex2f(1, 1);
+                glTexCoord2f(tu, tv); glVertex2f(1, -1); glTexCoord2f(0, tv); glVertex2f(-1, -1);
+                glEnd();
+                glDisable(0xDE1);
+            }
+            catch (Exception) { hudOk = false; }
         }
 
         void Run(IntPtr hwnd)
@@ -1069,6 +1175,10 @@ namespace BunoTunner
                 string ver = "", ven = "";
                 try { ver = Marshal.PtrToStringAnsi(glGetString(0x1F02)); ven = Marshal.PtrToStringAnsi(glGetString(0x1F00)); } catch (Exception) { }
                 GlVersion = ver ?? ""; GlVendor = ven ?? "";
+                GlFibra fb = null; string velha = "";   // o motivo aparece na linha da carga: da para saber pela foto da tela
+                try { fb = new GlFibra(); } catch (Exception ex) { fb = null; velha = ex.Message.Split('\n')[0].Trim(); velha = "  (old scene: " + (velha.Length > 90 ? velha.Substring(0, 90) : velha) + ")"; for (int i = 0; i < 16 && glGetError() != 0; i++) { } }
+                if (fb != null) { RodaFibra(fb, hdc, rend ?? ""); return; }
+                // OpenGL menor que 3.3 (placa ou driver muito antigo) ou driver que recusou a cena: fica a antiga, mais simples
                 uint prog = 0; int lT = -1, lRes = -1, lIt = -1;
                 DUse use = null; DUniform1f u1 = null; DUniform2f u2 = null;
                 try
@@ -1094,7 +1204,7 @@ namespace BunoTunner
                 catch (Exception) { prog = 0; }
                 bool xt = Bench.FurCount < 0;   // modo EXTREMO: VBOs enormes na VRAM + shader pesado
                 int NSTR = xt ? 10000 : Math.Max(10000, Math.Min(1000000, Bench.FurCount)); float SHIT = xt ? 3500f : 1200f;
-                LoadTxt = NSTR.ToString("N0", CultureInfo.CurrentCulture) + " filaments" + (prog != 0 ? " + shader " + ((int)SHIT) + " it" : "");
+                LoadTxt = NSTR.ToString("N0", CultureInfo.CurrentCulture) + " filaments" + (prog != 0 ? " + shader " + ((int)SHIT) + " it" : "") + velha;
 
                 // pelos: bola de filamentos dourada (esfera)
                 int N = NSTR;
@@ -1141,16 +1251,7 @@ namespace BunoTunner
                 {
                     DGenBuffers genBuf = Fn<DGenBuffers>("glGenBuffers"); bindBuf = Fn<DBindBuffer>("glBindBuffer"); DBufferData bufData = Fn<DBufferData>("glBufferData");
                     if (genBuf == null || bindBuf == null || bufData == null) throw new Exception("this OpenGL driver has no VBO (Extreme mode unavailable)");
-                    long target = 2L << 30;
-                    try
-                    {
-                        string ext = Marshal.PtrToStringAnsi(glGetString(0x1F03)) ?? ""; int[] q = new int[4];
-                        if (ext.IndexOf("GL_NVX_gpu_memory_info", StringComparison.Ordinal) >= 0) { glGetIntegerv(0x9049, q); if (q[0] > 0) target = (long)(q[0] / 1024.0 * 0.82 * 1048576.0); }
-                        else if (ext.IndexOf("GL_ATI_meminfo", StringComparison.Ordinal) >= 0) { glGetIntegerv(0x87FB, q); if (q[0] > 0) target = (long)(q[0] / 1024.0 * 0.82 * 1048576.0); }
-                        else target = Math.Min(2L << 30, Bench.AvailPhys() / 4);
-                    }
-                    catch (Exception) { }
-                    target = Math.Max(512L << 20, Math.Min(14L << 30, target));
+                    long target = AlvoVram();
                     LoadTxt = "EXTREME: allocating the VRAM..."; Bench.Extra = LoadTxt;
                     Vtx[] tm = new Vtx[(long)XSTR * 2];
                     Random xr = new Random(7);
@@ -1181,12 +1282,12 @@ namespace BunoTunner
                     finally { th0.Free(); }
                     tm = null;
                     if (vbos.Count == 0) throw new Exception("could not allocate video memory for Extreme mode");
-                    LoadTxt = "EXTREME: " + (vbos.Count * XCH >> 20) + " MB of VRAM, " + ((long)vbos.Count * XSTR).ToString("N0", CultureInfo.CurrentCulture) + " filaments + shader " + (int)SHIT + " it";
+                    LoadTxt = "EXTREME: " + (vbos.Count * XCH >> 20) + " MB of VRAM, " + ((long)vbos.Count * XSTR).ToString("N0", CultureInfo.CurrentCulture) + " filaments + shader " + (int)SHIT + " it" + velha;
                     Bench.Extra = rend + "  |  " + LoadTxt;
                 }
                 State = 1;
                 DateTime t0 = DateTime.UtcNow;
-                hudBmp = new Bitmap(2048, 1024, PixelFormat.Format32bppArgb); hudPx = new byte[2048 * 1024 * 4]; hudPin = GCHandle.Alloc(hudPx, GCHandleType.Pinned);
+                HudAbre();
                 while (!quit && !Bench.Stop)
                 {
                     DateTime frStart = DateTime.UtcNow;
@@ -1292,31 +1393,7 @@ namespace BunoTunner
                         if (ms > 900) xtDraw = Math.Max(1, xtDraw * 2 / 3); else if (ms < 400) xtDraw = Math.Min(vbos.Count, xtDraw + 1 + xtDraw / 8);
                         Bench.Extra = rend + "  |  " + LoadTxt + "  |  " + Math.Min(vbos.Count, xtDraw) + " blocks/frame";
                     }
-                    frCnt++;
-                    if ((DateTime.UtcNow - frT).TotalSeconds >= 0.5) { fpsNow = frCnt / (DateTime.UtcNow - frT).TotalSeconds; frCnt = 0; frT = DateTime.UtcNow; if (GlLost()) throw new Exception("OpenGL context lost"); }
-                    if (hudOk)
-                    {
-                        try
-                        {
-                            if (hudTex == 0) { glGenTextures(1, out hudTex); glBindTexture(0xDE1, hudTex); glTexParameteri(0xDE1, 0x2801, 0x2601); glTexParameteri(0xDE1, 0x2800, 0x2601); }
-                            glBindTexture(0xDE1, hudTex);
-                            if ((DateTime.UtcNow - hudT).TotalMilliseconds >= 200 || hudW != w || hudH != h)
-                            {
-                                hudT = DateTime.UtcNow; hudW = w; hudH = h;
-                                HudRender(w, h, rend ?? "");
-                                glTexImage2D(0xDE1, 0, 4, 2048, 1024, 0, 0x1908, 0x1401, hudPin.AddrOfPinnedObject());
-                            }
-                            glMatrixMode(0x1701); glLoadIdentity(); glMatrixMode(0x1700); glLoadIdentity();
-                            glDisable(0xB71); glEnable(0xDE1); glEnable(0xBE2); glBlendFunc(0x302, 0x303); glColor4f(1f, 1f, 1f, 1f);
-                            float tu = hudPW / 2048f, tv = hudPH / 1024f;
-                            glBegin(7);
-                            glTexCoord2f(0, 0); glVertex2f(-1, 1); glTexCoord2f(tu, 0); glVertex2f(1, 1);
-                            glTexCoord2f(tu, tv); glVertex2f(1, -1); glTexCoord2f(0, tv); glVertex2f(-1, -1);
-                            glEnd();
-                            glDisable(0xDE1);
-                        }
-                        catch (Exception) { hudOk = false; }
-                    }
+                    Conta(); HudQuad(w, h, rend);
                     SwapBuffers(hdc);
                     Th.Interlocked.Increment(ref Bench.Counter);
                 }
@@ -1480,82 +1557,8 @@ namespace BunoTunner
     //  Benchmark de GPU em Vulkan e DirectX 12.
     //  Roda em um PROCESSO SEPARADO (o proprio BunoTunner.exe com --render): se o driver der erro, so esse
     //  processo cai e o BunoTunner continua aberto. A janela do render e encaixada dentro da janela do teste.
-    //  Mesma cena do OpenGL: esfera dourada pixelada + bola de filamentos + fundo com laco pesado de ALU.
+    //  Mesma cena do OpenGL (v1.74: "Fibra de vidro", em CenaGpu.cs e Recursos/Gpu/fibra.txt).
     // =====================================================================
-    static class FurScene
-    {
-        [StructLayout(LayoutKind.Sequential)] public struct V { public float X, Y, Z; public uint C; }   // 16 bytes: posicao + cor RGBA8
-        public const int XSTR = 2000000;   // filamentos por bloco no modo EXTREMO (64 MB)
-
-        // n filamentos = 2n vertices (linhas). Mesmas cores e proporcoes do render OpenGL.
-        public static V[] Build(int n, bool xt)
-        {
-            V[] a = new V[(long)n * 2]; Random r = new Random(xt ? 7 : 3);
-            for (int i = 0; i < n; i++)
-            {
-                double z = r.NextDouble() * 2 - 1, ph = r.NextDouble() * Math.PI * 2, rr = Math.Sqrt(1 - z * z);
-                double nx = rr * Math.Cos(ph), ny = z, nz = rr * Math.Sin(ph);
-                double R0 = xt ? 0.30 + r.NextDouble() * 0.25 : 0.5;
-                double u = r.NextDouble(), len = xt ? 0.05 + u * u * 0.9 : 0.28 + u * u * 0.62, jit = xt ? 0.12 : 0.1;
-                double tone = xt ? Math.Min(1.0, len / 0.9 + r.NextDouble() * 0.25) : r.NextDouble();
-                a[i * 2].X = (float)(nx * R0); a[i * 2].Y = (float)(ny * R0); a[i * 2].Z = (float)(nz * R0);
-                a[i * 2 + 1].X = (float)(nx * (R0 + len) + (r.NextDouble() - 0.5) * jit);
-                a[i * 2 + 1].Y = (float)(ny * (R0 + len) + (r.NextDouble() - 0.5) * jit);
-                a[i * 2 + 1].Z = (float)(nz * (R0 + len) + (r.NextDouble() - 0.5) * jit);
-                a[i * 2].C = 82u | (43u << 8) | (10u << 16) | ((xt ? 200u : 217u) << 24);
-                a[i * 2 + 1].C = (uint)(217 + 38 * tone) | ((uint)(158 + 77 * tone) << 8) | ((uint)(46 + 100 * tone) << 16) | ((xt ? 190u : 204u) << 24);
-            }
-            return a;
-        }
-
-        // matrizes 4x4 por linhas (vetor coluna: v' = M * v)
-        public static float[] Mul(float[] a, float[] b)
-        {
-            float[] r = new float[16];
-            for (int i = 0; i < 4; i++)
-                for (int j = 0; j < 4; j++)
-                    r[i * 4 + j] = a[i * 4] * b[j] + a[i * 4 + 1] * b[4 + j] + a[i * 4 + 2] * b[8 + j] + a[i * 4 + 3] * b[12 + j];
-            return r;
-        }
-        public static float[] Ident() { return new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 }; }
-        public static float[] Trans(float x, float y, float z) { float[] r = Ident(); r[3] = x; r[7] = y; r[11] = z; return r; }
-        public static float[] Scale(float s) { float[] r = Ident(); r[0] = s; r[5] = s; r[10] = s; return r; }
-        public static float[] Rot(float deg, float x, float y, float z)
-        {
-            double l = Math.Sqrt(x * x + y * y + z * z); if (l < 1e-9) return Ident();
-            x = (float)(x / l); y = (float)(y / l); z = (float)(z / l);
-            double a = deg * Math.PI / 180.0; float c = (float)Math.Cos(a), s = (float)Math.Sin(a), k = 1 - c;
-            return new float[] {
-                x * x * k + c,     x * y * k - z * s, x * z * k + y * s, 0,
-                y * x * k + z * s, y * y * k + c,     y * z * k - x * s, 0,
-                x * z * k - y * s, y * z * k + x * s, z * z * k + c,     0,
-                0, 0, 0, 1 };
-        }
-        // mesma piramide do glFrustum(-asp*0.1, asp*0.1, -0.1, 0.1, 0.2, 50), com profundidade 0..1; yFlip = Vulkan (Y para baixo)
-        public static float[] Proj(float asp, bool yFlip)
-        {
-            const float n = 0.2f, f = 50f;
-            float[] r = new float[16];
-            r[0] = 2f / asp; r[5] = yFlip ? -2f : 2f; r[10] = f / (n - f); r[11] = n * f / (n - f); r[14] = -1f;
-            return r;
-        }
-        public static float[] Model(float t)
-        {
-            return Mul(Trans(0, 0, -3.4f), Mul(Rot(30f + 12f * (float)Math.Sin(t * 0.4), 1, 0, 0), Rot(t * 35f, 0, 1, 0)));
-        }
-        // bloco k do modo EXTREMO: rotacao e escala proprias (camadas de pelos)
-        public static float[] Block(int k)
-        {
-            float sc = 0.78f + 0.5f * ((k * 7) % 11) / 11f;
-            return Mul(Rot(k * 61.8f, (k % 3) * 0.5f + 0.2f, 1f, (k % 5) * 0.2f), Scale(sc));
-        }
-        // constantes do shader: mvp (16) + t + largura + altura + iteracoes = 20 floats (80 bytes)
-        public static void Consts(float[] d, float[] mvp, float t, int w, int h, float it)
-        {
-            Array.Copy(mvp, d, 16); d[16] = t; d[17] = w; d[18] = h; d[19] = it;
-        }
-    }
-
     // memoria nao gerenciada para as estruturas das APIs (zerada; liberada no fim)
     sealed class NMem : IDisposable
     {
@@ -1714,9 +1717,10 @@ namespace BunoTunner
         delegate void DSetPtr(IntPtr s, IntPtr p);
         delegate void DRootConsts(IntPtr s, uint idx, uint n, float[] data, uint off);
         delegate void DSetVB(IntPtr s, uint start, uint n, IntPtr views);
-        delegate void DOMSetRT(IntPtr s, uint n, ref IntPtr rtv, int single, ref IntPtr dsv);
+        delegate void DOMSetRTs(IntPtr s, uint n, IntPtr rtvs, int single, IntPtr dsv);
         delegate void DClearDSV(IntPtr s, IntPtr h, int flags, float d, byte st, uint n, IntPtr rects);
         delegate void DClearRTV(IntPtr s, IntPtr h, float[] c, uint n, IntPtr rects);
+        delegate void DTable(IntPtr s, uint idx, ulong h);
 
         static T F<T>(IntPtr o, int i) where T : class { return Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(o), i * IntPtr.Size), typeof(T)) as T; }
         static void Rel(IntPtr o) { if (o != IntPtr.Zero) F<DRel>(o, 2)(o); }
@@ -1729,67 +1733,24 @@ namespace BunoTunner
         static Guid IID_Res = new Guid("696442be-a72e-4059-bc79-5b5c98040fad"), IID_RS = new Guid("c54a6b66-72df-4ee8-8be5-a946a1429214");
         static Guid IID_PSO = new Guid("765a30f3-f624-4c6f-a828-ace948622445"), IID_SC3 = new Guid("94d99bdb-f1f8-4ab0-b236-7da0170edab1");
 
-        const string HLSL = @"cbuffer C : register(b0) { row_major float4x4 mvp; float t; float2 res; float it; };
-static const float3 PAL[7] = { float3(0.42,0.26,0.04), float3(0.62,0.40,0.06), float3(0.80,0.55,0.08), float3(0.93,0.70,0.14), float3(0.98,0.80,0.25), float3(1.0,0.90,0.50), float3(1.0,0.97,0.78) };
-struct VO { float4 pos : SV_Position; };
-VO VB(uint id : SV_VertexID) { VO o; float2 uv = float2((id << 1) & 2, id & 2); o.pos = float4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0); return o; }
-struct PO { float4 c : SV_Target; float d : SV_Depth; };
-PO PB(VO i) {
-    PO o;
-    float2 fc = float2(i.pos.x, res.y - i.pos.y);
-    float2 p = (fc - 0.5 * res) / res.y; float2 q = p * 3.0; float a = 0.0;
-    int n = (int)min(it, 6000.0);
-    [loop] for (int k = 0; k < n; k++) { q = float2(sin(q.y * 1.7 + t) + q.x * 0.3, cos(q.x * 1.3 - t) - q.y * 0.3); a += length(q) * 0.01; }
-    float r = length(p); float ang = atan2(p.y, p.x);
-    float rl = abs(frac(r * 6.0) - 0.5); float ring = smoothstep(0.47, 0.5, rl);
-    float sa = abs(frac(ang * 3.8197186) - 0.5); float spoke = smoothstep(0.46, 0.5, sa);
-    float fade = 1.0 - smoothstep(0.25, 1.3, r) * 0.7;
-    float3 c = float3(0.03, 0.04, 0.06) + float3(0.10, 0.13, 0.20) * max(ring, spoke) * fade + a * 0.0001;
-    float dep = 1.0;
-    float cell = max(2.0, floor(res.y / 110.0));
-    float2 ci = floor(fc / cell);
-    float2 fq = (ci + 0.5) * cell;
-    float asp = res.x / res.y;
-    float2 nd = fq / res * 2.0 - 1.0;
-    float3 d = normalize(float3(nd.x * asp * 0.5, nd.y * 0.5, -1.0));
-    float3 Cc = float3(0.0, 0.0, -3.4);
-    float b = dot(d, Cc); float h = b * b - (dot(Cc, Cc) - 0.25);
-    if (h > 0.0) {
-        float tt = b - sqrt(h); float3 P = d * tt; float3 N = normalize(P - Cc);
-        float lt = dot(N, normalize(float3(-0.5, 0.55, 0.65)));
-        lt += (fmod(ci.x * 7.0 + ci.y * 13.0 + ci.x * ci.y, 5.0) - 2.0) * 0.05;
-        int lev = (int)clamp(floor((lt + 0.1) * 5.2), 0.0, 6.0);
-        if (N.z < 0.37) lev = max(0, lev - 2);
-        c = PAL[lev];
-        dep = 0.0;   // same as in OpenGL: the sphere always stays in front of the strands
-    }
-    o.c = float4(c, 1.0); o.d = dep;
-    return o;
-}
-struct FI { float3 p : POSITION; float4 c : COLOR; };
-struct FO { float4 pos : SV_Position; float4 c : COLOR; };
-FO VF(FI i) { FO o; o.pos = mul(mvp, float4(i.p, 1.0)); o.c = i.c; return o; }
-float4 PF(FO i) : SV_Target { return i.c; }
-";
-
-        static IntPtr Compile(string entry, string target)
+        static IntPtr Compile(string qual)
         {
-            IntPtr code, err;
-            int hr = D3DCompile(HLSL, (IntPtr)HLSL.Length, "furball", IntPtr.Zero, IntPtr.Zero, entry, target, 1u << 15, 0, out code, out err);
+            IntPtr code, err; string src = Fibra.DxSrc(qual);
+            int hr = D3DCompile(src, (IntPtr)src.Length, qual, IntPtr.Zero, IntPtr.Zero, "main", qual[0] == 'f' && qual[1] == 'v' || qual == "tv" ? "vs_5_0" : "ps_5_0", 1u << 15, 0, out code, out err);
             if (hr < 0)
             {
                 string m = "";
                 if (err != IntPtr.Zero) { m = Marshal.PtrToStringAnsi(F<DBlobPtr>(err, 3)(err)); Rel(err); }
-                throw new Exception("shader " + entry + ": " + m);
+                throw new Exception("shader " + qual + ": " + m);
             }
             if (err != IntPtr.Zero) Rel(err);
             return code;
         }
 
         // ---- estado ----
-        static IntPtr dev, queue, sc, sc3, alloc, list, fence, fenceEv, rtvHeap, dsvHeap, rs, psoBg, psoFur, depth;
+        static IntPtr dev, queue, sc, sc3, alloc, list, fence, fenceEv, rtvHeap, dsvHeap, srvHeap, rs, psoSom, psoCena, psoFio, psoReduz, psoBorra, psoFinal, depth;
         static IntPtr[] bb = new IntPtr[3];
-        static IntPtr rtvStart, dsvStart; static uint rtvInc; static ulong fenceVal;
+        static IntPtr rtvStart, dsvStart, srvStart; static uint rtvInc, srvInc; static ulong fenceVal, srvGpu;
         static int curW, curH, manualIdx;
         static NMem m = new NMem();
 
@@ -1814,6 +1775,19 @@ float4 PF(FO i) : SV_Target { return i.c; }
             return hr < 0 ? IntPtr.Zero : r;
         }
 
+        // ---- alvos da cena (v1.74): texturas em 16 bits por cor onde cada passe desenha e o seguinte le ----
+        class Alvo { public IntPtr Res, Rtv; public int W, H, Est, Tab; }   // Est = estado atual da textura; Tab = tabela de 4 leituras que comeca nela
+        const int RT = 4, LER = 0xC0;                                          // RENDER_TARGET; leitura nos dois tipos de shader
+        static readonly Alvo[] som = new Alvo[4]; static Alvo cena; static Alvo[] reduz = new Alvo[0], br = new Alvo[0]; static int esc = 1, alvoEsc, nRtv, tabFinal;
+
+        static Alvo Novo(int w, int h, int est)
+        {
+            Alvo a = new Alvo(); a.W = Math.Max(1, w); a.H = Math.Max(1, h); a.Est = est; a.Res = Committed(1, a.W, a.H, 10, 3, 0, 1, est, IntPtr.Zero);
+            if (a.Res == IntPtr.Zero) throw new Exception("out of video memory for the image " + w + "x" + h);
+            a.Rtv = (IntPtr)(rtvStart.ToInt64() + nRtv++ * rtvInc); F<DCreateView>(dev, 20)(dev, a.Res, IntPtr.Zero, a.Rtv); return a;
+        }
+        static void Tabela(int t, params Alvo[] a) { for (int i = 0; i < 4; i++) F<DCreateView>(dev, 18)(dev, a[Math.Min(i, a.Length - 1)].Res, IntPtr.Zero, (IntPtr)(srvStart.ToInt64() + (t * 4 + i) * srvInc)); }
+
         static void Targets(int w, int h)
         {
             for (uint i = 0; i < 3; i++)
@@ -1821,15 +1795,32 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 IntPtr r; Ck(F<DGetBuffer>(sc, 9)(sc, i, ref IID_Res, out r), "GetBuffer"); bb[i] = r;
                 F<DCreateView>(dev, 20)(dev, r, IntPtr.Zero, (IntPtr)(rtvStart.ToInt64() + i * rtvInc));
             }
-            IntPtr cv = m.A(20); NMem.I(cv, 0, 40); NMem.F(cv, 4, 1f);
-            depth = Committed(1, w, h, 40, 3, 0, 2, 0x10, cv);
-            if (depth == IntPtr.Zero) throw new Exception("could not create the depth buffer");
-            F<DCreateView>(dev, 21)(dev, depth, IntPtr.Zero, dsvStart);
             curW = w; curH = h; manualIdx = 0;
         }
-        static void FreeTargets() { for (int i = 0; i < 3; i++) { Rel(bb[i]); bb[i] = IntPtr.Zero; } Rel(depth); depth = IntPtr.Zero; }
+        static void FreeTargets() { for (int i = 0; i < 3; i++) { Rel(bb[i]); bb[i] = IntPtr.Zero; } }
+        static void SoltaCena()
+        {
+            if (cena == null) return;
+            Rel(cena.Res); foreach (Alvo a in reduz) Rel(a.Res); foreach (Alvo a in br) Rel(a.Res); Rel(depth); depth = IntPtr.Zero; cena = null; reduz = new Alvo[0]; br = new Alvo[0];
+        }
+        static void AlvosCena(int w, int h)
+        {
+            SoltaCena(); int W = w * esc, H = h * esc; nRtv = 7; int tab = 1;   // 0 a 2 = janela, 3 a 6 = sombras
+            IntPtr cv = m.A(20); NMem.I(cv, 0, 40); NMem.F(cv, 4, 1f);
+            depth = Committed(1, W, H, 40, 3, 0, 2, 0x10, cv);
+            if (depth == IntPtr.Zero) throw new Exception("could not create the depth buffer");
+            F<DCreateView>(dev, 21)(dev, depth, IntPtr.Zero, dsvStart);
+            cena = Novo(W, H, LER); cena.Tab = tab; Tabela(tab++, cena);
+            List<Alvo> r = new List<Alvo>(); for (int e = esc; e > 1; e /= 2) { W /= 2; H /= 2; r.Add(Novo(W, H, LER)); }
+            int ex = Fibra.Extra(h); for (int i = 0; i < ex; i++) { W /= 2; H /= 2; r.Add(Novo(W, H, LER)); }
+            reduz = r.ToArray(); r.Clear(); for (int i = 0; i < 3; i++) { W /= 2; H /= 2; r.Add(Novo(W, H, LER)); r.Add(Novo(W, H, LER)); } br = r.ToArray();
+            foreach (Alvo a in reduz) { a.Tab = tab; Tabela(tab++, a); } foreach (Alvo a in br) { a.Tab = tab; Tabela(tab++, a); }
+            Alvo bas = cena; foreach (Alvo a in reduz) if (a.W == w && a.H == h) bas = a;
+            tabFinal = tab; Tabela(tab, bas, br[0], br[2], br[4]); alvoEsc = esc;
+        }
 
-        static IntPtr Pso(IntPtr vs, IntPtr ps, bool fur)
+        // soma = mistura ONE + ONE; prof: 0 sem profundidade, 1 grava, 2 so testa; fmt/n = formato e quantidade de alvos
+        static IntPtr Pso(IntPtr vs, IntPtr ps, bool fio, bool soma, int prof, int fmt, int n)
         {
             IntPtr d = m.A(656);
             NMem.P(d, 0, rs);
@@ -1838,25 +1829,26 @@ float4 PF(FO i) : SV_Target { return i.c; }
             for (int i = 0; i < 8; i++)
             {
                 int o = 120 + 8 + i * 40;
-                NMem.I(d, o, fur ? 1 : 0); NMem.I(d, o + 4, 0);
-                NMem.I(d, o + 8, 5); NMem.I(d, o + 12, 6); NMem.I(d, o + 16, 1);     // SRC_ALPHA, INV_SRC_ALPHA, ADD
-                NMem.I(d, o + 20, 2); NMem.I(d, o + 24, 1); NMem.I(d, o + 28, 1);     // ONE, ZERO, ADD
-                NMem.I(d, o + 32, 4); Marshal.WriteByte(d, o + 36, 0xF);              // NOOP, RGBA
+                NMem.I(d, o, soma ? 1 : 0); NMem.I(d, o + 4, 0);
+                NMem.I(d, o + 8, 2); NMem.I(d, o + 12, soma ? 2 : 1); NMem.I(d, o + 16, 1);      // ONE, ONE (ou ZERO), ADD
+                NMem.I(d, o + 20, 2); NMem.I(d, o + 24, soma ? 2 : 1); NMem.I(d, o + 28, 1);
+                NMem.I(d, o + 32, 4); Marshal.WriteByte(d, o + 36, 0xF);                              // NOOP, RGBA
             }
             NMem.U(d, 448, 0xFFFFFFFF);
-            NMem.I(d, 452, 3); NMem.I(d, 456, 1); NMem.I(d, 476, 1);                   // SOLID, NONE, DepthClip
-            NMem.I(d, 496, 1); NMem.I(d, 500, fur ? 0 : 1); NMem.I(d, 504, fur ? 2 : 8); // profundidade: fundo escreve sempre, pelos testam LESS
+            NMem.I(d, 452, 3); NMem.I(d, 456, 1); NMem.I(d, 476, 1);   // SOLID, NONE, DepthClip
+            NMem.I(d, 496, prof > 0 ? 1 : 0); NMem.I(d, 500, prof == 1 ? 1 : 0); NMem.I(d, 504, prof == 1 ? 8 : 4);   // o fundo grava sempre; os fios testam LESS_EQUAL
             Marshal.WriteByte(d, 512, 0xFF); Marshal.WriteByte(d, 513, 0xFF);
             for (int f = 0; f < 2; f++) { int o = 516 + f * 16; NMem.I(d, o, 1); NMem.I(d, o + 4, 1); NMem.I(d, o + 8, 1); NMem.I(d, o + 12, 8); }
-            if (fur)
+            if (fio)
             {
-                IntPtr il = m.A(64);
-                NMem.P(il, 0, m.S("POSITION")); NMem.I(il, 12, 6); NMem.I(il, 20, 0);
-                NMem.P(il, 32, m.S("COLOR")); NMem.I(il, 44, 28); NMem.I(il, 52, 12);
+                IntPtr il = m.A(64);   // 2 x float4 por filamento (1 instancia = 1 filamento)
+                NMem.P(il, 0, m.S("RAIZ")); NMem.I(il, 12, 2); NMem.I(il, 20, 0); NMem.I(il, 24, 1); NMem.I(il, 28, 1);
+                NMem.P(il, 32, m.S("GUIA")); NMem.I(il, 44, 2); NMem.I(il, 52, 16); NMem.I(il, 56, 1); NMem.I(il, 60, 1);
                 NMem.P(d, 552, il); NMem.I(d, 560, 2);
             }
-            NMem.I(d, 572, fur ? 2 : 3);
-            NMem.I(d, 576, 1); NMem.I(d, 580, 28); NMem.I(d, 612, 40); NMem.I(d, 616, 1);
+            NMem.I(d, 572, 3);
+            NMem.I(d, 576, n); for (int i = 0; i < n; i++) NMem.I(d, 580 + i * 4, fmt);
+            NMem.I(d, 612, prof > 0 ? 40 : 0); NMem.I(d, 616, 1);
             IntPtr p; Ck(F<DCreateGPSO>(dev, 10)(dev, d, ref IID_PSO, out p), "CreateGraphicsPipelineState");
             return p;
         }
@@ -1896,26 +1888,33 @@ float4 PF(FO i) : SV_Target { return i.c; }
             F<DMakeWA>(fac, 8)(fac, hwnd, 2);
             if (F<DQI>(sc, 0)(sc, ref IID_SC3, out sc3) < 0) sc3 = IntPtr.Zero;
 
-            IntPtr hd = m.A(16); NMem.I(hd, 0, 2); NMem.I(hd, 4, 3);
+            IntPtr hd = m.A(16); NMem.I(hd, 0, 2); NMem.I(hd, 4, 32);
             Ck(F<DCreateHeap>(dev, 14)(dev, hd, ref IID_Heap, out rtvHeap), "CreateDescriptorHeap(RTV)");
             IntPtr hd2 = m.A(16); NMem.I(hd2, 0, 3); NMem.I(hd2, 4, 1);
             Ck(F<DCreateHeap>(dev, 14)(dev, hd2, ref IID_Heap, out dsvHeap), "CreateDescriptorHeap(DSV)");
             F<DHeapStart>(rtvHeap, 9)(rtvHeap, out rtvStart);
             F<DHeapStart>(dsvHeap, 9)(dsvHeap, out dsvStart);
             rtvInc = F<DIncSize>(dev, 15)(dev, 2);
+            IntPtr hd3 = m.A(16); NMem.I(hd3, 0, 0); NMem.I(hd3, 4, 96); NMem.I(hd3, 8, 1);   // leituras (visivel para os shaders): 24 tabelas de 4
+            Ck(F<DCreateHeap>(dev, 14)(dev, hd3, ref IID_Heap, out srvHeap), "CreateDescriptorHeap(SRV)");
+            F<DHeapStart>(srvHeap, 9)(srvHeap, out srvStart); IntPtr gst; F<DHeapStart>(srvHeap, 10)(srvHeap, out gst); srvGpu = (ulong)gst.ToInt64(); srvInc = F<DIncSize>(dev, 15)(dev, 0);
             Targets(w, h);
+            nRtv = 3; for (int i = 0; i < 4; i++) som[i] = Novo(Fibra.SH, Fibra.SH, LER); Tabela(0, som);
 
-            // assinatura: 20 constantes de 32 bits (mvp + t + tamanho + iteracoes) para os dois shaders
-            IntPtr prm = m.A(32); NMem.I(prm, 0, 1); NMem.I(prm, 8, 0); NMem.I(prm, 12, 0); NMem.I(prm, 16, 20); NMem.I(prm, 24, 0);
-            IntPtr rsd = m.A(40); NMem.I(rsd, 0, 1); NMem.P(rsd, 8, prm); NMem.I(rsd, 32, 1);
+            // assinatura: 28 constantes de 32 bits, uma tabela de 4 texturas e um filtro linear fixo, para todos os shaders
+            IntPtr faixa = m.A(20); NMem.I(faixa, 0, 0); NMem.I(faixa, 4, 4);
+            IntPtr prm = m.A(64); NMem.I(prm, 0, 1); NMem.I(prm, 16, Fibra.NK); NMem.I(prm, 32, 0); NMem.I(prm, 40, 1); NMem.P(prm, 48, faixa);
+            IntPtr smp = m.A(52); NMem.I(smp, 0, 0x15); NMem.I(smp, 4, 3); NMem.I(smp, 8, 3); NMem.I(smp, 12, 3); NMem.I(smp, 24, 1); NMem.F(smp, 36, float.MaxValue);
+            IntPtr rsd = m.A(40); NMem.I(rsd, 0, 2); NMem.P(rsd, 8, prm); NMem.I(rsd, 16, 1); NMem.P(rsd, 24, smp); NMem.I(rsd, 32, 1);
             IntPtr blob, berr;
             if (D3D12SerializeRootSignature(rsd, 1, out blob, out berr) < 0) throw new Exception("D3D12SerializeRootSignature failed");
             Ck(F<DCreateRS>(dev, 16)(dev, 0, F<DBlobPtr>(blob, 3)(blob), F<DBlobSize>(blob, 4)(blob), ref IID_RS, out rs), "CreateRootSignature");
             Rel(blob);
 
-            IntPtr vb = Compile("VB", "vs_5_0"), pb = Compile("PB", "ps_5_0"), vf = Compile("VF", "vs_5_0"), pf = Compile("PF", "ps_5_0");
-            psoBg = Pso(vb, pb, false); psoFur = Pso(vf, pf, true);
-            Rel(vb); Rel(pb); Rel(vf); Rel(pf);
+            IntPtr fv0 = Compile("fv0"), fv1 = Compile("fv1"), ff = Compile("ff"), sf = Compile("sf"), tv = Compile("tv"), cf = Compile("cf"), rf = Compile("rf"), bf = Compile("bf"), zf = Compile("zf");
+            psoSom = Pso(fv0, sf, true, true, 0, 10, 2); psoCena = Pso(tv, cf, false, false, 1, 10, 1); psoFio = Pso(fv1, ff, true, true, 2, 10, 1);
+            psoReduz = Pso(tv, rf, false, false, 0, 10, 1); psoBorra = Pso(tv, bf, false, false, 0, 10, 1); psoFinal = Pso(tv, zf, false, false, 0, 28, 1);
+            foreach (IntPtr b in new IntPtr[] { fv0, fv1, ff, sf, tv, cf, rf, bf, zf }) Rel(b);
 
             Ck(F<DCreateAlloc>(dev, 9)(dev, 0, ref IID_Alloc, out alloc), "CreateCommandAllocator");
             Ck(F<DCreateList>(dev, 12)(dev, 0, 0, alloc, IntPtr.Zero, ref IID_List, out list), "CreateCommandList");
@@ -1925,8 +1924,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
             // ---- filamentos na memoria de video ----
             bool xt = RChild.Xt;
-            int N = xt ? FurScene.XSTR : Math.Max(10000, Math.Min(1000000, RChild.Fur));
-            long chunk = (long)N * 2 * 16;
+            int N = xt ? Fibra.XSTR : Math.Max(10000, Math.Min(1000000, RChild.Fur));
+            long chunk = (long)N * 32; esc = Math.Max(1, Fibra.EscFixa); AlvosCena(w, h);
             List<IntPtr> vbs = new List<IntPtr>(); List<ulong> vas = new List<ulong>();
             long target = chunk;
             if (xt)
@@ -1943,10 +1942,10 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     }
                     Rel(a3);
                 }
-                target = Math.Max(512L << 20, Math.Min(14L << 30, target));
+                target = Fibra.Vram(Math.Max(512L << 20, Math.Min(14L << 30, target)));
                 RChild.Extra = "EXTREME: allocating the VRAM...";
             }
-            FurScene.V[] tmpl = FurScene.Build(N, xt);
+            float[] tmpl = Fibra.Fios(N);
             IntPtr up = Committed(2, chunk, 1, 0, 1, 1, 0, 0xAC3, IntPtr.Zero);
             if (up == IntPtr.Zero) throw new Exception("could not create the upload buffer (" + (chunk >> 20) + " MB)");
             IntPtr dst; IntPtr rng = m.A(16);
@@ -1979,69 +1978,88 @@ float4 PF(FO i) : SV_Target { return i.c; }
             RChild.Out("STATE 1");
 
             // ---- laco de render ----
-            float[] cs = new float[20]; IntPtr vp = m.A(24), sr = m.A(16), bar = m.A(32), vbv = m.A(16);
-            float[] black = { 0.02f, 0.02f, 0.03f, 1f };
+            float[] cs = new float[Fibra.NK]; IntPtr vp = m.A(24), sr = m.A(16), bar = m.A(32), vbv = m.A(16), heaps = m.Ptrs(srvHeap), rtvs = m.A(16);
+            float[] zero = { 0, 0, 0, 0 };
             DPresent present = F<DPresent>(sc, 8); DReset0 aReset = F<DReset0>(alloc, 8); DListReset lReset = F<DListReset>(list, 10);
-            DSetN barrier = F<DSetN>(list, 26), viewports = F<DSetN>(list, 21), scissors = F<DSetN>(list, 22); DSetVB setVB = F<DSetVB>(list, 44);
-            DTopo topo = F<DTopo>(list, 20); DSetPtr setPso = F<DSetPtr>(list, 25), setRS = F<DSetPtr>(list, 30);
+            DSetN barrier = F<DSetN>(list, 26), viewports = F<DSetN>(list, 21), scissors = F<DSetN>(list, 22), setHeaps = F<DSetN>(list, 28); DSetVB setVB = F<DSetVB>(list, 44);
+            DTopo topo = F<DTopo>(list, 20); DSetPtr setPso = F<DSetPtr>(list, 25), setRS = F<DSetPtr>(list, 30); DTable table = F<DTable>(list, 32);
             DRootConsts consts = F<DRootConsts>(list, 36); DDraw draw = F<DDraw>(list, 12); DClose close = F<DClose>(list, 9);
-            DOMSetRT omrt = F<DOMSetRT>(list, 46); DClearDSV cdsv = F<DClearDSV>(list, 47); DClearRTV crtv = F<DClearRTV>(list, 48);
-            DExec exec = F<DExec>(queue, 10); IntPtr lst = m.Ptrs(list);
-            DateTime t0 = DateTime.UtcNow; int xtDraw = 2, xtRot = 0;
+            DOMSetRTs omrt = F<DOMSetRTs>(list, 46); DClearDSV cdsv = F<DClearDSV>(list, 47); DClearRTV crtv = F<DClearRTV>(list, 48);
+            DExec exec = F<DExec>(queue, 10); IntPtr lst = m.Ptrs(list), dsvp = m.Ptrs(dsvStart);
+            Action<IntPtr, int, int> muda = delegate(IntPtr res, int de, int para) { NMem.I(bar, 0, 0); NMem.I(bar, 4, 0); NMem.P(bar, 8, res); NMem.U(bar, 16, 0xFFFFFFFF); NMem.I(bar, 20, de); NMem.I(bar, 24, para); barrier(list, 1, bar); };
+            Action<Alvo, int> passa = delegate(Alvo a, int para) { if (a.Est != para) { muda(a.Res, a.Est, para); a.Est = para; } };
+            Action<int, int> area = delegate(int aw, int ah)
+            {
+                NMem.F(vp, 0, 0); NMem.F(vp, 4, 0); NMem.F(vp, 8, aw); NMem.F(vp, 12, ah); NMem.F(vp, 16, 0); NMem.F(vp, 20, 1); viewports(list, 1, vp);
+                NMem.I(sr, 0, 0); NMem.I(sr, 4, 0); NMem.I(sr, 8, aw); NMem.I(sr, 12, ah); scissors(list, 1, sr);
+            };
+            Action<Alvo, Alvo, bool> alvos = delegate(Alvo a, Alvo b, bool prof) { NMem.P(rtvs, 0, a.Rtv); if (b != null) NMem.P(rtvs, 8, b.Rtv); omrt(list, b != null ? 2u : 1u, rtvs, 0, prof ? dsvp : IntPtr.Zero); area(a.W, a.H); };
+            Action<int> le = delegate(int tab) { table(list, 1, srvGpu + (ulong)(tab * 4 * srvInc)); };
+            Action<int, int> fita = delegate(int bi, int qt)
+            {
+                NMem.L(vbv, 0, (long)vas[bi]); NMem.U(vbv, 8, (uint)chunk); NMem.I(vbv, 12, 32); setVB(list, 0, 1, vbv); topo(list, 5);
+                for (int i = 0; i < qt; i += Fibra.LOTE) draw(list, Fibra.VERT, (uint)Math.Min(Fibra.LOTE, qt - i), 0, (uint)i);   // em lotes: comandos curtos
+                topo(list, 4);
+            };
+            float tq = 0, peso = 1; int ns = Fibra.Som(N);
+            Action<IntPtr, Alvo, Alvo, float, float> passe = delegate(IntPtr pso, Alvo para, Alvo de, float px, float py)
+            {
+                passa(de, LER); passa(para, RT); alvos(para, null, false); setPso(list, pso); le(de.Tab);
+                Fibra.Consts(cs, tq, para.W, para.H, 1e6, 0, 0, px, py, peso); consts(list, 0, Fibra.NK, cs, 0); draw(list, 3, 1, 0, 0);
+            };
+            DateTime t0 = DateTime.UtcNow; int xtDraw = 2, xtRot = 0, noNivel = 0, teto = 4, lento = 0; string dito = load;
             while (!RChild.Quit)
             {
                 DateTime fs = DateTime.UtcNow;
                 RChild.Size(hwnd, out w, out h);
                 if (w < 8 || h < 8) { Th.Thread.Sleep(50); continue; }
-                if (w != curW || h != curH)
+                bool novo = w != curW || h != curH; int alvoE = Math.Min(teto, Fibra.Escala(w, h)); if (esc > alvoE && Fibra.EscFixa < 0) { esc = alvoE; noNivel = 0; }
+                if (novo)
                 {
                     Wait(); FreeTargets();
                     Ck(F<DResizeBuffers>(sc, 13)(sc, 0, (uint)w, (uint)h, 0, 0), "ResizeBuffers");
                     Targets(w, h);
                 }
-                float t = (float)(DateTime.UtcNow - t0).TotalSeconds;
+                if (novo || esc != alvoEsc) { Wait(); AlvosCena(w, h); }
+                float t = tq = Fibra.Tempo(t0); int W = w * esc, H = h * esc;
                 int idx = sc3 != IntPtr.Zero ? (int)F<DCurIdx>(sc3, 36)(sc3) : manualIdx;
-                aReset(alloc); lReset(list, alloc, psoBg);
-                NMem.I(bar, 0, 0); NMem.I(bar, 4, 0); NMem.P(bar, 8, bb[idx]); NMem.U(bar, 16, 0xFFFFFFFF); NMem.I(bar, 20, 0); NMem.I(bar, 24, 4);
-                barrier(list, 1, bar);
-                NMem.F(vp, 0, 0); NMem.F(vp, 4, 0); NMem.F(vp, 8, w); NMem.F(vp, 12, h); NMem.F(vp, 16, 0); NMem.F(vp, 20, 1);
-                viewports(list, 1, vp);
-                NMem.I(sr, 0, 0); NMem.I(sr, 4, 0); NMem.I(sr, 8, w); NMem.I(sr, 12, h); scissors(list, 1, sr);
-                IntPtr rtvH = (IntPtr)(rtvStart.ToInt64() + idx * rtvInc), dsvH = dsvStart;
-                omrt(list, 1, ref rtvH, 0, ref dsvH);
-                crtv(list, rtvH, black, 0, IntPtr.Zero);
-                cdsv(list, dsvH, 1, 1f, 0, 0, IntPtr.Zero);
-                setRS(list, rs);
-                FurScene.Consts(cs, FurScene.Ident(), t, w, h, SHIT);
-                consts(list, 0, 20, cs, 0);
-                topo(list, 4);
+                int nb = xt ? Math.Min(vbs.Count, xtDraw) : 1, b0 = xt ? xtRot % vbs.Count : 0;
+                aReset(alloc); lReset(list, alloc, psoSom); setHeaps(list, 1, heaps); setRS(list, rs); topo(list, 4);
+                // 1) sombra profunda das duas luzes
+                foreach (Alvo a in som) passa(a, RT);
+                for (int l = 1; l <= 2; l++)
+                {
+                    Alvo a = som[l * 2 - 2], b = som[l * 2 - 1]; alvos(a, b, false); crtv(list, a.Rtv, zero, 0, IntPtr.Zero); crtv(list, b.Rtv, zero, 0, IntPtr.Zero); setPso(list, psoSom);
+                    Fibra.Consts(cs, t, W, H, N, l, 0, 0, 0); consts(list, 0, Fibra.NK, cs, 0); fita(b0, ns);
+                }
+                foreach (Alvo a in som) passa(a, LER);
+                // 2) fundo, bola e filamentos
+                passa(cena, RT); alvos(cena, null, true); cdsv(list, dsvStart, 1, 1f, 0, 0, IntPtr.Zero); le(0);
+                Fibra.Consts(cs, t, W, H, N, 0, 0, 0, 0); consts(list, 0, Fibra.NK, cs, 0);
+                for (int d = 0; d < nb; d++)   // modo EXTREMO: a bola inteira e desenhada de novo com cada bloco da VRAM, por cima da anterior
+                {
+                    setPso(list, psoCena); draw(list, 3, 1, 0, 0);
+                    setPso(list, psoFio); fita((b0 + d) % vbs.Count, N);
+                }
+                // 3) reducoes e 4) brilho (3 niveis)
+                Alvo s = cena; for (int i = 0; i < reduz.Length; i++) { peso = Fibra.Peso(i, esc); passe(psoReduz, reduz[i], s, 1f / s.W, 1f / s.H); s = reduz[i]; } peso = 1;
+                for (int i = 0; i < 6; i += 2) { passe(psoReduz, br[i], s, 1f / s.W, 1f / s.H); passe(psoBorra, br[i + 1], br[i], 1.3f / br[i].W, 0); passe(psoBorra, br[i], br[i + 1], 0, 1.3f / br[i].H); s = br[i]; }
+                passa(cena, LER); foreach (Alvo a in reduz) passa(a, LER); foreach (Alvo a in br) passa(a, LER);
+                // 5) tela: curva de filme + laco pesado
+                muda(bb[idx], 0, RT); NMem.P(rtvs, 0, (IntPtr)(rtvStart.ToInt64() + idx * rtvInc)); omrt(list, 1, rtvs, 0, IntPtr.Zero); area(w, h); setPso(list, psoFinal); le(tabFinal);
+                Fibra.Consts(cs, t, w, h, N, 0, SHIT, 0, 0); consts(list, 0, Fibra.NK, cs, 0);
                 if (xt)
                 {
-                    // fundo em 16 ladrilhos (comandos curtos)
+                    // em 16 ladrilhos (comandos curtos)
                     for (int ty = 0; ty < 4; ty++)
                         for (int tx = 0; tx < 4; tx++)
                         {
                             NMem.I(sr, 0, w * tx / 4); NMem.I(sr, 4, h * ty / 4); NMem.I(sr, 8, w * (tx + 1) / 4); NMem.I(sr, 12, h * (ty + 1) / 4);
                             scissors(list, 1, sr); draw(list, 3, 1, 0, 0);
                         }
-                    NMem.I(sr, 0, 0); NMem.I(sr, 4, 0); NMem.I(sr, 8, w); NMem.I(sr, 12, h); scissors(list, 1, sr);
                 }
                 else draw(list, 3, 1, 0, 0);
-                setPso(list, psoFur); topo(list, 2);
-                float[] bas = FurScene.Mul(FurScene.Proj(w / (float)h, false), FurScene.Model(t));
-                int nb = xt ? Math.Min(vbs.Count, xtDraw) : 2;
-                for (int d = 0; d < nb; d++)
-                {
-                    int bi = xt ? (xtRot + d) % vbs.Count : 0;
-                    NMem.L(vbv, 0, (long)vas[bi]); NMem.U(vbv, 8, (uint)chunk); NMem.I(vbv, 12, 16);
-                    setVB(list, 0, 1, vbv);
-                    float[] mvp = xt ? FurScene.Mul(bas, FurScene.Block(bi)) : FurScene.Mul(bas, FurScene.Rot(d * 0.35f, 0, 1, 0));
-                    FurScene.Consts(cs, mvp, t, w, h, SHIT);
-                    consts(list, 0, 20, cs, 0);
-                    draw(list, (uint)(N * 2), 1, 0, 0);
-                }
-                NMem.I(bar, 20, 4); NMem.I(bar, 24, 0);
-                barrier(list, 1, bar);
+                muda(bb[idx], RT, 0);
                 Ck(close(list), "Close");
                 exec(queue, 1, lst);
                 int phr = present(sc, 0, 0);
@@ -2053,12 +2071,16 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 manualIdx = (manualIdx + 1) % 3;
                 Wait();
                 Th.Interlocked.Increment(ref RChild.Frames);
-                if (xt)
+                double msq = (DateTime.UtcNow - fs).TotalMilliseconds; noNivel++;
+                if (esc < alvoE || noNivel < 3) { if (noNivel >= 2) { int e = Fibra.Rampa(esc, alvoE, msq); if (e < esc) teto = e; if (e != esc) { esc = e; noNivel = 0; } } }
+                else if (xt)
                 {
-                    xtRot = (xtRot + nb) % vbs.Count;
-                    xtDraw = RChild.Adapt(xtDraw, vbs.Count, (DateTime.UtcNow - fs).TotalMilliseconds);
+                    xtDraw = RChild.Adapt(xtDraw, vbs.Count, msq);
                     RChild.Extra = aName + "  |  " + load + "  |  " + Math.Min(vbs.Count, xtDraw) + " blocks/frame";
                 }
+                else { lento = msq > 900 ? lento + 1 : 0; if (lento >= 3 && esc > 1 && Fibra.EscFixa < 0) { teto = esc / 2; esc = teto; noNivel = 0; lento = 0; } }
+                if (xt) xtRot = (xtRot + nb) % vbs.Count;
+                if (noNivel == 3 || lento > 0) { string dz = load + (esc < Fibra.Escala(w, h) ? " (reduced quality: slow card)" : ""); if (dz != dito) { dito = dz; RChild.Out("INFO " + aName.Replace("|", "/") + "|DirectX 12|" + dz); } }
             }
             try { Wait(); } catch (Exception) { }
         }
@@ -2115,6 +2137,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
         delegate void DDraw(IntPtr cmd, uint vc, uint ic, uint fv, uint fi);
         delegate void DBindVB(IntPtr cmd, uint first, uint n, ref ulong buf, ref ulong off);
         delegate int DPresent(IntPtr q, IntPtr pi);
+        delegate void DUpdSets(IntPtr dev, uint n, IntPtr writes, uint nc, IntPtr copies);
+        delegate void DBindSets(IntPtr cmd, uint point, ulong layout, uint first, uint n, ref ulong set, uint nd, IntPtr dyn);
 
         static DGIPA gipa; static IntPtr inst, pd, dev, queue; static uint qfi;
         static T G<T>(string n) where T : class
@@ -2128,7 +2152,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
         // shaders SPIR-V em src/Recursos/Vulkan/*.spv (embutidos no .exe)
 
         static NMem m = new NMem();
-        static ulong surface, swapchain, renderPass, layout, pipeBg, pipeFur, cmdPool, depthImg, depthMem, depthView, semAcq, fenceF;
+        static ulong surface, swapchain, layout, cmdPool, semAcq, fenceF, amostrador, setLayout, setPool;
+        static ulong rpSom, rpCena, rpPasso, rpTela, pSom, pCena, pFio, pReduz, pBorra, pFinal;
         static ulong[] images = new ulong[0], views = new ulong[0], fbs = new ulong[0], semDone = new ulong[0];
         static int colorFmt = 44, curW, curH; static IntPtr memProps, cmd;
         static bool headless;
@@ -2192,11 +2217,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
             DDestroy dfb = G<DDestroy>("vkDestroyFramebuffer"), dv = G<DDestroy>("vkDestroyImageView");
             foreach (ulong f in fbs) if (f != 0) dfb(dev, f, IntPtr.Zero);
             foreach (ulong v in views) if (v != 0) dv(dev, v, IntPtr.Zero);
-            if (depthView != 0) dv(dev, depthView, IntPtr.Zero);
-            if (depthImg != 0) G<DDestroy>("vkDestroyImage")(dev, depthImg, IntPtr.Zero);
-            if (depthMem != 0) G<DDestroy>("vkFreeMemory")(dev, depthMem, IntPtr.Zero);
             if (headless && images.Length > 0) { G<DDestroy>("vkDestroyImage")(dev, images[0], IntPtr.Zero); if (hlMem != 0) G<DDestroy>("vkFreeMemory")(dev, hlMem, IntPtr.Zero); hlMem = 0; }
-            fbs = new ulong[0]; views = new ulong[0]; depthView = depthImg = depthMem = 0;
+            fbs = new ulong[0]; views = new ulong[0];
         }
 
         static ulong hlMem;
@@ -2236,18 +2258,79 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     for (int i = 0; i < n; i++) Ck(G<DCreate>("vkCreateSemaphore")(dev, sci, IntPtr.Zero, out semDone[i]), "vkCreateSemaphore");
                 }
             }
-            depthImg = Image(w, h, 126, 0x20, 1, out depthMem);
-            depthView = View(depthImg, 126, 2);
             views = new ulong[images.Length]; fbs = new ulong[images.Length];
-            for (int i = 0; i < images.Length; i++)
-            {
-                views[i] = View(images[i], colorFmt, 1);
-                IntPtr at = m.Ptrs(new IntPtr((long)views[i]), new IntPtr((long)depthView));
-                IntPtr fi = m.A(64); NMem.I(fi, 0, 37); NMem.L(fi, 24, (long)renderPass); NMem.I(fi, 32, 2); NMem.P(fi, 40, at);
-                NMem.I(fi, 48, w); NMem.I(fi, 52, h); NMem.I(fi, 56, 1);
-                Ck(G<DCreate>("vkCreateFramebuffer")(dev, fi, IntPtr.Zero, out fbs[i]), "vkCreateFramebuffer");
-            }
+            for (int i = 0; i < images.Length; i++) { views[i] = View(images[i], colorFmt, 1); fbs[i] = Fb(rpTela, w, h, views[i]); }
             curW = w; curH = h;
+        }
+
+        static ulong Fb(ulong rp, int w, int h, params ulong[] v)
+        {
+            IntPtr at = m.A(v.Length * 8); for (int i = 0; i < v.Length; i++) NMem.L(at, i * 8, (long)v[i]);
+            IntPtr fi = m.A(64); NMem.I(fi, 0, 37); NMem.L(fi, 24, (long)rp); NMem.I(fi, 32, v.Length); NMem.P(fi, 40, at);
+            NMem.I(fi, 48, w); NMem.I(fi, 52, h); NMem.I(fi, 56, 1);
+            ulong f; Ck(G<DCreate>("vkCreateFramebuffer")(dev, fi, IntPtr.Zero, out f), "vkCreateFramebuffer"); return f;
+        }
+
+        // ---- alvos da cena (v1.74): imagens em 16 bits por cor onde cada passe desenha e o seguinte le ----
+        class Alvo { public ulong Img, Mem, Ver, Fb, Set; public int W, H; }
+        static readonly Alvo[] som = new Alvo[4]; static ulong fbSom0, fbSom1, setSom, setFinal; static Alvo prof, cena; static Alvo[] reduz = new Alvo[0], br = new Alvo[0]; static int esc = 1, alvoEsc;
+        static Alvo Novo(int w, int h, int fmt, int uso)
+        {
+            Alvo a = new Alvo(); a.W = Math.Max(1, w); a.H = Math.Max(1, h); a.Img = Image(a.W, a.H, fmt, uso, 1, out a.Mem); a.Ver = View(a.Img, fmt, fmt == 126 ? 2 : 1); return a;
+        }
+        static void Solta(Alvo a)
+        {
+            if (a == null) return;
+            if (a.Fb != 0) G<DDestroy>("vkDestroyFramebuffer")(dev, a.Fb, IntPtr.Zero);
+            G<DDestroy>("vkDestroyImageView")(dev, a.Ver, IntPtr.Zero); G<DDestroy>("vkDestroyImage")(dev, a.Img, IntPtr.Zero); G<DDestroy>("vkFreeMemory")(dev, a.Mem, IntPtr.Zero);
+        }
+        static readonly List<ulong> livres = new List<ulong>();   // conjuntos de 4 texturas ja criados e sem uso
+        static ulong Conjunto(params Alvo[] a)
+        {
+            ulong s;
+            if (livres.Count > 0) { s = livres[livres.Count - 1]; livres.RemoveAt(livres.Count - 1); }
+            else { IntPtr ai = m.A(40); NMem.I(ai, 0, 34); NMem.L(ai, 16, (long)setPool); NMem.I(ai, 24, 1); IntPtr sl = m.A(8); NMem.L(sl, 0, (long)setLayout); NMem.P(ai, 32, sl); IntPtr o = m.A(8); Ck(G<DBindAi>("vkAllocateDescriptorSets")(dev, ai, o), "vkAllocateDescriptorSets"); s = (ulong)Marshal.ReadInt64(o); }
+            IntPtr wr = m.A(256), ii = m.A(96);
+            for (int i = 0; i < 4; i++)
+            {
+                NMem.L(ii, i * 24, (long)amostrador); NMem.L(ii, i * 24 + 8, (long)a[Math.Min(i, a.Length - 1)].Ver); NMem.I(ii, i * 24 + 16, 5);
+                int q = i * 64; NMem.I(wr, q, 35); NMem.L(wr, q + 16, (long)s); NMem.I(wr, q + 24, i); NMem.I(wr, q + 32, 1); NMem.I(wr, q + 36, 1); NMem.P(wr, q + 40, (IntPtr)(ii.ToInt64() + i * 24));
+            }
+            G<DUpdSets>("vkUpdateDescriptorSets")(dev, 4, wr, 0, IntPtr.Zero); return s;
+        }
+        delegate int DBindAi(IntPtr dev, IntPtr ai, IntPtr sets);
+        static void SoltaCena()
+        {
+            if (cena == null) return;
+            foreach (Alvo a in reduz) { livres.Add(a.Set); Solta(a); } foreach (Alvo a in br) { livres.Add(a.Set); Solta(a); }
+            livres.Add(cena.Set); livres.Add(setFinal); Solta(prof); Solta(cena); prof = cena = null; reduz = new Alvo[0]; br = new Alvo[0];
+        }
+        static Alvo Passo(int w, int h) { Alvo a = Novo(w, h, 97, 0x10 | 0x4); a.Fb = Fb(rpPasso, a.W, a.H, a.Ver); a.Set = Conjunto(a); return a; }
+        static void AlvosCena(int w, int h)
+        {
+            SoltaCena(); int W = w * esc, H = h * esc;
+            prof = Novo(W, H, 126, 0x20); cena = Novo(W, H, 97, 0x10 | 0x4); cena.Set = Conjunto(cena); cena.Fb = Fb(rpCena, W, H, cena.Ver, prof.Ver);
+            List<Alvo> r = new List<Alvo>(); for (int e = esc; e > 1; e /= 2) { W /= 2; H /= 2; r.Add(Passo(W, H)); }
+            int ex = Fibra.Extra(h); for (int i = 0; i < ex; i++) { W /= 2; H /= 2; r.Add(Passo(W, H)); }
+            reduz = r.ToArray(); r.Clear(); for (int i = 0; i < 3; i++) { W /= 2; H /= 2; r.Add(Passo(W, H)); r.Add(Passo(W, H)); } br = r.ToArray();
+            Alvo bas = cena; foreach (Alvo a in reduz) if (a.W == w && a.H == h) bas = a;
+            setFinal = Conjunto(bas, br[0], br[2], br[4]); alvoEsc = esc;
+        }
+
+        // passo de render: cores (1 ou 2) e profundidade opcional; no fim a cor fica pronta para ser lida (ou mostrada)
+        static ulong RenderPass(int fmt, int nCor, bool comProf, bool limpa, int layoutFim)
+        {
+            int na = nCor + (comProf ? 1 : 0); IntPtr at = m.A(36 * na);
+            for (int i = 0; i < nCor; i++) { int o = i * 36; NMem.I(at, o + 4, fmt); NMem.I(at, o + 8, 1); NMem.I(at, o + 12, limpa ? 1 : 2); NMem.I(at, o + 16, 0); NMem.I(at, o + 20, 2); NMem.I(at, o + 24, 1); NMem.I(at, o + 32, layoutFim); }
+            if (comProf) { int o = nCor * 36; NMem.I(at, o + 4, 126); NMem.I(at, o + 8, 1); NMem.I(at, o + 12, 1); NMem.I(at, o + 16, 1); NMem.I(at, o + 20, 2); NMem.I(at, o + 24, 1); NMem.I(at, o + 32, 3); }
+            IntPtr cr = m.A(8 * nCor); for (int i = 0; i < nCor; i++) { NMem.I(cr, i * 8, i); NMem.I(cr, i * 8 + 4, 2); }
+            IntPtr dr = m.A(8); NMem.I(dr, 0, nCor); NMem.I(dr, 4, 3);
+            IntPtr sub = m.A(72); NMem.I(sub, 24, nCor); NMem.P(sub, 32, cr); if (comProf) NMem.P(sub, 48, dr);
+            IntPtr dep = m.A(56);
+            NMem.U(dep, 0, 0xFFFFFFFF); NMem.I(dep, 4, 0); NMem.I(dep, 8, 0x788); NMem.I(dep, 12, 0x700); NMem.I(dep, 16, 0x520); NMem.I(dep, 20, 0x780);          // o que veio antes (leituras e escritas) termina antes deste
+            NMem.I(dep, 28, 0); NMem.U(dep, 32, 0xFFFFFFFF); NMem.I(dep, 36, 0x400); NMem.I(dep, 40, 0x88); NMem.I(dep, 44, 0x100); NMem.I(dep, 48, 0x20);            // e este termina antes de alguem ler o resultado
+            IntPtr rpi = m.A(64); NMem.I(rpi, 0, 38); NMem.I(rpi, 20, na); NMem.P(rpi, 24, at); NMem.I(rpi, 32, 1); NMem.P(rpi, 40, sub); NMem.I(rpi, 48, 2); NMem.P(rpi, 56, dep);
+            ulong rp; Ck(G<DCreate>("vkCreateRenderPass")(dev, rpi, IntPtr.Zero, out rp), "vkCreateRenderPass"); return rp;
         }
 
         static ulong Shader(string name)
@@ -2258,32 +2341,33 @@ float4 PF(FO i) : SV_Target { return i.c; }
             ulong s; Ck(G<DCreate>("vkCreateShaderModule")(dev, ci, IntPtr.Zero, out s), "vkCreateShaderModule"); return s;
         }
 
-        static ulong Pipeline(ulong vs, ulong fs, bool fur)
+        // soma = mistura ONE + ONE; zt: 0 sem profundidade, 1 grava sempre, 2 so testa (LESS_OR_EQUAL)
+        static ulong Pipeline(ulong vs, ulong fs, bool fio, bool soma, int zt, int nCor, ulong rp)
         {
             IntPtr main = m.S("main");
             IntPtr st = m.A(96);
             NMem.I(st, 0, 18); NMem.I(st, 20, 1); NMem.L(st, 24, (long)vs); NMem.P(st, 32, main);
             NMem.I(st, 48, 18); NMem.I(st, 68, 0x10); NMem.L(st, 72, (long)fs); NMem.P(st, 80, main);
             IntPtr vi = m.A(48); NMem.I(vi, 0, 19);
-            if (fur)
+            if (fio)
             {
-                IntPtr bd = m.A(12); NMem.I(bd, 0, 0); NMem.I(bd, 4, 16); NMem.I(bd, 8, 0);
-                IntPtr ad = m.A(32); NMem.I(ad, 0, 0); NMem.I(ad, 8, 106); NMem.I(ad, 12, 0); NMem.I(ad, 16, 1); NMem.I(ad, 24, 37); NMem.I(ad, 28, 12);
+                IntPtr bd = m.A(12); NMem.I(bd, 0, 0); NMem.I(bd, 4, 32); NMem.I(bd, 8, 1);   // 2 x vec4 por filamento (1 instancia = 1 filamento)
+                IntPtr ad = m.A(32); NMem.I(ad, 0, 0); NMem.I(ad, 8, 109); NMem.I(ad, 12, 0); NMem.I(ad, 16, 1); NMem.I(ad, 24, 109); NMem.I(ad, 28, 16);
                 NMem.I(vi, 20, 1); NMem.P(vi, 24, bd); NMem.I(vi, 32, 2); NMem.P(vi, 40, ad);
             }
-            IntPtr ia = m.A(32); NMem.I(ia, 0, 20); NMem.I(ia, 20, fur ? 1 : 3);
+            IntPtr ia = m.A(32); NMem.I(ia, 0, 20); NMem.I(ia, 20, fio ? 4 : 3);
             IntPtr vp = m.A(48); NMem.I(vp, 0, 22); NMem.I(vp, 20, 1); NMem.I(vp, 32, 1);
             IntPtr rs = m.A(64); NMem.I(rs, 0, 23); NMem.I(rs, 28, 0); NMem.I(rs, 32, 0); NMem.I(rs, 36, 0); NMem.F(rs, 56, 1f);
             IntPtr ms = m.A(48); NMem.I(ms, 0, 24); NMem.I(ms, 20, 1);
-            IntPtr ds = m.A(104); NMem.I(ds, 0, 25); NMem.I(ds, 20, 1); NMem.I(ds, 24, fur ? 0 : 1); NMem.I(ds, 28, fur ? 1 : 7); NMem.F(ds, 100, 1f);
-            IntPtr ba = m.A(32);
-            NMem.I(ba, 0, fur ? 1 : 0); NMem.I(ba, 4, 6); NMem.I(ba, 8, 7); NMem.I(ba, 12, 0); NMem.I(ba, 16, 1); NMem.I(ba, 20, 0); NMem.I(ba, 24, 0); NMem.I(ba, 28, 0xF);
-            IntPtr cb = m.A(56); NMem.I(cb, 0, 26); NMem.I(cb, 28, 1); NMem.P(cb, 32, ba);
+            IntPtr ds = m.A(104); NMem.I(ds, 0, 25); NMem.I(ds, 20, zt > 0 ? 1 : 0); NMem.I(ds, 24, zt == 1 ? 1 : 0); NMem.I(ds, 28, zt == 1 ? 7 : 3); NMem.F(ds, 100, 1f);
+            IntPtr ba = m.A(32 * nCor);
+            for (int i = 0; i < nCor; i++) { int o = i * 32; NMem.I(ba, o, soma ? 1 : 0); NMem.I(ba, o + 4, 1); NMem.I(ba, o + 8, soma ? 1 : 0); NMem.I(ba, o + 16, 1); NMem.I(ba, o + 20, soma ? 1 : 0); NMem.I(ba, o + 28, 0xF); }
+            IntPtr cb = m.A(56); NMem.I(cb, 0, 26); NMem.I(cb, 28, nCor); NMem.P(cb, 32, ba);
             IntPtr dyn = m.A(8); NMem.I(dyn, 0, 0); NMem.I(dyn, 4, 1);
             IntPtr dy = m.A(32); NMem.I(dy, 0, 27); NMem.I(dy, 20, 2); NMem.P(dy, 24, dyn);
             IntPtr gp = m.A(144);
             NMem.I(gp, 0, 28); NMem.I(gp, 20, 2); NMem.P(gp, 24, st); NMem.P(gp, 32, vi); NMem.P(gp, 40, ia); NMem.P(gp, 56, vp); NMem.P(gp, 64, rs);
-            NMem.P(gp, 72, ms); NMem.P(gp, 80, ds); NMem.P(gp, 88, cb); NMem.P(gp, 96, dy); NMem.L(gp, 104, (long)layout); NMem.L(gp, 112, (long)renderPass);
+            NMem.P(gp, 72, ms); NMem.P(gp, 80, ds); NMem.P(gp, 88, cb); NMem.P(gp, 96, dy); NMem.L(gp, 104, (long)layout); NMem.L(gp, 112, (long)rp);
             NMem.I(gp, 136, -1);
             ulong p; Ck(G<DPipelines>("vkCreateGraphicsPipelines")(dev, 0, 1, gp, IntPtr.Zero, out p), "vkCreateGraphicsPipelines");
             return p;
@@ -2361,23 +2445,22 @@ float4 PF(FO i) : SV_Target { return i.c; }
                 if (colorFmt == 0) colorFmt = 44;
             }
 
-            // passo de render: cor + profundidade
-            IntPtr att = m.A(72);
-            NMem.I(att, 4, colorFmt); NMem.I(att, 8, 1); NMem.I(att, 12, 1); NMem.I(att, 16, 0); NMem.I(att, 20, 2); NMem.I(att, 24, 1); NMem.I(att, 28, 0); NMem.I(att, 32, headless ? 6 : 1000001002);
-            NMem.I(att, 40, 126); NMem.I(att, 44, 1); NMem.I(att, 48, 1); NMem.I(att, 52, 1); NMem.I(att, 56, 2); NMem.I(att, 60, 1); NMem.I(att, 64, 0); NMem.I(att, 68, 3);
-            IntPtr cref = m.A(8); NMem.I(cref, 0, 0); NMem.I(cref, 4, 2);
-            IntPtr dref = m.A(8); NMem.I(dref, 0, 1); NMem.I(dref, 4, 3);
-            IntPtr sub = m.A(72); NMem.I(sub, 4, 0); NMem.I(sub, 24, 1); NMem.P(sub, 32, cref); NMem.P(sub, 48, dref);
-            IntPtr dep = m.A(28); NMem.U(dep, 0, 0xFFFFFFFF); NMem.I(dep, 4, 0); NMem.I(dep, 8, 0x400 | 0x100); NMem.I(dep, 12, 0x400 | 0x100); NMem.I(dep, 16, 0); NMem.I(dep, 20, 0x100 | 0x400);
-            IntPtr rpi = m.A(64); NMem.I(rpi, 0, 38); NMem.I(rpi, 20, 2); NMem.P(rpi, 24, att); NMem.I(rpi, 32, 1); NMem.P(rpi, 40, sub); NMem.I(rpi, 48, 1); NMem.P(rpi, 56, dep);
-            Ck(G<DCreate>("vkCreateRenderPass")(dev, rpi, IntPtr.Zero, out renderPass), "vkCreateRenderPass");
-
-            // 80 bytes de constantes (mvp + t + tamanho + iteracoes) nos dois estagios
-            IntPtr pcr = m.A(12); NMem.I(pcr, 0, 0x11); NMem.I(pcr, 4, 0); NMem.I(pcr, 8, 80);
-            IntPtr pli = m.A(48); NMem.I(pli, 0, 30); NMem.I(pli, 32, 1); NMem.P(pli, 40, pcr);
+            // filtro linear, conjunto de 4 texturas e 112 bytes de constantes para todos os shaders
+            IntPtr sai = m.A(80); NMem.I(sai, 0, 31); NMem.I(sai, 20, 1); NMem.I(sai, 24, 1); NMem.I(sai, 32, 2); NMem.I(sai, 36, 2); NMem.I(sai, 40, 2);
+            Ck(G<DCreate>("vkCreateSampler")(dev, sai, IntPtr.Zero, out amostrador), "vkCreateSampler");
+            IntPtr sb = m.A(96); for (int i = 0; i < 4; i++) { NMem.I(sb, i * 24, i); NMem.I(sb, i * 24 + 4, 1); NMem.I(sb, i * 24 + 8, 1); NMem.I(sb, i * 24 + 12, 0x11); }
+            IntPtr sli = m.A(32); NMem.I(sli, 0, 32); NMem.I(sli, 20, 4); NMem.P(sli, 24, sb);
+            Ck(G<DCreate>("vkCreateDescriptorSetLayout")(dev, sli, IntPtr.Zero, out setLayout), "vkCreateDescriptorSetLayout");
+            IntPtr ps = m.A(8); NMem.I(ps, 0, 1); NMem.I(ps, 4, 128); IntPtr dpi = m.A(40); NMem.I(dpi, 0, 33); NMem.I(dpi, 20, 32); NMem.I(dpi, 24, 1); NMem.P(dpi, 32, ps);
+            Ck(G<DCreate>("vkCreateDescriptorPool")(dev, dpi, IntPtr.Zero, out setPool), "vkCreateDescriptorPool");
+            IntPtr pcr = m.A(12); NMem.I(pcr, 0, 0x11); NMem.I(pcr, 4, 0); NMem.I(pcr, 8, Fibra.NK * 4);
+            IntPtr slp = m.A(8); NMem.L(slp, 0, (long)setLayout);
+            IntPtr pli = m.A(48); NMem.I(pli, 0, 30); NMem.I(pli, 20, 1); NMem.P(pli, 24, slp); NMem.I(pli, 32, 1); NMem.P(pli, 40, pcr);
             Ck(G<DCreate>("vkCreatePipelineLayout")(dev, pli, IntPtr.Zero, out layout), "vkCreatePipelineLayout");
-            ulong sbv = Shader("sbv"), sbf = Shader("sbf"), sfv = Shader("sfv"), sff = Shader("sff");
-            pipeBg = Pipeline(sbv, sbf, false); pipeFur = Pipeline(sfv, sff, true);
+            rpSom = RenderPass(97, 2, false, true, 5); rpCena = RenderPass(97, 1, true, false, 5); rpPasso = RenderPass(97, 1, false, false, 5); rpTela = RenderPass(colorFmt, 1, false, false, headless ? 6 : 1000001002);
+            ulong tv = Shader("tv");
+            pSom = Pipeline(Shader("fv0"), Shader("sf"), true, true, 0, 2, rpSom); pCena = Pipeline(tv, Shader("cf"), false, false, 1, 1, rpCena); pFio = Pipeline(Shader("fv1"), Shader("ff"), true, true, 2, 1, rpCena);
+            pReduz = Pipeline(tv, Shader("rf"), false, false, 0, 1, rpPasso); pBorra = Pipeline(tv, Shader("bf"), false, false, 0, 1, rpPasso); pFinal = Pipeline(tv, Shader("zf"), false, false, 0, 1, rpTela);
 
             IntPtr cpi = m.A(24); NMem.I(cpi, 0, 39); NMem.I(cpi, 16, 2); NMem.I(cpi, 20, (int)qfi);
             Ck(G<DCreate>("vkCreateCommandPool")(dev, cpi, IntPtr.Zero, out cmdPool), "vkCreateCommandPool");
@@ -2388,19 +2471,22 @@ float4 PF(FO i) : SV_Target { return i.c; }
 
             int w, h;
             if (headless) { w = 640; h = 400; } else { RChild.Size(hwnd, out w, out h); w = Math.Max(8, w); h = Math.Max(8, h); }
-            Targets(w, h);
+            Targets(w, h); esc = Math.Max(1, Fibra.EscFixa);
+            for (int i = 0; i < 4; i++) som[i] = Novo(Fibra.SH, Fibra.SH, 97, 0x10 | 0x4);
+            fbSom0 = Fb(rpSom, Fibra.SH, Fibra.SH, som[0].Ver, som[1].Ver); fbSom1 = Fb(rpSom, Fibra.SH, Fibra.SH, som[2].Ver, som[3].Ver); setSom = Conjunto(som);
+            AlvosCena(curW, curH);
 
             // ---- filamentos na memoria de video (DEVICE_LOCAL), copiados de um buffer de envio ----
             bool xt = RChild.Xt;
-            int N = xt ? FurScene.XSTR : Math.Max(10000, Math.Min(1000000, RChild.Fur));
-            long chunk = (long)N * 2 * 16;
+            int N = xt ? Fibra.XSTR : Math.Max(10000, Math.Min(1000000, RChild.Fur));
+            long chunk = (long)N * 32;
             long target = chunk;
             if (xt)
             {
                 long heap = 0; int hn = Marshal.ReadInt32(memProps, 260);
                 for (int i = 0; i < hn; i++) if ((Marshal.ReadInt32(memProps, 264 + i * 16 + 8) & 1) != 0) heap = Math.Max(heap, Marshal.ReadInt64(memProps, 264 + i * 16));
                 target = Math.Max(512L << 20, Math.Min(14L << 30, Math.Min(heap * 3 / 4, heap - (1536L << 20))));
-                string lim = Environment.GetEnvironmentVariable("BUNO_VK_MAXMB"); long lm; if (lim != null && long.TryParse(lim, out lm)) target = lm << 20;
+                target = Fibra.Vram(target);
                 RChild.Extra = "EXTREME: allocating the VRAM...";
             }
             ulong stg = Buffer(chunk, 0x1), stgMem;
@@ -2408,7 +2494,7 @@ float4 PF(FO i) : SV_Target { return i.c; }
             Alloc(stg, false, 2 | 4, out stgMem);
             if (stgMem == 0) throw new Exception("out of memory for the upload buffer (" + (chunk >> 20) + " MB)");
             IntPtr map; Ck(G<DMapMem>("vkMapMemory")(dev, stgMem, 0, (ulong)chunk, 0, out map), "vkMapMemory");
-            FurScene.V[] tmpl = FurScene.Build(N, xt);
+            float[] tmpl = Fibra.Fios(N);
             GCHandle gh = GCHandle.Alloc(tmpl, GCHandleType.Pinned);
             try { Copy(map, gh.AddrOfPinnedObject(), chunk); } finally { gh.Free(); }
             G<DUnmapMem>("vkUnmapMemory")(dev, stgMem);
@@ -2444,16 +2530,37 @@ float4 PF(FO i) : SV_Target { return i.c; }
             DBeginRP brp = G<DBeginRP>("vkCmdBeginRenderPass"); DEndRP erp = G<DEndRP>("vkCmdEndRenderPass"); DBindPipe bpipe = G<DBindPipe>("vkCmdBindPipeline");
             DSetVS setVp = G<DSetVS>("vkCmdSetViewport"), setSc = G<DSetVS>("vkCmdSetScissor"); DPush push = G<DPush>("vkCmdPushConstants");
             DDraw draw = G<DDraw>("vkCmdDraw"); DBindVB bvb = G<DBindVB>("vkCmdBindVertexBuffers"); DSubmit submit = G<DSubmit>("vkQueueSubmit");
-            DWaitIdle devIdle = G<DWaitIdle>("vkDeviceWaitIdle");
-            float[] cs = new float[20];
+            DWaitIdle devIdle = G<DWaitIdle>("vkDeviceWaitIdle"); DBindSets bset = G<DBindSets>("vkCmdBindDescriptorSets");
+            float[] cs = new float[Fibra.NK];
             IntPtr cbi = m.A(32); NMem.I(cbi, 0, 42); NMem.I(cbi, 16, 1);
-            IntPtr clr = m.A(32); NMem.F(clr, 0, 0.02f); NMem.F(clr, 4, 0.02f); NMem.F(clr, 8, 0.03f); NMem.F(clr, 12, 1f); NMem.F(clr, 16, 1f);
-            IntPtr rbi = m.A(64); NMem.I(rbi, 0, 43); NMem.L(rbi, 16, (long)renderPass); NMem.I(rbi, 48, 2); NMem.P(rbi, 56, clr);
+            IntPtr clr = m.A(48), clrS = m.A(48); NMem.F(clr, 16, 1f);   // cena: profundidade 1; sombras: tudo zero
+            IntPtr rbi = m.A(64); NMem.I(rbi, 0, 43);
             IntPtr vpm = m.A(24), scm = m.A(16), waitStage = m.A(4); NMem.I(waitStage, 0, 0x400);
             IntPtr semA = m.A(8), semD = m.A(8), scs = m.A(8), idxp = m.A(4), cmdp = m.Ptrs(cmd);
             IntPtr si = m.A(72); NMem.I(si, 0, 4); NMem.P(si, 32, waitStage); NMem.I(si, 40, 1); NMem.P(si, 48, cmdp);
             IntPtr pi = m.A(64); NMem.I(pi, 0, 1000001001); NMem.I(pi, 16, 1); NMem.P(pi, 24, semD); NMem.I(pi, 32, 1); NMem.P(pi, 40, scs); NMem.P(pi, 48, idxp);
-            DateTime t0 = DateTime.UtcNow; int xtDraw = 2, xtRot = 0, hlFrames = 0; bool recreate = false;
+            DateTime t0 = DateTime.UtcNow; int xtDraw = 2, xtRot = 0, hlFrames = 0, noNivel = 0, teto = 4, lento = 0; bool recreate = false; string dito = load;
+            Action<int, int> area = delegate(int aw, int ah)
+            {
+                NMem.F(vpm, 0, 0); NMem.F(vpm, 4, 0); NMem.F(vpm, 8, aw); NMem.F(vpm, 12, ah); NMem.F(vpm, 16, 0); NMem.F(vpm, 20, 1); setVp(cmd, 0, 1, vpm);
+                NMem.I(scm, 0, 0); NMem.I(scm, 4, 0); NMem.I(scm, 8, aw); NMem.I(scm, 12, ah); setSc(cmd, 0, 1, scm);
+            };
+            Action<ulong, ulong, int, int, int, IntPtr> abre = delegate(ulong rp, ulong fb, int aw, int ah, int nc, IntPtr cl)
+            {
+                NMem.L(rbi, 16, (long)rp); NMem.L(rbi, 24, (long)fb); NMem.I(rbi, 32, 0); NMem.I(rbi, 36, 0); NMem.I(rbi, 40, aw); NMem.I(rbi, 44, ah); NMem.I(rbi, 48, nc); NMem.P(rbi, 56, cl); brp(cmd, rbi, 0); area(aw, ah);
+            };
+            Action<ulong> le = delegate(ulong s) { ulong q = s; bset(cmd, 0, layout, 0, 1, ref q, 0, IntPtr.Zero); };
+            Action<int, int> fita = delegate(int bi, int qt)
+            {
+                ulong vb = vbs[bi], off = 0; bvb(cmd, 0, 1, ref vb, ref off);
+                for (int i = 0; i < qt; i += Fibra.LOTE) draw(cmd, Fibra.VERT, (uint)Math.Min(Fibra.LOTE, qt - i), 0, (uint)i);   // em lotes: comandos curtos
+            };
+            float tq = 0, peso = 1; int ns = Fibra.Som(N);
+            Action<ulong, Alvo, Alvo, float, float> passe = delegate(ulong pipe, Alvo para, Alvo de, float px, float py)
+            {
+                abre(rpPasso, para.Fb, para.W, para.H, 0, IntPtr.Zero); bpipe(cmd, 0, pipe); le(de.Set);
+                Fibra.Consts(cs, tq, para.W, para.H, 1e6, 0, 0, px, py, peso); push(cmd, layout, 0x11, 0, Fibra.NK * 4, cs); draw(cmd, 3, 1, 0, 0); erp(cmd);
+            };
             while (!RChild.Quit)
             {
                 DateTime fs = DateTime.UtcNow;
@@ -2465,6 +2572,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     if (recreate || cw != curW || ch != curH) { devIdle(dev); DestroyTargets(); Targets(cw, ch); recreate = false; }
                 }
                 w = curW; h = curH;
+                int alvoE = Math.Min(teto, Fibra.Escala(w, h)); if (esc > alvoE && Fibra.EscFixa < 0) { esc = alvoE; noNivel = 0; }
+                if (cena.W != w * esc || cena.H != h * esc || esc != alvoEsc) { devIdle(dev); AlvosCena(w, h); }
                 ulong fen = fenceF;
                 Ck(wfen(dev, 1, ref fen, 1, ulong.MaxValue), "vkWaitForFences");
                 uint idx = 0;
@@ -2475,17 +2584,31 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     if (ar < 0) Ck(ar, "vkAcquireNextImageKHR");
                 }
                 fen = fenceF; rfen(dev, 1, ref fen);
-                float t = (float)(DateTime.UtcNow - t0).TotalSeconds;
+                float t = tq = Fibra.Tempo(t0); int W = w * esc, H = h * esc;
+                int nb = xt ? Math.Min(vbs.Count, xtDraw) : 1, b0 = xt ? xtRot % vbs.Count : 0;
                 rcmd(cmd, 0);
                 Ck(bcmd(cmd, cbi), "vkBeginCommandBuffer");
-                NMem.L(rbi, 24, (long)fbs[idx]); NMem.I(rbi, 32, 0); NMem.I(rbi, 36, 0); NMem.I(rbi, 40, w); NMem.I(rbi, 44, h);
-                brp(cmd, rbi, 0);
-                NMem.F(vpm, 0, 0); NMem.F(vpm, 4, 0); NMem.F(vpm, 8, w); NMem.F(vpm, 12, h); NMem.F(vpm, 16, 0); NMem.F(vpm, 20, 1);
-                setVp(cmd, 0, 1, vpm);
-                NMem.I(scm, 0, 0); NMem.I(scm, 4, 0); NMem.I(scm, 8, w); NMem.I(scm, 12, h); setSc(cmd, 0, 1, scm);
-                bpipe(cmd, 0, pipeBg);
-                FurScene.Consts(cs, FurScene.Ident(), t, w, h, SHIT);
-                push(cmd, layout, 0x11, 0, 80, cs);
+                // 1) sombra profunda das duas luzes
+                for (int l = 1; l <= 2; l++)
+                {
+                    abre(rpSom, l == 1 ? fbSom0 : fbSom1, Fibra.SH, Fibra.SH, 2, clrS); bpipe(cmd, 0, pSom);
+                    Fibra.Consts(cs, t, W, H, N, l, 0, 0, 0); push(cmd, layout, 0x11, 0, Fibra.NK * 4, cs); fita(b0, ns); erp(cmd);
+                }
+                // 2) fundo, bola e filamentos
+                abre(rpCena, cena.Fb, W, H, 2, clr); le(setSom);
+                Fibra.Consts(cs, t, W, H, N, 0, 0, 0, 0); push(cmd, layout, 0x11, 0, Fibra.NK * 4, cs);
+                for (int d = 0; d < nb; d++)   // modo EXTREMO: a bola inteira e desenhada de novo com cada bloco da VRAM, por cima da anterior
+                {
+                    bpipe(cmd, 0, pCena); draw(cmd, 3, 1, 0, 0);
+                    bpipe(cmd, 0, pFio); fita((b0 + d) % vbs.Count, N);
+                }
+                erp(cmd);
+                // 3) reducoes e 4) brilho (3 niveis)
+                Alvo s = cena; for (int i = 0; i < reduz.Length; i++) { peso = Fibra.Peso(i, esc); passe(pReduz, reduz[i], s, 1f / s.W, 1f / s.H); s = reduz[i]; } peso = 1;
+                for (int i = 0; i < 6; i += 2) { passe(pReduz, br[i], s, 1f / s.W, 1f / s.H); passe(pBorra, br[i + 1], br[i], 1.3f / br[i].W, 0); passe(pBorra, br[i], br[i + 1], 0, 1.3f / br[i].H); s = br[i]; }
+                // 5) tela: curva de filme + laco pesado
+                abre(rpTela, fbs[idx], w, h, 0, IntPtr.Zero); bpipe(cmd, 0, pFinal); le(setFinal);
+                Fibra.Consts(cs, t, w, h, N, 0, SHIT, 0, 0); push(cmd, layout, 0x11, 0, Fibra.NK * 4, cs);
                 if (xt)
                 {
                     for (int ty = 0; ty < 4; ty++)
@@ -2495,21 +2618,8 @@ float4 PF(FO i) : SV_Target { return i.c; }
                             NMem.I(scm, 0, x0); NMem.I(scm, 4, y0); NMem.I(scm, 8, w * (tx + 1) / 4 - x0); NMem.I(scm, 12, h * (ty + 1) / 4 - y0);
                             setSc(cmd, 0, 1, scm); draw(cmd, 3, 1, 0, 0);
                         }
-                    NMem.I(scm, 0, 0); NMem.I(scm, 4, 0); NMem.I(scm, 8, w); NMem.I(scm, 12, h); setSc(cmd, 0, 1, scm);
                 }
                 else draw(cmd, 3, 1, 0, 0);
-                bpipe(cmd, 0, pipeFur);
-                float[] bas = FurScene.Mul(FurScene.Proj(w / (float)h, true), FurScene.Model(t));
-                int nb = xt ? Math.Min(vbs.Count, xtDraw) : 2;
-                for (int d = 0; d < nb; d++)
-                {
-                    int bi = xt ? (xtRot + d) % vbs.Count : 0;
-                    ulong vb = vbs[bi], off = 0; bvb(cmd, 0, 1, ref vb, ref off);
-                    float[] mvp = xt ? FurScene.Mul(bas, FurScene.Block(bi)) : FurScene.Mul(bas, FurScene.Rot(d * 0.35f, 0, 1, 0));
-                    FurScene.Consts(cs, mvp, t, w, h, SHIT);
-                    push(cmd, layout, 0x11, 0, 80, cs);
-                    draw(cmd, (uint)(N * 2), 1, 0, 0);
-                }
                 erp(cmd);
                 Ck(ecmd(cmd), "vkEndCommandBuffer");
                 if (headless) { NMem.I(si, 16, 0); NMem.I(si, 56, 0); }
@@ -2527,13 +2637,18 @@ float4 PF(FO i) : SV_Target { return i.c; }
                     else if (pr < 0) Ck(pr, "vkQueuePresentKHR");
                 }
                 Th.Interlocked.Increment(ref RChild.Frames);
-                if (xt)
+                bool subindo = esc < alvoE || noNivel < 3;
+                if (subindo || xt) { fen = fenceF; wfen(dev, 1, ref fen, 1, ulong.MaxValue); }   // mede o tempo real do quadro
+                double msq = (DateTime.UtcNow - fs).TotalMilliseconds; noNivel++;
+                if (subindo) { if (noNivel >= 2) { int e = Fibra.Rampa(esc, alvoE, msq); if (e < esc) teto = e; if (e != esc) { esc = e; noNivel = 0; } } }
+                else if (xt)
                 {
-                    fen = fenceF; wfen(dev, 1, ref fen, 1, ulong.MaxValue);
-                    xtRot = (xtRot + nb) % vbs.Count;
-                    xtDraw = RChild.Adapt(xtDraw, vbs.Count, (DateTime.UtcNow - fs).TotalMilliseconds);
+                    xtDraw = RChild.Adapt(xtDraw, vbs.Count, msq);
                     RChild.Extra = pName + "  |  " + load + "  |  " + Math.Min(vbs.Count, xtDraw) + " blocks/frame";
                 }
+                else { lento = msq > 900 ? lento + 1 : 0; if (lento >= 3 && esc > 1 && Fibra.EscFixa < 0) { teto = esc / 2; esc = teto; noNivel = 0; lento = 0; } }
+                if (xt) xtRot = (xtRot + nb) % vbs.Count;
+                if (noNivel == 3 || lento > 0) { string dz = load + (esc < Fibra.Escala(w, h) ? " (reduced quality: slow card)" : ""); if (dz != dito) { dito = dz; RChild.Out("INFO " + pName.Replace("|", "/") + "|" + ver + "|" + dz); } }
                 if (headless && ++hlFrames >= 3) { HeadlessSave(w, h); break; }
             }
             try { devIdle(dev); } catch (Exception) { }

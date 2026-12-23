@@ -155,7 +155,7 @@ namespace BunoTunner
 
     class BenchCanvas : Control
     {
-        public bool HudOnly; public int Kind; public double Rate, Temp = double.NaN, Elapsed, Total; public string Unit = "", Extra = ""; public long Errors;
+        public bool HudOnly; public int Kind; public double Rate, Media, Temp = double.NaN, Elapsed, Total; public string Unit = "", Extra = ""; public long Errors;
         public int WErr = -1;   // v1.71: erros de hardware do Windows (WHEA) durante o teste; -1 = sem leitura
         // no teste de GPU ninguem confere a conta: mostra os erros do Windows em vez de um "Errors: 0" que nada verifica
         public string ErrText { get { return Kind == 0 ? "Windows errors: " + (WErr < 0 ? "-" : WErr.ToString()) : "Errors: " + Errors; } }
@@ -185,7 +185,7 @@ namespace BunoTunner
             for (int i = 0; i < HN; i++) { hu[i] = r.NextDouble() * Math.PI * 2; hv[i] = r.NextDouble() * Math.PI * 2; hs[i] = r.NextDouble(); }
             for (int i = 0; i < 8; i++) furPens[i] = new Pen(Color.FromArgb(255, 90 + i * 22, 10 + i * 10, 0), 1f);
             for (int i = 0; i < pix.Length; i++) pix[i] = unchecked((int)0xFF303030);
-            tm.Interval = 50; tm.Tick += delegate { Invalidate(); }; tm.Start();
+            tm.Interval = kind == 4 ? 30 : 50; tm.Tick += delegate { Invalidate(); }; tm.Start();
             if (kind == 2)
             {
                 fpuN = Math.Max(1, threads);
@@ -560,29 +560,19 @@ namespace BunoTunner
             }
         }
 
-        // RAM: animacao de energia correndo pela placa-mãe e pelos pentes (esferas nos canos + raios) e, embaixo, os dados REAIS do teste:
+        // RAM: a luz corre pelas trilhas e os pentes mostram o estado dos blocos (CenaRam.cs); embaixo, os dados REAIS do teste:
         // padrao, passagem, blocos de 64 MB (a faixa fina no pe da arte mostra o estado real de cada bloco) e as palavras lidas da memoria agora
         void DrawRam(Graphics g, Rectangle r, double t)
         {
-            if (fx == null) fx = new RamFx();
-            fx.Step(t, Rate);
             byte[] st = Bench.RamState; int[] pr = Bench.RamProg; bool[] rbad = Bench.RamBad; int nb = st.Length;
+            if (fx == null) fx = new RamFx();
+            fx.Step(t, Rate, st, rbad, Bench.RamPer);
             Color cWrite = Color.FromArgb(225, 215, 190), cVer = Color.FromArgb(245, 205, 90), cOk = Color.FromArgb(90, 200, 100), cBad = Color.FromArgb(235, 70, 60);
             int rw = r.Width - 20, ah = (int)(RamFx.AH * rw / (double)RamFx.AW), maxAh = Math.Max(80, r.Height * 62 / 100);
             if (ah > maxAh) { ah = maxAh; rw = (int)(RamFx.AW * ah / (double)RamFx.AH); }
             Rectangle map = new Rectangle(r.X + 10 + (r.Width - 20 - rw) / 2, r.Y + 6, rw, ah);
-            using (SolidBrush bg = new SolidBrush(Color.FromArgb(18, 11, 6))) g.FillRectangle(bg, map);
-            Bitmap art = RamFx.Art;
-            if (art != null)
-            {
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                g.DrawImage(art, map);
-                g.PixelOffsetMode = PixelOffsetMode.Default;
-                Region oc = g.Clip; g.SetClip(map);
-                fx.Draw(g, new RectangleF(map.X, map.Y, map.Width, map.Height), Errors > 0);
-                Bitmap ovl = RamFx.Over; if (ovl != null) g.DrawImage(ovl, map);   // brilho do vidro e luvas dos canos por cima das esferas
-                g.Clip = oc; oc.Dispose();
-            }
+            using (SolidBrush bg = new SolidBrush(Color.FromArgb(10, 9, 15))) g.FillRectangle(bg, map);
+            fx.Draw(g, map);   // v1.74: placa-mae a noite, pentes com barra RGB (cada zona da barra = um grupo real de blocos)
             // faixa real dos blocos de 64 MB
             Rectangle strip = new Rectangle(map.X, map.Bottom - 8, map.Width, 8);
             using (SolidBrush sb = new SolidBrush(Color.FromArgb(200, 8, 8, 8))) g.FillRectangle(sb, strip);
@@ -602,16 +592,13 @@ namespace BunoTunner
                         }
                     }
             }
-            using (Pen fp = new Pen(Color.FromArgb(125, 90, 55), 2f)) g.DrawRectangle(fp, map.X, map.Y, map.Width - 1, map.Height - 1);
-            // painel de baixo: tema verde (terminal) com grade
+            RamFx.Borda(g, map);
+            // painel de baixo: a mesma placa, bem escura, com grade
             Rectangle low = new Rectangle(map.X, map.Bottom + 3, map.Width, Math.Max(40, r.Bottom - map.Bottom - 3));
-            using (SolidBrush lb = new SolidBrush(Color.FromArgb(10, 26, 14))) g.FillRectangle(lb, low);
-            using (Pen gp = new Pen(Color.FromArgb(22, 46, 28)))
-            {
-                for (int x = low.X + 14; x < low.Right; x += 28) g.DrawLine(gp, x, low.Y, x, low.Bottom);
-                for (int y = low.Y + 14; y < low.Bottom; y += 28) g.DrawLine(gp, low.X, y, low.Right, y);
-            }
-            using (Pen fp = new Pen(Color.FromArgb(125, 90, 55), 2f)) g.DrawRectangle(fp, low.X, low.Y, low.Width - 1, low.Height - 1);
+            using (SolidBrush lb = new SolidBrush(Color.FromArgb(14, 13, 22))) g.FillRectangle(lb, low);
+            Bitmap pf = RamFx.Painel;
+            if (pf != null) { if (pf.Width == low.Width && pf.Height == low.Height) g.DrawImage(pf, low.X, low.Y, pf.Width, pf.Height); else g.DrawImage(pf, low); }
+            RamFx.Borda(g, low);
             using (Font lf = new Font("Consolas", 9.5f), inf = new Font("Consolas", 10.5f, FontStyle.Bold), hf = new Font("Consolas", 10f))
             {
                 // legenda com os pergaminhos
@@ -740,7 +727,7 @@ namespace BunoTunner
             }
             using (Pen fp = new Pen(Color.FromArgb(60, 60, 70))) g.DrawRectangle(fp, gr);
             // disco girando e agulha balancando
-            ssdAng = (ssdAng + dt * (200 + Math.Min(Math.Max(Rate, 0), 600) * 0.5)) % 360;
+            ssdAng = (ssdAng + dt * (130 + Math.Min(Math.Max(Rate, 0), 600) * 0.2)) % 360;   // no maximo uns 8 graus por quadro: mais rapido que isso os furos do eixo parecem andar para tras
             double sw = rn ? 2.6 * Math.Sin(t * 7.3) * Math.Sin(t * 1.9 + 1) + 0.9 * Math.Sin(t * 13.1) : 1.1 * Math.Sin(t * 2.3) + 0.45 * Math.Sin(t * 5.7);
             ssdArm = sw;
             SsdFx.Draw(g, hd, ssdAng, ssdArm);
@@ -888,6 +875,7 @@ namespace BunoTunner
         // estado REAL dos testes de RAM e SSD (o desenho do render le estes campos)
         public const int RamChunk = 8 * 1024 * 1024;                    // palavras de 8 bytes por bloco (64 MB)
         public static volatile byte[] RamState = new byte[0];            // por bloco: 0 parado, 1 gravando, 2 conferindo, 3 conferido sem erro, 4 com erro
+        public static volatile int RamPer;                                // blocos por thread
         public static volatile bool[] RamBad = new bool[0];              // v1.64: bloco que ja deu erro (fica vermelho ate parar o teste)
         // v1.64: fim da conferencia do bloco: erro marca o bloco para sempre; parado no meio nao vira "conferido sem erro"
         static void RamMark(int idx, long bad)
@@ -993,7 +981,7 @@ namespace BunoTunner
         }
         static void RamRelease()
         {
-            RamView = null; RamState = new byte[0]; RamProg = new int[0]; RamBad = new bool[0];
+            RamPer = 0; RamView = null; RamState = new byte[0]; RamProg = new int[0]; RamBad = new bool[0];
             try
             {
                 System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
@@ -1056,7 +1044,7 @@ namespace BunoTunner
                         long total = RamPlan(out th, out nPer);
                         if (total <= 0) { Fail = "Not enough free memory for the test."; break; }
                         long per = total / th;
-                        RamState = new byte[th * nPer]; RamProg = new int[th * nPer]; RamBad = new bool[th * nPer]; RamRound = 0; RamView = null; RamViewPos = 0;
+                        RamPer = nPer; RamState = new byte[th * nPer]; RamProg = new int[th * nPer]; RamBad = new bool[th * nPer]; RamRound = 0; RamView = null; RamViewPos = 0;
                         RamTest = 0; RamCycle = 0; RamWait = false; RamChecked = 0; RamBitMask = 0; RamTestErr = new long[9]; lock (ramLk) { ramLog.Clear(); }
                         RamThreadPasses = new int[th]; RamTotal = total;
                         for (int i = 0; i < th; i++) { int bi = i * nPer; Spawn(delegate(object o) { RamWorker(per, bi, nPer); }, i, "bench-ram"); }

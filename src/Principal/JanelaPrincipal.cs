@@ -657,9 +657,9 @@ namespace BunoTunner
 
             XpGroup gG = BenchBlock(0, "GPU  -  3D render (FurMark style)", "Window with a filament ball; shows the FPS. Close the window to stop.", "gpu", "Start / stop the GPU stress.\nOpenGL, Vulkan or DirectX 12 window with a filament ball; shows the FPS.\nClose the window to stop.");
             cbBApi = BenchOpt(gG, 0, "API:", "OpenGL", "Vulkan", "DirectX 12"); { int ai; if (!int.TryParse(Settings.Get("benchApi", "0"), out ai) || ai < 0 || ai > 2) ai = 0; cbBApi.SelectedIndex = ai; }
-            tip.SetToolTip(cbBApi, "Graphics API of the render. Vulkan and DirectX 12 run in a separate process (if the driver fails, BunoTunner stays open) and open on the selected card. FPS is only comparable within the same API: OpenGL usually gives much lower FPS than Vulkan and DirectX 12 in the same scene.");
+            tip.SetToolTip(cbBApi, "Graphics API of the render. Vulkan and DirectX 12 run in a separate process (if the driver fails, BunoTunner stays open) and open on the selected card. The scene is the same in all three, but compare the FPS only within the same API and the same number of filaments.");
             cbBFur = BenchOpt(gG, 1, "Filaments:", "50 thousand", "100 thousand", "250 thousand", "500 thousand", "1 million", "EXTREME"); cbBFur.SelectedIndex = 2;
-            tip.SetToolTip(cbBFur, "Number of filaments in the render. More filaments = heavier test (lower FPS). EXTREME: fills the VRAM with billions of filaments and uses a very heavy shader; goes past the card's TDP and leaves the FPS very low (on purpose).");
+            tip.SetToolTip(cbBFur, "Number of filaments in the render. More filaments = heavier test (lower FPS). EXTREME: fills the VRAM with hundreds of millions of filaments and uses a very heavy shader; goes past the card's TDP and leaves the FPS very low (on purpose).");
             UI.Lbl(gG, "Card:", 466, BenchPitch - 49);
             lblBGpu = UI.Lbl(gG, cur != null ? cur.Name : "-", 466, BenchPitch - 35, Xp.UiBold, Xp.GroupText);
             lblBGpu.AutoSize = false; lblBGpu.SetBounds(466, BenchPitch - 35, 202, 27);   // nome comprido: 2 linhas
@@ -764,7 +764,7 @@ namespace BunoTunner
             ToggleBench(-1);
         }
 
-        bool bGlChecked; Label lblBGpu;
+        bool bGlChecked; DateTime bGpuT0; Label lblBGpu;
         double bSq; Queue<int> bQueue = new Queue<int>(); bool bSeqRun;
         void BenchRestore()
         {
@@ -879,7 +879,7 @@ namespace BunoTunner
                 if (drive == null) { BenchAviso("No drive available for the SSD test.", true); return; }
             }
             bDisks = kind == 4 && drive.Length > 0 ? StoragePage.VolumeDisks(drive.Substring(0, 1)) : new List<int>();
-            BenchSave(kind); bGlChecked = false;
+            BenchSave(kind); bGlChecked = false; bGpuT0 = DateTime.UtcNow;
             string gname = cur != null ? cur.Name : null; Bench.GpuName = gname ?? "";
             bExt = kind <= 2; bU = BUnit[kind]; bSc = BScale[kind];
             if (kind == 0) { bU = "FPS"; bSc = 1.0; }
@@ -986,6 +986,8 @@ namespace BunoTunner
             // v1.73: teste de CPU: enquanto monta a cena nao ha raios para contar, entao o tempo e a media so comecam com o render
             int cf = bKind == 1 && rf != null && rf.Cv != null ? rf.Cv.Fase : 1;
             if (cf == 0) { if (Bench.Fail != null) { StopBench(BEndFail + Bench.Fail); return; } bStart = now; bLastT = now; bLast = Th.Interlocked.Read(ref Bench.Counter); return; }
+            // v1.74: teste de GPU: montar os filamentos (e encher a VRAM no EXTREME) leva alguns segundos com 0 FPS: nao entram no tempo nem na media (limite de 60 s, se o driver travar ali)
+            if (bExt && bKind == 0 && rf != null && rf.Gl != null && rf.Gl.State == 0 && (now - bGpuT0).TotalSeconds < 60) { bStart = now; bLastT = now; bLast = Th.Interlocked.Read(ref Bench.Counter); return; }
             double elapsed = (now - bStart).TotalSeconds;
             long c = Th.Interlocked.Read(ref Bench.Counter);
             double rate = (c - bLast) / dt * bSc; if (cf > 1) rate = bN > 0 ? bSum / bN : rate;   // tirando o granulado: mantem a media na tela
@@ -1007,7 +1009,7 @@ namespace BunoTunner
             if (rf != null && !rf.IsDisposed)
             {
                 rf.Text = "BunoTunner - " + BName[bKind] + ": " + rate.ToString("0.0") + " " + bU + " (Esc closes and stops)"; rf.Invalidate(new Rectangle(0, 0, rf.Width, 32));
-                rf.Cv.Rate = rate; rf.Cv.Temp = t.HasValue ? t.Value : double.NaN; rf.Cv.Elapsed = elapsed; rf.Cv.Errors = errs; rf.Cv.Extra = Bench.Extra; rf.Cv.WErr = Whea.Ok ? Whea.Count : -1;
+                rf.Cv.Rate = rate; rf.Cv.Media = bN > 0 ? bSum / bN : rate; rf.Cv.Temp = t.HasValue ? t.Value : double.NaN; rf.Cv.Elapsed = elapsed; rf.Cv.Errors = errs; rf.Cv.Extra = Bench.Extra; rf.Cv.WErr = Whea.Ok ? Whea.Count : -1;
             }
             SetRate(rate.ToString("0.0") + " " + u);
             lblBAvg.Text = bN > 0 ? (bSum / bN).ToString("0.0") + " " + u : "-";
