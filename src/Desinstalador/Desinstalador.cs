@@ -420,7 +420,9 @@ namespace BunoTunner
         }
 
         // ----- lista de programas instalados -----
-        void LoadProgs()
+        void LoadProgs() { LoadProgs(null, 0); }
+        // fim (v1.75) = mensagem que continua na tela depois de reler a lista (o resultado da remocao sumia na hora)
+        void LoadProgs(string fim, int cor)
         {
             if (busy) return;
             Busy(true, "Reading the list of installed programs...");
@@ -464,7 +466,7 @@ namespace BunoTunner
                         int si = cbShow.SelectedIndex; cbShow.Items[0] = "All programs (" + progs.Count + ")"; if (cbShow.SelectedIndex != si) cbShow.SelectedIndex = si;
                         filling = false;
                         FillProgs(); Busy(false, null);
-                        Msg("Done: " + l.Count + " programs" + (tot > 0 ? " · " + Sz(tot * 1024) + " in total" : "") + ". Pick one from the list (right-click = more options).", 0);
+                        if (fim != null) Msg(fim, cor); else Msg("Done: " + l.Count + " programs" + (tot > 0 ? " · " + Sz(tot * 1024) + " in total" : "") + ". Pick one from the list (right-click = more options).", 0);
                     }));
                 }
                 catch (Exception) { }
@@ -740,6 +742,19 @@ namespace BunoTunner
             }
         }
         static readonly Regex UnRx = new Regex(@"^(au_|un_a|un_\w*|unins\d*|uninst\w*|uninstall\w*|_iu\w*|.*\.tmp)$", RegexOptions.IgnoreCase);
+        // v1.75: desinstalador sem aspas e com espaco no caminho ("C:\Program Files\Foo\uninst.exe /S"): o cmd tentava abrir "C:\Program" e nada acontecia.
+        // Poe aspas no menor pedaco terminado em .exe/.bat/.cmd que existe no disco
+        public static string Aspas(string cmd)
+        {
+            string c = (cmd ?? "").Trim();
+            if (c.Length == 0 || c[0] == '"' || c.IndexOf(' ') < 0) return c;
+            foreach (Match m in Regex.Matches(c, @"\.(exe|bat|cmd|com)(?=\s|$)", RegexOptions.IgnoreCase))
+            {
+                string f = c.Substring(0, m.Index + m.Length);
+                try { if (f.IndexOf(' ') >= 0 && File.Exists(Environment.ExpandEnvironmentVariables(f))) return "\"" + f + "\"" + c.Substring(f.Length); } catch (Exception) { }
+            }
+            return c;
+        }
         void LaunchUninstaller(UProg p)
         {
             Busy(true, null); waiting = true; stopWait = false; UpdateButtons();
@@ -753,7 +768,7 @@ namespace BunoTunner
                 foreach (Process x in Process.GetProcesses()) { before.Add(x.Id); x.Dispose(); }
                 try
                 {
-                    ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c \"" + cmd + "\"");
+                    ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c \"" + Aspas(cmd) + "\"");
                     psi.UseShellExecute = false; psi.CreateNoWindow = true;
                     using (Process pr = Process.Start(psi)) { while (!pr.WaitForExit(500)) if (stopWait) break; }
                     // muitos desinstaladores (NSIS, Inno...) se copiam para o %TEMP% e fecham na hora: espera essas copias tambem
@@ -888,11 +903,12 @@ namespace BunoTunner
             lastProg = p;
             lvL.Items.Clear(); UpdateSum();
             bool installed = !forced && !p.Manual && KeyExists(p.KeyFull);
+            List<UProg> outros = progs.FindAll(delegate(UProg x) { return x != p && !x.Manual && x.KeyFull != p.KeyFull && KeyExists(x.KeyFull); });
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 List<ULeft> res = new List<ULeft>();
                 string err = null; int killed = 0;
-                try { if (kill) killed = KillProcs(p); res = Scan(p, installed); } catch (Exception ex) { err = ex.Message; }
+                try { if (kill) killed = KillProcs(p); res = Scan(p, installed); Compartilhado(p, res, outros); } catch (Exception ex) { err = ex.Message; }
                 try
                 {
                     BeginInvoke(new Action(delegate
@@ -942,6 +958,26 @@ namespace BunoTunner
             if (np.Length >= 4 && n.Length < nc.Length && np.StartsWith(n)) return false;   // nome da empresa, nao do programa
             if (nc.Length >= 6 && (n.StartsWith(nc) || nc.StartsWith(n) && n.Length >= 6)) return true;
             return false;
+        }
+
+        // v1.75: pasta ou chave que outro programa AINDA instalado tambem usa nao vem marcada: ao tirar o Python 3.12 com o 3.13 no PC, a pasta "Python"
+        // (que guarda os dois) vinha como certeza alta; o mesmo com o PostgreSQL 15 e 16, com os dados
+        public static int Compartilhado(UProg p, List<ULeft> res, List<UProg> outros)
+        {
+            string nc = Util.Norm(Core(p.Name)), loc = (p.Loc ?? "").TrimEnd('\\'); int n = 0;
+            foreach (ULeft l in res)
+            {
+                if (!l.Strong || l.Installed) continue;
+                bool dir = l.Kind == ULeft.Pasta, minha = (dir && loc.Length > 0 && string.Equals(l.Target.TrimEnd('\\'), loc, StringComparison.OrdinalIgnoreCase)) || l.Target == p.KeyFull;
+                foreach (UProg o in outros)
+                {
+                    bool nome = !minha && l.Kind != ULeft.Servico && nc.Length > 0 && Util.Norm(Core(o.Name)) == nc && !(loc.Length > 0 && (InDir(l.Target, loc) || InDir(l.Extra, loc)));
+                    bool dentro = dir && !string.IsNullOrEmpty(o.Loc) && (o.Loc.TrimEnd('\\') + "\\").StartsWith(l.Target.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+                    if (!nome && !dentro) continue;
+                    l.Strong = false; l.Extra = (l.Extra.Length > 0 ? l.Extra + "; " : "") + "also used by " + o.Name; n++; break;
+                }
+            }
+            return n;
         }
 
         static List<ULeft> Scan(UProg p, bool installed)
@@ -1154,15 +1190,16 @@ namespace BunoTunner
                         lvL.BeginUpdate();
                         for (int i = lvL.Items.Count - 1; i >= 0; i--) if (gone.Contains((ULeft)lvL.Items[i].Tag)) lvL.Items.RemoveAt(i);
                         lvL.EndUpdate(); UpdateSum();
-                        Msg(ok + " item(s) removed" + (fails.Count > 0 ? ", " + fails.Count + " failed." : ".") + (rebootN > 0 ? " " + rebootN + " file(s) in use will be deleted on the next Windows restart." : "") + (bak && regN > 0 ? " Registry copies in BunoTunner_backup." : ""), fails.Count > 0 ? 2 : 1);
+                        string fimTx = ok + " item(s) removed" + (fails.Count > 0 ? ", " + fails.Count + " failed." : ".") + (rebootN > 0 ? " " + rebootN + " file(s) in use will be deleted on the next Windows restart." : "") + (bak && regN > 0 ? " Registry copies in BunoTunner_backup." : ""); int fimC = fails.Count > 0 ? 2 : 1; Msg(fimTx, fimC);
                         if (fails.Count > 0)
                             MessageBox.Show(FindForm(), "Could not remove:" + "\n\n" + string.Join("\n", fails.GetRange(0, Math.Min(12, fails.Count)).ToArray()) + "\n\n" + "If the file is in use, close the program (or use 'Forced removal') and try again; or restart the PC.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        LoadProgs();
+                        LoadProgs(fimTx, fimC);
                     }));
                 }
                 catch (Exception) { }
             });
         }
+        const string SemLixeira = "could not go to the Recycle Bin (in use or cancelled). Close the program and try again, or turn off the Recycle Bin option to delete it for good";
         static string RemoveOne(ULeft l, bool bin, bool bak, string bdir, ref int regN)
         {
             switch (l.Kind)
@@ -1177,6 +1214,7 @@ namespace BunoTunner
                         if (!Directory.Exists(l.Target)) return null;
                     }
                     catch (Exception) { }
+                    if (bin) return SemLixeira;   // v1.75: prometeu a Lixeira: nao apaga para sempre por conta propria
                     return ForceDelete(l.Target, true);
                 case ULeft.Arquivo:
                 case ULeft.Atalho:
@@ -1189,11 +1227,20 @@ namespace BunoTunner
                         if (!File.Exists(l.Target)) return null;
                     }
                     catch (Exception) { }
+                    if (bin) return SemLixeira;   // v1.75: prometeu a Lixeira: nao apaga para sempre por conta propria
                     return ForceDelete(l.Target, false);
                 case ULeft.Registro:
                     {
                         if (ProtectedKey(l.Target)) return "protected key";
-                        if (bak) { Directory.CreateDirectory(bdir); int c; Proc.Run("reg.exe", "export \"" + l.Target + "\" \"" + Path.Combine(bdir, "key_" + (++regN) + ".reg") + "\" /y", 20000, out c); }
+                        if (bak)
+                        {
+                            // v1.75: sem a copia prometida a chave nao e apagada
+                            Directory.CreateDirectory(bdir); int c; string bf = Path.Combine(bdir, "key_" + (regN + 1) + ".reg");
+                            if (!KeyExists(l.Target)) return null;
+                            string bo = Proc.Run("reg.exe", "export \"" + l.Target + "\" \"" + bf + "\" /y", 60000, out c);
+                            if (c != 0 || !File.Exists(bf)) return "the registry copy failed, so the key was not deleted: " + bo;
+                            regN++;
+                        }
                         string sub; RegistryKey root = RegRoot(l.Target, out sub);
                         if (root == null) return "protected key";
                         try { root.DeleteSubKeyTree(sub, false); return null; }

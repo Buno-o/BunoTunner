@@ -1251,3 +1251,30 @@ v1.74 (TEST)
 - GPU benchmark: the seconds spent building the filaments (and filling the video memory in EXTREME) no longer count in the time and in the average as 0 FPS. "Average FPS of the test" in the OpenGL window now shows the real average; it was showing the last second.
 - RAM benchmark: new scene, a motherboard at night with 4 real-looking memory modules with RGB light. The bar of each module has 8 zones and each zone shows real 64 MB blocks of the test: writing, verifying, verified or error. The light runs through the tracks between the CPU and the modules, faster when the speed is higher; after an error, the module and its tracks turn red. All the numbers, the strip of blocks, the words read from memory and the results are still there.
 - SSD benchmark: the disk was redrawn from a 3D model, in the same position. The shadow of the center hub no longer turns with the disc: the light and the shadows stay still. Only the marks and the holes turn with the disc, and the arm moves.
+
+v1.75 (TEST)
+- Bottom bar: the Theme box is now on the right, next to the donation icons, and the status text uses the space that was left. "Looking for updates" and the download percentage no longer disappear after 1 second.
+- Overlay: blank lines between groups of sensors. "+Blank" adds one below the selected item, as many as you want, and the "Line" box sets its height.
+- Overlay: commands in the name of any item or in a text line, like in RivaTuner: /n new line (at the start or at the end: blank line before or after), /s small text, /s=80 size in %, /c=FF0000 color, /r back to normal. The RivaTuner tags \n, <S=80> and <C=FF0000> also work. Names such as "MB/s" stay as text, and what you had already saved does not change.
+- Overlay: the window to rename or write a text has one button for each command and a live preview in the layout you use.
+- Overlay menu: a little larger, with everything in the same place. Color, rename, graph, line size, up and down are above the list on the right (the right-click menu continues); several items can be selected, moved and dragged together; new items appear below the selected one; Undo and Redo buttons; "Show it on the screen now" shows the real overlay without a game.
+- Overlay: changes of layout, colors and font appear right away (it could take 2 seconds). "Reset color, name and size" (was "Reset color and name") no longer erases the text of a text line.
+- Fans, MSI boards (NCT6683D, NCT6686D and NCT6687D chips): "Automatic" and closing the program now really give the fan back to the board. Before, it could stay at the last speed until the PC restarted.
+- Fans: if the temperature disappears or the reading freezes for about 30 seconds, a curve follows the CPU or GPU temperature; without that one too, the fan goes to 100% until the reading comes back. Before, it stayed at the last speed.
+- Fans: if the program is killed or crashes, the fans go back to automatic (at the crash or the next time it opens). When Windows shuts down, the fans come first. If the board is busy, the command is tried again instead of being shown as "OK".
+- Fans: on closing, only the fans changed by the program go back to automatic. Curves always go back, because nothing follows the temperature with the program closed.
+- Fans, AMD cards (RX 5000 and newer): the speed goes through the correct driver function; the old one answered "OK" even when the driver refused.
+- Benchmark, "Stop if above": now works in every test with the temperatures of the part being tested. CPU and FPU: all processor sensors, the hottest one counts. RAM: the sticks that have a sensor, plus the processor. SSD: all the sensors of the drive being tested, read every 2 seconds, also when the letter is in a Storage Space. GPU: the selected card, as before. The line next to it shows how many sensors this PC has for each test.
+- Benchmark: with the processor at 100%, drawing the picture could leave the time and temperature check without a turn, and the limit did not act. The check no longer depends on that. The result shows which sensor was the hottest.
+- Uninstaller: folders and registry keys that another installed program also uses (Python 3.12 and 3.13, PostgreSQL 15 and 16) no longer come checked. Uninstallers registered without quotes in the path now open. If something cannot go to the Recycle Bin or the registry copy fails, it is not deleted.
+- Drivers: a Windows Update failure no longer cancels the catalog drivers, and the failures are counted. The manufacturer installer is saved in a folder that only administrators can change and is deleted at the end.
+- GPU benchmark: EXTREME no longer gets stuck in the light stage. If Vulkan or DirectX 12 opens on another card, the program says so and uses OpenCL on the selected one. The FPS variation in Vulkan and DirectX 12 is measured correctly.
+- RAM benchmark: without enough free memory, the result no longer shows the numbers of the previous test.
+- NVIDIA: "Max GPU temp." and "Max memory temp." were swapped. Intel Arc: "Reset all" also resets the memory. AMD: a PC with integrated and dedicated graphics no longer mixes up the two.
+- Overclock shortcuts: a saved value that the card does not accept now is reported, and a shortcut of another program with the same name is not replaced.
+- Sensors: double-click adds the sensor to the graph again. Overlay: fonts are no longer searched on every update, and sensors that appear later enter the list.
+- Affinity: a specific card chosen in Windows is respected, the window stays open if no CPU is checked, and efficiency mode off leaves the decision to Windows.
+- Motherboard: BIOS version of ASUS laptops recognized, ASRock models with "/" in the name found, correct note about the Gigabyte revision, and virtualization is no longer shown as off when Windows is using it.
+- Internet test: fast uploads measured less than the real speed. RAM: two channels are recognized on newer Intel laptops.
+- Optimizations: undoing Ultimate Performance only deletes the power plan that BunoTunner created.
+- Closing: if closing is cancelled, the program keeps working (sensors, curves and tray).

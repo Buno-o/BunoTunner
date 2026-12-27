@@ -209,7 +209,7 @@ namespace BunoTunner
             try
             {
                 for (int i = 0; i < 2048; i += 8) Marshal.WriteInt64(buf, i, 0);
-                Marshal.WriteInt32(buf, 0, propSize); Marshal.WriteByte(buf, 4, 0);
+                Marshal.WriteInt32(buf, 0, propSize); Marshal.WriteByte(buf, 4, (byte)propVer);   // v1.75: a mesma versao que o driver aceitou (com 0 a velocidade da memoria nao vinha)
                 uint r = Igcl.GetProps(dev, buf);
                 if (r == 0)
                 {
@@ -303,7 +303,7 @@ namespace BunoTunner
             try
             {
                 for (int i = 0; i < 2048; i += 8) Marshal.WriteInt64(buf, i, 0);
-                Marshal.WriteInt32(buf, 0, propSize); Marshal.WriteByte(buf, 4, 0);
+                Marshal.WriteInt32(buf, 0, propSize); Marshal.WriteByte(buf, 4, (byte)propVer);   // v1.75: a mesma versao que o driver aceitou (com 0 a velocidade da memoria nao vinha)
                 if (Igcl.GetProps(dev, buf) != 0) return l;
                 double mn, mx, df; int u;
                 if (!Igcl.Info(buf, 56, out mn, out mx, out df, out u) || mx <= mn) return l;
@@ -332,7 +332,8 @@ namespace BunoTunner
         public override string VoltNote() { return "The Intel driver didn't expose the voltage offset for this card (update the driver; dedicated Arc only)."; }
         public override string ResetAll()
         {
-            try { if (Igcl.ResetDef != null && Igcl.ResetDef(dev) == 0) return "OK"; } catch (Exception) { }
+            try { if (Igcl.ResetDef != null && Igcl.ResetDef(dev) == 0) { if (Mem.Ok) { string rm = SetMem(memSpeed ? Mem.Def : 0); if (!GpuOc.IsOk(rm)) return "Memory: " + rm; } return "OK"; } }   // v1.75: o reset da Intel nao inclui a memoria
+            catch (Exception) { }
             string a = SetCore(0), b = memSpeed ? (Mem.Ok ? SetMem(Mem.Def) : "") : SetMem(0);
             if (Power.Ok) SetPower(Power.Def); if (Temp.Ok) SetTemp(Temp.Def);
             return GpuOc.IsOk(a) || GpuOc.IsOk(b) ? "OK" : "Failed";
@@ -360,13 +361,13 @@ namespace BunoTunner
         public override int? FanPct()
         {
             if (fan == IntPtr.Zero || Igcl.FanGet == null) return null;
-            try { int s; if (Igcl.FanGet(fan, 1, out s) == 0) return s; } catch (Exception) { }
+            try { int s; if (Igcl.FanGet(fan, 1, out s) == 0 && s >= 0) return s; } catch (Exception) { }
             return null;
         }
         public override int? FanRpm()
         {
             if (fan == IntPtr.Zero || Igcl.FanGet == null) return null;
-            try { int s; if (Igcl.FanGet(fan, 0, out s) == 0) return s; } catch (Exception) { }
+            try { int s; if (Igcl.FanGet(fan, 0, out s) == 0 && s >= 0) return s; } catch (Exception) { }
             return null;
         }
     }

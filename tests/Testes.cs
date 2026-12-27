@@ -78,6 +78,9 @@ class Testes
         Try("RAM timings (real PCs)", V172);
         Try("CPU test scene", V173);
         Try("GPU, RAM and SSD test scenes", V174);
+        Try("v1.75 review", V175);
+        Try("overlay commands", V175Ov);
+        Try("benchmark temperatures", V175Temp);
         Try("Install applications", Aplicativos);
 
         Console.WriteLine();
@@ -379,6 +382,111 @@ class Testes
     }
     static double Dif(double[] a, byte[] b, int fora) { if (a.Length != b.Length) return 999; double s = 0; for (int i = fora; i < a.Length - fora; i++) s += Math.Abs(a[i] - b[i]); return s / (a.Length - 2 * fora); }   // fora = squares left out at the top and at the bottom
     static Bitmap Ssd(double ang, double agulha) { Bitmap b = new Bitmap(366, 498); using (Graphics g = Graphics.FromImage(b)) Call("SsdFx", "Draw", g, new Rectangle(0, 0, 366, 498), ang, agulha); return b; }
+    static object Cria(string tipo, params object[] kv)
+    {
+        object o = Activator.CreateInstance(Ty(tipo), true); BindingFlags bf = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        for (int i = 0; i < kv.Length; i += 2) o.GetType().GetField((string)kv[i], bf).SetValue(o, kv[i + 1]); return o;
+    }
+    static System.Collections.IList Lista(string tipo, params object[] v) { System.Collections.IList l = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(Ty(tipo))); foreach (object o in v) l.Add(o); return l; }
+    // "linhas" do texto do overlay: tamanho:texto|cor separados por / ; "-" = linha em branco; > = linha do valor
+    static string Ovt(string s, int sz)
+    {
+        object o = Call("OvTexto", "Ler", s, sz); Type tp = o.GetType(); int v = (int)tp.GetField("Val").GetValue(o), k = 0; string r = "";
+        foreach (object l in (System.Collections.IEnumerable)tp.GetField("L").GetValue(o))
+        {
+            r += (k > 0 ? " # " : "") + (k == v ? ">" : ""); k++; int n = 0;
+            foreach (object u in (System.Collections.IEnumerable)l.GetType().GetField("R").GetValue(l)) { System.Drawing.Color c = (System.Drawing.Color)u.GetType().GetField("C").GetValue(u); r += (n++ > 0 ? " + " : "") + u.GetType().GetField("Sz").GetValue(u) + ":" + u.GetType().GetField("T").GetValue(u) + (c.IsEmpty ? "" : "|" + (c.ToArgb() & 0xFFFFFF).ToString("X6")); }
+            if (n == 0) r += "-" + l.GetType().GetField("Sz").GetValue(l);
+        }
+        return r + " =" + tp.GetField("ValSz").GetValue(o);
+    }
+    class Falso : System.Runtime.Remoting.Proxies.RealProxy
+    {
+        Func<string, object> f; public Falso(Type t, Func<string, object> g) : base(t) { f = g; }
+        public override System.Runtime.Remoting.Messaging.IMessage Invoke(System.Runtime.Remoting.Messaging.IMessage m) { System.Runtime.Remoting.Messaging.IMethodCallMessage c = (System.Runtime.Remoting.Messaging.IMethodCallMessage)m; return new System.Runtime.Remoting.Messaging.ReturnMessage(f(c.MethodName), null, 0, c.LogicalCallContext, c); }
+    }
+    static object STemp(string grupo, string nome, float v, int disco)
+    {
+        object o = Cria("Sn", "Group", grupo, "Name", nome, "Type", "Temperature", "Get", (Func<float?>)delegate { return v; }); 
+        if (disco >= 0)
+        {
+            Assembly L = Assembly.Load("LibreHardwareMonitorLib"); object id = Activator.CreateInstance(L.GetType("LibreHardwareMonitor.Hardware.Identifier"), new object[] { new string[] { "nvme", disco.ToString() } });
+            object hw = new Falso(L.GetType("LibreHardwareMonitor.Hardware.IHardware"), delegate(string m) { return m == "get_Identifier" ? id : null; }).GetTransparentProxy();
+            o.GetType().GetField("Ls").SetValue(o, new Falso(L.GetType("LibreHardwareMonitor.Hardware.ISensor"), delegate(string m) { return m == "get_Hardware" ? hw : null; }).GetTransparentProxy());
+        }
+        o.GetType().GetMethod("Poll", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Invoke(o, null); return o;
+    }
+    static string Quente(object lista) { object q = Call("BenchTemps", "Quente", lista); int n = ((System.Collections.ICollection)lista).Count; return q == null ? "-/0" : (string)Call("BenchTemps", "Nome", q) + "/" + n; }
+    static void V175Temp()
+    {
+        string cpu = "Processor - AMD Ryzen 7", nv = "Storage (HDD/SSD) - KINGSTON";
+        System.Collections.IList l = Lista("Sn", STemp(cpu, "Core (Tctl/Tdie)", 70, -1), STemp(cpu, "CCD1 (Tdie)", 78, -1), STemp(cpu, "CPU Core #1 Distance to TjMax", 99, -1), STemp("Processor - Thermal zone (Windows/ACPI)", "Zone X", 99, -1), STemp("RAM - Kingston", "DIMM #0", 45, -1), STemp("RAM - Kingston", "Thermal Sensor Critical Limit", 95, -1), STemp("RAM - Kingston", "Temperature Sensor Resolution", 0.25f, -1),
+            STemp(nv, "Composite Temperature", 60, 2), STemp(nv, "Temperature #2", 71, 2), STemp(nv, "Critical Temperature", 90, 2), STemp("Storage (HDD/SSD) - OTHER", "Temperature", 88, 0), STemp("Motherboard - MSI", "CPU", 97, -1));
+        Chk("benchmark limit: every CPU sensor, the hottest one counts", Quente(Call("BenchTemps", "Cpu", l)) == "CCD1 (Tdie)/2", Quente(Call("BenchTemps", "Cpu", l)));
+        Chk("benchmark limit: only the RAM stick temperature", Quente(Call("BenchTemps", "Ram", l)) == "Kingston, DIMM #0/1", Quente(Call("BenchTemps", "Ram", l)));
+        Chk("benchmark limit: only the drive being tested", Quente(Call("BenchTemps", "Disco", l, new List<int>(new int[] { 2 }))) == "KINGSTON, Temperature #2/2" && Quente(Call("BenchTemps", "Disco", l, new List<int>())) == "-/0", Quente(Call("BenchTemps", "Disco", l, new List<int>(new int[] { 2 }))));
+        System.Collections.IList z = Lista("Sn", STemp("Processor - Thermal zone (Windows/ACPI)", "Zone X", 55, -1), STemp(cpu, "Core (Tctl)", 0, -1));
+        Chk("benchmark limit: Windows zone only when nothing else reads the CPU", Quente(Call("BenchTemps", "Cpu", z)) == "Zone X/1", null);
+        System.Collections.IList tr = Lista("Sn", STemp(cpu, "Core (Tctl)", 95, -1), STemp(cpu, "Core (Tdie)", 68, -1));
+        Chk("benchmark limit: shifted Tctl does not count", Quente(Call("BenchTemps", "Cpu", tr)) == "Core (Tdie)/1", null);
+    }
+    static void V175Ov()
+    {
+        string[][] c = {
+            new string[] { "GPU Core Temp", ">100:GPU Core Temp =100" }, new string[] { "/n GPU", "-100 # >100:GPU =100" }, new string[] { "\\nGPU", "-100 # >100:GPU =100" }, new string[] { "/nGPU", "-100 # >100:GPU =100" },
+            new string[] { "GPU /n", ">100:GPU # -100 =100" }, new string[] { "GPU/n", ">100:GPU # -100 =100" }, new string[] { "/n/n GPU", "-100 # -100 # >100:GPU =100" }, new string[] { "GPU /n Temp", "100:GPU # >100:Temp =100" },
+            new string[] { "/s GPU", ">60:GPU =60" }, new string[] { "GPU /s temp", ">100:GPU  + 60:temp =60" }, new string[] { "GPU /s=80 temp /r x", ">100:GPU  + 80:temp  + 100:x =100" }, new string[] { "<S=50>a<S>b", ">50:a + 100:b =100" },
+            new string[] { "/c=FF0000 GPU /r x", ">100:GPU |FF0000 + 100:x =100" }, new string[] { "<C=80FF0000>a<C>b", ">100:a|FF0000 + 100:b =100" }, new string[] { "/s=999 x", ">200:x =200" }, new string[] { "/s=40 /n /r GPU", "-40 # >100:GPU =100" },
+            new string[] { "MB/s", ">100:MB/s =100" }, new string[] { "km/h R/W CPU/SSD CPU/north s/n", ">100:km/h R/W CPU/SSD CPU/north s/n =100" }, new string[] { "Disk MB /s", ">100:Disk MB /s =100" }, new string[] { "http://nvidia.com", ">100:http://nvidia.com =100" },
+            new string[] { "//n //s", ">100:/n /s =100" }, new string[] { "/c=azul /s=x <b> <10 ms", ">100:/c=azul /s=x <b> <10 ms =100" }, new string[] { "/network", ">100:/network =100" } };
+        foreach (string[] x in c) { string r = Ovt(x[0], 100); Chk("overlay text \"" + x[0] + "\"", r == x[1], r); }
+        Chk("overlay text: size of the item multiplies", Ovt("GPU /s x", 50) == ">50:GPU  + 30:x =30", Ovt("GPU /s x", 50));
+        bool ig = true; string bad = ""; foreach (string s in new string[] { "MB /s total", "/n x", "GPU/n", "a /c=FF0000 b", "CPU/nGPU", "C:\\new", "MB/s", "x" }) { string p = (string)Call("OvTexto", "Escapa", s); if (Ovt(p, 100) != ">100:" + s + " =100") { ig = false; bad += s + " -> " + Ovt(p, 100) + "; "; } }
+        Chk("overlay: names saved by older versions stay as they are", ig, bad);
+        // settings: blank lines, sizes and texts survive saving; .bto from an older version stays plain text
+        Type ov = Ty("Overlay"), st = Ty("Settings"); BindingFlags bs = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        Func<string, string> gt = delegate(string k) { return (string)st.GetMethod("Get", bs).Invoke(null, new object[] { k, "" }); };
+        List<string> it = (List<string>)ov.GetField("Items", bs).GetValue(null); it.Clear(); it.AddRange(new string[] { "@FPS", "@GAP1", "@TXT1", "@GAP2" });
+        Dictionary<string, string> nm = (Dictionary<string, string>)ov.GetField("Names", bs).GetValue(null); nm["@TXT1"] = "/n GPU /s small"; ((Dictionary<string, int>)ov.GetField("Sizes", bs).GetValue(null))["@GAP2"] = 50;
+        ov.GetMethod("Save", bs).Invoke(null, null); string novo = (string)ov.GetMethod("Export", bs).Invoke(null, null); ov.GetMethod("Load", bs).Invoke(null, null); it = (List<string>)ov.GetField("Items", bs).GetValue(null);
+        Chk("overlay: blank lines and sizes are saved", string.Join(",", it.ToArray()) == "@FPS,@GAP1,@TXT1,@GAP2" && nm["@TXT1"] == "/n GPU /s small" && gt("ov.sizes") == "@GAP2~=~50", gt("ov.sizes") + " " + string.Join(",", it.ToArray()));
+        System.Collections.IList rows = (System.Collections.IList)ov.GetMethod("Linhas", bs).Invoke(null, new object[] { true, 144, "DX12" });
+        System.Text.StringBuilder sb = new System.Text.StringBuilder(); foreach (object r in rows) if (r.GetType().GetField("Tx").GetValue(r) != null) ov.GetMethod("RivaTx", bs).Invoke(null, new object[] { sb, r, System.Drawing.Color.White, System.Drawing.Color.Red });
+        Chk("overlay: RivaTuner text", sb.ToString() == " \n \n<C=FFFFFF>GPU <C><S=-60><C=FFFFFF>small<C><S>\n<S=-50> <S>\n", sb.ToString().Replace("\n", "|"));
+        // o menu de verdade grava o numero de comandos; um arquivo antigo nao tem "ov.cmd" nem "ov.sizes"
+        string velho = ""; foreach (string l in novo.Split('\n')) if (!l.StartsWith("ov.cmd") && !l.StartsWith("ov.sizes") && !l.StartsWith("ov.items")) velho += l + "\n"; velho = velho.Replace("/n GPU /s small", "Net MB /s total") + "ov.items=@FPS~|~@TXT1\n";
+        ov.GetMethod("Import", bs).Invoke(null, new object[] { velho }); string antigo = nm["@TXT1"]; int nsz = ((Dictionary<string, int>)ov.GetField("Sizes", bs).GetValue(null)).Count;
+        Chk("overlay: .bto of an older version stays plain text", Ovt(antigo, 100) == ">100:Net MB /s total =100" && nsz == 0, antigo + " sizes=" + nsz);
+        ov.GetMethod("Undo", bs).Invoke(null, null); Chk("overlay: undo brings the lines back", nm["@TXT1"] == "/n GPU /s small" && gt("ov.sizes") == "@GAP2~=~50", nm["@TXT1"]);
+    }
+    static void V175()
+    {
+        BindingFlags bf = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        // uninstaller: what another installed program still uses never comes checked
+        object p = Cria("UProg", "Name", "Python 3.12.4 (64-bit)", "KeyFull", "HKCU\\K1"), p13 = Cria("UProg", "Name", "Python 3.13.1 (64-bit)", "KeyFull", "HKCU\\K2"), foo = Cria("UProg", "Name", "Foo Tool", "Loc", "C:\\Program Files\\Acme\\Foo");
+        string pasta = (string)Ty("ULeft").GetField("Pasta", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null), reg = (string)Ty("ULeft").GetField("Registro", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null);
+        FieldInfo sf = Ty("ULeft").GetField("Strong", bf);
+        object l1 = Cria("ULeft", "Kind", pasta, "Target", "C:\\Users\\x\\AppData\\Local\\Programs\\Python", "Strong", true), l2 = Cria("ULeft", "Kind", reg, "Target", "HKCU\\SOFTWARE\\Python", "Strong", true), l3 = Cria("ULeft", "Kind", reg, "Target", "HKCU\\K1", "Strong", true);
+        Call("UninstallPage", "Compartilhado", p, Lista("ULeft", l1, l2, l3), Lista("UProg", p13, foo));
+        Chk("uninstaller: folder and key shared with another version are not checked", !(bool)sf.GetValue(l1) && !(bool)sf.GetValue(l2) && (bool)sf.GetValue(l3), null);
+        object a1 = Cria("ULeft", "Kind", pasta, "Target", "C:\\Program Files\\Acme", "Strong", true), a2 = Cria("ULeft", "Kind", pasta, "Target", "C:\\Program Files\\Acme Bar", "Strong", true);
+        Call("UninstallPage", "Compartilhado", Cria("UProg", "Name", "Acme", "Loc", "C:\\Program Files\\Acme", "KeyFull", "K3"), Lista("ULeft", a1, a2), Lista("UProg", foo));
+        Chk("uninstaller: folder with another program inside is not checked", !(bool)sf.GetValue(a1) && (bool)sf.GetValue(a2), null);
+        string d = Path.Combine(Path.GetTempPath(), "bt 175 " + System.Diagnostics.Process.GetCurrentProcess().Id); Directory.CreateDirectory(d); string ex = Path.Combine(d, "un inst.exe"); File.WriteAllText(ex, "x");
+        Chk("uninstaller: command without quotes", (string)Call("UninstallPage", "Aspas", ex + " /S") == "\"" + ex + "\" /S" && (string)Call("UninstallPage", "Aspas", "\"" + ex + "\" /S") == "\"" + ex + "\" /S" && (string)Call("UninstallPage", "Aspas", "MsiExec.exe /X{1}") == "MsiExec.exe /X{1}", null);
+        Directory.Delete(d, true);
+        // BIOS: ASUS laptops
+        Chk("BIOS: ASUS laptop version", Ver("220", "GA401IV.220") && !Ver("220", "GA401IV.320") && !Ver("F20", "F2") && Ver("7C56vAA", "A.A0"), null);
+        // RAM: two controllers with the same channel letter
+        object[] ar = { Lista("RamMod", Cria("RamMod", "Slot", "Controller0-ChannelA-DIMM0", "Type", "DDR4"), Cria("RamMod", "Slot", "Controller1-ChannelA-DIMM0", "Type", "DDR4")), false };
+        object[] a3 = { Lista("RamMod", Cria("RamMod", "Slot", "Controller0-ChannelA-DIMM0", "Type", "LPDDR5"), Cria("RamMod", "Slot", "Controller1-ChannelA-DIMM0", "Type", "LPDDR5")), false };
+        MethodInfo ch = Ty("RamInfo").GetMethod("Channels", BindingFlags.Static | BindingFlags.Public);
+        Chk("RAM: Controller0/Controller1 = dual channel (LPDDR as before)", (int)ch.Invoke(null, ar) == 2 && (int)ch.Invoke(null, a3) == 1, null);
+        // fan curve without a temperature that was never read keeps the board in control; the settings lines of the curve survive
+        object cv = Call("FanCurve", "Load", "sn:Storage (HDD/SSD) - X~:~Temperature|3|2|6|30:20,85:100"); Chk("fan curve: saved sensor is kept", cv != null && ((string)cv.GetType().GetField("Src", bf).GetValue(cv)).StartsWith("sn:Storage"), null);
+        Chk("GPU test: EXTREME stops climbing when the next step does not fit", (int)Call("Fibra", "Rampa", 1, 4, 240.0) == 1, null);
+    }
+    static bool Ver(string site, string inst) { return (bool)Call("FwScan", "SameVer", Cria("BiosFile", "Version", site), inst); }
     static void V174()
     {
         // RAM: the picture with the state of the chosen image, the red channel when there is an error, and each zone showing its real blocks

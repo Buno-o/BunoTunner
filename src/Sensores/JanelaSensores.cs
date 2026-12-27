@@ -57,6 +57,7 @@ namespace BunoTunner
         int colorIdx, lastSeen = -1, sortCol = -1;
         DateTime infoUntil = DateTime.MinValue;
         XpText txInt; int lastPeriod;
+        bool dblBlock;
         HashSet<string> pendPlot = new HashSet<string>();
 
         static TileDef[] AllTiles()
@@ -145,8 +146,19 @@ namespace BunoTunner
             cbWin.SelectedIndexChanged += delegate { ApplyWindow(); };
             chkNorm.CheckedChanged += delegate { graph.Normalize = chkNorm.Checked; graph.Invalidate(); };
             lv.ItemChecked += OnChecked;
+            // v1.75: o duplo clique tambem marca/desmarca a caixinha do Windows: as duas coisas se anulavam e o sensor nao entrava no grafico.
+            // Durante o duplo clique a caixinha nao responde e o sensor entra (ou sai) uma vez so (igual a janela dos icones da bandeja)
+            lv.ItemCheck += delegate(object o, ItemCheckEventArgs e) { if (dblBlock) e.NewValue = e.CurrentValue; };
+            lv.MouseDown += delegate(object o, MouseEventArgs e)
+            {
+                if (e.Clicks != 2 || e.Button != MouseButtons.Left) return;
+                ListViewHitTestInfo h = lv.HitTest(e.Location); if (h.Item == null || h.Location == ListViewHitTestLocations.StateImage) return;
+                dblBlock = true; Sn sd = h.Item.Tag as Sn;
+                BeginInvoke(new Action(delegate { dblBlock = false; if (sd != null) Plot(sd, !ser.ContainsKey(sd)); }));
+            };
             lv.ItemActivate += delegate
             {
+                if (dblBlock) return;   // Enter continua por aqui
                 foreach (ListViewItem it in lv.SelectedItems) { Sn sn = (Sn)it.Tag; Plot(sn, !ser.ContainsKey(sn)); }
             };
             lv.ColumnClick += delegate(object o, ColumnClickEventArgs e)

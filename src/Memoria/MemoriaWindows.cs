@@ -101,6 +101,14 @@ namespace BunoTunner
             catch (AbandonedMutexException) { return new Smbus(true) { own = m }; }   // o outro programa fechou sem soltar: agora e nossa
             catch (Exception) { return null; }
         }
+        // v1.75: a trava do chip da placa-mae (ventoinhas). A biblioteca espera so 10 ms por ela e, se nao consegue, ignora o comando SEM avisar:
+        // quem manda na ventoinha pega antes, na mesma thread (a trava aceita ser pega de novo por quem ja a tem)
+        static Mutex isa;
+        public static Smbus Isa(int ms)
+        {
+            lock (lk) if (isa == null) { Mutex m; try { if (Mutex.TryOpenExisting("Global\\Access_ISABUS.HTP.Method", MutexRights.Synchronize | MutexRights.Modify, out m)) isa = m; } catch (Exception) { } }
+            return Take(isa, ms);
+        }
         Mutex own;
         public void Dispose() { if (!held) return; held = false; try { own.ReleaseMutex(); } catch (Exception) { } }
     }

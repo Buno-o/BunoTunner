@@ -53,6 +53,14 @@ namespace BunoTunner
             try { return IsProcessorFeaturePresent(f) ? On : Off; } catch (Exception) { return NA; }
         }
 
+        // v1.75: com o Hyper-V ligado (integridade da memoria, WSL2) o Windows roda dentro dele e responde "nao": mostrava Off com a opcao ligada na BIOS
+        static string Virt()
+        {
+            string s = Feature(21); if (s != Off) return s;
+            object hv = Wmi(@"\\.\root\CIMV2", "SELECT HypervisorPresent FROM Win32_ComputerSystem", "HypervisorPresent");
+            try { if (hv != null && Convert.ToBoolean(hv)) return On + " (in use by the Windows hypervisor)"; } catch (Exception) { }
+            return s;
+        }
         public static string UefiText()
         {
             try
@@ -104,7 +112,7 @@ namespace BunoTunner
             l.Add(new string[] { "Operating system", OsName() });
             l.Add(new string[] { "UEFI boot mode", UefiText() });
             l.Add(new string[] { "Secure Boot", SecureBoot() });
-            l.Add(new string[] { "Virtualization in firmware (VT-x / AMD-V)", Feature(21) });
+            l.Add(new string[] { "Virtualization in firmware (VT-x / AMD-V)", Virt() });
             l.Add(new string[] { "SLAT (nested paging)", Feature(20) });
             l.Add(new string[] { "DEP / NX (execution protection)", Feature(12) });
             l.Add(new string[] { "Fast Startup", FastStartup() });
@@ -837,6 +845,9 @@ namespace BunoTunner
         public static bool SameVer(BiosFile f, string installed)
         {
             string i = N(installed), v = f.Version;
+            // v1.75: notebook ASUS informa "GA401IV.220"; o site lista "220"
+            Match nb = Regex.Match((installed ?? "").Trim(), @"^(?=[^.]*[A-Za-z])[0-9A-Za-z_\-]{4,}\.(\d{3,4})$");
+            if (nb.Success && nb.Groups[1].Value == (v ?? "").Trim()) return true;
             if (i.Length == 0) return false;
             Match msi = Regex.Match(v ?? "", @"^[0-9A-Za-z]{4}v([0-9A-Za-z]+)");
             if (msi.Success) v = msi.Groups[1].Value;

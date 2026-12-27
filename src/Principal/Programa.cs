@@ -268,6 +268,7 @@ namespace BunoTunner
         {
             try
             {
+                try { AppDomain.CurrentDomain.UnhandledException += delegate { FanHub.Emergencia(); }; } catch (Exception) { }   // v1.75: queda do programa: ventoinhas de volta ao automatico
                 Diag.Hook();   // v1.54: so registra as excecoes para o relatorio de diagnostico (nao muda o tratamento)
                 try { Application.SetCompatibleTextRenderingDefault(false); } catch (Exception) { }   // ja chamado antes da pergunta de instalacao
                 try { int mg = MigraIngles.Rodar(); if (mg > 0) Diag.Note("Settings: " + mg + " saved with the names of older versions moved to the new names"); } catch (Exception) { }   // v1.69

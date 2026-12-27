@@ -255,6 +255,7 @@ namespace BunoTunner
                 else { cap = 256; toff = OText; }
                 byte[] tb = Encoding.Default.GetBytes(text);
                 int len = Math.Min(tb.Length, cap - 1);
+                if (len < tb.Length) while (len > 0 && tb[len - 1] != 10) len--;   // v1.75: grande demais: para no fim de uma linha (cortava no meio de uma tag)
                 // trava do RTSS (bit 0 de dwBusy): se o desenho do jogo esta lendo agora, tenta na proxima
                 bool lockOk = ver < 0x2000e;
                 if (!lockOk) { if ((R(view, HBusy) & 1) != 0) return true; Marshal.WriteInt32(view, HBusy, R(view, HBusy) | 1); }
@@ -558,9 +559,118 @@ namespace BunoTunner
         }
     }
 
+    // v1.75: comandos digitados no nome de um item ou numa linha de texto, como no RivaTuner/Afterburner:
+    //   /n  \n               linha nova (no comeco ou no fim = linha em branco antes ou depois)
+    //   /s  /s=80  <S=80>    letra menor (60%) ou no tamanho pedido, ate o fim da linha do sensor (o valor junto)
+    //   /c=FF0000  <C=FF0000> cor daqui em diante (so o nome)
+    //   /r  <S>  <C>         volta ao normal        //n //s //c //r = escreve o texto "/n" de verdade
+    // A barra so vale solta (entre espacos, no comeco ou no fim): "MB/s", "R/W" e "CPU/SSD" continuam texto
+    class OvTexto
+    {
+        public class Run { public string T = ""; public int Sz = 100; public Color C = Color.Empty; }
+        public class Linha { public List<Run> R = new List<Run>(); public int Sz = 100; public bool Vazia { get { return R.Count == 0; } } public string Puro { get { StringBuilder b = new StringBuilder(); foreach (Run r in R) b.Append(r.T); return b.ToString(); } } }
+        public List<Linha> L = new List<Linha>(); public int Val; public int ValSz = 100;   // Val = linha onde fica o valor
+        public const int Menor = 60, Min = 30, Max = 200;
+        static readonly Regex Rx = new Regex(@"//(?=[nscr](?![0-9a-z]))|\\\\n|\\n|<(?<t>[SCsc])(=(?<v>[^<>]*))?>|/(?<b>[nscr])(=(?<w>[0-9A-Za-z]+))?");
+        public string Puro { get { List<string> l = new List<string>(); foreach (Linha x in L) if (!x.Vazia) l.Add(x.Puro.Trim()); return string.Join(" ", l.ToArray()); } }
+
+        class Tk { public char K; public string T; public int N; public Color C; }
+        static List<Tk> Quebra(string s)
+        {
+            return Quebra(s, null);
+        }
+        static List<Tk> Quebra(string s, List<int> pos)   // pos: onde comecam os comandos com barra (para o Escapa)
+        {
+            List<Tk> r = new List<Tk>(); int p = 0; bool cmdAntes = true;   // cmdAntes: comeco do texto ou logo depois de um comando
+            for (Match m = Rx.Match(s); m.Success; m = m.NextMatch())
+            {
+                Tk k = null; int fim = m.Index + m.Length; bool ini = cmdAntes && s.Substring(p, m.Index - p).Trim().Length == 0;
+                if (m.Value == "//" || m.Value.Length == 3 && m.Value[1] == '\\') { k = new Tk(); k.K = 'T'; k.T = m.Value.Substring(1); }
+                else if (m.Value[0] == '\\') { k = new Tk(); k.K = 'n'; }
+                else if (m.Groups["t"].Success) k = Cmd(m.Groups["t"].Value, m.Groups["v"].Success ? m.Groups["v"].Value : null, true);
+                else
+                {
+                    bool antes = ini || m.Index == 0 || char.IsWhiteSpace(s[m.Index - 1]);
+                    bool dep = fim >= s.Length || char.IsWhiteSpace(s[fim]) || s[fim] == '/' || s[fim] == '\\' || s[fim] == '<' || (ini && !m.Groups["w"].Success && !char.IsLower(s[fim]));
+                    if (m.Groups["b"].Value == "n" && !antes && !char.IsLower(s[m.Index - 1]) && s[m.Index - 1] != '/' && (fim >= s.Length || !char.IsLower(s[fim]))) { antes = dep = true; }
+                    if (antes && dep && !(m.Groups["b"].Value == "s" && !m.Groups["w"].Success && !ini && s.Substring(fim).Trim().Length == 0))   // "Disk MB /s" no fim: e texto
+                        k = Cmd(m.Groups["b"].Value, m.Groups["w"].Success ? m.Groups["w"].Value : null, false);
+                }
+                if (k == null) continue;
+                if (m.Index > p) { Tk t = new Tk(); t.K = 'T'; t.T = s.Substring(p, m.Index - p); r.Add(t); }
+                if (k.K == 'T') { p = m.Index + m.Length - k.T.Length; cmdAntes = false; k = null; r.Add(new Tk { K = 'T', T = s.Substring(p, 1) }); p++; if (p < s.Length) { r[r.Count - 1].T += s[p]; p++; } continue; }
+                r.Add(k); cmdAntes = true; p = fim; if (pos != null && m.Value[0] != '<') pos.Add(m.Index);
+                if (m.Value[0] == '/' && p < s.Length && s[p] == ' ') p++;   // o espaco que separa o comando do texto nao aparece
+            }
+            if (p < s.Length) { Tk t = new Tk(); t.K = 'T'; t.T = s.Substring(p); r.Add(t); }
+            return r;
+        }
+        static Tk Cmd(string c, string v, bool tag)
+        {
+            Tk k = new Tk(); int n;
+            switch (c.ToLowerInvariant())
+            {
+                case "n": if (v != null) return null; k.K = 'n'; return k;
+                case "r": if (v != null) return null; k.K = 'r'; return k;
+                case "s":
+                    k.K = 's'; if (v == null) { k.N = tag ? 100 : Menor; return k; }
+                    if (!int.TryParse(v, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out n)) return null;
+                    k.N = Math.Max(Min, Math.Min(Max, Math.Abs(n))); return k;   // no Riva o negativo e a letra menor embaixo da linha: aqui so o tamanho
+                case "c":
+                    k.K = 'c'; if (v == null) { if (!tag) return null; k.C = Color.Empty; return k; }
+                    if (v.Length == 8) v = v.Substring(2);
+                    if (v.Length != 6 || !int.TryParse(v, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out n)) return null;
+                    k.C = Color.FromArgb(255, (n >> 16) & 255, (n >> 8) & 255, n & 255); return k;
+            }
+            return null;
+        }
+        public static bool Tem(string s) { return !string.IsNullOrEmpty(s) && (s.IndexOf('/') >= 0 || s.IndexOf('\\') >= 0 || s.IndexOf('<') >= 0) && Rx.IsMatch(s); }
+        // nomes salvos antes da v1.75 continuam aparecendo iguais: o que hoje seria comando ganha a barra dupla
+        public static string Escapa(string s)
+        {
+            if (!Tem(s)) return s;
+            List<int> pos = new List<int>(); Quebra(s, pos);
+            StringBuilder b = new StringBuilder(s); for (int i = pos.Count - 1; i >= 0; i--) b.Insert(pos[i], s[pos[i]]);
+            return b.ToString();
+        }
+        public static OvTexto Ler(string s, int baseSz)
+        {
+            OvTexto o = new OvTexto(); Linha l = new Linha(); int sz = baseSz; Color c = Color.Empty; l.Sz = sz; List<Linha> all = o.L; int mx = 0;
+            Action fecha = delegate
+            {
+                if (l.R.Count > 0)
+                {   // espacos nas pontas da linha nao contam
+                    l.R[0].T = l.R[0].T.TrimStart(); l.R[l.R.Count - 1].T = l.R[l.R.Count - 1].T.TrimEnd();
+                    l.R.RemoveAll(delegate(Run x) { return x.T.Length == 0; });
+                }
+                l.Sz = l.R.Count == 0 ? sz : 0; foreach (Run x in l.R) l.Sz = Math.Max(l.Sz, x.Sz);
+                all.Add(l); l = new Linha();
+            };
+            foreach (Tk k in Quebra(s ?? ""))
+            {
+                if (k.K == 'n') { fecha(); if (++mx >= 40) break; }
+                else if (k.K == 's') sz = Math.Max(Min, Math.Min(Max, k.N * baseSz / 100));
+                else if (k.K == 'c') c = k.C;
+                else if (k.K == 'r') { sz = baseSz; c = Color.Empty; }
+                else
+                {
+                    Run u = l.R.Count > 0 ? l.R[l.R.Count - 1] : null;
+                    if (u != null && u.Sz == sz && u.C == c) u.T += k.T; else { u = new Run(); u.T = k.T; u.Sz = sz; u.C = c; l.R.Add(u); }
+                }
+            }
+            fecha();
+            o.ValSz = sz; o.Val = -1; for (int i = 0; i < all.Count; i++) if (!all[i].Vazia) o.Val = i;
+            return o;
+        }
+    }
+
     static class Overlay
     {
-        public class Row { public string Key, Label, Value; public bool Hot, HasCol, HasNCol; public Color Col, NCol; public float[] Hist; public float GMax; public int GSlots; public string Tag; }
+        public static Dictionary<string, int> Sizes = new Dictionary<string, int>();   // v1.75: tamanho da letra por item, em % (ausente = 100)
+        public static bool Vazia(string key) { return key.StartsWith("@GAP"); }          // v1.75: linha em branco entre os grupos (repete a vontade)
+        public static bool Texto(string key) { return key.StartsWith("@TXT"); }
+        public static string NovaChave(string pre) { int n = 1; string k; do { k = pre + n++; } while (Items.Contains(k)); Colors.Remove(k); NameColors.Remove(k); Names.Remove(k); Sizes.Remove(k); Graphs.Remove(k); return k; }   // o numero pode ser de um item ja removido: nao herda a cor nem o texto dele
+        public class Row { public OvTexto Tx; public string Key, Label, Value; public bool Hot, HasCol, HasNCol; public Color Col, NCol; public float[] Hist; public float GMax; public int GSlots; public string Tag; }
         public static readonly string[][] Specials = {
             new string[] { "@FPS", "FPS (API + frames/s)" }, new string[] { "@FT", "Current frametime (ms)" }, new string[] { "@FTA", "Average frametime (ms)" },
             new string[] { "@L1", "1% low (FPS)" }, new string[] { "@L01", "0.1% low (FPS)" } };
@@ -601,7 +711,7 @@ namespace BunoTunner
             Scale = Math.Max(50, Math.Min(200, (int)Math.Round(I("ov.size", 100) / 5.0) * 5)); Mode = Math.Max(0, Math.Min(2, I("ov.mode", 0))); Opac = Math.Max(50, Math.Min(100, (int)Math.Round(I("ov.op", 85) / 5.0) * 5)); Layout = Math.Max(0, Math.Min(OverlayForm.Layouts.Length - 1, I("ov.lay", 0)));   // v1.67: o limite era 24 (da epoca de 25 layouts): todo layout acima disso voltava como o 24 ao reabrir e ao importar .bto
             Fx = Math.Max(0, Math.Min(1, Dd("ov.fx", 0))); Fy = Math.Max(0, Math.Min(1, Dd("ov.fy", 0)));
             Items = new List<string>(Settings.Get("ov.items", "@FPS").Split(new string[] { "~|~" }, StringSplitOptions.RemoveEmptyEntries));
-            Items.RemoveAll(delegate(string it) { return it.StartsWith("@") && !it.StartsWith("@TXT") && Array.FindIndex(Specials, delegate(string[] sp) { return sp[0] == it; }) < 0; });
+            Items.RemoveAll(delegate(string it) { return it.StartsWith("@") && !Texto(it) && !Vazia(it) && Array.FindIndex(Specials, delegate(string[] sp) { return sp[0] == it; }) < 0; });
             KeyMods = I("ov.keymods", 3); KeyVk = I("ov.keyvk", (int)Keys.O);   // padrao: Ctrl+Shift+O
             FontName = Settings.Get("ov.font", "Segoe UI"); if (FontName.Length == 0) FontName = "Segoe UI";
             BoldVal = Settings.Get("ov.bold", "1") == "1"; Outline = Settings.Get("ov.outline", "1") == "1"; ValBox = Settings.Get("ov.valbox", "0") == "1"; LabCol = Cx(Settings.Get("ov.clab", "")); ValCol = Cx(Settings.Get("ov.cval", ""));
@@ -621,7 +731,17 @@ namespace BunoTunner
             }
             foreach (string e in Settings.Get("ov.names", "").Split(Sep, StringSplitOptions.RemoveEmptyEntries))
             {
-                int i = e.IndexOf("~=~"); if (i > 0 && e.Length > i + 3) Names[e.Substring(0, i)] = e.Substring(i + 3);
+                int i = e.IndexOf("~=~"); if (i > 0 && e.Length > i + 3) Names[e.Substring(0, i)] = Settings.Get("ov.cmd", "") == "1" ? e.Substring(i + 3) : OvTexto.Escapa(e.Substring(i + 3));
+            }
+            if (Settings.Get("ov.cmd", "") != "1")   // v1.75: daqui em diante "/n", "/s"... nos nomes sao comandos (os nomes antigos ja foram protegidos acima)
+            {
+                List<string> on = new List<string>(); foreach (KeyValuePair<string, string> kv in Names) on.Add(kv.Key + "~=~" + Util.SemSep(kv.Value));
+                Settings.Set("ov.names", string.Join("~|~", on.ToArray())); Settings.Set("ov.cmd", "1");
+            }
+            Sizes.Clear();
+            foreach (string e in Settings.Get("ov.sizes", "").Split(Sep, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int i = e.IndexOf("~=~"), v; if (i > 0 && int.TryParse(e.Substring(i + 3), out v) && v != 100) Sizes[e.Substring(0, i)] = Math.Max(OvTexto.Min, Math.Min(OvTexto.Max, v));
             }
         }
         public static void SetHdr(string layout, string t, string def)
@@ -632,7 +752,7 @@ namespace BunoTunner
         }
         public static void SetName(string key, string n) { if (string.IsNullOrEmpty(n)) Names.Remove(key); else Names[key] = n.Replace("~", "").Replace("\r", " ").Replace("\n", " "); Commit(); }
         // todas as chaves da configuracao (usadas para salvar, desfazer/refazer e exportar/importar)
-        static readonly string[] CfgKeys = { "ov.size", "ov.mode", "ov.op", "ov.lay", "ov.fx", "ov.fy", "ov.items", "ov.compact", "ov.colname", "ov.hot", "ov.cols", "ov.names", "ov.keymods", "ov.keyvk", "ov.ncols", "ov.graphs", "ov.hdrs", "ov.valbox", "ov.font", "ov.bold", "ov.outline", "ov.clab", "ov.cval" };
+        static readonly string[] CfgKeys = { "ov.size", "ov.mode", "ov.op", "ov.lay", "ov.fx", "ov.fy", "ov.items", "ov.compact", "ov.colname", "ov.hot", "ov.cols", "ov.names", "ov.keymods", "ov.keyvk", "ov.ncols", "ov.graphs", "ov.hdrs", "ov.valbox", "ov.font", "ov.bold", "ov.outline", "ov.clab", "ov.cval", "ov.sizes", "ov.cmd" };
         static List<KeyValuePair<string, string>> Dump()
         {
             List<KeyValuePair<string, string>> d = new List<KeyValuePair<string, string>>();
@@ -649,6 +769,8 @@ namespace BunoTunner
             d.Add(new KeyValuePair<string, string>("ov.ncols", string.Join("~|~", ncl.ToArray()))); d.Add(new KeyValuePair<string, string>("ov.graphs", string.Join("~|~", new List<string>(Graphs).ToArray())));
             List<string> hl2 = new List<string>(); foreach (KeyValuePair<string, string> kv in Hdrs) hl2.Add(kv.Key + "~=~" + kv.Value);
             d.Add(new KeyValuePair<string, string>("ov.hdrs", string.Join("~|~", hl2.ToArray())));
+            List<string> sl = new List<string>(); foreach (KeyValuePair<string, int> kv in Sizes) sl.Add(kv.Key + "~=~" + kv.Value);
+            d.Add(new KeyValuePair<string, string>("ov.sizes", string.Join("~|~", sl.ToArray()))); d.Add(new KeyValuePair<string, string>("ov.cmd", "1"));
             d.Add(new KeyValuePair<string, string>("ov.valbox", ValBox ? "1" : "0"));
             d.Add(new KeyValuePair<string, string>("ov.font", FontName)); d.Add(new KeyValuePair<string, string>("ov.bold", BoldVal ? "1" : "0")); d.Add(new KeyValuePair<string, string>("ov.outline", Outline ? "1" : "0"));
             d.Add(new KeyValuePair<string, string>("ov.clab", Hx(LabCol))); d.Add(new KeyValuePair<string, string>("ov.cval", Hx(ValCol)));
@@ -687,13 +809,13 @@ namespace BunoTunner
         {
             if (undo.Count == 0) return;
             redo.Push(lastSnap ?? Snap()); lastSnap = undo.Pop();
-            ApplyText(lastSnap); Save(); Notify(); Tick();
+            ApplyText(lastSnap); Ver++; Save(); Notify(); Tick();
         }
         public static void Redo()
         {
             if (redo.Count == 0) return;
             undo.Push(lastSnap ?? Snap()); lastSnap = redo.Pop();
-            ApplyText(lastSnap); Save(); Notify(); Tick();
+            ApplyText(lastSnap); Ver++; Save(); Notify(); Tick();
         }
         // v1.68 (F5): a 2a linha marca que os nomes dos sensores ja sao os da v1.68 (um .bto antigo e migrado ao importar)
         public static string Export() { StringBuilder sb = new StringBuilder(Instalacao.BtoCabecalho + "\n" + BoardFix.BtoMarca + "\n"); sb.Append(Snap()); return sb.ToString(); }
@@ -703,11 +825,12 @@ namespace BunoTunner
             Record();                                  // garante que o estado atual possa ser desfeito
             int n = 0; foreach (string line in text.Replace("\r", "").Split('\n')) { int i = line.IndexOf('='); if (i > 0 && Array.IndexOf(CfgKeys, line.Substring(0, i).Trim()) >= 0) n++; }
             if (n == 0) return 0;
+            if (("\n" + text).IndexOf("\nov.cmd=") < 0) { Settings.Set("ov.cmd", ""); Settings.Set("ov.sizes", ""); }   // v1.75: .bto de versao anterior: os nomes sao so texto
             ApplyText(text); Commit(); return n;
         }
         public static void ResetAll()
         {
-            Scale = 100; Opac = 85; Layout = 0; Mode = 0; Fx = 0; Fy = 0; Items = new List<string>(new string[] { "@FPS" }); Colors.Clear(); NameColors.Clear(); Graphs.Clear(); Hdrs.Clear(); Names.Clear();
+            Scale = 100; Opac = 85; Layout = 0; Mode = 0; Fx = 0; Fy = 0; Items = new List<string>(new string[] { "@FPS" }); Colors.Clear(); NameColors.Clear(); Graphs.Clear(); Hdrs.Clear(); Names.Clear(); Sizes.Clear();
             Compact = false; ColName = false; HotTemp = 80; FontName = "Segoe UI"; BoldVal = true; Outline = true; ValBox = false; LabCol = Color.Empty; ValCol = Color.Empty; Commit();
         }
         public static string KeyName()
@@ -789,7 +912,7 @@ namespace BunoTunner
         static bool RtssOsd(List<Row> rows)
         {
             int lw = 4, vw = 4;
-            foreach (Row r in rows) { lw = Math.Max(lw, Clean(r.Label).Length); vw = Math.Max(vw, Clean(r.Value).Length); }
+            foreach (Row r in rows) { if (r.Tx == null) lw = Math.Max(lw, Clean(r.Label).Length); else foreach (OvTexto.Linha l in r.Tx.L) lw = Math.Max(lw, Clean(l.Puro).Length); vw = Math.Max(vw, Clean(r.Value).Length); }
             List<Rtss.Graph> gs = new List<Rtss.Graph>(); List<int> gRow = new List<int>();
             int gwid = -(lw + vw + 2);   // largura do grafico em caracteres (negativo = em simbolos), igual a do texto
             for (int i = 0; i < rows.Count; i++)
@@ -816,6 +939,7 @@ namespace BunoTunner
                     Color vc = r.Hot ? Color.FromArgb(255, 70, 70) : (r.HasCol ? r.Col : (!ValCol.IsEmpty ? ValCol : Color.White));
                     Color lc = r.HasNCol ? r.NCol : (ColName && r.HasCol && !r.Hot) ? r.Col : (!LabCol.IsEmpty ? LabCol : Color.FromArgb(200, 200, 200));
                     string lab = Clean(r.Label), val = Clean(r.Value);
+                    if (r.Tx != null) { RivaTx(sb, r, lc, vc); int gt = gRow.IndexOf(i); if (gt >= 0 && tags[gt].Length > 0) sb.Append("<C=" + Hex(vc) + ">" + tags[gt] + "<C>\n"); continue; }
                     if (r.Key.StartsWith("@TXT")) { sb.Append("<C=" + Hex(lc) + ">" + (lab.Length > 0 ? lab : val) + "<C>\n"); continue; }
                     if (Compact) sb.Append("<C=" + Hex(vc) + ">" + val + "<C>");
                     else sb.Append("<A1><C=" + Hex(lc) + ">" + lab + "<C><A>" + (r.Tag != null ? "<S1><C=808080>" + r.Tag + "<C><S>" : "") + "<A0><C=" + Hex(vc) + ">" + val + "<C><A>");
@@ -825,6 +949,34 @@ namespace BunoTunner
                 }
                 return sb.ToString();
             }, gs);
+        }
+
+        // v1.75: linha em branco, linha nova e tamanhos nas tags do RivaTuner (o espaco segura a altura da linha vazia)
+        static string Tam(int z) { return "<S=" + (z < 100 ? "-" : "") + z + ">"; }   // negativo = letra menor apoiada na base da linha
+        static void RivaTx(StringBuilder sb, Row r, Color lc, Color vc)
+        {
+            bool tt = Texto(r.Key);
+            for (int k = 0; k < r.Tx.L.Count; k++)
+            {
+                OvTexto.Linha l = r.Tx.L[k];
+                if (l.Vazia && k != r.Tx.Val) { sb.Append(l.Sz == 100 ? " \n" : Tam(l.Sz) + " <S>\n"); continue; }
+                bool mostra = !Compact || tt;
+                if (!mostra && k != r.Tx.Val) continue;
+                if (mostra)
+                {
+                    if (!Compact && !tt) sb.Append("<A1>");
+                    foreach (OvTexto.Run u in l.R)
+                        sb.Append(u.Sz != 100 ? Tam(u.Sz) : "").Append("<C=" + Hex(u.C.IsEmpty ? (Compact ? vc : lc) : u.C) + ">").Append(Clean(u.T)).Append("<C>").Append(u.Sz != 100 ? "<S>" : "");
+                    if (!Compact && !tt) sb.Append("<A>");
+                }
+                if (k == r.Tx.Val && !tt)
+                {
+                    if (!Compact) sb.Append(r.Tag != null ? "<S1><C=808080>" + r.Tag + "<C><S>" : "").Append("<A0>");
+                    sb.Append(r.Tx.ValSz != 100 ? Tam(r.Tx.ValSz) : "").Append("<C=" + Hex(vc) + ">").Append(Clean(r.Value)).Append("<C>").Append(r.Tx.ValSz != 100 ? "<S>" : "");
+                    if (!Compact) sb.Append("<A>");
+                }
+                sb.Append("\n");
+            }
         }
 
         static void FtLine()
@@ -863,8 +1015,12 @@ namespace BunoTunner
             ApplyKey();
             Application.ApplicationExit += delegate { Rtss.ReleaseOsd(); FpsMon.Stop(); };
         }
-        public static void Commit() { Record(); Save(); Notify(); Tick(); }
+        public static int Ver;   // v1.75: muda a cada alteracao no menu: o overlay redesenha na hora (cores, fonte e layout demoravam ate 2 s)
+        public static void Commit() { Ver++; Record(); Save(); Notify(); Tick(); }
         public static void Notify() { ApplyKey(); if (StateChanged != null) StateChanged(); }
+        public static bool Preview;   // v1.75: "Show it on the screen now": o overlay normal aparece mesmo sem jogo, so com o menu aberto
+        public static Rectangle Area() { return win != null && !win.IsDisposed && win.Visible ? win.Bounds : Rectangle.Empty; }
+        public static void SetPreview(bool v, Screen sc) { Preview = v; if (sc != null) editScreen = sc; Tick(); }
         public static void SetEditing(bool v, Screen sc)
         {
             Editing = v; if (sc != null) editScreen = sc;
@@ -915,6 +1071,7 @@ namespace BunoTunner
         public static string LabelOf(string key)
         {
             if (key.StartsWith("@TXT")) return "Text";
+            if (Vazia(key)) return "Blank line";
             foreach (string[] sp in Specials) if (sp[0] == key) return sp[1];
             Sn s = Find(key);
             if (s != null) return LabelOf(s);
@@ -937,9 +1094,73 @@ namespace BunoTunner
             return r.L <= b.Left + 2 && r.T <= b.Top + 2 && r.R >= b.Right - 2 && r.B >= b.Bottom - 2;
         }
 
+        // v1.75: uma linha so, com o texto que esta sendo digitado, para a previa da janela de texto (nao mexe na lista nem nos graficos)
+        public static List<Row> Previa(string key, string nome)
+        {
+            List<string> it = Items; HashSet<string> gr = Graphs; string old; bool tem = Names.TryGetValue(key, out old);
+            try
+            {
+                Items = new List<string>(new string[] { key }); Graphs = new HashSet<string>();
+                if (nome.Trim().Length == 0) Names.Remove(key); else Names[key] = nome;
+                List<Row> l = Linhas(fpsGame, fpsVal, fpsApi); if (nome.Trim().Length == 0 && Texto(key)) l.Clear(); return l;
+            }
+            finally { Items = it; Graphs = gr; if (tem) Names[key] = old; else Names.Remove(key); }
+        }
+        // as linhas prontas para desenhar, na ordem da lista
+        static List<Row> Linhas(bool game, int fps, string api)
+        {
+            List<Row> rows = new List<Row>();
+            foreach (string k in Items)
+            {
+                Row r = new Row(); r.Key = k;
+                if (k == "@FPS") { r.Label = api ?? "FPS"; r.Value = game ? fps + " FPS" : "-- FPS"; }
+                else if (k == "@FT") { r.Label = "Frametime"; r.Value = ftOk ? ftCur.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; if (ftRtss && ftOk) r.Tag = "RTSS"; }
+                else if (k == "@FTA") { r.Label = "Average frametime"; r.Value = ftOk ? ftAvg.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; }
+                else if (k == "@L1") { r.Label = "1% low"; r.Value = ftOk ? Math.Round(ftL1) + " FPS" : "-- FPS"; }
+                else if (k == "@L01") { r.Label = "0.1% low"; r.Value = ftOk ? Math.Round(ftL01) + " FPS" : "-- FPS"; }
+                else if (Vazia(k)) { r.Label = r.Value = ""; r.Tx = new OvTexto(); OvTexto.Linha gl = new OvTexto.Linha(); int gz; gl.Sz = Sizes.TryGetValue(k, out gz) ? gz : 100; r.Tx.L.Add(gl); r.Tx.Val = -1; rows.Add(r); continue; }
+                else
+                {
+                    Sn s = Find(k); r.Label = LabelOf(k); r.Value = s != null ? ValueOf(s) : "-";
+                    r.Hot = HotTemp > 0 && s != null && s.Type == "Temperature" && s.Last.HasValue && s.Last.Value >= HotTemp;
+                }
+                string nm; bool temN = Names.TryGetValue(k, out nm); string orig = r.Label; if (temN) r.Label = nm;
+                int isz; if (!Sizes.TryGetValue(k, out isz)) isz = 100;
+                if (isz != 100 || (temN && OvTexto.Tem(nm)))
+                {
+                    if (temN) { r.Tx = OvTexto.Ler(nm, isz); if (r.Tx.Val < 0 && !Texto(k)) r.Tx = OvTexto.Ler(nm + " " + orig, isz); }
+                    else { r.Tx = new OvTexto(); OvTexto.Linha ul = new OvTexto.Linha(); ul.Sz = r.Tx.ValSz = isz; OvTexto.Run ur = new OvTexto.Run(); ur.T = r.Label; ur.Sz = isz; ul.R.Add(ur); r.Tx.L.Add(ul); }
+                    r.Label = r.Tx.Puro;
+                    if (r.Tx.Val < 0)   // so comandos: na linha de texto e tudo em branco; no sensor o valor fica na ultima linha
+                    {
+                        if (Texto(k)) { if (r.Tx.L.Count > 1) r.Tx.L.RemoveAt(r.Tx.L.Count - 1); r.Value = ""; rows.Add(r); continue; }
+                        r.Tx.Val = r.Tx.L.Count - 1;
+                    }
+                    r.Tx.L[r.Tx.Val].Sz = Math.Max(r.Tx.L[r.Tx.Val].Vazia ? 0 : r.Tx.L[r.Tx.Val].Sz, Texto(k) ? 0 : r.Tx.ValSz);
+                }
+                if (k.StartsWith("@TXT")) { string tx = r.Label; if (Compact) { r.Label = ""; r.Value = tx; } else r.Value = ""; }
+                Color cc; if (Colors.TryGetValue(k, out cc)) { r.HasCol = true; r.Col = cc; }
+                if (NameColors.TryGetValue(k, out cc)) { r.HasNCol = true; r.NCol = cc; }
+                if (Graphs.Contains(k) && !k.StartsWith("@TXT"))
+                {
+                    float? nv = null;
+                    if (k == "@FPS") { if (game) nv = fps; } else if (k == "@FT") { if (ftOk) nv = (float)ftCur; } else if (k == "@FTA") { if (ftOk) nv = (float)ftAvg; }
+                    else if (k == "@L1") { if (ftOk) nv = (float)ftL1; } else if (k == "@L01") { if (ftOk) nv = (float)ftL01; }
+                    else { Sn gs = Find(k); if (gs != null && gs.Last.HasValue) nv = gs.Conv(gs.Last.Value); }
+                    List<float> hl; if (!hist.TryGetValue(k, out hl)) { hl = new List<float>(); hist[k] = hl; }
+                    if (nv.HasValue && !Editing) { hl.Add(nv.Value); if (hl.Count > 90) hl.RemoveAt(0); }
+                    r.Hist = hl.Count > 1 ? hl.ToArray() : new float[2];
+                    // frametime: um ponto por quadro vindo direto do ETW (ultimos ~3 s, ate 360 quadros), nao uma amostra por atualizacao
+                    if (k == "@FT" && ftOk && !Editing) FtFill(r);
+                }
+                rows.Add(r);
+            }
+            return rows;
+        }
+
         static void Tick()
         {
-            if (!On && !Editing) { if (win != null && win.Visible) win.Hide(); Rtss.ReleaseOsd(); if (FpsMon.Running) FpsMon.Stop(); return; }
+            if (!On && !Editing && !Preview) { if (win != null && win.Visible) win.Hide(); Rtss.ReleaseOsd(); if (FpsMon.Running) FpsMon.Stop(); return; }
             if (!FpsMon.Running && (DateTime.UtcNow - lastTry).TotalSeconds > 10) { lastTry = DateTime.UtcNow; FpsMon.Start(); }
             // numeros e sensores no intervalo do menu Sensores; a linha do frametime tem o timer proprio (FtLine), continuo
             if (tm != null) tm.Interval = Math.Max(100, Math.Min(500, SensorHub.IntervalMs));
@@ -971,42 +1192,11 @@ namespace BunoTunner
                 if (ownRender && fpsGame && rh != null) fpsApi = rh.ApiName;   // o proprio render sabe qual API usa (o processo tambem carrega D3D11 por causa da interface)
             }
             int fps = fpsVal; string api = fpsApi; bool game = fpsGame;
-            if (Hidden && !Editing) { if (win != null && win.Visible) win.Hide(); Rtss.ReleaseOsd(); return; }
-            bool show = Editing || Mode == 2 || (game && (Mode == 1 || Covers(fg)));
+            if (Hidden && !Editing && !Preview) { if (win != null && win.Visible) win.Hide(); Rtss.ReleaseOsd(); return; }
+            bool show = Editing || Preview || Mode == 2 || (game && (Mode == 1 || Covers(fg)));
             if (!show) { if (win != null && win.Visible) win.Hide(); Rtss.ReleaseOsd(); return; }
-            Screen sc = Editing ? (editScreen ?? Screen.PrimaryScreen) : (game ? Screen.FromHandle(fg) : Screen.PrimaryScreen);
-            List<Row> rows = new List<Row>();
-            foreach (string k in Items)
-            {
-                Row r = new Row(); r.Key = k;
-                if (k == "@FPS") { r.Label = api ?? "FPS"; r.Value = game ? fps + " FPS" : "-- FPS"; }
-                else if (k == "@FT") { r.Label = "Frametime"; r.Value = ftOk ? ftCur.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; if (ftRtss && ftOk) r.Tag = "RTSS"; }
-                else if (k == "@FTA") { r.Label = "Average frametime"; r.Value = ftOk ? ftAvg.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : "-- ms"; }
-                else if (k == "@L1") { r.Label = "1% low"; r.Value = ftOk ? Math.Round(ftL1) + " FPS" : "-- FPS"; }
-                else if (k == "@L01") { r.Label = "0.1% low"; r.Value = ftOk ? Math.Round(ftL01) + " FPS" : "-- FPS"; }
-                else
-                {
-                    Sn s = Find(k); r.Label = LabelOf(k); r.Value = s != null ? ValueOf(s) : "-";
-                    r.Hot = HotTemp > 0 && s != null && s.Type == "Temperature" && s.Last.HasValue && s.Last.Value >= HotTemp;
-                }
-                string nm; if (Names.TryGetValue(k, out nm)) r.Label = nm;
-                if (k.StartsWith("@TXT")) { string tx = r.Label; if (Compact) { r.Label = ""; r.Value = tx; } else r.Value = ""; }
-                Color cc; if (Colors.TryGetValue(k, out cc)) { r.HasCol = true; r.Col = cc; }
-                if (NameColors.TryGetValue(k, out cc)) { r.HasNCol = true; r.NCol = cc; }
-                if (Graphs.Contains(k) && !k.StartsWith("@TXT"))
-                {
-                    float? nv = null;
-                    if (k == "@FPS") { if (game) nv = fps; } else if (k == "@FT") { if (ftOk) nv = (float)ftCur; } else if (k == "@FTA") { if (ftOk) nv = (float)ftAvg; }
-                    else if (k == "@L1") { if (ftOk) nv = (float)ftL1; } else if (k == "@L01") { if (ftOk) nv = (float)ftL01; }
-                    else { Sn gs = Find(k); if (gs != null && gs.Last.HasValue) nv = gs.Conv(gs.Last.Value); }
-                    List<float> hl; if (!hist.TryGetValue(k, out hl)) { hl = new List<float>(); hist[k] = hl; }
-                    if (nv.HasValue && !Editing) { hl.Add(nv.Value); if (hl.Count > 90) hl.RemoveAt(0); }
-                    r.Hist = hl.Count > 1 ? hl.ToArray() : new float[2];
-                    // frametime: um ponto por quadro vindo direto do ETW (ultimos ~3 s, ate 360 quadros), nao uma amostra por atualizacao
-                    if (k == "@FT" && ftOk && !Editing) FtFill(r);
-                }
-                rows.Add(r);
-            }
+            Screen sc = Editing || (Preview && !game) ? (editScreen ?? Screen.PrimaryScreen) : (game ? Screen.FromHandle(fg) : Screen.PrimaryScreen);
+            List<Row> rows = Linhas(game, fps, api);
             // tela cheia exclusiva: a janela do overlay nao aparece por cima do jogo. Com o RivaTuner aberto, o mesmo overlay
             // (mesma ordem, sensores, nomes e cores) vai para o RTSS desenhar dentro do jogo; o atalho liga/desliga igual
             if (game && !Editing && Rtss.ExclusiveFs() && RtssOsd(rows))
@@ -1182,18 +1372,75 @@ namespace BunoTunner
             if ((m.Msg == 0x7D || m.Msg == 0x47 || m.Msg == 0x18) && !edit && IsHandleCreated) ApplyClickThru();   // WM_STYLECHANGED, WM_WINDOWPOSCHANGED, WM_SHOWWINDOW
         }
 
+        string pedida;
         void Fonts()
         {
             string fam = Overlay.FontName; bool okf = false;
+            // v1.75: nada mudou: nao percorre todas as letras instaladas a cada atualizacao (2 a 10 vezes por segundo, no meio do jogo)
+            string pd = fam + "|" + scale + "|" + (Overlay.BoldVal ? 1 : 0); if (pd == pedida && fl != null) return;
+            pedida = pd;
             try { foreach (FontFamily ff in FontFamily.Families) if (ff.Name == fam) { okf = true; break; } } catch (Exception) { }
             if (!okf) fam = "Segoe UI";
             string k = fam + "|" + scale + "|" + (Overlay.BoldVal ? 1 : 0);
             if (k == fkey && fl != null) return;
             fkey = k; if (fl != null) { fl.Dispose(); fv.Dispose(); }
+            foreach (Font[] fx in porTam.Values) { fx[0].Dispose(); fx[1].Dispose(); } porTam.Clear();
             float sz = 9.5f * scale / 100f;
             try { fl = new Font(fam, sz, FontStyle.Regular); fv = new Font(fam, sz, Overlay.BoldVal ? FontStyle.Bold : FontStyle.Regular); }
             catch (Exception) { fl = new Font("Segoe UI", sz, FontStyle.Regular); fv = new Font("Segoe UI", sz, FontStyle.Bold); }
         }
+
+        // v1.75: letras de outros tamanhos (guardadas; trocadas junto com a fonte ou o tamanho geral). [0] = nome, [1] = valor
+        Dictionary<int, Font[]> porTam = new Dictionary<int, Font[]>();
+        Font Fn(int pct, bool val)
+        {
+            if (pct == 100) return val ? fv : fl;
+            Font[] f; if (!porTam.TryGetValue(pct, out f)) { float z = Math.Max(4f, fl.Size * pct / 100f); f = new Font[] { new Font(fl.FontFamily, z, fl.Style), new Font(fv.FontFamily, z, fv.Style) }; porTam[pct] = f; }
+            return f[val ? 1 : 0];
+        }
+        int AltL(OvTexto.Linha l, float s)
+        {
+            int h = l.Sz == 100 ? fl.Height + (int)(5 * s) : Fn(l.Sz, false).Height + Math.Max(1, (int)(5 * s * Math.Min(l.Sz, 100) / 100f));
+            return edit && l.Vazia ? Math.Max(h, (int)(12 * s)) : h;   // no "Edit on screen" da para pegar a linha em branco
+        }
+        // no modo Compact o nome do sensor nao aparece: sobram as linhas em branco e a do valor
+        int AltK(Overlay.Row x, int k, float s) { OvTexto.Linha l = x.Tx.L[k]; return Overlay.Compact && k != x.Tx.Val && !l.Vazia && !Overlay.Texto(x.Key) ? 0 : AltL(l, s); }
+        int AltTx(Overlay.Row x, float s) { int h = 0; for (int k = 0; k < x.Tx.L.Count; k++) h += AltK(x, k, s); return h; }
+        void Branco(Overlay.Row x, float s, out int cima, out int baixo)
+        {
+            cima = baixo = 0; if (x.Tx == null) return; int n = x.Tx.L.Count, a = 0, b = n - 1;
+            while (a < n && x.Tx.L[a].Vazia && a != x.Tx.Val) cima += AltK(x, a++, s);
+            while (b > a && x.Tx.L[b].Vazia && b != x.Tx.Val) baixo += AltK(x, b--, s);
+            if (x.Hist != null) baixo = 0;   // o grafico vem depois
+        }
+        float LargL(OvTexto.Linha l) { float w = 0; foreach (OvTexto.Run r in l.R) w += TW(r.T, Fn(r.Sz, false)); return w; }
+        // altura do topo da letra ate a linha de base (tamanhos diferentes na mesma linha ficam apoiados na mesma base)
+        static float Sobe(Font f) { FontFamily m = f.FontFamily; return f.GetHeight(96f) * m.GetCellAscent(f.Style) / Math.Max(1, m.GetLineSpacing(f.Style)) * (measDpi / 96f); }
+        static float measDpi { get { if (measG == null) TW("", SystemFonts.DefaultFont); return measG.DpiY; } }
+        static Rectangle NaBase(Rectangle lin, Font maior, Font f)
+        {
+            float hm = maior.GetHeight(measDpi), h = f.GetHeight(measDpi), b = lin.Top + (lin.Height - hm) / 2f + Sobe(maior);
+            return new Rectangle(lin.Left, (int)Math.Round(b - Sobe(f) + h / 2f) - (int)h, lin.Width, 2 * (int)h);   // com folga: no retangulo justo o Windows pode pular a linha inteira
+        }
+        void Trechos(Graphics g, OvTexto.Linha l, Rectangle r, Color c, bool val, bool thick)
+        {
+            float x = r.Left; Font mf = Fn(l.Sz, false);
+            foreach (OvTexto.Run u in l.R)
+            {
+                Font f = Fn(u.Sz, val); Rectangle b = NaBase(new Rectangle((int)Math.Round(x), r.Top, Math.Max(10, r.Right - (int)x), r.Height), mf, f);
+                DT(g, u.T, f, b, u.C.IsEmpty ? c : u.C, StringAlignment.Near, true, thick); x += TW(u.T, f);
+            }
+        }
+
+        // v1.75: o overlay desenhado num bitmap (previa), sem criar a janela
+        public Bitmap Foto(List<Overlay.Row> r, int sc, int op)
+        {
+            SetState(r, sc, op, new Rectangle(0, 0, 4000, 4000), false);
+            Bitmap b = new Bitmap(Math.Max(2, Width), Math.Max(2, Height), System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using (Graphics g = Graphics.FromImage(b)) Draw(g);
+            return b;
+        }
+        protected override void Dispose(bool d) { if (d) { if (fl != null) { fl.Dispose(); fv.Dispose(); fl = fv = null; } foreach (Font[] f in porTam.Values) { f[0].Dispose(); f[1].Dispose(); } porTam.Clear(); } base.Dispose(d); }
 
         public Overlay.Row RowOf(string key) { List<Overlay.Row> l = rows; if (l != null) foreach (Overlay.Row x in l) if (x.Key == key) return x; return null; }
         public void Repaint() { Render1(true); }
@@ -1206,6 +1453,13 @@ namespace BunoTunner
             int lw = 0, vw = 0;
             foreach (Overlay.Row x in r)
             {
+                if (x.Tx != null)
+                {
+                    bool tt = Overlay.Texto(x.Key);
+                    if (!Overlay.Compact || tt) foreach (OvTexto.Linha l in x.Tx.L) { int q = (int)Math.Ceiling(LargL(l)); if (Overlay.Compact) vw = Math.Max(vw, q); else lw = Math.Max(lw, q); }
+                    if (!tt) vw = Math.Max(vw, (int)Math.Ceiling(TW(x.Value, Fn(x.Tx.ValSz, true))));
+                    continue;
+                }
                 if (!Overlay.Compact) lw = Math.Max(lw, (int)Math.Ceiling(TW(x.Label, fl)));
                 vw = Math.Max(vw, (int)Math.Ceiling(TW(x.Value, fv)));
             }
@@ -1221,7 +1475,7 @@ namespace BunoTunner
             if (ed) { hdrR = new Rectangle(0, 0, w, (int)(22 * s)); y = hdrR.Height + (int)(4 * s); }
             else if (d.Hdr != null) { hdrH = fv.Height + (int)(4 * s); y += hdrH + (int)(3 * s); }
             rowR.Clear();
-            for (int i = 0; i < r.Count; i++) { int rhh = rh + (r[i].Hist != null ? (int)(34 * s) : 0); rowR.Add(new Rectangle(pad, y, w - pad * 2, rhh)); y += rhh; }
+            for (int i = 0; i < r.Count; i++) { int rhh = (r[i].Tx != null ? AltTx(r[i], s) : rh) + (r[i].Hist != null ? (int)(34 * s) : 0); rowR.Add(new Rectangle(pad, y, w - pad * 2, rhh)); y += rhh; }
             if (r.Count == 0) y += rh;
             if (ed)
             {
@@ -1242,10 +1496,11 @@ namespace BunoTunner
             if (!ed)
             {
                 StringBuilder sg = new StringBuilder(256);
-                sg.Append(Left).Append(',').Append(Top).Append(',').Append(Width).Append(',').Append(Height).Append(',').Append(sc).Append(',').Append(op).Append('|');
+                sg.Append(Overlay.Ver).Append(';').Append(Left).Append(',').Append(Top).Append(',').Append(Width).Append(',').Append(Height).Append(',').Append(sc).Append(',').Append(op).Append('|');
                 foreach (Overlay.Row x in r)
                 {
                     sg.Append(x.Key).Append('\x1F').Append(x.Label).Append('\x1F').Append(x.Value).Append('\x1F').Append(x.Hot ? 1 : 0).Append(x.HasCol ? x.Col.ToArgb() : 0).Append(',').Append(x.HasNCol ? x.NCol.ToArgb() : 0).Append(x.Tag);
+                    if (x.Tx != null) foreach (OvTexto.Linha l in x.Tx.L) { sg.Append('\x1D').Append(l.Sz); foreach (OvTexto.Run u in l.R) sg.Append('\x1F').Append(u.Sz).Append(',').Append(u.C.ToArgb()).Append(u.T); }
                     if (x.Hist != null && x.GSlots <= 1) { sg.Append('#').Append(x.Hist.Length); foreach (float v in x.Hist) sg.Append(',').Append(v.ToString("R", CultureInfo.InvariantCulture)); }
                     sg.Append('\x1E');
                 }
@@ -1546,11 +1801,18 @@ namespace BunoTunner
                 {
                     if (!d.Glow.IsEmpty) using (Pen gl = new Pen(Color.FromArgb(70, d.Glow), 5f)) g.DrawPath(gl, gp);
                     g.SetClip(gp);
+                    int zi = -1;
                     for (int i = 0; i < rowR.Count && i < rows.Count; i++)
                     {
-                        Rectangle rr = rowR[i];
-                        if (!d.Zebra.IsEmpty && (i & 1) == 1) using (SolidBrush zb = new SolidBrush(Sc(d.Zebra, bgAlpha))) g.FillRectangle(zb, 1, rr.Top, Width - 2, rr.Height);
-                        if (!d.Line.IsEmpty && i < rows.Count - 1) using (Pen lp = new Pen(Sc(d.Line, bgAlpha))) g.DrawLine(lp, rr.Left, rr.Bottom, rr.Right, rr.Bottom);
+                        int ac, ab; Branco(rows[i], s, out ac, out ab);   // v1.75: o que esta em branco fica limpo (sem faixa nem risco)
+                        if (rows[i].Tx != null && rows[i].Tx.Val < 0) { zi = -1; continue; }
+                        if (ac > 0) zi = -1;
+                        zi++;
+                        Rectangle rr = new Rectangle(rowR[i].Left, rowR[i].Top + ac, rowR[i].Width, rowR[i].Height - ac - ab);
+                        if (!d.Zebra.IsEmpty && (zi & 1) == 1) using (SolidBrush zb = new SolidBrush(Sc(d.Zebra, bgAlpha))) g.FillRectangle(zb, 1, rr.Top, Width - 2, rr.Height);
+                        int pc = 0, pb; if (i < rows.Count - 1) Branco(rows[i + 1], s, out pc, out pb);
+                        if (ab > 0) zi = -1;
+                        if (!d.Line.IsEmpty && i < rows.Count - 1 && ab == 0 && pc == 0) using (Pen lp = new Pen(Sc(d.Line, bgAlpha))) g.DrawLine(lp, rr.Left, rr.Bottom, rr.Right, rr.Bottom);
                     }
                     if (hdrH > 0 && d.Hdr != null)
                     {
@@ -1637,12 +1899,24 @@ namespace BunoTunner
             for (int i = 0; i < rows.Count && i < rowR.Count; i++)
             {
                 Rectangle rr = rowR[i], full = rowR[i]; Overlay.Row x = rows[i];
-                if (x.Hist != null) rr = new Rectangle(rr.X, rr.Y, rr.Width, fl.Height + (int)(5 * s));
+                if (x.Hist != null) rr = new Rectangle(rr.X, rr.Y, rr.Width, x.Tx != null ? AltTx(x, s) : fl.Height + (int)(5 * s));
                 if (edit)
                 {
                     using (Pen sp = new Pen(Color.FromArgb(60, 70, 80))) g.DrawLine(sp, rr.Left, rr.Bottom, rr.Right, rr.Bottom);
                     using (SolidBrush gb = new SolidBrush(cGrip))
                         for (int k = 0; k < 3; k++) g.FillRectangle(gb, rr.Left + 1, rr.Top + rr.Height / 2 - (int)(4 * s) + k * (int)(4 * s), (int)(8 * s), Math.Max(1, (int)(2 * s)));
+                }
+                Rectangle bloco = rr; Font fval = fv; OvTexto.Linha lval = null;
+                if (x.Tx != null)
+                {
+                    // v1.75: linha em branco / nome com comandos: a bolinha, a caixa e o valor ficam na linha do valor; as outras linhas so tem texto
+                    if (x.Tx.Val < 0)
+                    {
+                        if (edit) { Rectangle vz = new Rectangle(rr.Left + grip, rr.Top, rr.Width - grip, rr.Height); DT(g, "blank line", Fn(70, false), vz, Color.FromArgb(150, cLabel), StringAlignment.Center); }
+                        continue;
+                    }
+                    int yv = rr.Top; for (int k = 0; k < x.Tx.Val; k++) yv += AltK(x, k, s);
+                    lval = x.Tx.L[x.Tx.Val]; rr = new Rectangle(rr.Left, yv, rr.Width, AltL(lval, s)); fval = Fn(x.Tx.ValSz, true);
                 }
                 int dotW = (!Overlay.Compact && !d.Dot.IsEmpty) ? (int)(9 * s) : 0;
                 Rectangle lr = new Rectangle(rr.Left + grip + dotW, rr.Top, rr.Width - grip - dotW, rr.Height);
@@ -1656,7 +1930,7 @@ namespace BunoTunner
                 Rectangle vr = new Rectangle(lr.Left + (Overlay.Compact ? pp : 0), lr.Top, lr.Width - pp - (Overlay.Compact ? pp : 0), lr.Height);
                 if (pp > 0)
                 {
-                    int tw = (int)Math.Ceiling(TW(x.Value, fv));
+                    int tw = (int)Math.Ceiling(TW(x.Value, fval));
                     Rectangle pr = new Rectangle(Overlay.Compact ? lr.Left : lr.Right - pp * 2 - tw, rr.Top + 1, tw + pp * 2, Math.Max(4, rr.Height - 2));
                     using (GraphicsPath pg = Round(pr, Math.Min(pr.Height, 12)))
                     {
@@ -1666,20 +1940,30 @@ namespace BunoTunner
                 }
                 Color vc = x.Hot ? cHot : (x.HasCol ? x.Col : (!Overlay.ValCol.IsEmpty ? Overlay.ValCol : (d.Val.IsEmpty ? cValue : d.Val)));
                 Color lc = x.HasNCol ? x.NCol : (Overlay.ColName && x.HasCol && !x.Hot) ? x.Col : (!Overlay.LabCol.IsEmpty ? Overlay.LabCol : (d.Lab.IsEmpty ? cLabel : d.Lab));
-                if (!Overlay.Compact) DT(g, x.Label, fl, lr, lc, StringAlignment.Near);
+                if (x.Tx != null)
+                {
+                    bool tt = Overlay.Texto(x.Key);
+                    if (!Overlay.Compact || tt)
+                    {
+                        int yl = bloco.Top; Rectangle vtx = Overlay.Compact ? vr : lr;
+                        foreach (OvTexto.Linha l in x.Tx.L) { int hl = AltL(l, s); Trechos(g, l, new Rectangle(vtx.Left, yl, vtx.Width, hl), Overlay.Compact ? vc : lc, Overlay.Compact, Overlay.Compact && vbx); yl += hl; }
+                    }
+                    if (!tt) DT(g, x.Value, fval, NaBase(vr, Fn(lval.Sz, false), fval), vc, Overlay.Compact ? StringAlignment.Near : StringAlignment.Far, true, vbx);
+                }
+                else if (!Overlay.Compact) DT(g, x.Label, fl, lr, lc, StringAlignment.Near);
                 if (!Overlay.Compact && !string.IsNullOrEmpty(x.Tag))
                 {
                     // marca pequena da fonte do dado (ex.: "RTSS"), logo depois do rotulo
                     using (Font tf = new Font(fl.FontFamily, Math.Max(5f, fl.Size * 0.55f), FontStyle.Bold, fl.Unit))
                     {
-                        int tx = lr.Left + (int)TW(x.Label, fl) + Math.Max(2, (int)(3 * s));
+                        int tx = lr.Left + (int)(x.Tx != null ? LargL(lval) : TW(x.Label, fl)) + Math.Max(2, (int)(3 * s));
                         DT(g, x.Tag, tf, new Rectangle(tx, lr.Top, Math.Max(10, lr.Right - tx), lr.Height), Color.FromArgb(170, lc), StringAlignment.Near);
                     }
                 }
-                DT(g, x.Value, fv, vr, vc, Overlay.Compact ? StringAlignment.Near : StringAlignment.Far, true, vbx);
+                if (x.Tx == null) DT(g, x.Value, fv, vr, vc, Overlay.Compact ? StringAlignment.Near : StringAlignment.Far, true, vbx);
                 if (x.Hist != null)
                 {
-                    Rectangle gr = new Rectangle(full.Left + grip, rr.Bottom + 1, full.Width - grip, full.Bottom - rr.Bottom - (int)(4 * s));
+                    Rectangle gr = new Rectangle(full.Left + grip, bloco.Bottom + 1, full.Width - grip, full.Bottom - bloco.Bottom - (int)(4 * s));
                     if (x.GSlots > 1) { if (skipFt) { ftGR = gr; ftRow = x; ftCol = vc; ftSc = s; } else DrawLine(g, gr, x.Hist, x.GMax, x.GSlots, vc, s); }
                     else DrawGraph(g, gr, x.Hist, vc, s);
                 }
@@ -1748,6 +2032,77 @@ namespace BunoTunner
         }
     }
 
+    // v1.75: janela para escrever o nome ou a linha de texto, com os comandos a um clique e a previa no estilo escolhido
+    class OvTextoForm : XpForm
+    {
+        XpText tx = new XpText(); string Result, chave; Panel pv = new Panel(); OverlayForm of = new OverlayForm();
+        OvTextoForm(string title, string msg, string def, string key)
+        {
+            chave = key; Text = title; Size = new Size(560, 392); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; KeyPreview = true;
+            Panel p = new Panel(); p.Dock = DockStyle.Fill; Controls.Add(p);
+            UI.Lbl(p, msg, 12, 10);
+            tx.SetBounds(12, 30, 532, tx.Height); tx.Text = def; p.Controls.Add(tx);
+            UI.Btn(p, "New line  /n", 12, 60, 104, delegate { Poe("/n"); });
+            UI.Btn(p, "Small  /s", 120, 60, 84, delegate { Poe("/s"); });
+            UI.Btn(p, "Size  /s=80", 208, 60, 100, delegate { Poe("/s=80"); });
+            UI.Btn(p, "Color  /c=...", 312, 60, 108, delegate { using (ColorDialog cd = new ColorDialog()) { cd.FullOpen = true; cd.AnyColor = true; if (cd.ShowDialog(this) == DialogResult.OK) Poe("/c=" + (cd.Color.ToArgb() & 0xFFFFFF).ToString("X6")); } });
+            UI.Btn(p, "Normal  /r", 424, 60, 120, delegate { Poe("/r"); });
+            UI.Lbl(p, "/n at the start or at the end leaves a blank line before or after.", 12, 94, null, Xp.Dim);
+            UI.Lbl(p, "/s, /s= and /c= apply from that point on, until /r. Leave a space around each command.", 12, 111, null, Xp.Dim);
+            UI.Lbl(p, "RivaTuner tags also work: \\n  <S=80>  <C=FF0000>.  To write /n as normal text, type //n.", 12, 128, null, Xp.Dim);
+            pv.SetBounds(12, 152, 532, 164); pv.BackColor = Color.FromArgb(62, 74, 66); UI.DoubleBuffer(pv); p.Controls.Add(pv);
+            pv.Paint += delegate(object o, PaintEventArgs e)
+            {
+                try
+                {
+                    List<Overlay.Row> r = Overlay.Previa(chave, Util.SemSep(tx.Text)); if (r.Count == 0) return;
+                    using (Bitmap b = of.Foto(r, Overlay.Scale, Overlay.Opac)) e.Graphics.DrawImageUnscaled(b, Math.Max(4, (pv.Width - b.Width) / 2), Math.Max(4, (pv.Height - b.Height) / 2));
+                }
+                catch (Exception) { }
+            };
+            UI.Btn(p, "OK", 374, 326, 82, delegate { Fim(); }); UI.Btn(p, "Cancel", 462, 326, 82, delegate { Close(); });
+            tx.Box.TextChanged += delegate { pv.Invalidate(); };
+            tx.Box.KeyDown += delegate(object o, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (e.Shift) Poe("/n"); else Fim(); }
+                else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; Close(); }
+            };
+            Shown += delegate { tx.Box.Focus(); if (OvTexto.Tem(def)) tx.Box.SelectionStart = tx.Text.Length; else tx.Box.SelectAll(); };
+            FormClosed += delegate { of.Dispose(); };
+        }
+        // poe o comando onde esta o cursor, com os espacos em volta; com um trecho marcado, tamanho e cor valem so para ele
+        void Poe(string c)
+        {
+            string t = tx.Text; int a = tx.Box.SelectionStart, n = tx.Box.SelectionLength; if (n == t.Length) { a = n == 0 ? 0 : (c == "/n" ? t.Length : 0); if (c != "/n") n = 0; else n = 0; }
+            string mid = t.Substring(a, n), antes = t.Substring(0, a), dep = t.Substring(a + n);
+            string x = (antes.Length > 0 && !char.IsWhiteSpace(antes[antes.Length - 1]) ? " " : "") + c + " ";
+            if (mid.Length > 0) x += mid.Trim() + (c == "/n" || c == "/r" || dep.Trim().Length == 0 ? "" : " /r") + (dep.Length > 0 && !char.IsWhiteSpace(dep[0]) ? " " : "");
+            else dep = dep.TrimStart();
+            tx.Text = antes + x + dep; tx.Box.Focus(); tx.Box.SelectionStart = (antes + x).Length; tx.Box.SelectionLength = 0;
+        }
+        void Fim() { Result = tx.Text.Trim(); DialogResult = DialogResult.OK; Close(); }
+        public static string Ask(IWin32Window owner, string title, string msg, string def, string key)
+        {
+            using (OvTextoForm f = new OvTextoForm(title, msg, def, key)) return f.ShowDialog(owner) == DialogResult.OK ? f.Result : null;
+        }
+    }
+
+    class OrdList : ListBox
+    {
+        // varios itens marcados: clicar num deles nao desmarca os outros (permite arrastar todos); solta sem arrastar = fica so o clicado
+        public int Pend = -1;
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x201 && SelectedIndices.Count > 1 && Control.ModifierKeys == Keys.None)
+            {
+                Point p = new Point((short)((long)m.LParam & 0xFFFF), (short)(((long)m.LParam >> 16) & 0xFFFF)); int i = IndexFromPoint(p);
+                if (i >= 0 && i < Items.Count && GetSelected(i)) { Focus(); Pend = i; OnMouseDown(new MouseEventArgs(MouseButtons.Left, 1, p.X, p.Y, 0)); return; }
+            }
+            if (m.Msg == 0x202 && Pend >= 0) { int i = Pend; Pend = -1; if (i < Items.Count) { ClearSelected(); SelectedIndex = i; } }
+            base.WndProc(ref m);
+        }
+    }
+
     class OverlayConfigForm : XpForm
     {
         static OverlayConfigForm inst;
@@ -1757,7 +2112,7 @@ namespace BunoTunner
             inst = new OverlayConfigForm(); inst.Show(owner);
         }
 
-        XpText txHdr; XpOption chkValBox, chkOn, chkCompact, chkColName, chkBold, chkOut; ComboBox cbFont; ComboBox cbMode, cbSize, cbOp, cbLay, cbHot, cbGrp; XpText txSearch; ListView lvAv; ListBox lbSel; XpButton btnEdit, btnKey; Timer tm = new Timer(); bool capturing;
+        XpText txHdr; XpOption chkValBox, chkOn, chkCompact, chkColName, chkBold, chkOut; ComboBox cbFont; ComboBox cbMode, cbSize, cbOp, cbLay, cbHot, cbGrp; XpText txSearch; ListView lvAv; OrdList lbSel; XpButton btnEdit, btnKey, btnUndo, btnRedo, tCol, tRen, tUp, tDn, tMore; XpOption tGr, chkPrev; ComboBox tSz; ToolTip tip = new ToolTip(); ContextMenuStrip cmSel; Timer tm = new Timer(); bool capturing;
         int dropIdx = -1, downIdx = -1; Point downPt; bool building;
         static int[] Seq(int a, int b) { List<int> l = new List<int>(); for (int v = a; v <= b; v += 5) l.Add(v); return l.ToArray(); }
         static readonly int[] Sizes = Seq(50, 200), Ops = Seq(50, 100);
@@ -1765,65 +2120,86 @@ namespace BunoTunner
         public OverlayConfigForm()
         {
             Text = "In-game overlay";
-            Size = new Size(796, 616); KeyPreview = true;
+            // v1.75: um pouco maior; tudo continua no mesmo lugar, com as ferramentas do item em cima da lista da direita
+            Size = new Size(900, 690); KeyPreview = true;
             Panel body = new Panel(); body.Dock = DockStyle.Fill; Controls.Add(body);
 
-            chkOn = UI.Opt(body, "Enable overlay", 8, 8, 91, false);
-            cbMode = Combo(body, 100, 5, 128); cbMode.DropDownWidth = 340;
-            UI.Lbl(body, "Size:", 300, 9); cbSize = Combo(body, 362, 5, 70);
+            chkOn = UI.Opt(body, "Enable overlay", 8, 8, 116, false);
+            cbMode = Combo(body, 128, 5, 240); cbMode.DropDownWidth = 340;
+            UI.Lbl(body, "Size:", 384, 9); cbSize = Combo(body, 416, 5, 64);
             foreach (int v in Sizes) cbSize.Items.Add(v + "%");
-            UI.Lbl(body, "Opacity:", 450, 9); cbOp = Combo(body, 520, 5, 70);
+            UI.Lbl(body, "Opacity:", 494, 9); cbOp = Combo(body, 544, 5, 64);
             foreach (int v in Ops) cbOp.Items.Add(v + "%");
-            UI.Lbl(body, "Layout:", 600, 9); cbLay = Combo(body, 650, 5, 126); cbLay.DropDownWidth = 230;
+            UI.Lbl(body, "Layout:", 624, 9); cbLay = Combo(body, 670, 5, 214); cbLay.DropDownWidth = 230;
             foreach (OverlayForm.LD x in OverlayForm.Layouts) cbLay.Items.Add(x.Name);
             cbLay.MaxDropDownItems = 30;
-                        cbMode.Items.Add("Only in games (fullscreen or borderless)");
+            cbMode.Items.Add("Only in games (fullscreen or borderless)");
             cbMode.Items.Add("In any program that renders with DirectX");
             cbMode.Items.Add("Always (for testing)");
             UI.Lbl(body, "Hotkey:", 8, 41);
-            btnKey = UI.Btn(body, "", 54, 36, 203, delegate { capturing = true; keyNote = null; Overlay.PauseKey(true); KeyLabel(); });
+            btnKey = UI.Btn(body, "", 128, 36, 240, delegate { capturing = true; keyNote = null; Overlay.PauseKey(true); KeyLabel(); });
             // v1.71: desistiu clicando em outro lugar (antes a proxima tecla digitada virava o atalho)
             btnKey.LostFocus += delegate { if (capturing) { capturing = false; Overlay.PauseKey(false); KeyLabel(); } };
             KeyLabel();
-            UI.Lbl(body, "Header title:", 276, 41); txHdr = UI.Txt(body, 372, 36, 190, "");
-            chkValBox = UI.Opt(body, "Value outline", 572, 38, 200, false);
+            UI.Lbl(body, "Header title:", 384, 41); txHdr = UI.Txt(body, 460, 38, 148, "");
+            chkValBox = UI.Opt(body, "Value outline", 670, 39, 130, false);
             txHdr.Box.MaxLength = 24;
 
-            UI.Lbl(body, "Available sensors  (double-click or drag to the right)", 8, 72, Xp.UiBold);
-            txSearch = UI.Txt(body, 8, 94, 220, "");
-            cbGrp = Combo(body, 234, 94, 146);
-            lvAv = new XpList(); lvAv.SetBounds(8, 124, 372, 332); lvAv.View = View.Details; lvAv.FullRowSelect = true; lvAv.HideSelection = false; lvAv.GridLines = true;
-            lvAv.Columns.Add("Sensor", 190); lvAv.Columns.Add("Group", 100); lvAv.Columns.Add("Value", 62);
+            UI.Lbl(body, "Available sensors  (double-click or drag to the right)", 8, 70, Xp.UiBold);
+            UI.Lbl(body, "Search:", 8, 95);
+            txSearch = UI.Txt(body, 56, 92, 172, "");
+            cbGrp = Combo(body, 234, 90, 154);
+            lvAv = new XpList(); lvAv.SetBounds(8, 120, 380, 400); lvAv.View = View.Details; lvAv.FullRowSelect = true; lvAv.HideSelection = false; lvAv.GridLines = true;
+            lvAv.Columns.Add("Sensor", 196); lvAv.Columns.Add("Group", 88); lvAv.Columns.Add("Value", 74);
             lvAv.BackColor = Xp.EditBg; lvAv.Font = Xp.Ui; lvAv.AllowDrop = true; UI.DoubleBuffer(lvAv);
             body.Controls.Add(lvAv);
 
-            UI.Btn(body, "+", 388, 250, 34, delegate { AddSel(); });
-            UI.Btn(body, "-", 388, 280, 34, delegate { RemSel(); });
-            UI.Btn(body, "+T", 388, 320, 34, delegate { AddText(); });
+            tip.SetToolTip(UI.Btn(body, "+", 396, 236, 48, delegate { AddSel(); }), "Add the selected sensors to the overlay");
+            tip.SetToolTip(UI.Btn(body, "-", 396, 266, 48, delegate { RemSel(); }), "Remove the selected items from the overlay (Del)");
+            tip.SetToolTip(UI.Btn(body, "+T", 396, 306, 48, delegate { AddText(); }), "Add a text line below the selected item");
+            tip.SetToolTip(UI.Btn(body, "+Blank", 396, 336, 48, delegate { AddBlank(); }), "Add a blank line below the selected item");
 
-            UI.Lbl(body, "Order in the overlay  (drag or Ctrl+Up/Down)", 430, 72, Xp.UiBold);
-            lbSel = new ListBox(); lbSel.SetBounds(430, 94, 346, 362); lbSel.DrawMode = DrawMode.OwnerDrawFixed; lbSel.ItemHeight = 24; lbSel.IntegralHeight = false;
+            UI.Lbl(body, "Order in the overlay  (drag or Ctrl+Up/Down)", 452, 70, Xp.UiBold);
+            // ferramentas do item selecionado
+            tCol = UI.Btn(body, "Color...", 452, 90, 58, delegate { PickColor(); });
+            tRen = UI.Btn(body, "Rename...", 514, 90, 70, delegate { RenameSel(); });
+            tGr = UI.Opt(body, "Graph", 590, 93, 64, false);
+            UI.Lbl(body, "Line:", 660, 95); tSz = Combo(body, 690, 91, 58); foreach (int v in LineSz) tSz.Items.Add(v + "%");
+            tUp = UI.Btn(body, "Up", 754, 90, 34, delegate { MoveSel(-1); });
+            tDn = UI.Btn(body, "Down", 792, 90, 42, delegate { MoveSel(1); });
+            tMore = UI.Btn(body, "More", 838, 90, 46, delegate { cmSel.Show(tMore, new Point(0, tMore.Height)); });
+            tip.SetToolTip(tSz, "Size of the selected lines only (blank line: its height). The Size box at the top changes the whole overlay.");
+            tip.SetToolTip(tMore, "Unit of measure, same color for all, reset... (same menu as right-click)");
+            lbSel = new OrdList(); lbSel.SetBounds(452, 120, 432, 400); lbSel.DrawMode = DrawMode.OwnerDrawFixed; lbSel.ItemHeight = 24; lbSel.IntegralHeight = false; lbSel.SelectionMode = SelectionMode.MultiExtended;
             lbSel.BackColor = Xp.EditBg; lbSel.Font = Xp.Ui; lbSel.AllowDrop = true; UI.DoubleBuffer(lbSel);
             body.Controls.Add(lbSel);
 
-            // ferramentas do item selecionado (lista da direita)
+            UI.Lbl(body, "Double-click adds or removes. Green = already in the overlay.", 8, 523, null, Xp.Dim);
+            UI.Lbl(body, "Ctrl/Shift+click: select several.  Del: remove.  F2: rename.  Double-click: color.", 452, 523, null, Xp.Dim);
+            UI.Lbl(body, "Drag an item back to this list to remove it.", 8, 540, null, Xp.Dim);
+            UI.Lbl(body, "In a name or text:  /n = new line   /s = smaller   /c=FF0000 = color", 452, 540, null, Xp.Dim);
 
-            UI.Btn(body, "Restore defaults", 257, 470, 117, delegate
+            btnUndo = UI.Btn(body, "Undo", 8, 558, 62, delegate { Overlay.Undo(); }); btnRedo = UI.Btn(body, "Redo", 74, 558, 62, delegate { Overlay.Redo(); });
+            tip.SetToolTip(btnUndo, "Ctrl+Z"); tip.SetToolTip(btnRedo, "Ctrl+Y");
+            UI.Btn(body, "Restore defaults", 266, 558, 122, delegate
             {
                 if (MessageBox.Show(this, "Restore all overlay options (items, colors, names, size, opacity...) to the defaults?\nYou can undo with Ctrl+Z.", "In-game overlay", MessageBoxButtons.YesNo) == DialogResult.Yes) Overlay.ResetAll();
             });
-            btnEdit = UI.Btn(body, "Edit on screen", 27, 498, 125, delegate { Overlay.SetEditing(!Overlay.Editing, Screen.FromControl(this)); });
-            UI.Btn(body, "Export...", 156, 498, 104, delegate { DoExport(); });
-            UI.Btn(body, "Import...", 264, 498, 110, delegate { DoImport(); });
+            btnEdit = UI.Btn(body, "Edit on screen", 8, 588, 128, delegate { Overlay.SetEditing(!Overlay.Editing, Screen.FromControl(this)); });
+            UI.Btn(body, "Export...", 140, 588, 122, delegate { DoExport(); });
+            UI.Btn(body, "Import...", 266, 588, 122, delegate { DoImport(); });
+            chkPrev = UI.Opt(body, "Show it on the screen now (preview)", 8, 620, 254, false);
+            tip.SetToolTip(chkPrev, "Only while this window is open, without a game. It doesn't change \"Enable overlay\".");
+            chkPrev.CheckedChanged += delegate { Overlay.SetPreview(chkPrev.Checked, Screen.FromControl(this)); if (chkPrev.Checked) SaiDaFrente(); };
 
-            UI.Lbl(body, "Red temperature from:", 430, 472);
-            cbHot = Combo(body, 628, 467, 90);
+            UI.Lbl(body, "Red temperature from:", 452, 563);
+            cbHot = Combo(body, 584, 559, 80);
             cbHot.Items.Add("Off"); for (int t = 70; t <= 95; t += 5) cbHot.Items.Add(t + " °C");
 
-            UI.Lbl(body, "Font:", 430, 499); cbFont = Combo(body, 477, 494, 150); cbFont.DropDownWidth = 260; cbFont.MaxDropDownItems = 20;
+            UI.Lbl(body, "Font:", 452, 593); cbFont = Combo(body, 488, 589, 176); cbFont.DropDownWidth = 260; cbFont.MaxDropDownItems = 20;
             { List<string> fn = new List<string>(); foreach (FontFamily ff in FontFamily.Families) fn.Add(ff.Name); fn.Sort(StringComparer.CurrentCultureIgnoreCase); foreach (string f in fn) cbFont.Items.Add(f); }
-            chkBold = UI.Opt(body, "Bold values", 640, 496, 150, false); chkOut = UI.Opt(body, "Black outline", 640, 518, 150, false);
-            chkCompact = UI.Opt(body, "Compact", 640, 541, 150, false);
+            chkBold = UI.Opt(body, "Bold values", 690, 562, 130, false); chkOut = UI.Opt(body, "Black outline", 690, 591, 130, false);
+            chkCompact = UI.Opt(body, "Compact", 690, 620, 130, false);
             chkColName = UI.Opt(body, "Also apply the color to the name", 8, 535, 230, false); chkColName.Visible = false;   // substituido pela cor do nome por item (clique direito > Cor)
 
             building = true;
@@ -1846,6 +2222,7 @@ namespace BunoTunner
             ContextMenuStrip cma = new ContextMenuStrip();
             cma.Items.Add("Add to overlay", null, delegate { AddSel(); });
             cma.Items.Add("Add text line...", null, delegate { AddText(); });
+            cma.Items.Add("Add blank line", null, delegate { AddBlank(); });
             cma.Items.Add("Add all search results", null, delegate { foreach (ListViewItem it in lvAv.Items) { string k = (string)it.Tag; if (!Overlay.Items.Contains(k)) Overlay.Items.Add(k); } Overlay.Commit(); });
             ToolStripMenuItem miUa = new ToolStripMenuItem("Unit of measure"), miUaAll = new ToolStripMenuItem("Unit of measure (all of this type)");
             cma.Items.Add(new ToolStripSeparator()); cma.Items.Add(miUa); cma.Items.Add(miUaAll);
@@ -1888,26 +2265,28 @@ namespace BunoTunner
                 Overlay.Commit();
             };
             lbSel.DrawItem += DrawSel;
-            ContextMenuStrip cm = new ContextMenuStrip();
-            cm.Items.Add("Color...", null, delegate { PickColor(); });
-            cm.Items.Add("Rename...", null, delegate { RenameSel(); });
-            cm.Items.Add("Apply this color to all items", null, delegate
+            ContextMenuStrip cm = new ContextMenuStrip(); cmSel = cm; lbSel.SelectedIndexChanged += delegate { if (!building) SyncTools(); };
+            ToolStripItem miCo = cm.Items.Add("Color...", null, delegate { PickColor(); });
+            ToolStripItem miRe = cm.Items.Add("Rename...", null, delegate { RenameSel(); });
+            ToolStripItem miAl = cm.Items.Add("Apply this color to all items", null, delegate
             {
-                int i = SelIdx(); Color c; if (i < 0 || !Overlay.Colors.TryGetValue(Overlay.Items[i], out c)) { MessageBox.Show(this, "First set a color for the selected item.", "In-game overlay"); return; }
-                foreach (string k in Overlay.Items) Overlay.Colors[k] = c; Overlay.Commit();
+                int i = SelIdx(); Color c; if (i < 0 || !(Overlay.Texto(Overlay.Items[i]) ? Overlay.NameColors : Overlay.Colors).TryGetValue(Overlay.Items[i], out c)) { MessageBox.Show(this, "First set a color for the selected item.", "In-game overlay"); return; }
+                foreach (string k in Overlay.Items) if (!Overlay.Vazia(k)) Overlay.Colors[k] = c; Overlay.Commit();
             });
-            cm.Items.Add("Reset color and name", null, delegate { ResetSel(); });
+            cm.Items.Add("Reset color, name and size", null, delegate { ResetSel(); });
             ToolStripMenuItem miGr = new ToolStripMenuItem("Graph");
             miGr.Click += delegate { ToggleGraph(); };
             cm.Items.Add(miGr);
+            cm.Items.Add("Add text line below...", null, delegate { AddText(); });
+            cm.Items.Add("Add blank line below", null, delegate { AddBlank(); });
             cm.Items.Add(new ToolStripSeparator());
             ToolStripMenuItem miUs = new ToolStripMenuItem("Unit of measure"), miUsAll = new ToolStripMenuItem("Unit of measure (all of this type)");
             cm.Items.Add(miUs); cm.Items.Add(miUsAll);
             cm.Opening += delegate
             {
-                { int gi = SelIdx(); miGr.Checked = gi >= 0 && gi < Overlay.Items.Count && Overlay.Graphs.Contains(Overlay.Items[gi]); }
-                List<Sn> us = new List<Sn>(); int ui = SelIdx();
-                if (ui >= 0 && ui < Overlay.Items.Count) { Sn x = Overlay.Find(Overlay.Items[ui]); if (x != null) us.Add(x); }
+                SyncTools(); miCo.Enabled = tCol.Enabled; miRe.Enabled = tRen.Enabled; miGr.Enabled = tGr.Enabled; miGr.Checked = tGr.Checked;   // iguais aos botoes de cima da lista
+                miAl.Enabled = tRen.Enabled;
+                List<Sn> us = new List<Sn>(); foreach (string uk in SelKeys()) { Sn x = Overlay.Find(uk); if (x != null) us.Add(x); }   // todos os marcados
                 Sn.FillUnitMenu(miUs, us, false, delegate { Overlay.Commit(); }); Sn.FillUnitMenu(miUsAll, us, true, delegate { Overlay.Commit(); });
             };
             cm.Items.Add(new ToolStripSeparator());
@@ -1915,14 +2294,15 @@ namespace BunoTunner
             lbSel.MouseDown += delegate(object o, MouseEventArgs e)
             {
                 downIdx = lbSel.IndexFromPoint(e.Location); downPt = e.Location;
-                if (e.Button == MouseButtons.Right && downIdx >= 0) { lbSel.SelectedIndex = downIdx; cm.Show(lbSel, e.Location); downIdx = -1; }
+                if (e.Button == MouseButtons.Right && downIdx >= 0) { if (!lbSel.GetSelected(downIdx)) { lbSel.ClearSelected(); lbSel.SelectedIndex = downIdx; } cm.Show(lbSel, e.Location); downIdx = -1; }
             };
             lbSel.MouseMove += delegate(object o, MouseEventArgs e)
             {
                 if (e.Button != MouseButtons.Left || downIdx < 0 || downIdx >= Overlay.Items.Count) return;
                 if (Math.Abs(e.X - downPt.X) + Math.Abs(e.Y - downPt.Y) < 6) return;
-                int d = downIdx; downIdx = -1;
-                lbSel.DoDragDrop(new DataObject("buno.ovkey", Overlay.Items[d]), DragDropEffects.Move | DragDropEffects.Copy);
+                int d = downIdx; downIdx = -1; lbSel.Pend = -1;
+                if (!lbSel.GetSelected(d)) { lbSel.ClearSelected(); lbSel.SelectedIndex = d; }
+                lbSel.DoDragDrop(new DataObject("buno.ovkey", string.Join("\n", SelKeys().ToArray())), DragDropEffects.Move | DragDropEffects.Copy);
                 dropIdx = -1; lbSel.Invalidate();
             };
             lbSel.DragEnter += delegate(object o, DragEventArgs e) { e.Effect = e.Data.GetDataPresent("buno.ovkey") ? DragDropEffects.Move : DragDropEffects.None; };
@@ -1930,7 +2310,9 @@ namespace BunoTunner
             {
                 if (!e.Data.GetDataPresent("buno.ovkey")) return;
                 e.Effect = (e.AllowedEffect & DragDropEffects.Move) != 0 ? DragDropEffects.Move : DragDropEffects.Copy;
-                dropIdx = DropIndex(lbSel.PointToClient(new Point(e.X, e.Y))); lbSel.Invalidate();
+                Point dp = lbSel.PointToClient(new Point(e.X, e.Y));
+                if ((DateTime.UtcNow - lastScr).TotalMilliseconds > 70) { lastScr = DateTime.UtcNow; if (dp.Y < 18 && lbSel.TopIndex > 0) lbSel.TopIndex--; else if (dp.Y > lbSel.ClientSize.Height - 18) lbSel.TopIndex++; }
+                dropIdx = DropIndex(dp); lbSel.Invalidate();
             };
             lbSel.DragLeave += delegate { dropIdx = -1; lbSel.Invalidate(); };
             lbSel.DragDrop += delegate(object o, DragEventArgs e)
@@ -1950,12 +2332,16 @@ namespace BunoTunner
             lbSel.KeyDown += delegate(object o, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Delete) { RemSel(); e.Handled = true; }
+                else if (e.KeyCode == Keys.F2) { RenameSel(); e.Handled = true; }
+                else if (e.Control && e.KeyCode == Keys.A) { for (int i = 0; i < lbSel.Items.Count; i++) lbSel.SetSelected(i, true); e.Handled = true; e.SuppressKeyPress = true; }
                 else if (e.Control && (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down)) { MoveSel(e.KeyCode == Keys.Up ? -1 : 1); e.Handled = true; e.SuppressKeyPress = true; }   // v1.59: Ctrl+Cima/Baixo muda a ordem
             };
             lbSel.DoubleClick += delegate { PickColor(); };
 
+            tGr.CheckedChanged += delegate { if (!building) ToggleGraph(); };
+            tSz.SelectedIndexChanged += delegate { if (!building && tSz.SelectedIndex >= 0) SetLineSize(LineSz[tSz.SelectedIndex]); };
             Overlay.StateChanged += OnState;
-            FormClosed += delegate { Overlay.StateChanged -= OnState; tm.Stop(); Overlay.PauseKey(false); if (Overlay.Editing) Overlay.SetEditing(false, null); };
+            FormClosed += delegate { Overlay.StateChanged -= OnState; if (Overlay.Preview) Overlay.SetPreview(false, null); tm.Stop(); Overlay.PauseKey(false); if (Overlay.Editing) Overlay.SetEditing(false, null); };
             tm.Interval = 1000; tm.Tick += delegate { RefreshValues(); }; tm.Start();
             OnState();
         }
@@ -1990,6 +2376,7 @@ namespace BunoTunner
             if (keyData == Keys.Escape)
             {
                 ComboBox open = ActiveControl as ComboBox;
+                if (txSearch.Box.Focused && txSearch.Text.Length > 0) { txSearch.Text = ""; return true; }   // v1.75: na busca, o 1o Esc limpa
                 if (open == null || !open.DroppedDown) { Close(); return true; }
             }
             return base.ProcessCmdKey(ref msg, keyData);
@@ -2056,9 +2443,11 @@ namespace BunoTunner
         void PickColor()
         {
             if (!NeedSel()) return;
-            int ch = ChoiceForm.Ask(this, "Color", "Which color do you want to change?", new string[] { "Name color", "Value color", "All" });
+            bool soTx = true, soVz = true; foreach (string x in SelKeys()) { if (!Overlay.Vazia(x)) { soVz = false; if (!Overlay.Texto(x)) soTx = false; } }
+            if (soVz) return;
+            int ch = soTx ? 2 : ChoiceForm.Ask(this, "Color", "Which color do you want to change?", new string[] { "Name color", "Value color", "All" });
             if (ch < 0) return;
-            string k = Overlay.Items[SelIdx()]; Color cur; bool hasCur = ch == 0 ? Overlay.NameColors.TryGetValue(k, out cur) : Overlay.Colors.TryGetValue(k, out cur);
+            string k = Overlay.Items[SelIdx()]; Color cur; bool hasCur = ch == 0 || soTx ? Overlay.NameColors.TryGetValue(k, out cur) : Overlay.Colors.TryGetValue(k, out cur);
             if (!hasCur) cur = ch == 0 ? Color.FromArgb(165, 171, 184) : Color.FromArgb(240, 242, 246);
             using (ColorDialog cd = new ColorDialog())
             {
@@ -2073,33 +2462,45 @@ namespace BunoTunner
                 Overlay.Commit();
             }
         }
+        static bool PodeGraf(string k) { return !Overlay.Texto(k) && !Overlay.Vazia(k); }
+        // a previa fica por cima de tudo: se cobrir este menu, ele vai para o lado (quando cabe na tela)
+        void SaiDaFrente()
+        {
+            Rectangle o = Overlay.Area(); if (o.IsEmpty || !o.IntersectsWith(Bounds)) return;
+            Rectangle w = Screen.FromControl(this).WorkingArea;
+            if (o.Right + 8 + Width <= w.Right) Left = o.Right + 8;
+            else if (o.Left - 8 - Width >= w.Left) Left = o.Left - 8 - Width;
+        }
         void ToggleGraph()
         {
             if (!NeedSel()) return;
-            string k0 = Overlay.Items[SelIdx()]; bool on = !Overlay.Graphs.Contains(k0);
-            foreach (int i in lbSel.SelectedIndices) if (i < Overlay.Items.Count) { string ik = Overlay.Items[i]; if (on) Overlay.Graphs.Add(ik); else Overlay.Graphs.Remove(ik); }
+            string k0 = SelKeys().Find(PodeGraf); if (k0 == null) return; bool on = !Overlay.Graphs.Contains(k0);
+            foreach (int i in lbSel.SelectedIndices) if (i < Overlay.Items.Count) { string ik = Overlay.Items[i]; if (on) { if (!Overlay.Texto(ik) && !Overlay.Vazia(ik)) Overlay.Graphs.Add(ik); } else Overlay.Graphs.Remove(ik); }
             Overlay.Commit();
         }
         void RenameSel()
         {
             if (!NeedSel()) return;
-            string k = Overlay.Items[SelIdx()]; string cur; if (!Overlay.Names.TryGetValue(k, out cur)) cur = Overlay.LabelOf(k);
-            string n = PromptForm.Ask(this, "Rename", "Name shown in the overlay (leave empty to restore the original):", cur);
-            if (n == null) return;
+            if (SelKeys().Count > 1) return;   // um nome por vez (o botao tambem fica apagado)
+            string k = Overlay.Items[SelIdx()]; if (Overlay.Vazia(k)) return; string cur; if (!Overlay.Names.TryGetValue(k, out cur)) cur = Overlay.LabelOf(k);
+            string n = OvTextoForm.Ask(this, "Rename", Overlay.Texto(k) ? "Text shown in the overlay:" : "Name shown in the overlay (leave empty to restore the original):", cur, k);
+            if (n == null || n == cur) return;
+            if (n.Length == 0 && Overlay.Texto(k)) return;   // linha de texto sem texto: fica como estava (virava "Text")
             Overlay.SetName(k, n == Overlay.LabelOf(k) ? "" : n);
         }
         void ResetSel()
         {
             if (!NeedSel()) return;
-            foreach (int i in lbSel.SelectedIndices) if (i < Overlay.Items.Count) { Overlay.Colors.Remove(Overlay.Items[i]); Overlay.NameColors.Remove(Overlay.Items[i]); Overlay.Names.Remove(Overlay.Items[i]); }
+            foreach (int i in lbSel.SelectedIndices) if (i < Overlay.Items.Count) { Overlay.Colors.Remove(Overlay.Items[i]); Overlay.NameColors.Remove(Overlay.Items[i]); Overlay.Sizes.Remove(Overlay.Items[i]); if (!Overlay.Texto(Overlay.Items[i])) Overlay.Names.Remove(Overlay.Items[i]); }
             Overlay.Commit();
         }
         void MoveSel(int d)
         {
-            int i = SelIdx(); if (i < 0) { NeedSel(); return; }
-            int j = i + d; if (j < 0 || j >= Overlay.Items.Count) return;
-            Overlay.MoveItem(i, d < 0 ? j : j + 1);
-            if (j < lbSel.Items.Count) lbSel.SelectedIndex = j;
+            List<int> ix = new List<int>(); foreach (int i in lbSel.SelectedIndices) ix.Add(i); if (ix.Count == 0) { NeedSel(); return; }
+            if (d < 0 ? ix[0] == 0 : ix[ix.Count - 1] >= Overlay.Items.Count - 1) return;
+            selNew = SelKeys(); if (d > 0) ix.Reverse();
+            foreach (int i in ix) { string k = Overlay.Items[i]; Overlay.Items.RemoveAt(i); Overlay.Items.Insert(i + d, k); }
+            Overlay.Commit();
         }
 
         static ComboBox Combo(Control p, int x, int y, int w)
@@ -2124,17 +2525,38 @@ namespace BunoTunner
             cbMode.SelectedIndex = Overlay.Mode; cbLay.SelectedIndex = Overlay.Layout; chkCompact.Checked = Overlay.Compact; chkColName.Checked = Overlay.ColName; SyncLook();
             cbHot.SelectedIndex = Overlay.HotTemp <= 0 ? 0 : Math.Max(1, Math.Min(cbHot.Items.Count - 1, (Overlay.HotTemp - 70) / 5 + 1));
             building = false;
-            FillSel(); FillAvailMarks();
+            FillSel(); FillAvailMarks(); SyncTools();
         }
         void FillSel()
         {
-            int top = lbSel.TopIndex, selI = lbSel.SelectedIndex;
+            int top = lbSel.TopIndex, selI = lbSel.SelectedIndex; HashSet<string> ks = new HashSet<string>(); bool nova = selNew != null;
+            if (nova) foreach (string k in selNew) ks.Add(k); else foreach (object x in lbSel.SelectedItems) ks.Add((string)x);
+            selNew = null; bool ob = building; building = true; int f = -1;
             lbSel.BeginUpdate(); lbSel.Items.Clear();
             foreach (string k in Overlay.Items) lbSel.Items.Add(k);
-            lbSel.EndUpdate();
+            for (int i = 0; i < lbSel.Items.Count; i++) if (ks.Contains((string)lbSel.Items[i])) { lbSel.SetSelected(i, true); f = i; }
+            if (f < 0 && selI >= 0 && lbSel.Items.Count > 0) lbSel.SelectedIndex = Math.Min(selI, lbSel.Items.Count - 1);
             if (top >= 0 && top < lbSel.Items.Count) lbSel.TopIndex = top;
-            if (selI >= 0 && selI < lbSel.Items.Count) lbSel.SelectedIndex = selI;
+            int vis = Math.Max(1, lbSel.ClientSize.Height / lbSel.ItemHeight); if (nova && f >= 0 && (f < lbSel.TopIndex || f >= lbSel.TopIndex + vis)) lbSel.TopIndex = Math.Max(0, f - vis + 2);
+            lbSel.EndUpdate(); building = ob;
         }
+        List<string> selNew; DateTime lastScr = DateTime.MinValue;
+        static readonly int[] LineSz = { 40, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200 };
+        List<string> SelKeys() { List<string> l = new List<string>(); foreach (int i in lbSel.SelectedIndices) if (i < Overlay.Items.Count) l.Add(Overlay.Items[i]); return l; }
+        void SyncTools()
+        {
+            if (tSz == null) return; List<string> k = SelKeys(); bool any = k.Count > 0, val = false, nome = false; foreach (string x in k) { if (!x.StartsWith("@GAP")) nome = true; if (!x.StartsWith("@")|| x.StartsWith("@F") || x.StartsWith("@L")) val = true; }
+            bool ob = building; building = true;
+            tCol.Enabled = nome; tRen.Enabled = nome && k.Count == 1; tGr.Enabled = val; tSz.Enabled = any; tMore.Enabled = any;
+            tUp.Enabled = any && lbSel.SelectedIndices[0] > 0; tDn.Enabled = any && lbSel.SelectedIndices[k.Count - 1] < Overlay.Items.Count - 1;
+            string kg = k.Find(PodeGraf); tGr.Checked = kg != null && Overlay.Graphs.Contains(kg);
+            int z; if (!any || !Overlay.Sizes.TryGetValue(k[0], out z)) z = 100; tSz.SelectedIndex = Array.IndexOf(LineSz, z);
+            btnUndo.Enabled = Overlay.CanUndo; btnRedo.Enabled = Overlay.CanRedo;
+            building = ob;
+        }
+        void InsertNew(string key) { int i = lbSel.SelectedIndices.Count > 0 ? lbSel.SelectedIndices[lbSel.SelectedIndices.Count - 1] + 1 : Overlay.Items.Count; Overlay.Items.Insert(Math.Min(i, Overlay.Items.Count), key); selNew = new List<string>(); selNew.Add(key); }
+        void AddBlank() { InsertNew(Overlay.NovaChave("@GAP")); Overlay.Commit(); lbSel.Focus(); }
+        void SetLineSize(int z) { foreach (string k in SelKeys()) if (z == 100) Overlay.Sizes.Remove(k); else Overlay.Sizes[k] = z; Overlay.Commit(); }
         void DrawSel(object o, DrawItemEventArgs e)
         {
             if (e.Index < 0 || e.Index >= lbSel.Items.Count) return;
@@ -2144,17 +2566,24 @@ namespace BunoTunner
             using (SolidBrush gb = new SolidBrush(sel ? Xp.Hi : Xp.Dim))
                 for (int k = 0; k < 3; k++) g.FillRectangle(gb, e.Bounds.Left + 6, e.Bounds.Top + 7 + k * 4, 10, 2);
             string key = (string)lbSel.Items[e.Index];
-            bool special = key.StartsWith("@");
+            bool special = key.StartsWith("@"), sp0 = key.StartsWith("@GAP"), txt = key.StartsWith("@TXT"); int lz; bool hz = Overlay.Sizes.TryGetValue(key, out lz);
+            if (sp0)
+            {
+                TextRenderer.DrawText(g, "Blank line", Xp.Ui, new Rectangle(e.Bounds.Left + 40, e.Bounds.Top, 90, e.Bounds.Height), sel ? Xp.Hi : Xp.Dim, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                using (Pen dp = new Pen(sel ? Xp.Hi : Xp.Dim)) { dp.DashStyle = DashStyle.Dash; g.DrawLine(dp, e.Bounds.Left + 126, e.Bounds.Top + 12, e.Bounds.Right - 50, e.Bounds.Top + 12); }
+            }
             Sn s = special ? null : Overlay.Find(key);
             string val = special ? "" : (s != null ? Overlay.ValueOf(s) : "-");
-            Color sw; bool has = Overlay.Colors.TryGetValue(key, out sw); if (!has) sw = Color.FromArgb(240, 242, 246);
+            Color sw; bool has = (txt ? Overlay.NameColors : Overlay.Colors).TryGetValue(key, out sw); if (!has) sw = Color.FromArgb(240, 242, 246);
             Rectangle swr = new Rectangle(e.Bounds.Left + 22, e.Bounds.Top + 6, 12, 12);
-            using (SolidBrush sb = new SolidBrush(sw)) g.FillRectangle(sb, swr);
-            using (Pen sp = new Pen(has ? fg : Xp.Dim)) g.DrawRectangle(sp, swr);
+            if (!sp0) { using (SolidBrush sb = new SolidBrush(sw)) g.FillRectangle(sb, swr);
+            using (Pen sp = new Pen(has ? fg : Xp.Dim)) g.DrawRectangle(sp, swr); }
             string nm; string shown = Overlay.LabelOf(key); if (Overlay.Names.TryGetValue(key, out nm)) shown = nm + "  (" + shown + ")";
-            Rectangle tr = new Rectangle(e.Bounds.Left + 40, e.Bounds.Top, e.Bounds.Width - 116, e.Bounds.Height);
-            TextRenderer.DrawText(g, shown, Xp.Ui, tr, fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-            TextRenderer.DrawText(g, val, Xp.UiBold, new Rectangle(e.Bounds.Right - 80, e.Bounds.Top, 74, e.Bounds.Height), sel ? Xp.Hi : Xp.Dim, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            Rectangle tr = new Rectangle(e.Bounds.Left + 40, e.Bounds.Top, e.Bounds.Width - 190, e.Bounds.Height);
+            if (hz) TextRenderer.DrawText(g, lz + "%", Xp.Ui, new Rectangle(e.Bounds.Right - 46, e.Bounds.Top, 40, e.Bounds.Height), sel ? Xp.Hi : Xp.Dim, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
+            if (Overlay.Graphs.Contains(key)) using (Pen gp = new Pen(sel ? Xp.Hi : Xp.Good, 1.5f)) { int gx = e.Bounds.Right - 146, gy = e.Bounds.Top; g.DrawLines(gp, new Point[] { new Point(gx, gy + 16), new Point(gx + 5, gy + 9), new Point(gx + 9, gy + 13), new Point(gx + 15, gy + 6) }); }
+            if (!sp0) TextRenderer.DrawText(g, shown, Xp.Ui, tr, fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, val, Xp.UiBold, new Rectangle(e.Bounds.Right - 126, e.Bounds.Top, 80, e.Bounds.Height), sel ? Xp.Hi : Xp.Dim, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             if (dropIdx >= 0 && (dropIdx == e.Index || (dropIdx == lbSel.Items.Count && e.Index == lbSel.Items.Count - 1)))
                 using (Pen p = new Pen(Xp.Bad, 2f)) { int yy = dropIdx == e.Index ? e.Bounds.Top + 1 : e.Bounds.Bottom - 2; g.DrawLine(p, e.Bounds.Left, yy, e.Bounds.Right, yy); }
         }
@@ -2203,9 +2632,24 @@ namespace BunoTunner
                 it.ForeColor = inUse ? Xp.Good : Xp.Text; it.Font = inUse ? Xp.UiBold : Xp.Ui;
             }
         }
+        int avN = -1;
         void RefreshValues()
         {
             lbSel.Invalidate();
+            // v1.75: discos, pentes etc. aparecem uns segundos depois da abertura: entram na lista sozinhos (a selecao continua)
+            int nv = 0; foreach (Sn x in SensorHub.AllSensors.ToArray()) if (x.Seen || x.Last.HasValue) nv++;
+            if (nv != avN)
+            {
+                bool prim = avN < 0; avN = nv;
+                if (!prim)
+                {
+                    HashSet<string> ks = new HashSet<string>(); foreach (ListViewItem it in lvAv.SelectedItems) ks.Add((string)it.Tag);
+                    int top = 0; try { if (lvAv.TopItem != null) top = lvAv.TopItem.Index; } catch (Exception) { }
+                    FillAvail();
+                    foreach (ListViewItem it in lvAv.Items) if (ks.Contains((string)it.Tag)) it.Selected = true;
+                    try { if (top > 0 && top < lvAv.Items.Count) lvAv.TopItem = lvAv.Items[top]; } catch (Exception) { }
+                }
+            }
             foreach (ListViewItem it in lvAv.Items)
             {
                 string k = (string)it.Tag; if (k.StartsWith("@")) continue;
@@ -2214,15 +2658,16 @@ namespace BunoTunner
         }
         void AddText()
         {
-            string t = PromptForm.Ask(this, "Text line", "Text shown in the overlay:", "");
+            string t = OvTextoForm.Ask(this, "Text line", "Text shown in the overlay:", "", "@TXT0");
             t = Util.SemSep(t).Trim();   // v1.66: mesma limpeza do nome do sensor ("~|~" no texto cortava a linha ao reabrir)
             if (t.Length == 0) return;
-            int n = 1; string key; do { key = "@TXT" + n++; } while (Overlay.Items.Contains(key));
-            Overlay.Names[key] = t; Overlay.Items.Add(key); Overlay.Commit();
+            string key = Overlay.NovaChave("@TXT"); InsertNew(key); Overlay.Names[key] = t; Overlay.Commit(); lbSel.Focus();
         }
         void AddSel()
         {
-            foreach (ListViewItem it in lvAv.SelectedItems) { string k = (string)it.Tag; if (!Overlay.Items.Contains(k)) Overlay.Items.Add(k); }
+            List<string> nv = new List<string>();
+            foreach (ListViewItem it in lvAv.SelectedItems) { string k = (string)it.Tag; if (!Overlay.Items.Contains(k)) { Overlay.Items.Add(k); nv.Add(k); } }
+            if (nv.Count > 0) selNew = nv;   // v1.75: o que entrou fica marcado e a vista
             Overlay.Commit();
         }
         void ToggleSel()

@@ -24,7 +24,7 @@ namespace BunoTunner
         public int Passes, PassesDone;           // RAM
         public string RateCap = "", RateVal = "";
         public string Variation; public bool VarWarn;
-        public string TempCap = ""; public double TempMax; public bool TempRead, SafeOn, TempHit; public int TempLimit;
+        public string TempCap = "", TempWho = ""; public int TempN; public double TempMax; public bool TempRead, SafeOn, TempHit; public int TempLimit;
         public long CalcErrors; public int FirstErrSec = -1; public bool VerifyErrors;   // RAM/SSD: "erros de verificacao"
         public bool WheaOk; public int WheaCount; public string WheaSummary = "", WheaKinds = ""; public DateTime WheaFirst;
         public List<string[]> Extra = new List<string[]>();   // linhas a mais { rotulo, valor }
@@ -145,6 +145,7 @@ namespace BunoTunner
             else if (r.TempHit) tv = r.TempMax.ToString("0") + " °C  (" + "safety limit of " + r.TempLimit + " °C reached: test stopped)";
             else tv = r.TempMax.ToString("0") + " °C  (" + "safety limit of " + r.TempLimit + " °C not reached)";
             y = Linha(g, y, r.TempCap, tv, !r.TempRead ? 2 : (r.TempHit ? 2 : 0), !r.TempRead ? Grey : Orange, xv);
+            if (r.TempRead && r.Kind != 0 && r.TempWho.Length > 0) y = Linha(g, y, "Hottest sensor:", r.TempWho + (r.TempN > 1 ? "  (" + r.TempN + " monitored)" : ""), 0, Green, xv);
             // erros
             string ev = r.CalcErrors.ToString() + (r.CalcErrors > 0 && r.FirstErrSec >= 0 ? "  (" + "the first at " + Mmss(r.FirstErrSec) + ")" : "");
             // v1.71: o teste de GPU nao confere contas; o que ele vigia e o driver (e os erros do Windows, na linha de baixo)
@@ -243,7 +244,7 @@ namespace BunoTunner
                 return what + "\n\n" + todo;
             }
             if (look == 3)
-                return "The test stopped because the temperature reached " + r.TempMax.ToString("0") + " °C (limit of " + r.TempLimit + " °C). Improve cooling (fans, thermal paste, case airflow) or lower the overclock/voltage before testing again.";
+                return "The test stopped because the temperature reached " + r.TempMax.ToString("0") + " °C (limit of " + r.TempLimit + " °C" + (r.Kind != 0 && r.TempWho.Length > 0 ? ", sensor " + r.TempWho : "") + "). " + (r.Kind == 4 ? "Improve the drive cooling (heatsink, case airflow) before testing again." : "Improve cooling (fans, thermal paste, case airflow) or lower the overclock/voltage before testing again.");
             if (look == 2)
                 return "The test was stopped before the end, so it is not possible to say whether the system is stable. Run it again until the end." + (r.Why.Length > 0 ? "\n" + "Reason: " + r.Why : "");
             if (r.Kind == 3) return "Test finished with no errors: the memory was stable with these settings. For more confidence, repeat with more passes (4 or Endless).";

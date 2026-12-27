@@ -37,6 +37,7 @@ namespace BunoTunner
         public int Mode, Manual = 50, CMinT = 40, CMinP = 30, CMaxT = 80, CMaxP = 100, Last = -1, RpmMax;   // Mode: 0 automatico, 1 fixo, 2 curva
         public bool Boost, BoostOk, Wake;        // BoostOk: o 100% da seguranca foi aceito; Wake: o PC acabou de acordar (ver Set)
         public string Fail = ""; public DateTime Retry = DateTime.MinValue;   // ultima recusa mostrada e quando tentar de novo
+        public bool Tocada; public int SemT;     // v1.75: o programa ja mandou velocidade nesta sessao; segundos seguidos sem temperatura
         public FanCurve Curve; public double CurOut = -1; public float TRef = float.NaN;
         public bool Controllable { get { return (Gpu != null && Gpu.CanFan) || Ctl != null; } }
         public string Display { get { return Custom.Length > 0 ? Custom : Name; } }
@@ -72,17 +73,27 @@ namespace BunoTunner
         public bool Set(int pct, out string msg)
         {
             pct = Math.Max(MinPct, Math.Min(100, pct));
-            if (Gpu != null) { if (Wake) { Wake = false; string x; Gpu.SetFanAuto(out x); } return Gpu.SetFan(pct, out msg); }
+            if (Gpu != null)
+            {
+                if (Wake) { Wake = false; string x; Gpu.SetFanAuto(out x); }
+                FanHub.Marca(this);
+                return Gpu.SetFan(pct, out msg);
+            }
             if (Ctl != null && Ctl.Control != null)
             {
-                try
+                using (Smbus b = Smbus.Isa(250))   // v1.75: chip ocupado = recusado (e tentado de novo), em vez de "OK" sem ter ido
                 {
-                    // v1.71: a biblioteca ignora um valor igual ao ultimo que ela mandou; depois de suspender/acordar a placa-mae ja voltou
-                    // ao automatico, entao solta o controle antes para o comando ir de verdade
-                    if (Wake) { Ctl.Control.SetDefault(); Wake = false; }
-                    Ctl.Control.SetSoftware(pct); msg = "OK: " + pct + "%"; return true;
+                    if (b == null) { msg = "the motherboard chip is busy"; return false; }
+                    try
+                    {
+                        FanHub.Marca(this);
+                        // v1.71: a biblioteca ignora um valor igual ao ultimo que ela mandou; depois de suspender/acordar a placa-mae ja voltou
+                        // ao automatico, entao solta o controle antes para o comando ir de verdade
+                        if (Wake) { Solta(); Wake = false; }
+                        Ctl.Control.SetSoftware(pct); msg = "OK: " + pct + "%"; return true;
+                    }
+                    catch (Exception ex) { msg = ex.Message; return false; }
                 }
-                catch (Exception ex) { msg = ex.Message; return false; }
             }
             msg = "This fan is read-only."; return false;
         }
@@ -91,16 +102,54 @@ namespace BunoTunner
             if (Gpu != null) return Gpu.SetFanAuto(out msg);
             if (Ctl != null && Ctl.Control != null)
             {
-                try { Ctl.Control.SetDefault(); msg = "OK: automatic"; return true; }
-                catch (Exception ex) { msg = ex.Message; return false; }
+                using (Smbus b = Smbus.Isa(400))
+                {
+                    if (b == null) { msg = "the motherboard chip is busy"; return false; }
+                    try { Solta(); msg = "OK: automatic"; return true; }
+                    catch (Exception ex) { msg = ex.Message; return false; }
+                }
             }
             msg = "This fan is read-only."; return false;
+        }
+        void Solta() { MsiAuto(Ctl); Ctl.Control.SetDefault(); }
+
+        // v1.75: chips NCT6683D / 6686D / 6687D (MSI): a biblioteca 0.9.6 devolve o automatico com "modo & ~modoInicial"; se a ventoinha ja estava
+        // no automatico o modo inicial e 0, o bit do manual nunca sai e ela ficava parada na velocidade do comeco (ate reiniciar o PC). A versao nova
+        // da biblioteca limpa o bit direto; aqui o modo inicial vira o proprio bit da ventoinha, e a conta da biblioteca passa a limpar ele
+        static bool Msi6687(int chip) { return chip == 0xC732 || chip == 0xD440 || chip == 0xD592; }   // o 6687D-R usa outro caminho: fica como esta
+        static object Campo(object o, string n)
+        {
+            for (Type t = o == null ? null : o.GetType(); t != null; t = t.BaseType) { FieldInfo f = t.GetField(n, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public); if (f != null) return f.GetValue(o); }
+            return null;
+        }
+        public static bool MsiAuto(LHM.ISensor ctl)
+        {
+            try
+            {
+                object io = Campo(ctl.Hardware, "_superIO"); if (io == null) return false;
+                PropertyInfo cp = io.GetType().GetProperty("Chip"); byte[] ini = Campo(io, "_initialFanControlMode") as byte[]; int i = ctl.Index;
+                if (cp == null || ini == null || i < 0 || i > 7 || i >= ini.Length || !Msi6687(Convert.ToInt32(cp.GetValue(io, null)))) return false;
+                ini[i] = (byte)(1 << i); return true;
+            }
+            catch (Exception) { return false; }
         }
     }
 
     static class FanHub
     {
         public static List<FanCh> All = new List<FanCh>();
+        // v1.75: marca no .ini que ha ventoinha na mao do programa. Se ele for morto (queda, Gerenciador de Tarefas), a proxima abertura devolve
+        // as ventoinhas ao automatico: a placa de video continuava na velocidade fixa e a tela dizia "Automatic"
+        public static void Marca(FanCh c)
+        {
+            c.Tocada = true;
+            if (Settings.Get("fan.dirty", "0") != "1") { Settings.Set("fan.dirty", "1"); Settings.Flush(); }
+        }
+        // erro fatal em qualquer thread: antes de o Windows fechar o programa, devolve tudo ao automatico
+        public static void Emergencia()
+        {
+            foreach (FanCh c in All.ToArray()) if (c.Tocada) { string m; try { c.Auto(out m); } catch (Exception) { } }
+        }
         static bool built;
         // v1.71: sensores de RPM que so aparecem depois da primeira leitura: entram na linha do controle deles, ou como linha nova.
         // Devolve true se a lista mudou
@@ -376,6 +425,16 @@ namespace BunoTunner
             chkRestore.CheckedChanged += delegate { Settings.Set("fan.ui.restore", chkRestore.Checked ? "1" : "0"); };
             EventHandler sm = delegate { Settings.Set("fan.ui.mode", optCurve.Checked ? "2" : optManual.Checked ? "1" : "0"); };
             optManual.CheckedChanged += sm; optCurve.CheckedChanged += sm;
+            if (Settings.Get("fan.dirty", "0") == "1")
+            {
+                foreach (FanCh c in FanHub.All)
+                {
+                    if (!c.Controllable) continue;
+                    // chip MSI: a biblioteca so devolve o que ela mesma pegou nesta sessao: pega (60%) e solta em seguida
+                    string m; try { if (c.Ctl != null && FanCh.MsiAuto(c.Ctl)) c.Set(60, out m); c.Auto(out m); c.Tocada = false; } catch (Exception) { }
+                }
+                Settings.Set("fan.dirty", "0");
+            }
             // curvas continuam valendo ao abrir o programa (so enquanto ele estiver aberto)
             foreach (FanCh c in FanHub.All)
                 if (c.Controllable && Settings.Get("fan.mode." + c.Key, "") == "2")
@@ -531,7 +590,7 @@ namespace BunoTunner
 
         void FillSrc()
         {
-            curveLoading = true;
+            curveLoading = true; string keep = SrcKey(); srcN = SensorHub.PcSensors.Count;
             cbSrc.Items.Clear();
             cbSrc.Items.Add(new SrcItem("auto", "Automatic (CPU or GPU)"));
             cbSrc.Items.Add(new SrcItem("cpu", "CPU"));
@@ -543,8 +602,17 @@ namespace BunoTunner
                     if (x.IsRealTemp && x.Area != "CPU") cbSrc.Items.Add(new SrcItem("sn:" + x.Key, x.Name + "  (" + x.Area + ")"));
             }
             catch (Exception) { }
-            cbSrc.SelectedIndex = 0;
+            SelSrc(keep);
             curveLoading = false;
+        }
+        int srcN = -1;
+        // v1.75: sensor salvo que ainda nao apareceu (ou foi desligado) entra como "(unavailable)"; antes virava "auto" e a edicao seguinte gravava isso
+        void SelSrc(string key)
+        {
+            for (int i = 0; i < cbSrc.Items.Count; i++) if (((SrcItem)cbSrc.Items[i]).Key == key) { cbSrc.SelectedIndex = i; return; }
+            if (!key.StartsWith("sn:")) { cbSrc.SelectedIndex = 0; return; }
+            int k = key.IndexOf("~:~", StringComparison.Ordinal);
+            cbSrc.Items.Add(new SrcItem(key, (k > 0 ? key.Substring(k + 3) : key.Substring(3)) + "  (unavailable)")); cbSrc.SelectedIndex = cbSrc.Items.Count - 1;
         }
         string SrcKey() { SrcItem it = cbSrc.SelectedItem as SrcItem; return it == null ? "auto" : it.Key; }
 
@@ -576,8 +644,7 @@ namespace BunoTunner
             curveLoading = true;
             ed.Curve = f; ed.Invalidate();
             txHyst.Text = f.Hyst.ToString(); txUp.Text = f.Up.ToString(); txDown.Text = f.Down.ToString();
-            int si = 0; for (int i = 0; i < cbSrc.Items.Count; i++) if (((SrcItem)cbSrc.Items[i]).Key == f.Src) si = i;
-            cbSrc.SelectedIndex = si;
+            SelSrc(f.Src);
             curveLoading = false;
         }
 
@@ -601,17 +668,18 @@ namespace BunoTunner
         {
             switch (src)
             {
-                case "cpu": return SensorHub.CpuTemp();
-                case "gpu": { Gpu g = c.Gpu ?? (SensorHub.Gpus.Count > 0 ? SensorHub.Gpus[0] : null); int? t = g == null ? null : g.Temp(); return t.HasValue ? (float?)t.Value : null; }
+                case "cpu": return parado ? null : SensorHub.CpuTemp();
+                case "gpu": return TempGpu(c.Gpu ?? (SensorHub.Gpus.Count > 0 ? SensorHub.Gpus[0] : null));
                 case "max":
                     {
-                        float? a = SensorHub.CpuTemp(); Gpu g = c.Gpu ?? (SensorHub.Gpus.Count > 0 ? SensorHub.Gpus[0] : null); int? b = g == null ? null : g.Temp();
-                        if (!a.HasValue) return b.HasValue ? (float?)b.Value : null;
+                        float? a = parado ? null : SensorHub.CpuTemp(), b = TempGpu(c.Gpu ?? (SensorHub.Gpus.Count > 0 ? SensorHub.Gpus[0] : null));
+                        if (!a.HasValue) return b;
                         return b.HasValue ? Math.Max(a.Value, b.Value) : a.Value;
                     }
             }
             if (src.StartsWith("sn:"))
             {
+                if (parado) return null;
                 string k = src.Substring(3);
                 foreach (Sn x in SensorHub.PcSensors) if (x.Key == k) return x.Last;
                 foreach (Sn x in SensorHub.GpuSensors) if (x.Key == k) return x.Last;
@@ -628,6 +696,7 @@ namespace BunoTunner
             txSafe = UI.Txt(g, 336, 51, 40, "85"); UI.Lbl(g, "\u00B0C", 380, 55);
             chkRestore = UI.Opt(g, "Return everything to automatic on close", 420, 54, 250, false); chkRestore.Checked = true;
             tip.SetToolTip(chkSafe, "If it gets too hot, the fans go to 100% even in manual mode.");
+            tip.SetToolTip(chkRestore, "Off = a fan in Fixed mode on the graphics card keeps its speed after closing. Curves always go back to automatic (with the program closed nothing follows the temperature), and so do the motherboard fans.");
             Controls.Add(g);
             lblMsg = UI.Lbl(this, "", 0, 474, Xp.UiBold, Xp.Good);
             lblMsg.AutoSize = false; lblMsg.SetBounds(0, 548, 676, 38); lblMsg.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -677,6 +746,8 @@ namespace BunoTunner
             if (r == null) return;
             c.Custom = (r == c.Name) ? "" : r;
             Settings.Set("fan.name." + c.Key, c.Custom);
+            // v1.75: virou "Pump" com o Fixo abaixo de 60%: o minimo do tipo novo vale na hora
+            if (c.Mode == 1 && c.Manual < c.MinPct) { c.Manual = c.MinPct; c.Last = -1; }
             it.Text = c.Display; it.SubItems[1].Text = (c.Controllable ? c.RoleName : c.RoleName + " (read-only)");
         }
 
@@ -687,11 +758,13 @@ namespace BunoTunner
             int ok = 0; string last = "";
             foreach (FanCh c in sel)
             {
+                string m; identList.Remove(c);   // v1.75: mudou durante o "Identify": essa rotacao nao e a maxima
+                // v1.75: automatico recusado: a ventoinha continua como estava (e protegida pela seguranca); antes a tela dizia "Automatic"
+                if (optAuto.Checked && !c.Auto(out m)) { last = c.Display + ": " + m; continue; }
                 c.Boost = false; c.BoostOk = false; c.Last = -1; c.Fail = ""; c.Retry = DateTime.MinValue;
-                string m;
                 if (optCurve.Checked) { ReadCurveFields(ed.Curve); SetCurve(c, ed.Curve.Clone()); c.CurOut = -1; ok++; last = ""; continue; }
                 Settings.Set("fan.mode." + c.Key, "");
-                if (optAuto.Checked) { c.Mode = 0; if (c.Auto(out m)) ok++; last = m; }
+                if (optAuto.Checked) { c.Mode = 0; ok++; last = "OK: automatic"; }
                 else
                 {
                     c.Mode = 1; c.Manual = Math.Max(c.MinPct, sl.Value);   // o minimo do tipo (bomba 60%, CPU/gabinete 20%) aparece na lista como e
@@ -705,9 +778,11 @@ namespace BunoTunner
         void ByRpm()
         {
             int target = UI.Int(txRpm, 0), ok = 0, nomax = 0; string bad = "";
+            if (target <= 0) { Msg("Type the target RPM as a whole number (e.g. 1200).", true); return; }   // v1.75: "1.200" ou vazio virava 0%
             foreach (FanCh c in Selected())
             {
                 if (c.RpmMax <= 0) { nomax++; continue; }
+                identList.Remove(c);
                 int pct = (int)Math.Round(target * 100.0 / c.RpmMax);
                 c.Mode = 1; c.Manual = Math.Max(c.MinPct, Math.Min(100, pct)); c.Last = -1; c.Boost = false; c.BoostOk = false;
                 Settings.Set("fan.mode." + c.Key, "");   // deixou de ser curva: nao volta a ela ao reabrir o programa
@@ -731,26 +806,46 @@ namespace BunoTunner
 
         void AllAuto()
         {
-            foreach (FanCh c in FanHub.All) if (c.Controllable) { c.Mode = 0; c.Boost = false; c.BoostOk = false; Settings.Set("fan.mode." + c.Key, ""); string m; c.Auto(out m); }
+            identList.Clear();
+            List<string> bad = new List<string>();
+            foreach (FanCh c in FanHub.All)
+            {
+                if (!c.Controllable) continue;
+                string m; bool ok = c.Auto(out m);
+                if (!ok && (c.Mode != 0 || c.Tocada)) { bad.Add(c.Display); continue; }   // v1.75: recusado: continua no modo em que estava
+                c.Mode = 0; c.Boost = false; c.BoostOk = false; Settings.Set("fan.mode." + c.Key, "");
+            }
             optAuto.Checked = true;
-            Msg("All fans went back to automatic.", false);
+            Msg(bad.Count == 0 ? "All fans went back to automatic." : "Not accepted by: " + string.Join(", ", bad.ToArray()) + ". The others went back to automatic. Try again in a moment.", bad.Count > 0);
         }
 
         public void RestoreAll()
         {
-            if (chkRestore == null || !chkRestore.Checked) return;
-            foreach (FanCh c in FanHub.All) if (c.Controllable) { string m; try { c.Auto(out m); } catch (Exception) { } }
+            bool all = chkRestore == null || chkRestore.Checked;
+            foreach (FanCh c in FanHub.All)
+            {
+                // v1.75: so as que o programa mexeu (nao desfaz a curva de outro programa). Curva volta sempre: fechado, nada segue a temperatura
+                if (!c.Controllable || !c.Tocada || (!all && c.Mode == 1)) continue;
+                for (int k = 0; k < 3; k++) { string m; try { if (c.Auto(out m)) break; } catch (Exception) { } System.Threading.Thread.Sleep(60); }
+            }
+            Settings.Set("fan.dirty", "0");
         }
 
         float? TempOf(FanCh c)
         {
-            if (c.Gpu != null) { int? t = c.Gpu.Temp(); return t.HasValue ? (float?)t.Value : null; }
-            return SensorHub.CpuTemp();
+            if (c.Gpu != null) return TempGpu(c.Gpu);
+            return parado ? null : SensorHub.CpuTemp();
         }
+        // v1.75: leitura travada (30 s ou 4 intervalos sem uma passada completa): os valores sao velhos e nao servem para a ventoinha.
+        // A NVIDIA e lida na hora, direto do driver, e nao depende disso
+        bool parado; int passe = -1, semPasse;
+        float? TempGpu(Gpu g) { if (g == null || (parado && !g.Nv)) return null; int? t = g.Temp(); return t.HasValue ? (float?)t.Value : null; }
 
         public void Tick(bool visible)
         {
             DateTime now = DateTime.UtcNow;
+            int ps = SensorHub.Passes; if (ps != passe) { passe = ps; semPasse = 0; } else semPasse++;   // conta passadas de 1 s: dormir/acordar nao engana
+            parado = semPasse >= Math.Max(30, SensorHub.IntervalMs / 250);
             if (identList.Count > 0 && now >= identUntil)
             {
                 foreach (FanCh c in identList)
@@ -768,6 +863,7 @@ namespace BunoTunner
             if (now >= lateAt)
             {
                 lateAt = now.AddSeconds(5); int n0 = FanHub.All.Count;
+                if (cbSrc != null && srcN != SensorHub.PcSensors.Count && !cbSrc.DroppedDown) FillSrc();   // v1.75: discos e pentes aparecem depois
                 if (FanHub.Late())
                 {
                     if (items.Count == 0) lv.Items.Clear();   // tira a linha "No fan found"
@@ -782,6 +878,9 @@ namespace BunoTunner
                 if (c.Mode == 2 && c.Curve != null) { CurveTick(c, safeOn, safeT); continue; }
                 if (c.Mode != 1) continue;
                 float? t = TempOf(c);
+                // v1.75: a temperatura existia e sumiu: sem ela a seguranca nao funciona, entao 100% ate voltar
+                if (t.HasValue) c.SemT = 1; else if (c.SemT > 0) c.SemT++;
+                if (safeOn && !t.HasValue && c.SemT > 30) { SemTemp(c); continue; }
                 if (safeOn && t.HasValue && t.Value >= safeT)
                 {
                     Secure(c, t.Value, now);
@@ -804,13 +903,25 @@ namespace BunoTunner
         void CurveTick(FanCh c, bool safeOn, int safeT)
         {
             float? t = SrcTemp(c, c.Curve.Src);
-            if (!t.HasValue) return;   // sem leitura: mantem a ultima velocidade
-            if (safeOn && t.Value >= safeT)
+            if (t.HasValue) c.SemT = 0;
+            else
             {
-                Secure(c, t.Value, DateTime.UtcNow); c.CurOut = 100;
+                if (c.Last < 0 && !c.Boost && c.CurOut < 0) return;   // nunca leu nada: a ventoinha ainda e da placa
+                if (++c.SemT < 30) return;   // falha curta: mantem a ultima velocidade
+                // v1.75: o sensor da curva sumiu: segue pela temperatura da CPU/GPU; sem ela tambem, 100% (antes ficava na ultima velocidade para sempre)
+                t = TempOf(c);
+                if (!t.HasValue) { SemTemp(c); c.CurOut = 100; return; }
+                if (c.SemT == 30) Msg(c.Display + ": the curve's sensor stopped responding. Following the " + (c.Gpu != null ? "GPU" : "CPU") + " temperature instead.", true);
+            }
+            // v1.75: ventoinha da CPU, bomba e placa de video: a seguranca olha tambem a temperatura do que elas resfriam, nao so o sensor da curva
+            float q = t.Value; string rn = c.RoleName;
+            if (rn == "CPU" || rn == "Pump/AIO" || c.Gpu != null) { float? own = TempOf(c); if (own.HasValue && own.Value > q) q = own.Value; }
+            if (safeOn && q >= safeT)
+            {
+                Secure(c, q, DateTime.UtcNow); c.CurOut = 100;
                 return;
             }
-            if (c.Boost) { if (t.Value < safeT - 5) { c.Boost = false; c.BoostOk = false; c.Last = -1; } else return; }
+            if (c.Boost) { if (q < safeT - 5) { c.Boost = false; c.BoostOk = false; c.Last = -1; } else return; }
             if (float.IsNaN(c.TRef) || t.Value >= c.TRef) c.TRef = t.Value;
             else if (c.TRef - t.Value > c.Curve.Hyst) c.TRef = t.Value + c.Curve.Hyst;
             double target = Math.Max(c.MinPct, Math.Min(100, c.Curve.Eval(c.TRef)));
@@ -832,12 +943,13 @@ namespace BunoTunner
         }
 
         // temperatura acima do limite: 100%. Se o comando for recusado, diz isso (em vez de "at 100%") e insiste a cada passada
-        void Secure(FanCh c, float t, DateTime now)
+        void Secure(FanCh c, float t, DateTime now) { Secure(c, " (" + t.ToString("0") + " \u00B0C)"); }
+        void SemTemp(FanCh c) { Secure(c, " (the temperature sensors stopped responding)"); }
+        void Secure(FanCh c, string at)
         {
             bool first = !c.Boost; c.Boost = true;
             if (first) c.BoostOk = false; else if (c.BoostOk) return;
             string m; c.BoostOk = c.Set(100, out m);
-            string at = " (" + t.ToString("0") + " \u00B0C)";
             if (c.BoostOk) Msg("SECURITY: " + c.Display + " at 100%" + at + ".", true);
             else if (first) Msg("SECURITY: " + c.Display + " could NOT be set to 100%" + at + ": " + (m ?? "").TrimEnd('.') + ". Trying again every second.", true);
         }

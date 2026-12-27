@@ -1111,7 +1111,7 @@ namespace BunoTunner
                 SwapBuffers(hdc);
                 Th.Interlocked.Increment(ref Bench.Counter);
                 double ms = (DateTime.UtcNow - fs).TotalMilliseconds; noNivel++;
-                if (subindo) { if (noNivel >= 2) { int e = Fibra.Rampa(fb.Esc, alvo, ms); if (e < fb.Esc) teto = e; if (e != fb.Esc) { fb.Esc = e; noNivel = 0; } } }
+                if (subindo) { if (noNivel >= 2) { int e = Fibra.Rampa(fb.Esc, alvo, ms); if (e < fb.Esc) teto = e; else if (xt && e == fb.Esc && noNivel >= 3) teto = e; if (e != fb.Esc) { fb.Esc = e; noNivel = 0; } } }
                 else if (xt)
                 {
                     xtDraw = RChild.Adapt(xtDraw, bl.Count, ms);   // ajusta quantos blocos desenhar (mira 0,4 a 0,9 s por quadro: pesadissimo, sem travar o driver)
@@ -1644,10 +1644,10 @@ namespace BunoTunner
                 Quit = true;
             });
             rt.IsBackground = true; rt.Name = "render-" + api; rt.Start();
-            Timer tm = new Timer(); tm.Interval = 250; string lastX = null; DateTime pc = DateTime.UtcNow;
+            Timer tm = new Timer(); tm.Interval = 50; string lastX = null; DateTime pc = DateTime.UtcNow;
             tm.Tick += delegate
             {
-                Out("FR " + Th.Interlocked.Read(ref Frames));
+                Out("FR " + Th.Interlocked.Read(ref Frames));   // v1.75: 20x por segundo (com 4x, um FPS firme aparecia com ate 11% de variacao)
                 string x = Extra; if (x != lastX) { lastX = x; Out("EXTRA " + x); }
                 if (ppid > 0 && (DateTime.UtcNow - pc).TotalSeconds >= 1)
                 {
@@ -2072,7 +2072,7 @@ namespace BunoTunner
                 Wait();
                 Th.Interlocked.Increment(ref RChild.Frames);
                 double msq = (DateTime.UtcNow - fs).TotalMilliseconds; noNivel++;
-                if (esc < alvoE || noNivel < 3) { if (noNivel >= 2) { int e = Fibra.Rampa(esc, alvoE, msq); if (e < esc) teto = e; if (e != esc) { esc = e; noNivel = 0; } } }
+                if (esc < alvoE || noNivel < 3) { if (noNivel >= 2) { int e = Fibra.Rampa(esc, alvoE, msq); if (e < esc) teto = e; else if (xt && e == esc && noNivel >= 3) teto = e; if (e != esc) { esc = e; noNivel = 0; } } }
                 else if (xt)
                 {
                     xtDraw = RChild.Adapt(xtDraw, vbs.Count, msq);
@@ -2640,7 +2640,7 @@ namespace BunoTunner
                 bool subindo = esc < alvoE || noNivel < 3;
                 if (subindo || xt) { fen = fenceF; wfen(dev, 1, ref fen, 1, ulong.MaxValue); }   // mede o tempo real do quadro
                 double msq = (DateTime.UtcNow - fs).TotalMilliseconds; noNivel++;
-                if (subindo) { if (noNivel >= 2) { int e = Fibra.Rampa(esc, alvoE, msq); if (e < esc) teto = e; if (e != esc) { esc = e; noNivel = 0; } } }
+                if (subindo) { if (noNivel >= 2) { int e = Fibra.Rampa(esc, alvoE, msq); if (e < esc) teto = e; else if (xt && e == esc && noNivel >= 3) teto = e; if (e != esc) { esc = e; noNivel = 0; } } }
                 else if (xt)
                 {
                     xtDraw = RChild.Adapt(xtDraw, vbs.Count, msq);

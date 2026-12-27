@@ -40,7 +40,7 @@ namespace BunoTunner
         ListViewItem gpuLiveSep, gpuPkgItem;   // v1.64: consumo (package) da GPU ao vivo, dentro da lista (antes um rotulo embaixo)
         Timer timer = new Timer();
         Label status = new Label();
-        string statusText;
+        string statusText, statusNow;   // v1.75: statusNow = texto do momento (procurando/baixando atualizacao, relendo tudo): o Tick de 1 s o apagava
         SensorForm sensForm;
         XpIconButton btnFan, btnOc, btnSpec, btnCpu, btnBench;
         ToolTip tip = new ToolTip();
@@ -87,14 +87,21 @@ namespace BunoTunner
             TaskPane left = new TaskPane(); left.Dock = DockStyle.Left; left.Width = 72; left.SepY = 12 + 6 * sbPitch - 2;
             Panel bar = new Panel(); bar.Dock = DockStyle.Bottom; bar.Height = 30; bar.BackColor = Xp.Face;
             status.AutoSize = false; status.BackColor = Color.Transparent; status.TextAlign = ContentAlignment.MiddleLeft;
-            statusText = SensorHub.Status(); status.SetBounds(6, 7, 250, 16); status.Text = statusText;
+            statusText = SensorHub.Status(); status.SetBounds(6, 7, 250, 16); status.AutoEllipsis = true; status.Text = statusText;
             bar.Controls.Add(status);
 
             // doacoes (canto inferior direito)
             XpIconButton bPay = new XpIconButton("paypal", 24), bLive = new XpIconButton("livepix", 24);
             bPay.Top = 3; bLive.Top = 3;
             bar.Controls.Add(bPay); bar.Controls.Add(bLive);
-            EventHandler place = delegate { bLive.Left = bar.Width - 32; bPay.Left = bar.Width - 62; };
+            // v1.75: o Theme fica encostado nos icones de doacao (antes sobrava no meio da barra, do tempo da opcao de idioma); o texto de status usa o espaco que sobrou
+            EventHandler place = delegate
+            {
+                bLive.Left = bar.Width - 32; bPay.Left = bar.Width - 62;
+                if (cbTheme == null) return;
+                cbTheme.Left = bPay.Left - 8 - cbTheme.Width; lblTheme.Left = cbTheme.Left - lblTheme.PreferredWidth - 4;
+                status.Width = Math.Max(60, lblTheme.Left - 10 - status.Left);
+            };
             bar.Resize += place; place(null, EventArgs.Empty);
             bPay.Click += delegate { Donate(PayPalUrl, "PayPal"); };
             bLive.Click += delegate { Donate(LivePixUrl, "LivePix"); };
@@ -161,7 +168,7 @@ namespace BunoTunner
             foreach (int ti in Xp.MenuOrder) cbTheme.Items.Add(Xp.ThemeNames[ti]);
             cbTheme.SelectedIndex = Math.Max(0, Array.IndexOf(Xp.MenuOrder, Xp.Theme));
             bar.Controls.Add(cbTheme);
-            lblTheme.Left = cbTheme.Left - lblTheme.PreferredWidth - 4;   // rotulo encostado a esquerda da caixa (nao cobre o comeco dela)
+            lblTheme.SizeChanged += place; place(null, EventArgs.Empty);   // a largura do rotulo muda com a letra de cada tema
             cbTheme.SelectedIndexChanged += delegate
             {
                 int tix = Xp.MenuOrder[Math.Max(0, cbTheme.SelectedIndex)];
@@ -225,6 +232,7 @@ namespace BunoTunner
             timer.Tick += delegate { try { Tick(); } catch (Exception) { } };
             timer.Start();
             FormClosing += OnClosing;
+            FormClosed += delegate { Encerra(); };
             InitTray();
         }
 
@@ -595,7 +603,7 @@ namespace BunoTunner
         XpButton btnBSeq; double bCpuTime;
         // v1.66: ponto final nos testes de GPU, FPU e RAM (duracao / passadas) + janela "Resultado do teste" + erros WHEA
         static readonly int[] DurSecs = { 300, 600, 900, 1800, 3600, 0 };   // 5, 10, 15, 30 min, 1 hora, sem fim
-        Label lblRamEst; bool bSemFim, bTempHit, bMarkChecked; int bFirstErr = -1, bRamTarget; double bRamPassSec; DateTime bBeat; string bNote = "";
+        Label lblRamEst, lblBWatch; string bWho = ""; int bWatch, bPassN; double bTempRam; DateTime bPassT; bool bSemFim, bTempHit, bMarkChecked; int bFirstErr = -1, bRamTarget; double bRamPassSec; DateTime bBeat; string bNote = "";
 
         // v1.73 (layout 2, escolhido pelo usuario): um cartao por teste, todos do mesmo tamanho, ocupando a pagina inteira. As opcoes ficam
         // sempre em 3 colunas iguais e na mesma ordem: com o que roda (Threads/API/Drive), tamanho (Filaments/Size) e quanto dura
@@ -704,6 +712,8 @@ namespace BunoTunner
             txBTemp = UI.Txt(gK, 126, 24, 40, "95");
             txBTemp.Box.Leave += delegate { txBTemp.Text = BenchLimit().ToString(); };
             UI.Lbl(gK, "\u00B0C", 171, 26);
+            lblBWatch = UI.Lbl(gK, "", 200, 26, null, Xp.Dim);   // v1.75: quantos sensores o limite vigia em cada teste neste PC
+            tip.SetToolTip(chkBSafe, "Stops the test when any temperature of the part being tested reaches this value.\nCPU and FPU: all processor sensors. RAM: the sticks that have a sensor, plus the processor.\nSSD: the drive being tested. GPU: the selected card.");
             pbBench = new XpProgress(); pbBench.SetBounds(300, 29, 364, 18);
             btnBSeq = UI.Btn(gK, "Run sequence (CPU, FPU, RAM, GPU)", 12, 170, 316, delegate { ToggleSeq(); });
             btnBSeq.Height = 28; btnBSeq.Visible = false;   // botao removido da tela (a logica da sequencia continua no codigo)
@@ -741,7 +751,7 @@ namespace BunoTunner
             lblBRate.AutoSize = false; lblBRate.SetBounds(14, 36, 232, 30);
 
             tmBench.Interval = 1000;
-            tmBench.Tick += delegate { try { BenchTick(); } catch (Exception) { } };
+            tmBench.Tick += delegate { BenchPulso(); };
             return p;
         }
 
@@ -833,11 +843,6 @@ namespace BunoTunner
         int BenchLimit() { int v = UI.Int(txBTemp, 0); if (v >= 40 && v <= 115) bLimit = v; return bLimit; }
         // discos fisicos do drive em teste, para ler a temperatura DELE (antes era a do primeiro disco do PC)
         List<int> bDisks = new List<int>();
-        static int DiskNumber(Sn s)
-        {
-            // identificador da biblioteca: "/nvme/0", "/ssd/1", "/hdd/2" (o ultimo numero e o do disco no Windows)
-            try { string id = s.Ls == null ? "" : s.Ls.Hardware.Identifier.ToString(); int n; return int.TryParse(id.Substring(id.LastIndexOf('/') + 1), out n) ? n : -1; } catch (Exception) { return -1; }
-        }
         // configuracao do teste em andamento: a "Variation" so compara com uma corrida igual
         class BTag { public double Avg; public string Cfg; }
         string BenchCfg()
@@ -891,6 +896,7 @@ namespace BunoTunner
             else Bench.Start(kind, thr, ramPct, drive, mb, gname);
             bKind = kind; bRunning = true; bStart = DateTime.UtcNow; bLastT = bStart; bLast = 0;
             bSum = 0; bSq = 0; bPeak = 0; bTempMax = 0; bN = 0; bRateNow = null; bTempNow = null;
+            bWho = ""; bWatch = 0; bTempRam = 0; bPassN = SensorHub.Passes; bPassT = DateTime.UtcNow; SensorHub.Teste(true, BenchTemps.Fisicos(bDisks, SensorHub.PcSensors));
             bFirstErr = -1; bTempHit = false; bRamPassSec = 0; bNote = ""; bMsgSet = null; bBeat = DateTime.UtcNow;
             // v1.66 (N1): erros de hardware do Windows so durante o teste + marcador para o aviso de "o PC reiniciou durante o teste"
             try { Whea.Start(); } catch (Exception) { }
@@ -917,47 +923,87 @@ namespace BunoTunner
             bBtn[kind].Badge = 2; bBtn[kind].Invalidate(); btnBSeq.Text = "Stop all";
             pbBench.Marquee = bSemFim; pbBench.Value = 0;   // v1.66: com ponto final a barra anda pelo tempo/passadas
             lblBMsg.Text = "Running...";
-            tmBench.Start();
+            tmBench.Start(); BenchVigia(true);
         }
 
-        float? BenchTemp(int kind)
+        // v1.75: a mais quente de TODOS os sensores da parte testada (antes: um sensor so do processador, e no teste de RAM os pentes nao entravam)
+        float? BenchTemp(int kind, out string who)
         {
+            who = "";
             if (kind == 0)
             {
                 int? t = cur == null ? null : cur.Temp();
+                bWatch = t.HasValue ? 1 : 0; if (t.HasValue) who = "GPU Core";
                 return t.HasValue ? (float?)t.Value : null;
             }
+            // leitura parada ha mais de 20 s = numero velho: melhor "sem leitura" do que um valor que nao muda
+            int ps = SensorHub.Passes; if (ps != bPassN) { bPassN = ps; bPassT = DateTime.UtcNow; }
+            if ((DateTime.UtcNow - bPassT).TotalSeconds > 20) return null;
+            List<Sn> pc = SensorHub.PcSensors, l;
             if (kind == 4)
             {
-                // sem saber qual e o disco (RAM Disk, Storage Spaces): sem leitura, em vez da temperatura de outro
-                foreach (Sn s in SensorHub.PcSensors)
-                    if (s.Group.StartsWith("Storage") && s.Type == "Temperature" && s.IsRealTemp && s.Last.HasValue && bDisks.Contains(DiskNumber(s))) return s.Last;
-                return null;
+                // sem saber qual e o disco (RAM Disk): sem leitura, em vez da temperatura de outro
+                List<int> fis = BenchTemps.Fisicos(bDisks, pc); SensorHub.Teste(true, fis); l = BenchTemps.Disco(pc, fis);
             }
-            string pre = "Processor";
-            string[] names = new string[] { "Package", "Tdie", "Tctl", "Core Max", "Core", "" };
-            foreach (string nm in names)
-                foreach (Sn s in SensorHub.PcSensors)
-                    if (s.Group.StartsWith(pre) && s.Type == "Temperature" && s.IsRealTemp && s.Last.HasValue && s.Name.IndexOf(nm, StringComparison.OrdinalIgnoreCase) >= 0)
-                        return s.Last;
-            return null;
+            else
+            {
+                l = BenchTemps.Cpu(pc);
+                if (kind == 3) { List<Sn> rm = BenchTemps.Ram(pc); Sn rq = BenchTemps.Quente(rm); if (rq != null) bTempRam = Math.Max(bTempRam, rq.Last.Value); l.AddRange(rm); }
+            }
+            Sn q = BenchTemps.Quente(l); if (q == null) return null;
+            bWatch = Math.Max(bWatch, l.Count); who = BenchTemps.Nome(q); return q.Last;
         }
+        // passou do limite: para o teste. Vale tambem enquanto a cena e montada (ja usa todos os nucleos)
+        bool BenchLimite(float? t, string who)
+        {
+            if (t.HasValue && t.Value > bTempMax) { bWho = who; bTempMax = t.Value; }
+            if (!chkBSafe.Checked || !t.HasValue || t.Value < BenchLimit()) return false;
+            bTempHit = true; StopBench("Stopped for safety: " + who + " at " + t.Value.ToString("0") + " \u00B0C."); return true;
+        }
+        // "CPU and FPU: 10 sensors   RAM: via CPU (pentes sem sensor)   SSD: 1 sensor   GPU: 1 sensor"
+        void UpdBenchWatch()
+        {
+            if (lblBWatch == null || bRunning) return;
+            List<Sn> pc = SensorHub.PcSensors; string drv = cbBDrive.SelectedItem as string;
+            if (drv != bWatchDrv) { bWatchDrv = drv; bWatchDisks = !string.IsNullOrEmpty(drv) ? StoragePage.VolumeDisks(drv.Substring(0, 1)) : new List<int>(); }
+            Func<int, string> n = delegate(int c) { return c == 0 ? "no sensor" : c == 1 ? "1 sensor" : c + " sensors"; };
+            int rm = BenchTemps.Ram(pc).Count, cp = BenchTemps.Cpu(pc).Count;
+            string t = "CPU/FPU: " + n(cp) + "    RAM: " + (rm > 0 ? n(rm) + " + CPU" : cp > 0 ? "via CPU" : "no sensor") + "    SSD: " + n(BenchTemps.Disco(pc, BenchTemps.Fisicos(bWatchDisks, pc)).Count) + "    GPU: " + n(cur != null && cur.Temp().HasValue ? 1 : 0);
+            if (lblBWatch.Text != t) lblBWatch.Text = t;
+        }
+        string bWatchDrv; List<int> bWatchDisks = new List<int>();
 
+        // v1.75: a conferencia (tempo, temperatura, fim) nao depende so do timer da janela: com o PC no limite ele pode ficar sem a vez.
+        // Um relogio de outra thread chama se passar de 1,8 s sem nenhuma
+        Th.Timer bVigia; int bPulso, bPedido;   // bPulso = Environment.TickCount da ultima conferencia
+        void BenchPulso() { bPulso = Environment.TickCount; try { BenchTick(); } catch (Exception) { } }
+        void BenchVigia(bool on)
+        {
+            if (bVigia != null) { bVigia.Dispose(); bVigia = null; }
+            if (!on) return;
+            bPulso = Environment.TickCount; bPedido = 0;
+            bVigia = new Th.Timer(delegate
+            {
+                if (!bRunning || unchecked(Environment.TickCount - bPulso) < 1800 || Th.Interlocked.CompareExchange(ref bPedido, 1, 0) != 0) return;
+                try { BeginInvoke(new Action(delegate { try { if (bRunning) BenchPulso(); } finally { bPedido = 0; } })); } catch (Exception) { bPedido = 0; }
+            }, null, 1000, 500);
+        }
         void BenchTick()
         {
             if (!bRunning) return;
-            if (bExt && bKind == 0 && !bGlChecked && rf != null && rf.Gl is GlCanvas && rf.Gl.State == 1 && rf.Gl.Renderer.Length > 0)
+            if (bExt && bKind == 0 && !bGlChecked && rf != null && rf.Gl != null && rf.Gl.State == 1 && rf.Gl.Renderer.Length > 0)
             {
                 bGlChecked = true;
                 string want = cur != null ? cur.Name : null;
                 if (want != null && cmb.Items.Count > 1 && !Bench.GpuNameMatch(rf.Gl.Renderer, want))
                 {
                     // o Windows escolhe a placa do OpenGL; para respeitar a placa selecionada, usa o OpenCL nela
+                    // v1.75: tambem no Vulkan e no DirectX 12, que usavam outra placa sem avisar quando a escolhida nao tem a API
                     string got = rf.Gl.Renderer;
                     rf.Gl.StopRender();
                     bExt = false; bU = BUnit[0]; bSc = BScale[0]; bLast = 0; bLastT = DateTime.UtcNow;
                     if (rf.Cv != null) rf.Cv.Unit = bU;
-                    lblBMsg.Text = "OpenGL opened on card '" + got + "', different from the selected one ('" + want + "'): using the OpenCL test on the selected card."; bNote = lblBMsg.Text;
+                    lblBMsg.Text = rf.Gl.ApiName + " opened on card '" + got + "', different from the selected one ('" + want + "'): using the OpenCL test on the selected card."; bNote = lblBMsg.Text;
                     bFallback();
                     BenchAvisoDepois(bNote);
                     return;
@@ -985,14 +1031,15 @@ namespace BunoTunner
             if (dt < 0.5) return;
             // v1.73: teste de CPU: enquanto monta a cena nao ha raios para contar, entao o tempo e a media so comecam com o render
             int cf = bKind == 1 && rf != null && rf.Cv != null ? rf.Cv.Fase : 1;
-            if (cf == 0) { if (Bench.Fail != null) { StopBench(BEndFail + Bench.Fail); return; } bStart = now; bLastT = now; bLast = Th.Interlocked.Read(ref Bench.Counter); return; }
+            string who; float? t;
+            if (cf == 0) { if (Bench.Fail != null) { StopBench(BEndFail + Bench.Fail); return; } t = BenchTemp(bKind, out who); if (BenchLimite(t, who)) return; bStart = now; bLastT = now; bLast = Th.Interlocked.Read(ref Bench.Counter); return; }
             // v1.74: teste de GPU: montar os filamentos (e encher a VRAM no EXTREME) leva alguns segundos com 0 FPS: nao entram no tempo nem na media (limite de 60 s, se o driver travar ali)
-            if (bExt && bKind == 0 && rf != null && rf.Gl != null && rf.Gl.State == 0 && (now - bGpuT0).TotalSeconds < 60) { bStart = now; bLastT = now; bLast = Th.Interlocked.Read(ref Bench.Counter); return; }
+            if (bExt && bKind == 0 && rf != null && rf.Gl != null && rf.Gl.State == 0 && (now - bGpuT0).TotalSeconds < 60) { t = BenchTemp(bKind, out who); if (BenchLimite(t, who)) return; bStart = now; bLastT = now; bLast = Th.Interlocked.Read(ref Bench.Counter); return; }
             double elapsed = (now - bStart).TotalSeconds;
             long c = Th.Interlocked.Read(ref Bench.Counter);
             double rate = (c - bLast) / dt * bSc; if (cf > 1) rate = bN > 0 ? bSum / bN : rate;   // tirando o granulado: mantem a media na tela
             bLast = c; bLastT = now;
-            float? t = BenchTemp(bKind);
+            t = BenchTemp(bKind, out who);
             bRateNow = (float)rate; bTempNow = t;
             bsnRate.Poll(); bsnTemp.Poll();
             foreach (Series se in grBench.Items)
@@ -1014,7 +1061,7 @@ namespace BunoTunner
             SetRate(rate.ToString("0.0") + " " + u);
             lblBAvg.Text = bN > 0 ? (bSum / bN).ToString("0.0") + " " + u : "-";
             lblBPeak.Text = bPeak.ToString("0.0") + " " + u;
-            if (t.HasValue) { bTempMax = Math.Max(bTempMax, t.Value); lblBTemp.Text = t.Value.ToString("0") + " \u00B0C  (max " + bTempMax.ToString("0") + ")"; }
+            if (t.HasValue) { if (t.Value > bTempMax) bWho = who; bTempMax = Math.Max(bTempMax, t.Value); lblBTemp.Text = t.Value.ToString("0") + " \u00B0C  (max " + bTempMax.ToString("0") + ")"; }
             else lblBTemp.Text = "-";
             // v1.66: "Erros: 0 no calculo | 0 do Windows (WHEA)" (sem leitura do log do Windows = so o calculo)
             if (errs > 0 && bFirstErr < 0) bFirstErr = (int)elapsed;
@@ -1040,7 +1087,7 @@ namespace BunoTunner
 
             if (bKind == 1 && rf != null && rf.Cv != null && rf.Cv.LastPassSec > 0) { bCpuTime = rf.Cv.LastPassSec; StopBench(BEndOk); return; }
             if (Bench.Fail != null) { StopBench(BEndFail + Bench.Fail); return; }
-            if (chkBSafe.Checked && t.HasValue && t.Value >= BenchLimit()) { bTempHit = true; StopBench("Stopped for safety: temperature of " + t.Value.ToString("0") + " \u00B0C."); return; }
+            if (BenchLimite(t, who)) return;
             if (bDurSec > 0 && elapsed >= bDurSec) { StopBench(BEndOk); return; }
             if (elapsed > 3 && !bExt && !Bench.Alive) { StopBench((bKind == 4 && Bench.SsdDone) || (bKind == 3 && bRamTarget > 0 && Bench.RamPassesDone >= bRamTarget) ? BEndOk : "Test ended."); return; }
         }
@@ -1074,7 +1121,7 @@ namespace BunoTunner
             bool wasRun = bRunning;
             bool okEnd = msg.StartsWith(BEndOk);
             if (!okEnd && bSeqRun) { bSeqRun = false; bQueue.Clear(); msg += " (sequence cancelled)"; }
-            Bench.Stop = true; bRunning = false; tmBench.Stop();
+            Bench.Stop = true; bRunning = false; tmBench.Stop(); BenchVigia(false); SensorHub.Teste(false, null);
             // v1.73: teste de CPU ate o fim: a janela fica aberta com a imagem pronta (antes fechava em menos de 1 s). Fecha com Esc ou no proximo teste
             if (okEnd && bKind == 1 && !bSeqRun && rf != null && !rf.IsDisposed)
             {
@@ -1117,7 +1164,7 @@ namespace BunoTunner
             // A ultima leitura dos erros WHEA roda fora da tela; depois abre a janela
             try { Whea.Stop(); } catch (Exception) { }
             try { BenchMarker.Clear(); } catch (Exception) { }
-            if (bKind == 3 && Bench.RamPassesDone >= 1) { double pp = el / Bench.RamPassesDone; SaveRamRate(pp); lblRamEst.Text = "≈ " + Math.Max(1, (int)Math.Round(pp / 60)) + " min each"; }
+            if (bKind == 3 && okEnd && Bench.RamPassesDone >= 1) { double pp = el / Bench.RamPassesDone; SaveRamRate(pp); lblRamEst.Text = "≈ " + Math.Max(1, (int)Math.Round(pp / 60)) + " min each"; }
             if (wasRun)
             {
                 BenchResult r = MakeResult(msg, el, errs, okEnd);
@@ -1210,7 +1257,7 @@ namespace BunoTunner
                 case 0:
                     {
                         string fur = cbBFur.SelectedItem as string ?? "";
-                        r.Config = (bExt ? (cbBApi.SelectedItem as string ?? "") : "OpenCL") + "  -  " + (cbBFur.SelectedIndex == cbBFur.Items.Count - 1 ? fur : fur + " filaments");
+                        r.Config = (bExt ? (cbBApi.SelectedItem as string ?? "") : "OpenCL") + "  -  " + (!bExt ? "compute load" : cbBFur.SelectedIndex == cbBFur.Items.Count - 1 ? fur : fur + " filaments");
                         r.RateCap = (u == "FPS" ? "Average / peak FPS:" : "Average / peak performance:");
                         break;
                     }
@@ -1246,9 +1293,11 @@ namespace BunoTunner
             if (bKind <= 2 && bN >= 3)
             {
                 double m = bSum / bN, sd = Math.Sqrt(Math.Max(0, bSq / bN - m * m));
-                if (m > 0) { double vr = 100 * sd / m; r.Variation = vr.ToString("0.0") + " %"; r.VarWarn = vr >= 10; }
+                if (m > 0) { double vr = 100 * sd / m; r.Variation = vr.ToString("0.0") + " %"; r.VarWarn = vr >= 10 && (u != "FPS" || m >= 10);   /* v1.75: com poucos quadros por segundo (EXTREME) a conta de quadros inteiros ja da 20-30% de variacao */ }
             }
-            r.TempCap = (bKind == 0 ? "Maximum GPU temperature:" : bKind == 4 ? "Maximum drive temperature:" : "Maximum CPU temperature:");
+            r.TempCap = (bKind == 0 ? "Maximum GPU temperature:" : bKind == 4 ? "Maximum drive temperature:" : bKind == 3 ? "Maximum temperature:" : "Maximum CPU temperature:");
+            r.TempWho = bWho; r.TempN = bWatch;
+            if (bKind == 3) r.Extra.Add(new string[] { "RAM stick temperature:", bTempRam > 0 ? bTempRam.ToString("0") + " \u00B0C (maximum)" : "the sticks have no sensor" });
             r.TempRead = bTempMax > 0; r.TempMax = bTempMax; r.SafeOn = chkBSafe.Checked; r.TempLimit = BenchLimit(); r.TempHit = bTempHit;
             r.CalcErrors = errs; r.FirstErrSec = bFirstErr; r.VerifyErrors = bKind == 3 || bKind == 4;
             return r;
@@ -1408,8 +1457,9 @@ namespace BunoTunner
         {
             string at = SensorHub.AlertText;
             if (at != null) { if (status.Text != at) status.Text = at; status.ForeColor = Xp.Bad; }
-            else { if (status.Text != statusText) status.Text = statusText; status.ForeColor = Xp.Text; }
+            else { string st = statusNow ?? statusText; if (status.Text != st) status.Text = st; status.ForeColor = Xp.Text; }
             if (pgCpu.Visible) UpdateCpuLive();
+            if (pgBench.Visible) UpdBenchWatch();
             fanPage.Tick(pgFan.Visible);
             Gpu g = cur; if (g == null) return;
             if (pgSpec.Visible) UpdateGpuPkg(g);   // v1.57
@@ -1463,7 +1513,7 @@ namespace BunoTunner
         {
             if (refBusy) return;
             refBusy = true; bRef.Enabled = false;
-            status.Text = "Refreshing everything...";
+            status.Text = statusNow = "Refreshing everything...";
             try { SensorHub.RefreshNow(); } catch (Exception) { }
             try { LoadGpu(); } catch (Exception) { }
             try { ramPage.ReadAsync(); ramPage.LoadAsync(); } catch (Exception) { }
@@ -1477,7 +1527,7 @@ namespace BunoTunner
                 try { BeginInvoke(new Action(delegate { if (rows != null) FillCpu(rows); })); } catch (Exception) { }
             });
             Timer done = new Timer(); done.Interval = 2000;
-            done.Tick += delegate { done.Stop(); done.Dispose(); refBusy = false; bRef.Enabled = true; status.Text = statusText; };
+            done.Tick += delegate { done.Stop(); done.Dispose(); refBusy = false; bRef.Enabled = true; if (!updBusy) statusNow = null; status.Text = statusNow ?? statusText; };
             done.Start();
         }
 
@@ -1495,13 +1545,13 @@ namespace BunoTunner
         // ---------------- atualizacao (GitHub Releases) ----------------
         const string UpdApi = "https://api.github.com/repos/Buno-o/BunoTunner/releases/latest";
         bool updBusy;
-        void SetStatus(string s) { try { BeginInvoke(new Action(delegate { status.Text = s; })); } catch (Exception) { } }
+        void SetStatus(string s) { try { BeginInvoke(new Action(delegate { if (updBusy) status.Text = statusNow = s; })); } catch (Exception) { } }
         void CheckUpdate()
         {
             if (updBusy) return;
             updBusy = true; bUpd.Enabled = false;
-            string oldStatus = status.Text;
-            status.Text = "Looking for updates...";
+            string oldStatus = statusText;
+            status.Text = statusNow = "Looking for updates...";
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 string tag = null, url = null, sha = null, err = null;
@@ -1531,7 +1581,7 @@ namespace BunoTunner
         }
         void UpdateAnswer(string tag, string url, string sha, string err, string oldStatus)
         {
-            status.Text = oldStatus; updBusy = false; bUpd.Enabled = true;
+            statusNow = null; status.Text = oldStatus; updBusy = false; bUpd.Enabled = true;
             if (err != null) { MessageBox.Show(this, "Could not check for updates:\n" + err, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             if (VerOf(tag) <= VerOf(Xp.Version)) { MessageBox.Show(this, "You already have the latest version (" + Xp.Version + ").", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             if (MessageBox.Show(this, "New version available: " + tag + " (current: " + Xp.Version + ").\n\nDownload and update now?", "BunoTunner", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
@@ -1575,7 +1625,7 @@ namespace BunoTunner
         }
         void UpdateDone(string err, string tag, string cur, string tmp, bool hashOk, string oldStatus)
         {
-            status.Text = oldStatus; updBusy = false; bUpd.Enabled = true;
+            statusNow = null; status.Text = oldStatus; updBusy = false; bUpd.Enabled = true;
             if (err != null) { MessageBox.Show(this, "Failed to download the update:\n" + err, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             string old = cur + ".old";
             try
@@ -1698,14 +1748,26 @@ namespace BunoTunner
             Activate();
         }
 
+        // v1.75: fechamento cancelado (outra janela ocupada) deixava o programa aberto sem sensores, curvas nem bandeja. E o Windows avisa que VAI
+        // desligar antes de ter certeza: se outro programa segurar o desligamento, continuamos funcionando; o encerramento de verdade vem no FormClosed
         void OnClosing(object s, FormClosingEventArgs e)
         {
+            if (e.Cancel) return;
+            if (e.CloseReason == CloseReason.WindowsShutDown) { Settings.Flush(); return; }
+            Encerra();
+        }
+        bool encerrado;
+        void Encerra()
+        {
+            if (encerrado) return;
+            encerrado = true; timer.Stop();
+            try { fanPage.RestoreAll(); } catch (Exception) { }   // primeiro as ventoinhas: no desligamento o Windows da poucos segundos
+            Settings.Flush();
             try { TrayIcons.Shutdown(); } catch (Exception) { }   // v1.66: os icones de sensores so existem com o programa aberto
             if (tray != null) { try { tray.Visible = false; tray.Dispose(); } catch (Exception) { } tray = null; }
             Bench.Stop = true;
             try { Whea.Stop(); BenchMarker.Clear(); } catch (Exception) { }   // v1.66: fechou normalmente: sem aviso de "o PC reiniciou"
-            timer.Stop();
-            try { fanPage.RestoreAll(); affPage.Shutdown(); } catch (Exception) { }
+            try { affPage.Shutdown(); } catch (Exception) { }
             if (sensForm != null && !sensForm.IsDisposed) sensForm.Close();
             SensorHub.Close();
         }

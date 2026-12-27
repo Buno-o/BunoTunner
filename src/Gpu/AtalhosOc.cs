@@ -144,6 +144,8 @@ namespace BunoTunner
             bool viaTask = CreateTask(task, exe, p.Args(), out err);
             string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             string lnk = Path.Combine(desk, p.Name + ".lnk");
+            // v1.75: ja existe um atalho de outro programa com esse nome (ex.: o do jogo): nao troca
+            try { if (File.Exists(lnk)) { string alvo = LnkTarget(lnk) ?? ""; if (!alvo.EndsWith("schtasks.exe", StringComparison.OrdinalIgnoreCase) && !alvo.EndsWith("BunoTunner.exe", StringComparison.OrdinalIgnoreCase)) lnk = Path.Combine(desk, p.Name + " (OC).lnk"); } } catch (Exception) { }
             string sch = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem ? "System32" : "Sysnative", "schtasks.exe");
             try
             {
@@ -286,7 +288,10 @@ namespace BunoTunner
             if (p.Mem.HasValue && oc.Mem.Ok) add("Mem", oc.SetMem(p.Mem.Value));
             if (p.Pow.HasValue && oc.Power.Ok) { string r = oc.SetPower(p.Pow.Value); if (GpuOc.IsOk(r)) oc.Power.Cur = p.Pow.Value; add("TDP", r); }
             if (p.Temp.HasValue && oc.Temp.Ok) { string r = oc.SetTemp(p.Temp.Value); if (GpuOc.IsOk(r)) oc.Temp.Cur = p.Temp.Value; add("Temp", r); }
-            if (lines.Count == 0) lines.Add("No adjustments available on this card.");
+            // v1.75: valor salvo que o driver nao aceita agora (ex.: ajuste manual desligado no Adrenalin) era pulado sem avisar, e o titulo dizia "OC applied"
+            Action<string, bool> falta = delegate(string k, bool f) { if (f) { lines.Add(k + ": not available on this card right now"); b = true; } };
+            falta("Core", p.Core.HasValue && !oc.Core.Ok); falta("Mem", p.Mem.HasValue && !oc.Mem.Ok); falta("TDP", p.Pow.HasValue && !oc.Power.Ok); falta("Temp", p.Temp.HasValue && !oc.Temp.Ok);
+            if (lines.Count == 0) { lines.Add("No adjustments available on this card."); b = true; }
             bad = b;
             return string.Join("\n", lines.ToArray());
         }
@@ -325,7 +330,9 @@ namespace BunoTunner
                             }
                 }
                 catch (Exception) { }
-                foreach (Gpu g in gs) g.AttachOc();
+                // v1.75: a Intel dedicada (Arc) antes da integrada: a primeira da lista ficava com o controle da outra e o atalho dizia que a placa sumiu
+                foreach (Gpu g in gs) if (g.Vendor != "Intel" || !Gpu.IntelIntegrated(g.Name)) g.AttachOc();
+                foreach (Gpu g in gs) if (g.Vendor == "Intel" && Gpu.IntelIntegrated(g.Name)) g.AttachOc();
                 Gpu t = Pick(gs, p.Gpu);
                 msg = t == null ? NotFound(p.Gpu) : ApplyTo(t, p, out bad); feito = t != null && (!bad || msg.IndexOf(": OK", StringComparison.Ordinal) >= 0);
                 if (t != null) msg = t.Name + "\n" + msg;

@@ -704,7 +704,8 @@ namespace BunoTunner
                 L(rp.EndsWith("OK") ? "  Restore point created." : rp.EndsWith("EXISTS") ? "  There is already a restore point from the last 24 h (Windows only creates one per day); it works as the point to go back to." : "  Could not create the restore point (System Protection may be off). Continuing.");
 
                 int good = 0, fail = 0; bool reboot = false;
-                if (list.Count > 0)
+                // v1.75: uma falha do Windows Update aqui terminava tudo, sem instalar os drivers do catalogo que o usuario ja tinha confirmado
+                if (list.Count > 0) try
                 {
                     L("5/7  Downloading the Windows Update drivers...");
                     object coll = New("Microsoft.Update.UpdateColl");
@@ -717,7 +718,7 @@ namespace BunoTunner
                     Sp(dl, "Updates", coll);
                     object dr = Cm(dl, "Download");
                     int drc = Convert.ToInt32(Gp(dr, "ResultCode"));
-                    if (drc != 2 && drc != 3) L("  Windows Update download failed (code " + drc + "). These drivers were not installed.");
+                    if (drc != 2 && drc != 3) { L("  Windows Update download failed (code " + drc + "). These drivers were not installed."); fail += list.Count; }
                     else
                     {
                         L("  Checking the digital signature and SHA-256 hash of the downloaded files...");
@@ -737,7 +738,7 @@ namespace BunoTunner
                             else other++;
                         }
                         L("  Valid signatures: " + ok + "   without their own signature (verified by Windows Update): " + other + "   altered/untrusted: " + tampered);
-                        if (tampered > 0) L("  BLOCKED: " + tampered + " Windows Update file(s) with an invalid hash/signature. These drivers were not installed.");
+                        if (tampered > 0) { L("  BLOCKED: " + tampered + " Windows Update file(s) with an invalid hash/signature. These drivers were not installed."); fail += list.Count; }
                         else
                         {
                             L("6/7  Installing the Windows Update drivers...");
@@ -757,6 +758,7 @@ namespace BunoTunner
                         }
                     }
                 }
+                catch (Exception ex) { fail += Math.Max(0, list.Count - good - fail); L("  Windows Update failed: " + Why(ex) + (cat.Count > 0 ? ". Continuing with the catalog." : ".")); }
                 if (cat.Count > 0)
                 {
                     L("7/7  Catalog: downloading, checking the SHA-1 hash + Microsoft signature + device ID, and installing...");
@@ -1050,7 +1052,7 @@ namespace BunoTunner
                 "https://www.amd.com/en/support/chipsets/amd-socket-am5/x670", "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/x670.html",
                 "https://www.amd.com/en/support/chipsets/amd-socket-am4/x570", "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am4/x570.html" };
             List<string> pages = new List<string>();
-            if (HasBattery()) { pages.AddRange(mob); pages.AddRange(desk); } else { pages.AddRange(desk); pages.AddRange(mob); }
+            if (IsNotebook()) { pages.AddRange(mob); pages.AddRange(desk); } else { pages.AddRange(desk); pages.AddRange(mob); }
             foreach (string p in pages)
             {
                 try
@@ -1223,9 +1225,10 @@ namespace BunoTunner
         // ---------------- download, assinatura e instalacao ----------------
         static string Download(VItem it, Action<string> log)
         {
-            string dir = Path.Combine(Path.GetTempPath(), "BunoTunner_Drivers");
-            Directory.CreateDirectory(dir);
-            string dst = Path.Combine(dir, Path.GetFileName(new Uri(it.Url).AbsolutePath));
+            // v1.75: na pasta que so administradores alteram (como os outros instaladores desde a v1.59): no %TEMP% dava para trocar o arquivo depois da
+            // conferencia da assinatura. Limpa o que as versoes antigas deixaram la
+            try { string ant = Path.Combine(Path.GetTempPath(), "BunoTunner_Drivers"); if (Directory.Exists(ant) && !Arvore.Link(ant)) foreach (string of in Directory.GetFiles(ant)) try { File.Delete(of); } catch (Exception) { } } catch (Exception) { }
+            string dst = PastaSegura.Arquivo(Path.GetFileName(new Uri(it.Url).AbsolutePath));
             HttpWebRequest rq = Req(it.Url, it.Referer);
             rq.AutomaticDecompression = DecompressionMethods.None; rq.Timeout = 60000;
             long total, got = 0; int lastPct = -10;
@@ -1300,6 +1303,7 @@ namespace BunoTunner
                 log("Installer closed.");
             }
             catch (Exception ex) { log("Could not open the installer: " + ex.Message); }
+            try { File.Delete(file); } catch (Exception) { }   // v1.75: em uso (o instalador abriu outro processo): fica, e e trocado no proximo download
         }
 
         public static void Run(bool install, Action<string> log, Func<string, bool> confirm, Action done)

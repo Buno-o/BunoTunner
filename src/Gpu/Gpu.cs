@@ -468,6 +468,14 @@ namespace BunoTunner
                 if (all) { msg = "OK (NVML): fan(s) at " + pct + "%"; return true; }
                 nvErr = Nvml.Err(last);
             }
+            // v1.75: AMD com Overdrive 8 (RX 5000 em diante): primeiro a funcao certa. O controle do LibreHardwareMonitor usa o Overdrive 5 (placas antigas) e
+            // responde "OK" mesmo quando o driver recusa: a funcao daqui nunca era chamada e a seguranca achava que tinha funcionado
+            if (Oc != null && Oc.CanFan && Oc.FanFirst)
+            {
+                string r = Oc.SetFan(pct); msg = r;
+                if (GpuOc.IsOk(r)) return true;
+                msg = r + ". This card/driver did not accept manual control."; return false;
+            }
             int done = 0;
             if (Hw != null)
                 foreach (LHM.ISensor s in Hw.Sensors)
@@ -517,13 +525,14 @@ namespace BunoTunner
                     if (r1 != 0 && r2 != 0) ok = false;
                 }
             }
-            if (!ok && Hw != null)
+            bool ff = !Nv && Oc != null && Oc.CanFan && Oc.FanFirst; if (ff) ok = GpuOc.IsOk(Oc.FanAuto());   // v1.75: ver SetFan
+            if (!ok && !ff && Hw != null)
                 foreach (LHM.ISensor s in Hw.Sensors)
                     if (s.SensorType.ToString() == "Control" && s.Control != null)
                     {
                         try { s.Control.SetDefault(); ok = true; } catch (Exception) { }
                     }
-            if (!ok && Oc != null && Oc.CanFan) ok = GpuOc.IsOk(Oc.FanAuto());
+            if (!ok && !ff && Oc != null && Oc.CanFan) ok = GpuOc.IsOk(Oc.FanAuto());
             msg = ok ? "Automatic control (card's original curve) restored." : "Could not restore automatic mode.";
             return ok;
         }
@@ -614,8 +623,8 @@ namespace BunoTunner
                 if (!anyPow && (pl.HasValue || pd.HasValue || prOk)) add("Power limit", "not reported by the driver (common on laptops: the maker controls the TDP)");
                 add("Shutdown temp.", Fm(Nvml.TempThr(H, 0), " \u00B0C"));
                 add("Slowdown temp. (throttle)", Fm(Nvml.TempThr(H, 1), " \u00B0C"));
-                add("Max GPU temp.", Fm(Nvml.TempThr(H, 2), " \u00B0C"));
-                add("Max memory temp.", Fm(Nvml.TempThr(H, 3), " \u00B0C"));
+                add("Max GPU temp.", Fm(Nvml.TempThr(H, 3), " \u00B0C"));
+                add("Max memory temp.", Fm(Nvml.TempThr(H, 2), " \u00B0C"));
                 add("Target temp. (temperature limit)", Fm(Nvml.TempThr(H, 5), " \u00B0C"));
                 add("Number of fans", FanCount().ToString());
                 uint fmn, fmx;

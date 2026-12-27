@@ -175,6 +175,8 @@ namespace BunoTunner
         string RevNote(BiosFind r)
         {
             if (r.Rev.Length == 0) return "";
+            // v1.75: o Windows informou a revisao, mas o site nao tem a pagina dela
+            if (r.RevGuess && r.RevWin.Length > 0) return "Warning: your board reports Rev. " + r.RevWin + ", but the page found is " + r.Rev + ". A BIOS for another revision may not fit: check the board's label before using it.\n";
             return r.RevGuess
                 ? "Note: Windows didn't report the board revision; I used the " + r.Rev + " page. Check the board's label (Rev. x.x) to confirm it matches: a BIOS for another revision may not fit.\n"
                 : "Revision page: " + r.Rev + "\n";

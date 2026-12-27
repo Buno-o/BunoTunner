@@ -229,6 +229,9 @@ namespace BunoTunner
                         if (a >= 'A' && a <= 'H' && char.IsDigit(b) && (k == 0 || !char.IsLetter(m.Slot[k - 1]))) { c = a.ToString(); break; }
                     }
                 if (c == null) { estimated = true; break; }
+                // v1.75: notebooks Intel novos: "Controller0-ChannelA-DIMM0" e "Controller1-ChannelA-DIMM0" sao dois canais (contava 1). LPDDR fica de fora:
+                // la cada pente aparece dividido em varios subcanais
+                Match cm = Regex.Match(u, @"CONTROLLER\s*(\d+)"); if (cm.Success && (m.Type == "DDR4" || m.Type == "DDR5")) c = cm.Groups[1].Value + c;
                 ch.Add(c);
             }
             if (estimated) return mods.Count >= 2 ? 2 : Math.Max(1, mods.Count);

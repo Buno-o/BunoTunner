@@ -657,12 +657,13 @@ namespace BunoTunner
                 string o2 = Proc.Run("powercfg.exe", "-setactive " + guid, 20000, out c);
                 return c == 0 ? "Ultimate Performance plan created and ACTIVATED." : "Failed: " + o2.Trim();
             }
-            string g2 = UltFind();
+            // v1.75: so apaga o plano que o BunoTunner criou (o que ja existia no PC so deixa de ser o ativo)
+            string g2 = Settings.Get("ult.guid", ""); if (g2.Length > 0 && !string.Equals(UltFind(), g2, StringComparison.OrdinalIgnoreCase)) g2 = "";
             string o3 = Proc.Run("powercfg.exe", "-setactive " + BalGuid, 20000, out c);
             if (c != 0) return "Failed: " + o3.Trim();
-            if (g2 != null) Proc.Run("powercfg.exe", "-delete " + g2, 20000, out c);
+            if (g2.Length > 0) Proc.Run("powercfg.exe", "-delete " + g2, 20000, out c);
             Settings.Set("ult.guid", "");
-            return "Balanced plan activated and the Ultimate Performance plan removed.";
+            return g2.Length > 0 ? "Balanced plan activated and the Ultimate Performance plan removed." : "Balanced plan activated. The Ultimate Performance plan was not created by BunoTunner, so it was kept in the list.";
         }
 
         // v1.55: o status de cada otimizacao era lido antes da pagina existir na tela (BeginInvoke falhava e o status se perdia):

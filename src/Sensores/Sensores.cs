@@ -868,17 +868,31 @@ namespace BunoTunner
             h.Update();
             foreach (LHM.IHardware sub in h.SubHardware) UpdateRec(sub);
         }
+        public static volatile int Passes;   // v1.75: leituras completas ja feitas: parado = a leitura travou e os valores na tela sao velhos
+        // v1.75: identificador da biblioteca: "/nvme/0", "/ssd/1", "/hdd/2" (o ultimo numero e o do disco no Windows)
+        public static int DiskNumber(LHM.IHardware h)
+        {
+            try { string id = h == null ? "" : h.Identifier.ToString(); int n; return int.TryParse(id.Substring(id.LastIndexOf('/') + 1), out n) ? n : -1; } catch (Exception) { return -1; }
+        }
+        static volatile List<int> testDisks; static DateTime lastTest = DateTime.MinValue;
+        // durante um teste do Benchmark: a leitura passa na frente dos nucleos ocupados pelo teste, e o disco testado e lido a cada 2 s (normal: 5 s)
+        public static void Teste(bool on, List<int> discos)
+        {
+            testDisks = on ? discos : null;
+            try { if (worker != null) worker.Priority = on ? Th.ThreadPriority.AboveNormal : Th.ThreadPriority.Normal; } catch (Exception) { }
+        }
         static void UpdateOnce()
         {
             bool slow = (DateTime.UtcNow - lastSlow).TotalSeconds >= 5;   // discos (SMART) e zonas ACPI so a cada 5 s
             if (slow) { lastSlow = DateTime.UtcNow; AcpiTemp.Refresh(); }
             // v1.72: a temperatura dos pentes e a unica leitura que continua no SMBus depois da abertura: a cada 5 s, nao a cada passada
             bool stick = (DateTime.UtcNow - lastStick).TotalSeconds >= 5;
+            List<int> td = testDisks; bool test = td != null && td.Count > 0 && (DateTime.UtcNow - lastTest).TotalSeconds >= 2; if (test) lastTest = DateTime.UtcNow;
             foreach (LHM.IHardware h in hwList)
             {
                 if (!running) return;
                 string t = h.HardwareType.ToString();
-                if (!slow && (t == "Storage" || t == "Network")) continue;
+                if (!slow && (t == "Storage" || t == "Network") && !(test && t == "Storage" && td.Contains(DiskNumber(h)))) continue;
                 if (t == "Memory")
                 {
                     // v1.69: pente lido so com a trava do SMBus na mao; ocupada = fica o ultimo valor (antes parava TODOS os sensores)
@@ -890,6 +904,7 @@ namespace BunoTunner
             }
             try { WinGpu.Poll(Gpus); } catch (Exception) { }   // leitura generica do Windows (so quando alguma placa precisa)
             foreach (Sn s in all) s.Poll();
+            unchecked { Passes++; }
 
             // alertas (tocam som a cada 15 s enquanto o limite estiver estourado)
             DateTime now = DateTime.UtcNow;

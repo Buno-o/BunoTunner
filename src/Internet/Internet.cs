@@ -341,11 +341,11 @@ namespace BunoTunner
                             if (up)
                             {
                                 rq.Method = "POST"; rq.ContentType = "application/octet-stream"; rq.AllowWriteStreamBuffering = false; rq.ContentLength = 25000000;
+                                // v1.75: o ultimo bloco passava do tamanho anunciado e dava erro: a cada 25 MB a conexao caia e esperava 0,2 s (upload rapido media menos)
+                                long sent = 0;
                                 using (Stream s = rq.GetRequestStream())
-                                {
-                                    long sent = 0;
-                                    while (sent < 25000000 && !cancel && DateTime.UtcNow < end) { s.Write(buf, 0, buf.Length); sent += buf.Length; System.Threading.Interlocked.Add(ref bytes, buf.Length); }
-                                }
+                                    while (sent < 25000000 && !cancel && DateTime.UtcNow < end) { int nb = (int)Math.Min(buf.Length, 25000000 - sent); s.Write(buf, 0, nb); sent += nb; System.Threading.Interlocked.Add(ref bytes, nb); }
+                                if (sent >= 25000000) using (rq.GetResponse()) { }   // le a resposta: a mesma conexao serve para o proximo envio
                             }
                             else
                                 using (WebResponse rs = rq.GetResponse())

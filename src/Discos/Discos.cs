@@ -835,8 +835,7 @@ namespace BunoTunner
         void ShowDetail()
         {
             lvA.Items.Clear(); allRows.Clear();
-            foreach (Control c in partBox.Controls) c.Dispose();
-            partBox.Controls.Clear();
+            while (partBox.Controls.Count > 0) partBox.Controls[0].Dispose();   // v1.75: com foreach, um sim e um nao ficavam sem liberar
             if (cur == null)
             {
                 pill.Text = "-"; pill.Fill = HealthColor(HSemDados); lblModel.Text = "No disk"; lblSub.Text = "";

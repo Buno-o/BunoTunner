@@ -52,6 +52,7 @@ namespace BunoTunner
         public abstract string SetPower(int v);
         public abstract string SetTemp(int v);
         public abstract string ResetAll();
+        public virtual bool FanFirst { get { return false; } }   // v1.75: a ventoinha vai por aqui antes do LibreHardwareMonitor
         public virtual string SetFan(int pct) { return "Fan control unavailable."; }
         public virtual string FanAuto() { return "Fan control unavailable."; }
         public virtual int? FanPct() { return null; }
@@ -501,11 +502,12 @@ namespace BunoTunner
             if (g == null) return;
             string r = oc != null ? oc.ResetVolts() : "";
             if (!rtx50 || MVolt.Exe() == null) { Bind(g); Msg("Voltages are back to default." + (r.Length > 0 ? " (" + r + ")" : ""), r.Length > 0 && !GpuOc.IsOk(r) && r != GpuOc.NotSup); return; }
+            bool ruim = r.Length > 0 && !GpuOc.IsOk(r) && r != GpuOc.NotSup;   // v1.75: o Voltage Boost recusado era escondido pelo OK do mVolt+
             RunMv("--nvvdd-offsets 0,0,0,0 --msvdd-offsets 0,0,0,0", "resetting the offsets", delegate(int code, string o)
             {
                 if (code == 0) { Settings.Set("mvolt.nv", "0,0,0,0"); Settings.Set("mvolt.ms", "0,0,0,0"); }
                 Bind(g);
-                Msg(code == 0 ? "Voltages are back to default (Voltage Boost 0% and NVVDD/MSVDD offsets cleared)." : "mVolt+ refused (" + code + "): " + Short(o), code != 0);
+                Msg(ruim ? "Voltage Boost was not reset: " + r + (code == 0 ? ". NVVDD/MSVDD offsets cleared." : ". mVolt+ refused (" + code + "): " + Short(o)) : code == 0 ? "Voltages are back to default (Voltage Boost 0% and NVVDD/MSVDD offsets cleared)." : "mVolt+ refused (" + code + "): " + Short(o), ruim || code != 0);
             });
         }
         void Status()

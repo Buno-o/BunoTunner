@@ -957,7 +957,7 @@ namespace BunoTunner
                 if (mobo == null) return "N/SUP|motherboard not read";
                 if (!MoboWeb.HasReader(mobo)) return "N/SUP|no BIOS reader for " + ((mobo.Brand + " " + mobo.Model).Trim().Length > 0 ? (mobo.Brand + " " + mobo.Model).Trim() : "this motherboard");
                 BiosFind r = find ?? MoboWeb.Find(mobo);   // v1.56: reaproveita a lista lida na etapa da placa-mae
-                d.Add("Page: " + r.Page + (r.Search ? " (search)" : "") + (r.Rev.Length > 0 ? " · " + r.Rev + (r.RevGuess ? " (revision not reported by Windows)" : "") : ""));
+                d.Add("Page: " + r.Page + (r.Search ? " (search)" : "") + (r.Rev.Length > 0 ? " · " + r.Rev + (r.RevGuess ? (r.RevWin.Length > 0 ? " (the board reports Rev. " + r.RevWin + ": no page for it)" : " (revision not reported by Windows)") : "") : ""));
                 if (r.Files.Count > 0)
                 {
                     BiosFile f = r.Files[0];

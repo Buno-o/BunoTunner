@@ -41,7 +41,8 @@ namespace BunoTunner
         public string Page = "";    // pagina oficial de BIOS da placa (ou uma busca no site oficial)
         public bool Search;         // Page e uma busca: pode nao ser a pagina de download da BIOS
         public string Rev = "";     // Gigabyte: revisao da pagina usada (ex.: "Rev. 1.0/1.1")
-        public bool RevGuess;       // Gigabyte: o Windows nao informou a revisao da placa
+        public bool RevGuess;       // Gigabyte: a pagina nao e a da revisao que o Windows informou (ou ele nao informou)
+        public string RevWin = "";  // v1.75: a revisao informada pelo Windows ("" = nenhuma)
         public bool SemResposta;    // v1.62: o site nao respondeu (tempo esgotado / sem conexao) nas 2 tentativas
     }
 
@@ -50,7 +51,7 @@ namespace BunoTunner
     static class MoboWeb
     {
         public const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";   // v1.55: versao atual do Chrome
-        public const string WikiUA = "BunoTunner/1.74 (https://github.com/Buno-o/BunoTunner)";
+        public const string WikiUA = "BunoTunner/1.75 (https://github.com/Buno-o/BunoTunner)";
         static HttpWebRequest Req(string url, int ms, string ua, string method)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch (Exception) { }
@@ -269,7 +270,7 @@ namespace BunoTunner
         }
 
         // ---- ASRock: /mb/AMD|Intel/<modelo>/ ; a lista de BIOS fica em BIOS.html (placas novas) ou BIOS1.html/BIOS2.html (antigas) ----
-        static string AsrBase(MoboData d) { return "https://www.asrock.com/mb/" + (d.CpuVendor == "AMD" ? "AMD" : "Intel") + "/" + Esc(d.Board) + "/"; }
+        static string AsrBase(MoboData d) { return "https://www.asrock.com/mb/" + (d.CpuVendor == "AMD" ? "AMD" : "Intel") + "/" + Esc((d.Board ?? "").Replace("/", "")) + "/"; }   // v1.75: "B550M-ITX/ac" fica em .../B550M-ITXac/
         static string AsrHash(MoboData d)
         {
             string h = TryGet(AsrBase(d) + "index.asp", 20000);
@@ -426,8 +427,9 @@ namespace BunoTunner
                 string url = UrlIn(d);
                 string nm = Field(d, "Name", "type_title");
                 if (nm.Length > 0 && url == null) ctx = nm;
+                // v1.75: em notebooks ASUS o titulo da propria BIOS e "BIOS for ASUS EZ Flash Utility": o filtro das ferramentas jogava ela fora
                 string title = Field(d, "Title", "download_title", "title", "FileName", "name");
-                bool utility = Regex.IsMatch(ctx + " " + title, @"Utilit|Renamer|EZ ?Flash|Flashback|Tool|Driver|Manual", RegexOptions.IgnoreCase);
+                bool utility = Regex.IsMatch(ctx + " " + Regex.Replace(title, @"\bfor (ASUS )?EZ ?Flash\s*\d?( Utility)?", " ", RegexOptions.IgnoreCase), @"Utilit|Renamer|EZ ?Flash|Flashback|Tool|Driver|Manual", RegexOptions.IgnoreCase);
                 if (url != null && !utility)
                 {
                     BiosFile f = new BiosFile();
@@ -533,7 +535,7 @@ namespace BunoTunner
                     if (prod != null)
                     {
                         r.Page = prod + "/support#support-dl-bios";
-                        r.Rev = GigaRevLabel(prod); r.RevGuess = guessed;
+                        r.Rev = GigaRevLabel(prod); r.RevGuess = guessed; Match rw = Regex.Match(d.RevRaw ?? "", @"\d\.\w"); r.RevWin = rw.Success ? rw.Value : "";
                         string h = TryGet(prod + "/support", 30000);
                         if (h != null) FromHtml(h, r.Files);
                     }

@@ -737,6 +737,14 @@ namespace BunoTunner
 
         protected override void OnPaint(PaintEventArgs e)
         {
+            Stopwatch cq = Stopwatch.StartNew();
+            Desenha(e);
+            // v1.75: com os nucleos ocupados pelo teste o desenho pode demorar mais que o intervalo do timer dele, e os outros timers da janela
+            // (tempo, temperatura e o "Stop if above") nunca tinham a vez. O desenho usa no maximo metade do tempo da tela
+            int q = Math.Max(Kind == 4 ? 30 : 50, (int)Math.Min(500, 2 * cq.ElapsedMilliseconds)); if (Math.Abs(tm.Interval - q) > 15) tm.Interval = q;
+        }
+        void Desenha(PaintEventArgs e)
+        {
             Graphics g = e.Graphics;
             g.Clear(Color.FromArgb(10, 10, 12));
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -765,6 +773,52 @@ namespace BunoTunner
                 TextRenderer.DrawText(g, info, fs, new Point(12, Height - 36), Kind == 2 ? Color.FromArgb(225, 190, 110) : Color.FromArgb(200, 200, 200));
                 if (!string.IsNullOrEmpty(Extra)) TextRenderer.DrawText(g, Extra, fs, new Point(12, Height - 20), Color.FromArgb(150, 150, 150));
             }
+        }
+    }
+
+    // v1.75: sensores de temperatura que o "Stop if above" vigia em cada teste (vale o mais quente)
+    //   CPU e FPU: todos os do processador.  RAM: os pentes que tem sensor + o processador (o teste usa os nucleos).  SSD: todos os do disco testado.  GPU: a placa escolhida
+    static class BenchTemps
+    {
+        static bool Vale(Sn s) { if (s.Type != "Temperature" || !s.IsRealTemp || s.Name.IndexOf("resolution", StringComparison.OrdinalIgnoreCase) >= 0) return false; float? v = s.Last; return v.HasValue && v.Value > 0 && v.Value < 150; }   // 0 ou absurdo = sem leitura
+        public static List<Sn> Cpu(List<Sn> pc)
+        {
+            List<Sn> r = new List<Sn>(), z = new List<Sn>(); bool tdie = false;
+            foreach (Sn s in pc) if (s.Group.StartsWith("Processor") && Vale(s)) { if (s.Group.Contains("Thermal zone")) z.Add(s); else { r.Add(s); if (s.Name == "Core (Tdie)") tdie = true; } }
+            if (tdie) r.RemoveAll(delegate(Sn x) { return x.Name == "Core (Tctl)"; });   // Ryzen com Tctl deslocado (+10/+20/+27 graus): a real e a Tdie
+            return r.Count > 0 ? r : z;   // zona termica do Windows so quando nada le o processador
+        }
+        public static List<Sn> Ram(List<Sn> pc) { List<Sn> r = new List<Sn>(); foreach (Sn s in pc) if (s.Group.StartsWith("RAM") && Vale(s)) r.Add(s); return r; }
+        public static List<Sn> Disco(List<Sn> pc, List<int> discos) { List<Sn> r = new List<Sn>(); foreach (Sn s in pc) if (s.Group.StartsWith("Storage") && discos.Contains(SensorHub.DiskNumber(s.Ls == null ? null : s.Ls.Hardware)) && Vale(s)) r.Add(s); return r; }
+        public static Sn Quente(List<Sn> l) { Sn m = null; foreach (Sn s in l) if (s.Last.HasValue && (m == null || s.Last.Value > m.Last.Value)) m = s; return m; }
+        // "Core (Tctl/Tdie)" basta; no pente e no disco o nome do aparelho ajuda
+        public static string Nome(Sn s) { int i = s.Group.IndexOf(" - "); if (s.Group.StartsWith("Processor") || i < 0) return s.Name; string g = s.Group.Substring(i + 3); return g == s.Name ? g : g + ", " + s.Name; }
+
+        // letra que fica num Espaco de Armazenamento: o numero do disco e o do conjunto, que nao tem sensor. Procura os discos fisicos dele (uma vez, em segundo plano)
+        static readonly Dictionary<int, List<int>> conj = new Dictionary<int, List<int>>();
+        public static List<int> Fisicos(List<int> discos, List<Sn> pc)
+        {
+            HashSet<int> tem = new HashSet<int>(); foreach (Sn s in pc) if (s.Group.StartsWith("Storage") && s.Ls != null) tem.Add(SensorHub.DiskNumber(s.Ls.Hardware));
+            if (tem.Count == 0) return discos;   // os discos ainda nao foram lidos
+            List<int> r = new List<int>();
+            foreach (int d in discos)
+            {
+                if (tem.Contains(d)) { r.Add(d); continue; }
+                lock (conj)
+                {
+                    List<int> f; if (conj.TryGetValue(d, out f)) { foreach (int x in f) if (!r.Contains(x)) r.Add(x); continue; }
+                    conj[d] = new List<int>();
+                }
+                int n = d; Th.ThreadPool.QueueUserWorkItem(delegate { try { Procura(n); } catch (Exception) { } });
+            }
+            return r;
+        }
+        static void Procura(int n)
+        {
+            int c; string o = Proc.Run("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"Get-VirtualDisk -ErrorAction SilentlyContinue | Where-Object { ($_ | Get-Disk -ErrorAction SilentlyContinue).Number -eq " + n + " } | Get-PhysicalDisk -ErrorAction SilentlyContinue | ForEach-Object { 'PD|' + $_.DeviceId }\"", 30000, out c);
+            List<int> l = new List<int>(); int v;
+            foreach (string x in (o ?? "").Replace("\r", "").Split('\n')) if (x.StartsWith("PD|") && int.TryParse(x.Substring(3).Trim(), out v) && !l.Contains(v)) l.Add(v);
+            lock (conj) conj[n] = l;
         }
     }
 
@@ -1042,6 +1096,7 @@ namespace BunoTunner
                     {
                         int th, nPer;
                         long total = RamPlan(out th, out nPer);
+                        RamTotal = 0; RamThreadPasses = null; RamChecked = 0; RamCycle = 0;   // v1.75: sem memoria livre, o resultado mostrava os numeros do teste anterior
                         if (total <= 0) { Fail = "Not enough free memory for the test."; break; }
                         long per = total / th;
                         RamPer = nPer; RamState = new byte[th * nPer]; RamProg = new int[th * nPer]; RamBad = new bool[th * nPer]; RamRound = 0; RamView = null; RamViewPos = 0;

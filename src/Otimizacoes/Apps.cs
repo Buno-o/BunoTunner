@@ -514,6 +514,7 @@ namespace BunoTunner
             if (a.Links != null && c == unchecked((int)0x8A15007D) && AppLinks.Folder(a.Id) != null)
                 return new string[] { "already", "in the folder of this Windows account (winget only updates it from a program that is not running as administrator)" };
             if (c == unchecked((int)0x8A150061) || c == unchecked((int)0x8A15002B)) return new string[] { "already", "" };
+            if (c == unchecked((int)0x8A15010D)) return new string[] { "already", "another version of this program is already installed" };   // v1.75
             return new string[] { "error", "winget code 0x" + c.ToString("X8") + (o.Length > 0 ? ": " + Last(o) : "") };
         }
     }

@@ -365,7 +365,9 @@ namespace BunoTunner
                 {
                     string v = k == null ? null : k.GetValue(exe) as string;
                     if (v == null) return 0;
-                    Match m = Regex.Match(v, "GpuPreference=(\\d)"); return m.Success ? int.Parse(m.Groups[1].Value) : 0;
+                    // v1.75: o Windows 11 tambem grava "uma placa especifica" (GpuPreference=1073741824): lido so o 1o digito, virava "economia de energia"
+                    Match m = Regex.Match(v, "GpuPreference=(\\d+)"); int g; if (!m.Success) return 0;
+                    return int.TryParse(m.Groups[1].Value, out g) && g <= 2 ? g : -1;
                 }
             }
             catch (Exception) { return -1; }
@@ -970,7 +972,7 @@ namespace BunoTunner
                     if (CpuTime(r.Pid, out t))   // v1.55: antes p.TotalProcessorTime dava "Acesso negado" (excecao) a cada atualizacao nos processos protegidos
                     {
                         cur[r.Pid] = t; TimeSpan pt;
-                        if (prevCpu.TryGetValue(r.Pid, out pt)) r.Cpu = (t - pt).TotalSeconds / wall / Environment.ProcessorCount * 100.0;
+                        if (prevCpu.TryGetValue(r.Pid, out pt)) r.Cpu = (t - pt).TotalSeconds / wall / Math.Max(Environment.ProcessorCount, CpuTopo.Count) * 100.0;
                     }
                     rows.Add(r);
                 }
@@ -1263,13 +1265,13 @@ namespace BunoTunner
             y += 56;
             chkBoost = UI.Opt(pg, "Dynamic priority boost", 10, y, 300, false); chkBoost.Font = Xp.UiBold;
             Desc(pg, "Windows gives a temporary boost when the window or process wakes up (Windows default: on).", 28, y + 20, 560, 30);
-            if (p != null) { cbCpu.SelectedIndex = Clamp(p.Prio, 5); cbMem.SelectedIndex = Clamp(p.Mem, 5); cbIo.SelectedIndex = Clamp(p.Io, 3); chkEco.Checked = p.Eco == 1; chkBoost.Checked = p.Boost != 0; }
+            if (p != null) { cbCpu.SelectedIndex = Clamp(p.Prio, 5); cbMem.SelectedIndex = Clamp(p.Mem, 5); cbIo.SelectedIndex = Clamp(p.Io, 3); chkEco.Checked = p.Eco == 1; ecoOff = p.Eco == 0 ? 0 : 2; chkBoost.Checked = p.Boost != 0; }
             else
             {
                 cbCpu.SelectedIndex = st.Cpu >= 1 && st.Cpu <= 5 ? st.Cpu : 0;
                 cbMem.SelectedIndex = st.Mem >= 1 && st.Mem <= 5 ? st.Mem : 0;
                 cbIo.SelectedIndex = st.Io >= 0 && st.Io <= 2 ? st.Io + 1 : 0;
-                chkEco.Checked = st.Eco == 1; chkBoost.Checked = st.Boost != 0;
+                ecoOff = st.Eco == 1 ? 0 : 2; chkEco.Checked = st.Eco == 1; chkBoost.Checked = st.Boost != 0;
             }
         }
         static int Clamp(int v, int max) { return v < 0 ? 0 : v > max ? 0 : v; }
@@ -1281,14 +1283,14 @@ namespace BunoTunner
             int y = 10;
             UI.Lbl(pg, "Graphics card used by this program", 10, y, Xp.UiBold, Xp.GroupText); y += 22;
             rbPref = new XpOption[4];
+            int now = p != null ? p.GPref : GpuPref.Get(exe);
             string[] opts = { "Let Windows decide", "Power saving" + (gn[1].Length > 0 ? " — " + gn[1] : ""), "High performance" + (gn[2].Length > 0 ? " — " + gn[2] : ""), "Don't change" };
             for (int i = 0; i < 4; i++)
             {
-                if (i == 3 && p == null) continue;
+                if (i == 3 && p == null && now >= 0) continue;   // v1.75: com uma placa especifica escolhida no Windows, aparece (marcado) o "nao mudar"
                 rbPref[i] = UI.Opt(pg, opts[i], 18, y, 560, true); y += 22;
             }
-            int cur = p != null ? p.GPref : GpuPref.Get(exe);
-            if (cur < 0) cur = p != null ? 3 : 0;
+            int cur = now < 0 ? 3 : now;
             if (cur > 3 || rbPref[cur] == null) cur = 0;
             rbPref[cur].Checked = true;
             Desc(pg, "Same option as Settings › System › Display › Graphics. Takes effect the next time the program starts.", 18, y + 2, 570, 30);
@@ -1337,12 +1339,13 @@ namespace BunoTunner
         }
 
         // ---------- aplicar / salvar ----------
+        int ecoOff = 2;   // v1.75: caixa desmarcada = o Windows decide (0 desliga tambem a eficiencia automatica dele): 0 so se estava ligada aqui ou ja era 0
         AffPreset FromUi()
         {
             AffPreset a = new AffPreset();
             bool[] s = CpuSel(); a.Sel = CpuTopo.Bits(s) > 0 ? CpuTopo.Enc(s) : "";
             a.Prio = cbCpu.SelectedIndex; a.Mem = cbMem.SelectedIndex; a.Io = cbIo.SelectedIndex; a.GPrio = cbGpu.SelectedIndex;
-            a.Eco = chkEco.Checked ? 1 : 0; a.Boost = chkBoost.Checked ? 1 : 0;
+            a.Eco = chkEco.Checked ? 1 : ecoOff; a.Boost = chkBoost.Checked ? 1 : 0;
             a.GPref = -1; for (int i = 0; i < 3; i++) if (rbPref[i] != null && rbPref[i].Checked) a.GPref = i;
             return a;
         }
@@ -1357,9 +1360,10 @@ namespace BunoTunner
             }
             return l;
         }
-        void Run(AffPreset a)
+        bool Run(AffPreset a)
         {
-            if (CpuTopo.Bits(CpuSel()) == 0) { MessageBox.Show(this, "Check at least one CPU on the Cores tab.", "BunoTunner"); return; }
+            // v1.75: confere os nucleos do que vai ser aplicado, e quem chamou nao fecha a janela (perdia o que foi escolhido e ainda mexia na regra)
+            if (CpuTopo.Bits(CpuTopo.Dec(a.Sel)) == 0) { MessageBox.Show(this, "Check at least one CPU on the Cores tab.", "BunoTunner"); return false; }
             int ok = 0, skip = 0, fail = 0; string err = "";
             foreach (ProcRow r in AllTargets())
             {
@@ -1369,11 +1373,12 @@ namespace BunoTunner
             }
             Result = ok + " process(es) changed" + (skip > 0 ? ", " + skip + " system process(es) skipped" : "") + (fail > 0 ? ", " + fail + " failed (" + err + ")" : "") + ".";
             ResultErr = ok == 0;
+            return true;
         }
         void Apply()
         {
             AffPreset a = FromUi();
-            Run(a);
+            if (!Run(a)) return;
             if (chkRule != null && chkRule.Checked && targets.Count > 0)
             {
                 // so a regra (com os proprios ajustes); nada vai para a lista de presets
@@ -1396,7 +1401,7 @@ namespace BunoTunner
         }
         void Restore()
         {
-            Run(ProcTune.Defaults());
+            if (!Run(ProcTune.Defaults())) return;
             DialogResult = DialogResult.OK; Close();
         }
         // carrega os ajustes de um preset na tela (editor de regra: "Base")
@@ -1406,7 +1411,7 @@ namespace BunoTunner
             for (int i = 0; i < cpu.Length; i++) cpu[i].Checked = i < sel.Length && sel[i];
             Count();
             cbCpu.SelectedIndex = Clamp(a.Prio, 5); cbMem.SelectedIndex = Clamp(a.Mem, 5); cbIo.SelectedIndex = Clamp(a.Io, 3); cbGpu.SelectedIndex = Clamp(a.GPrio, 5);
-            chkEco.Checked = a.Eco == 1; chkBoost.Checked = a.Boost != 0;
+            chkEco.Checked = a.Eco == 1; ecoOff = a.Eco == 0 ? 0 : 2; chkBoost.Checked = a.Boost != 0;
             int g = a.GPref < 0 || a.GPref > 2 ? 3 : a.GPref;
             if (rbPref[g] != null) rbPref[g].Checked = true;
         }

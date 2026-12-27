@@ -150,7 +150,11 @@ namespace BunoTunner
             Ad pick = null;
             string n = Norm(g.Name);
             foreach (Ad a in Adapters)
-                if (!usedAd.Contains(a.Index) && n.Length > 0 && (Norm(a.Name).Contains(n) || n.Contains(Norm(a.Name)))) { pick = a; break; }
+            {
+                // v1.75: "Radeon(TM) Graphics" (integrada) fica sem nome depois do Norm, e "contem vazio" e sempre verdade: a RX pegava a integrada
+                string an = Norm(a.Name); if (usedAd.Contains(a.Index)) continue;
+                if (n.Length == 0 ? an.Length == 0 : an.Length > 0 && (an.Contains(n) || n.Contains(an))) { pick = a; break; }
+            }
             if (pick == null) foreach (Ad a in Adapters) if (!usedAd.Contains(a.Index)) { pick = a; break; }
             if (pick == null) { why = "AMD adapter not found in ADL"; return null; }
             usedAd.Add(pick.Index);
@@ -566,6 +570,7 @@ namespace BunoTunner
             return e == null ? "OK" : "Failed: " + e;
         }
 
+        public override bool FanFirst { get { return od8 && (od.Max[Adl.ID_FAN_MIN] > od.Min[Adl.ID_FAN_MIN] || HasCurve()); } }
         public override string SetFan(int pct)
         {
             if (od8 && od.Max[Adl.ID_FAN_MIN] > od.Min[Adl.ID_FAN_MIN])

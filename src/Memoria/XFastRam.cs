@@ -207,7 +207,7 @@ namespace BunoTunner
             // onde um programa sem admin poderia trocar o arquivo antes da tarefa rodar
             string cmd = PastaSegura.Arquivo("xf-sys.cmd"), log = PastaSegura.Arquivo("xf-sys.log"); int c;
             File.WriteAllText(cmd, "@echo off\r\n\"" + exe + "\" " + args + " < nul > \"" + log + "\" 2>&1\r\n>> \"" + log + "\" echo EXITCODE=%errorlevel%\r\n", Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage));
-            Run2("schtasks.exe", "/create /tn BunoTunnerXF /tr \"" + cmd + "\" /sc once /st 00:00 /ru SYSTEM /rl HIGHEST /f", 20000, out c);
+            Run2("schtasks.exe", "/create /tn BunoTunnerXF /tr \"\\\"" + cmd + "\\\"\" /sc once /st 00:00 /ru SYSTEM /rl HIGHEST /f", 20000, out c);
             if (c != 0) return "Could not create the system task (schtasks code " + c + ").";
             Run2("schtasks.exe", "/run /tn BunoTunnerXF", 20000, out c);
             string txt = ""; DateTime end = DateTime.Now.AddMilliseconds(timeoutMs);
@@ -268,7 +268,7 @@ namespace BunoTunner
                 foreach (string ln in o.Replace("\r", "").Split('\n'))
                 {
                     int n; if (!int.TryParse(ln.Trim(), out n)) continue;
-                    string d = Run2(im, "-l -u " + n, 10000, out c); Match m = Regex.Match(d, @"(?<![A-Za-z])([A-Za-z]):"); string letter = m.Success ? m.Groups[1].Value.ToUpperInvariant() : "";
+                    string d = Run2(im, "-l -u " + n, 10000, out c); Match m = Regex.Match(d, @"Drive letter:\s*([A-Za-z])\b"); if (!m.Success) m = Regex.Match(d, @"(?<![A-Za-z])([A-Za-z]):");   /* v1.75: o imdisk nao poe ":" depois da letra: o disco aparecia duas vezes */ string letter = m.Success ? m.Groups[1].Value.ToUpperInvariant() : "";
                     long sz = 0; try { if (letter.Length == 1) sz = new DriveInfo(letter).TotalSize; } catch (Exception) { }
                     if (letter.Length > 0) seen.Add(letter);
                     r.Add(new string[] { letter, sz.ToString(), n.ToString() });
