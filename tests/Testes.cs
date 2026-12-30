@@ -81,6 +81,7 @@ class Testes
         Try("v1.75 review", V175);
         Try("overlay commands", V175Ov);
         Try("benchmark temperatures", V175Temp);
+        Try("overclock shortcut", V176Oc);
         Try("Install applications", Aplicativos);
 
         Console.WriteLine();
@@ -417,6 +418,27 @@ class Testes
         o.GetType().GetMethod("Poll", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Invoke(o, null); return o;
     }
     static string Quente(object lista) { object q = Call("BenchTemps", "Quente", lista); int n = ((System.Collections.ICollection)lista).Count; return q == null ? "-/0" : (string)Call("BenchTemps", "Nome", q) + "/" + n; }
+    static object Placa(string nome, string marca, string id)
+    {
+        object g = Cria("Gpu", "Name", nome, "Vendor", marca, "ocId", id); g.GetType().GetField("Oc").SetValue(g, System.Runtime.Serialization.FormatterServices.GetUninitializedObject(Ty("NvOc"))); return g;
+    }
+    static void V176Oc()
+    {
+        BindingFlags b = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic; Type pt = Ty("OcShortcut").GetNestedType("Profile", BindingFlags.Public | BindingFlags.NonPublic); FieldInfo cf = pt.GetField("Cards");
+        Func<string[], object> parse = delegate(string[] s) { return pt.GetMethod("Parse", b).Invoke(null, new object[] { s }); };
+        object p1 = parse(new string[] { "x.exe", "--oc", "OC RTX 4070", "--oc-gpu", "NVIDIA GeForce RTX 4070 SUPER", "--oc-core", "150", "--oc-mem", "-20", "--oc-pow", "220" });
+        Chk("OC shortcut: old shortcuts (one card) are read the same", ((IList)cf.GetValue(p1)).Count == 1 && (string)pt.GetMethod("Args").Invoke(p1, null) == "--oc \"OC RTX 4070\" --oc-gpu \"NVIDIA GeForce RTX 4070 SUPER\" --oc-core 150 --oc-mem -20 --oc-pow 220", (string)pt.GetMethod("Args").Invoke(p1, null));
+        object p3 = parse(new string[] { "x.exe", "--oc", "OC 3 cards", "--oc-gpu", "NVIDIA GeForce RTX 3080", "--oc-id", "GPU-b", "--oc-core", "200", "--oc-gpu", "NVIDIA GeForce RTX 3080", "--oc-id", "GPU-a", "--oc-core", "100", "--oc-gpu", "AMD Radeon RX 6600", "--oc-id", "PCI-3", "--oc-mem", "50" });
+        IList cs = (IList)cf.GetValue(p3); string sm = (string)pt.GetMethod("Summary").Invoke(p3, null);
+        Chk("OC shortcut: values of 3 cards do not mix", cs.Count == 3 && sm == "GeForce RTX 3080: Core +200 MHz; GeForce RTX 3080: Core +100 MHz; Radeon RX 6600: Mem +50 MHz", sm);
+        object ig = Placa("Intel(R) UHD Graphics 770", "Intel", ""), ia = Placa("AMD Radeon(TM) Graphics", "AMD", "PCI-9"), a = Placa("NVIDIA GeForce RTX 3080", "NVIDIA", "GPU-a"), bb = Placa("NVIDIA GeForce RTX 3080", "NVIDIA", "GPU-b"), c = Placa("AMD Radeon RX 6600", "AMD", "PCI-3"), ti = Placa("NVIDIA GeForce RTX 3080 Ti", "NVIDIA", "GPU-c");
+        Func<object, object[], object[]> esc = delegate(object p, object[] gs) { return (object[])Ty("OcShortcut").GetMethod("Escolhe", b).Invoke(null, new object[] { Lista("Gpu", gs), cf.GetValue(p) }); };
+        object[] r = esc(p3, new object[] { ig, ia, c, a, bb }); Chk("OC shortcut: each card gets its own values, whatever the order", r[0] == bb && r[1] == a && r[2] == c, null);
+        r = esc(p3, new object[] { ig, a, c }); Chk("OC shortcut: one of two equal cards left the PC", r[0] == null && r[1] == a && r[2] == c, null);
+        object v = parse(new string[] { "x", "--oc", "n", "--oc-gpu", "NVIDIA GeForce RTX 3080", "--oc-core", "10" });
+        Chk("OC shortcut: integrated graphics and other models never get it", esc(v, new object[] { ig, ia, ti })[0] == null && esc(v, new object[] { ig, ti, a })[0] == a, null);
+        object s0 = parse(new string[] { "x", "--oc", "n", "--oc-core", "10" }); Chk("OC shortcut: without a card name, a dedicated one", esc(s0, new object[] { ig, ia, c })[0] == c, null);
+    }
     static void V175Temp()
     {
         string cpu = "Processor - AMD Ryzen 7", nv = "Storage (HDD/SSD) - KINGSTON";

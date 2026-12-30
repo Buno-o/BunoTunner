@@ -149,13 +149,15 @@ namespace BunoTunner
             if (!Init()) { why = Error; return null; }
             Ad pick = null;
             string n = Norm(g.Name);
-            foreach (Ad a in Adapters)
+            foreach (Ad a in Adapters) if (!usedAd.Contains(a.Index) && Norm(a.Name) == n) { pick = a; break; }   // v1.76: o nome igual primeiro (a RX 6600 pegava a RX 6600 XT)
+            if (pick == null) foreach (Ad a in Adapters)
             {
                 // v1.75: "Radeon(TM) Graphics" (integrada) fica sem nome depois do Norm, e "contem vazio" e sempre verdade: a RX pegava a integrada
                 string an = Norm(a.Name); if (usedAd.Contains(a.Index)) continue;
                 if (n.Length == 0 ? an.Length == 0 : an.Length > 0 && (an.Contains(n) || n.Contains(an))) { pick = a; break; }
             }
-            if (pick == null) foreach (Ad a in Adapters) if (!usedAd.Contains(a.Index)) { pick = a; break; }
+            // nome nenhum bate: so uma do mesmo tipo (a integrada nao fica com o controle da dedicada, nem o contrario)
+            if (pick == null) foreach (Ad a in Adapters) if (!usedAd.Contains(a.Index) && (Adapters.Count == 1 || (Norm(a.Name).Length == 0 || Gpu.AmdIntegrated(a.Name)) == g.Integrated)) { pick = a; break; }
             if (pick == null) { why = "AMD adapter not found in ADL"; return null; }
             usedAd.Add(pick.Index);
             AmdOc oc = new AmdOc(pick);

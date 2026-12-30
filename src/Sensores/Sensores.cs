@@ -657,7 +657,7 @@ namespace BunoTunner
             catch (Exception) { }
             foreach (Gpu g in Gpus) if (string.IsNullOrEmpty(g.Name) || g.Name.Trim().Length == 0) g.Name = FallbackGpuName(g);
             Startup.Mark("GPUs listed");
-            foreach (Gpu g in Gpus) g.AttachOc();
+            Gpu.AttachAll(Gpus);
             Startup.Mark("GPU OC (NVML/ADL/IGCL)");
             try
             {

@@ -36,41 +36,80 @@ namespace BunoTunner
     //  O atalho chama uma tarefa agendada com privilegio maximo (sem a pergunta do UAC); a tarefa roda
     //  "BunoTunner.exe --oc ..." que aplica o OC e fecha. Se o BunoTunner ja estiver aberto, quem aplica e ele.
     // ------------------------------------------------------------------
+    // v1.76: "Create shortcut" com mais de uma placa: marca quais entram; cada uma com os seus valores
+    class OcCardsForm : XpForm
+    {
+        XpText tx = new XpText(); XpOption[] ck; XpButton ok; List<OcShortcut.Card> cs; string sug = "", Result; Label lbAv;
+        public static string Nome(OcShortcut.Card c) { return "OC " + c.Curto + (c.Core.HasValue ? " " + (c.Core.Value >= 0 ? "+" : "") + c.Core.Value : "") + (c.Mem.HasValue ? " " + (c.Mem.Value >= 0 ? "+" : "") + c.Mem.Value : ""); }
+        OcCardsForm(List<OcShortcut.Card> l, List<bool> marcar)
+        {
+            cs = l; int vis = Math.Min(6, cs.Count), lh = vis * 42; bool rola = cs.Count > vis;
+            Text = "Create OC shortcut"; Size = new Size(480, 34 + 156 + lh); StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; KeyPreview = true;
+            Panel p = new Panel(); p.Dock = DockStyle.Fill; Controls.Add(p);
+            UI.Lbl(p, "One click applies to each card its own values. Cards in this shortcut:", 14, 10);
+            Panel q = new Panel(); q.SetBounds(14, 32, 452, lh); q.AutoScroll = rola; p.Controls.Add(q);
+            ck = new XpOption[cs.Count];
+            for (int i = 0; i < cs.Count; i++)
+            {
+                int iguais = 0; foreach (OcShortcut.Card c in cs) if (c.Gpu == cs[i].Gpu) iguais++;   // duas do mesmo modelo: o fim do Id diz qual e
+                string id = cs[i].Id; string dif = iguais > 1 && id.Length > 0 ? "  (" + (id.StartsWith("GPU-") ? "ID ..." + id.Substring(Math.Max(0, id.Length - 6)) : id.Replace("PCI-", "PCI bus ")) + ")" : "";
+                ck[i] = UI.Opt(q, cs[i].Gpu + dif, 0, i * 42, 430, false); ck[i].Checked = marcar[i];
+                Label s = UI.Lbl(q, cs[i].Summary() + (marcar[i] ? "" : "  (original values)"), 20, i * 42 + 19, null, Xp.Dim); s.AutoSize = false; s.AutoEllipsis = true; s.SetBounds(20, i * 42 + 19, 410, 16);
+                ck[i].CheckedChanged += delegate { Muda(); };
+            }
+            int y = 32 + lh + 6;
+            UI.Lbl(p, "The selected card uses the values on the screen; the others, what is applied now.", 14, y, null, Xp.Dim);
+            UI.Lbl(p, "Shortcut name (shown under the desktop icon):", 14, y + 24);
+            tx.SetBounds(14, y + 44, 452, tx.Height); p.Controls.Add(tx);
+            lbAv = UI.Lbl(p, "", 14, y + 80, null, Xp.Bad);
+            ok = UI.Btn(p, "OK", 300, y + 76, 80, delegate { Fim(); }); UI.Btn(p, "Cancel", 386, y + 76, 80, delegate { Close(); });
+            tx.Box.KeyDown += delegate(object o, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Fim(); }
+                else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; Close(); }
+            };
+            KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
+            Muda();
+            Shown += delegate { tx.Box.Focus(); tx.Box.SelectAll(); };
+        }
+        // o nome sugerido acompanha as marcas ate a pessoa escrever o dela
+        void Muda()
+        {
+            int n = 0, u = -1; for (int i = 0; i < ck.Length; i++) if (ck[i].Checked) { n++; u = i; }
+            string s = n == 1 ? Nome(cs[u]) : n == 0 ? sug : "OC " + n + " cards";
+            if (tx.Text == sug) tx.Text = s; sug = s; ok.Enabled = n > 0; lbAv.Text = n == 0 ? "Check at least one card." : "";
+        }
+        void Fim() { if (!ok.Enabled || tx.Text.Trim().Length == 0) return; Result = tx.Text.Trim(); DialogResult = DialogResult.OK; Close(); }
+        public static string Ask(IWin32Window owner, List<OcShortcut.Card> l, List<bool> marcar, List<OcShortcut.Card> saida)
+        {
+            using (OcCardsForm f = new OcCardsForm(l, marcar))
+            {
+                if (f.ShowDialog(owner) != DialogResult.OK) return null;
+                for (int i = 0; i < l.Count; i++) if (f.ck[i].Checked) saida.Add(l[i]);
+                return f.Result;
+            }
+        }
+    }
+
     static class OcShortcut
     {
         static byte[] IcoBytes() { return Res.Bytes("OcShortcut.ico"); }   // src/Recursos/OcShortcut.ico (embutido no .exe)
 
-        public class Profile
+        // v1.76: os valores de UMA placa. Id = UUID (NVIDIA) ou barramento PCI (AMD): separa duas placas do mesmo modelo
+        public class Card
         {
-            public string Name = "", Gpu = "";
+            public string Gpu = "", Id = "";
             public int? Core, Mem, Pow, Temp;
             public string PowUnit = "W";   // v1.71: na AMD o limite e em % (dizia "TDP 10 W")
             public string Args()
             {
-                StringBuilder sb = new StringBuilder("--oc \"" + Name + "\" --oc-gpu \"" + Gpu.Replace("\"", "") + "\"");
+                StringBuilder sb = new StringBuilder(" --oc-gpu \"" + Gpu.Replace("\"", "") + "\"");
+                if (Id.Length > 0) sb.Append(" --oc-id \"" + Id.Replace("\"", "") + "\"");
                 if (Core.HasValue) sb.Append(" --oc-core " + Core.Value);
                 if (Mem.HasValue) sb.Append(" --oc-mem " + Mem.Value);
                 if (Pow.HasValue) sb.Append(" --oc-pow " + Pow.Value);
                 if (Temp.HasValue) sb.Append(" --oc-temp " + Temp.Value);
                 return sb.ToString();
-            }
-            public static Profile Parse(string[] a)
-            {
-                Profile p = new Profile();
-                for (int i = 0; i + 1 < a.Length; i++)
-                {
-                    int v;
-                    switch (a[i])
-                    {
-                        case "--oc": p.Name = a[i + 1]; break;
-                        case "--oc-gpu": p.Gpu = a[i + 1]; break;
-                        case "--oc-core": if (int.TryParse(a[i + 1], out v)) p.Core = v; break;
-                        case "--oc-mem": if (int.TryParse(a[i + 1], out v)) p.Mem = v; break;
-                        case "--oc-pow": if (int.TryParse(a[i + 1], out v)) p.Pow = v; break;
-                        case "--oc-temp": if (int.TryParse(a[i + 1], out v)) p.Temp = v; break;
-                    }
-                }
-                return p;
             }
             public string Summary()
             {
@@ -80,6 +119,41 @@ namespace BunoTunner
                 if (Pow.HasValue) l.Add("TDP " + (PowUnit == "%" && Pow.Value >= 0 ? "+" : "") + Pow.Value + " " + PowUnit);
                 if (Temp.HasValue) l.Add("Temp " + Temp.Value + " \u00B0C");
                 return string.Join(", ", l.ToArray());
+            }
+            public string Curto { get { return Brands.Short(Gpu, Brands.Gpu(Gpu, "")); } }
+        }
+        // v1.76: um atalho guarda os valores de quantas placas a pessoa quiser. Cada "--oc-gpu" comeca uma placa; os atalhos antigos (uma so) sao lidos igual
+        public class Profile
+        {
+            public string Name = ""; public List<Card> Cards = new List<Card>();
+            public string Args() { StringBuilder sb = new StringBuilder("--oc \"" + Name + "\""); foreach (Card c in Cards) sb.Append(c.Args()); return sb.ToString(); }
+            public static Profile Parse(string[] a)
+            {
+                Profile p = new Profile(); Card c = null;
+                for (int i = 0; i + 1 < a.Length; i++)
+                {
+                    if (a[i] == "--oc") { p.Name = a[++i]; continue; }
+                    if (!a[i].StartsWith("--oc-")) continue;
+                    if (a[i] == "--oc-gpu" || c == null) { c = new Card(); p.Cards.Add(c); }
+                    int v; bool n = int.TryParse(a[i + 1], out v);
+                    switch (a[i])
+                    {
+                        case "--oc-gpu": c.Gpu = a[i + 1]; break;
+                        case "--oc-id": c.Id = a[i + 1]; break;
+                        case "--oc-core": if (n) c.Core = v; break;
+                        case "--oc-mem": if (n) c.Mem = v; break;
+                        case "--oc-pow": if (n) c.Pow = v; break;
+                        case "--oc-temp": if (n) c.Temp = v; break;
+                    }
+                    i++;
+                }
+                return p;
+            }
+            public string Summary()
+            {
+                if (Cards.Count == 1) return Cards[0].Summary();
+                List<string> l = new List<string>(); foreach (Card c in Cards) l.Add(c.Curto + ": " + c.Summary());
+                return string.Join("; ", l.ToArray());
             }
         }
 
@@ -276,7 +350,7 @@ namespace BunoTunner
         }
 
         // aplica o perfil numa GPU (mesma logica do botao Aplicar da pagina de OC)
-        public static string ApplyTo(Gpu g, Profile p, out bool bad)
+        public static string ApplyTo(Gpu g, Card p, out bool bad)
         {
             bad = false;
             GpuOc oc = g == null ? null : g.Oc;
@@ -296,13 +370,51 @@ namespace BunoTunner
             return string.Join("\n", lines.ToArray());
         }
         public static string NotFound(string name) { return string.IsNullOrEmpty(name) ? "No graphics card with overclock available was found." : "The card of this shortcut (" + name + ") was not found, so nothing was applied. Create the shortcut again for the current card."; }
-        public static Gpu Pick(List<Gpu> gs, string name)
+        // v1.76: qual placa do PC recebe cada linha do atalho (null = nao achada). Nunca pela posicao: primeiro a propria placa (Id), depois o nome.
+        // Uma placa nao e usada duas vezes. NVIDIA com outro UUID = outra placa do mesmo modelo: nao recebe o overclock desta
+        public static Gpu[] Escolhe(List<Gpu> gs, List<Card> cs)
         {
-            foreach (Gpu g in gs) if (g.Oc != null && string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)) return g;
-            foreach (Gpu g in gs) if (g.Oc != null && Bench.GpuNameMatch(g.Name, name)) return g;   // o mesmo modelo escrito de outro jeito
-            // v1.71: a placa do atalho saiu do PC: nao aplica o overclock dela em outra (so um atalho sem placa anotada usa a primeira)
-            if (string.IsNullOrEmpty(name)) foreach (Gpu g in gs) if (g.Oc != null) return g;
-            return null;
+            Gpu[] r = new Gpu[cs.Count]; List<Gpu> livre = new List<Gpu>(); foreach (Gpu g in gs) if (g.Oc != null) livre.Add(g);
+            for (int passo = 0; passo < 4; passo++)
+                for (int i = 0; i < cs.Count; i++)
+                {
+                    if (r[i] != null) continue;
+                    Card c = cs[i]; Gpu achou = null;
+                    foreach (Gpu g in livre)
+                    {
+                        string id = g.OcId ?? ""; bool outra = c.Id.StartsWith("GPU-") && id.StartsWith("GPU-") && c.Id != id;
+                        if (passo == 0 ? c.Id.Length > 0 && c.Id == id && MesmoNome(g.Name, c.Gpu)
+                            : passo == 1 ? !outra && c.Gpu.Length > 0 && string.Equals(g.Name, c.Gpu, StringComparison.OrdinalIgnoreCase)
+                            : passo == 2 ? !outra && c.Gpu.Length > 0 && Bench.GpuNameMatch(g.Name, c.Gpu)   // o mesmo modelo escrito de outro jeito
+                            : c.Gpu.Length == 0 && !g.Integrated) { achou = g; break; }                      // so um atalho sem placa anotada usa a primeira
+                    }
+                    if (achou == null && passo == 3 && c.Gpu.Length == 0 && livre.Count > 0) achou = livre[0];
+                    if (achou != null) { r[i] = achou; livre.Remove(achou); }
+                }
+            return r;
+        }
+        static bool MesmoNome(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase) || Bench.GpuNameMatch(a, b); }
+
+        // aplica o atalho inteiro. feito = pelo menos um ajuste entrou; usadas = placas que receberam algo
+        public static string ApplyAll(List<Gpu> gs, Profile p, out bool bad, out bool feito, List<Gpu> usadas)
+        {
+            bad = false; feito = false; List<string> l = new List<string>();
+            if (p.Cards.Count == 0) p.Cards.Add(new Card());
+            Gpu[] alvo = Escolhe(gs, p.Cards);
+            for (int i = 0; i < alvo.Length; i++)
+            {
+                Card c = p.Cards[i]; bool b = true; string r;
+                if (alvo[i] == null) r = p.Cards.Count == 1 ? NotFound(c.Gpu) : "card not found, nothing applied";
+                else
+                {
+                    try { r = ApplyTo(alvo[i], c, out b); } catch (Exception ex) { b = true; r = ex.Message; }   // o erro de uma nao impede as outras
+                    if (!b || r.IndexOf(": OK", StringComparison.Ordinal) >= 0) feito = true;
+                    if (usadas != null) usadas.Add(alvo[i]);
+                }
+                bad |= b;
+                l.Add(p.Cards.Count == 1 ? r : c.Curto + ": " + (b ? r.Replace("\n", "; ") : "OK"));
+            }
+            return string.Join("\n", l.ToArray());
         }
 
         // sem o BunoTunner aberto: liga so o necessario para o OC (NVML / ADL / IGCL), aplica, mostra um aviso e fecha
@@ -330,12 +442,9 @@ namespace BunoTunner
                             }
                 }
                 catch (Exception) { }
-                // v1.75: a Intel dedicada (Arc) antes da integrada: a primeira da lista ficava com o controle da outra e o atalho dizia que a placa sumiu
-                foreach (Gpu g in gs) if (g.Vendor != "Intel" || !Gpu.IntelIntegrated(g.Name)) g.AttachOc();
-                foreach (Gpu g in gs) if (g.Vendor == "Intel" && Gpu.IntelIntegrated(g.Name)) g.AttachOc();
-                Gpu t = Pick(gs, p.Gpu);
-                msg = t == null ? NotFound(p.Gpu) : ApplyTo(t, p, out bad); feito = t != null && (!bad || msg.IndexOf(": OK", StringComparison.Ordinal) >= 0);
-                if (t != null) msg = t.Name + "\n" + msg;
+                Gpu.AttachAll(gs);
+                List<Gpu> us = new List<Gpu>(); msg = ApplyAll(gs, p, out bad, out feito, us);
+                if (p.Cards.Count == 1 && us.Count == 1) msg = us[0].Name + "\n" + msg;
             }
             catch (Exception ex) { msg = ex.Message; }
             try { Nvml.Shutdown(); } catch (Exception) { }

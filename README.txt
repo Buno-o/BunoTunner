@@ -1278,3 +1278,8 @@ v1.75 (TEST)
 - Internet test: fast uploads measured less than the real speed. RAM: two channels are recognized on newer Intel laptops.
 - Optimizations: undoing Ultimate Performance only deletes the power plan that BunoTunner created.
 - Closing: if closing is cancelled, the program keeps working (sensors, curves and tray).
+
+v1.76 (TEST)
+- Overclock shortcut: one shortcut can now hold the overclock of several graphics cards, each with its own values. With more than one card, "Create shortcut" shows a list to choose which ones enter: the selected card uses the values on the screen and the others what is applied now. Shortcuts created before continue to work.
+- Overclock shortcut: two cards of the same model are told apart (by the card ID on NVIDIA, by the PCI bus on AMD). Before, the shortcut always used the first one. If one card fails or is not in the PC, the others are still applied, and the notice shows each one.
+- AMD: with several AMD cards, or with integrated and dedicated graphics, each one now always gets its own overclock control (an RX 6600 could get the one of an RX 6600 XT).

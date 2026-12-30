@@ -360,7 +360,7 @@ namespace BunoTunner
             btnOcApply = UI.Btn(g, "Apply", 14, 352, 120, delegate { ApplyOc(); }); btnOcApply.Height = 28;
             btnOcReset = UI.Btn(g, "Reset all", 144, 352, 120, delegate { ResetOc(); }); btnOcReset.Height = 28;
             btnOcLink = UI.Btn(g, "Create shortcut", 274, 352, 120, delegate { CreateOcShortcut(); }); btnOcLink.Height = 28;
-            tip.SetToolTip(btnOcLink, "Creates a desktop icon that applies these OC values with one click (without opening BunoTunner). It can be pinned to the taskbar and Start.");
+            tip.SetToolTip(btnOcLink, "Creates a desktop icon that applies these OC values with one click (without opening BunoTunner). It can be pinned to the taskbar and Start.\nWith more than one graphics card, a single shortcut can hold the values of each one: apply the overclock on every card first.");
             lblOcMsg = UI.Lbl(g, "", 14, 386, Xp.UiBold, Xp.Good);
             lblOcMsg.AutoSize = false; lblOcMsg.SetBounds(14, 386, 648, 42);
             pc.Controls.Add(g);
@@ -436,30 +436,50 @@ namespace BunoTunner
             if (oc == null) { lblOcMsg.ForeColor = Xp.Bad; lblOcMsg.Text = "Overclock unavailable for this GPU. " + (cur != null ? cur.OcWhy : ""); return; }
             if (!Instalacao.IsInstalled) { Instalacao.PedirInstalar(this); return; }   // v1.60: atalhos de OC so com o programa instalado (v1.71: avisa antes de pedir o nome)
             OcShortcut.Profile p = new OcShortcut.Profile();
-            p.Gpu = cur.Name;
-            if (oc.Core.Ok) p.Core = slCore.Value;
-            if (oc.Mem.Ok) p.Mem = slMem.Value;
-            if (oc.Power.Ok) { p.Pow = slPow.Value; if (oc.Power.Unit.Length > 0) p.PowUnit = oc.Power.Unit; }
-            if (oc.Temp.Ok) p.Temp = slTemp.Value;
-            string def = "OC " + Brands.Short(cur.Name, Brands.Gpu(cur.Name, "")) + (p.Core.HasValue ? " " + (p.Core.Value >= 0 ? "+" : "") + p.Core.Value : "") + (p.Mem.HasValue ? " " + (p.Mem.Value >= 0 ? "+" : "") + p.Mem.Value : "");
-            string name = PromptForm.Ask(this, "Create OC shortcut", "Shortcut name (shown under the desktop icon):" + "\n" + p.Summary(), def);
-            if (string.IsNullOrEmpty(name)) return;
+            // v1.76: com mais de uma placa que aceita overclock, um atalho so pode guardar os valores de cada uma
+            List<OcShortcut.Card> cs = new List<OcShortcut.Card>(); List<bool> mexida = new List<bool>();
+            foreach (Gpu x in SensorHub.Gpus)
+            {
+                if (x.Oc == null) continue;
+                if (x != cur) try { x.Oc.Refresh(); } catch (Exception) { continue; }
+                bool m; OcShortcut.Card c = CardDe(x, x == cur, out m); if (x != cur && c.Summary().Length == 0) continue;
+                if (x == cur) { cs.Insert(0, c); mexida.Insert(0, true); } else { cs.Add(c); mexida.Add(m); }
+            }
+            if (cs.Count == 0) { bool m; cs.Add(CardDe(cur, true, out m)); mexida.Add(true); }
+            string name;
+            if (cs.Count == 1)
+            {
+                p.Cards.Add(cs[0]);
+                name = PromptForm.Ask(this, "Create OC shortcut", "Shortcut name (shown under the desktop icon):" + "\n" + p.Summary(), OcCardsForm.Nome(cs[0]));
+            }
+            else name = OcCardsForm.Ask(this, cs, mexida, p.Cards);
+            if (string.IsNullOrEmpty(name) || p.Cards.Count == 0) return;
             p.Name = name;
             bool ok; string r = OcShortcut.Create(p, out ok);
             lblOcMsg.ForeColor = ok ? Xp.Good : Xp.Bad; lblOcMsg.Text = r;
+        }
+        // os valores de uma placa para o atalho: na selecionada, os da tela; nas outras, o que esta aplicado agora. mudou = diferente do original
+        OcShortcut.Card CardDe(Gpu g, bool tela, out bool mudou)
+        {
+            GpuOc oc = g.Oc; OcShortcut.Card c = new OcShortcut.Card(); c.Gpu = g.Name; c.Id = g.OcId;
+            if (oc.Core.Ok) c.Core = tela ? slCore.Value : oc.Core.Cur;
+            if (oc.Mem.Ok) c.Mem = tela ? slMem.Value : oc.Mem.Cur;
+            if (oc.Power.Ok) { c.Pow = tela ? slPow.Value : oc.Power.Cur; if (oc.Power.Unit.Length > 0) c.PowUnit = oc.Power.Unit; }
+            if (oc.Temp.Ok) c.Temp = tela ? slTemp.Value : oc.Temp.Cur;
+            Func<OcCap, int?, bool> dif = delegate(OcCap k, int? v) { return v.HasValue && v.Value != k.Def; };
+            mudou = dif(oc.Core, c.Core) || dif(oc.Mem, c.Mem) || (oc.Power.Def != 0 || oc.Power.Unit == "%") && dif(oc.Power, c.Pow) || oc.Temp.Def > 0 && dif(oc.Temp, c.Temp);
+            return c;
         }
         // pedido vindo de um atalho de OC com o programa aberto
         void OcFromShortcut()
         {
             OcShortcut.Profile p = OcShortcut.TakeRequest();
             if (p == null) return;
-            Gpu g = OcShortcut.Pick(SensorHub.Gpus, p.Gpu);
-            bool bad = true; string r;
-            if (g == null) r = OcShortcut.NotFound(p.Gpu);
-            else r = OcShortcut.ApplyTo(g, p, out bad);
-            if (g != null && g == cur) { try { LoadOc(); } catch (Exception) { } }
+            bool bad, feito; List<Gpu> us = new List<Gpu>();
+            string r = OcShortcut.ApplyAll(SensorHub.Gpus, p, out bad, out feito, us);
+            if (cur != null && us.Contains(cur)) { try { LoadOc(); } catch (Exception) { } }
             lblOcMsg.ForeColor = bad ? Xp.Bad : Xp.Good; lblOcMsg.Text = "Shortcut \"" + p.Name + "\": " + r;
-            try { if (tray != null && tray.Visible) tray.ShowBalloonTip(4000, (g == null || (bad && r.IndexOf(": OK", StringComparison.Ordinal) < 0) ? "OC NOT applied: " : bad ? "OC applied with warnings: " : "OC applied: ") + p.Name, r.Length > 240 ? r.Substring(0, 240) : r, bad ? ToolTipIcon.Warning : ToolTipIcon.Info); } catch (Exception) { }
+            try { if (tray != null && tray.Visible) tray.ShowBalloonTip(4000, (!feito ? "OC NOT applied: " : bad ? "OC applied with warnings: " : "OC applied: ") + p.Name, r.Length > 240 ? r.Substring(0, 240) : r, bad ? ToolTipIcon.Warning : ToolTipIcon.Info); } catch (Exception) { }
         }
 
         void ResetOc()

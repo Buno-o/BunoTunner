@@ -307,6 +307,18 @@ namespace BunoTunner
             catch (Exception) { }
             return -1;
         }
+        // v1.76: identidade da placa para os atalhos de overclock. O UUID da NVIDIA e da propria placa; na AMD vale o barramento (muda se trocar de slot)
+        string ocId;
+        public string OcId
+        {
+            get
+            {
+                if (ocId == null) try { if (Nv) ocId = Nvml.Uuid(H) ?? ""; else { int b = PciBus(); ocId = b >= 0 && Vendor == "AMD" ? "PCI-" + b : ""; } } catch (Exception) { ocId = ""; }
+                return ocId;
+            }
+        }
+        // as dedicadas primeiro: a integrada na frente da lista ficava com o controle da outra (AMD e Intel)
+        public static void AttachAll(List<Gpu> gs) { foreach (Gpu g in gs) if (!g.Integrated) g.AttachOc(); foreach (Gpu g in gs) if (g.Integrated) g.AttachOc(); }
         public GpuOc Oc;          // backend de OC/ventoinha (NVIDIA, AMD ou Intel)
         public string OcWhy = ""; // por que nao ha backend
 
@@ -317,10 +329,11 @@ namespace BunoTunner
             {
                 string n = Name ?? "";
                 if (Vendor == "Intel") return IntelIntegrated(n);
-                if (Vendor == "AMD") return !Regex.IsMatch(n, @"\bRX\b|\bPro\b|\bVII\b|FirePro|Instinct", RegexOptions.IgnoreCase) && Regex.IsMatch(n, @"Graphics|Vega", RegexOptions.IgnoreCase);
+                if (Vendor == "AMD") return AmdIntegrated(n);
                 return false;
             }
         }
+        public static bool AmdIntegrated(string n) { return !Regex.IsMatch(n, @"\bRX\b|\bPro\b|\bVII\b|FirePro|Instinct", RegexOptions.IgnoreCase) && Regex.IsMatch(n, @"Graphics|Vega", RegexOptions.IgnoreCase); }
         public bool OcUnsupported;   // v1.56: a GPU nao tem overclock por nenhuma biblioteca publica (nao e erro)
         // Intel Arc dedicada = "Arc A380/A770/B580..."; o resto (HD, UHD, Iris, Xe, "Arc Graphics" do processador) e integrada
         public static bool IntelIntegrated(string name) { return !Regex.IsMatch(name ?? "", @"Arc(\(TM\))?\s*(Pro\s*)?[AB]\d{2,3}", RegexOptions.IgnoreCase); }
