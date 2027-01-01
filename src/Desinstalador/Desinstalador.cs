@@ -37,7 +37,7 @@ namespace BunoTunner
     {
         public string Name = "", Publisher = "", Version = "", Loc = "", Uninst = "", KeyFull = "", Date = "", Icon = "";
         public long SizeKb;
-        public bool Manual;
+        public bool Manual, Pasta;   // Pasta (v1.77): a pessoa escolheu a propria pasta em "Add manually"
         public int Img = -1;
     }
 
@@ -47,6 +47,7 @@ namespace BunoTunner
         public const string Pasta = "Folder", Arquivo = "File", Atalho = "Shortcut", Registro = "Registry", Inicio = "Startup", Servico = "Service", Tarefa = "Task";
         public string Kind = "", Target = "", Extra = "", Why = "";
         public long Size = -1;
+        public bool Livre;   // v1.77: pasta escolhida pela pessoa (ou com o nome do programa): pode estar direto na raiz do disco
         public bool Strong, Installed;   // Installed: e o proprio programa, que ainda esta instalado (vem desmarcado)
     }
 
@@ -203,7 +204,7 @@ namespace BunoTunner
                 bool hasLoc = sel.Loc.Length > 0 && Directory.Exists(sel.Loc);
                 miUn.Enabled = free && !sel.Manual && sel.Uninst.Length > 0;
                 miForce.Enabled = miScan.Enabled = free;
-                miKill.Enabled = free && hasLoc && SafeFolder(sel.Loc);
+                miKill.Enabled = free && hasLoc && SafeFolder(sel.Loc, Livre(sel));
                 miDir.Enabled = hasLoc; miReg.Enabled = sel.KeyFull.Length > 0;
                 cDir.Enabled = sel.Loc.Length > 0; cCmd.Enabled = sel.Uninst.Length > 0;
             };
@@ -576,17 +577,17 @@ namespace BunoTunner
             {
                 using (OpenFileDialog od = new OpenFileDialog())
                 {
-                    od.Filter = "Programs (*.exe)|*.exe|All|*.*";
+                    od.Filter = "Programs (*.exe)|*.exe|All|*.*"; od.RestoreDirectory = true;   // v1.77: sem isto o BunoTunner ficava "dentro" da pasta escolhida e ele mesmo impedia de apagar
                     if (od.ShowDialog(this) != DialogResult.OK) return;
                     path = od.FileName;
                 }
             }
-            UProg p = new UProg(); p.Manual = true;
-            string folder = Directory.Exists(path) ? path : Path.GetDirectoryName(path);
-            string nm = Directory.Exists(path) ? new DirectoryInfo(path).Name : Path.GetFileNameWithoutExtension(path);
+            UProg p = new UProg(); p.Manual = true; p.Pasta = r == 1;
+            string folder = r == 1 || Directory.Exists(path) ? path : Path.GetDirectoryName(path);
+            string nm = r == 1 || Directory.Exists(path) ? new DirectoryInfo(path).Name : Path.GetFileNameWithoutExtension(path);
             try { if (File.Exists(path)) { p.Icon = path; FileVersionInfo vi = FileVersionInfo.GetVersionInfo(path); if (!string.IsNullOrEmpty(vi.ProductName)) nm = vi.ProductName.Trim(); if (!string.IsNullOrEmpty(vi.CompanyName)) p.Publisher = vi.CompanyName.Trim(); } } catch (Exception) { }
             p.Name = nm; p.Loc = folder.TrimEnd('\\'); p.Version = "(manual)";
-            if (!SafeFolder(p.Loc)) { MessageBox.Show("This folder is protected by the system and can't be used here:\n" + p.Loc, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            if (!SafeFolder(p.Loc, Livre(p))) { MessageBox.Show("This folder is protected by the system and can't be used here:\n" + p.Loc, "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             Bitmap ib = IconOf(p.Icon, false);
             imgP.Images.Add(ib ?? AppIcons.Letter(p.Name.Length > 0 ? p.Name : "?", 16)); p.Img = imgP.Images.Count - 1;
             progs.Insert(0, p);
@@ -659,29 +660,40 @@ namespace BunoTunner
             l.Add(Environment.GetFolderPath(Environment.SpecialFolder.Programs));
             l.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms));
             l.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"));
+            foreach (Environment.SpecialFolder sf in new Environment.SpecialFolder[] { Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos }) l.Add(Environment.GetFolderPath(sf));
+            l.Add(AppDomain.CurrentDomain.BaseDirectory);   // v1.77: a pasta do proprio BunoTunner
             try { l.Add(Path.Combine(Directory.GetParent(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)).FullName, "LocalLow")); } catch (Exception) { }
             return l.ToArray();
         }
         // pasta valida para apagar: nao e raiz de disco, nem pasta do sistema, nem uma das pastas-mae protegidas, nem pasta generica/de fabricante dentro delas
-        static bool SafeFolder(string p)
+        static bool SafeFolder(string p) { return SafeFolder(p, false); }
+        // v1.77: livre = pasta direto na raiz do disco ("D:\\MeuJogo") tambem vale: so quando a pessoa escolheu a pasta ou ela tem o nome do programa
+        // (antes era sempre "protegida", e a remocao forcada nao tinha como apagar)
+        static bool Livre(UProg p)
+        {
+            if (p == null || string.IsNullOrEmpty(p.Loc)) return false; if (p.Pasta) return true;
+            string n = Util.Norm(Core(p.Name)); int i = p.Loc.TrimEnd('\\').LastIndexOf('\\'); return !WeakName(n) && i > 0 && Util.Norm(Core(p.Loc.TrimEnd('\\').Substring(i + 1))) == n;
+        }
+        static readonly string[] Raiz = { "windows", "programfiles", "programfilesx86", "programdata", "users", "documentsandsettings", "recovery", "systemvolumeinformation", "recyclebin", "boot", "efi", "msocache", "windowsapps", "wpsystem", "wudownloadcache" };
+        static bool SafeFolder(string p, bool livre)
         {
             try
             {
                 if (string.IsNullOrEmpty(p)) return false;
                 string full = Path.GetFullPath(p).TrimEnd('\\');
                 if (full.Length < 4 || Path.GetPathRoot(full).TrimEnd('\\').Equals(full, StringComparison.OrdinalIgnoreCase)) return false;
-                string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-                if (full.StartsWith(win, StringComparison.OrdinalIgnoreCase)) return false;
+                string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\');
+                if (win.Length > 0 && (full + "\\").StartsWith(win + "\\", StringComparison.OrdinalIgnoreCase)) return false;
                 string parent = Path.GetDirectoryName(full) ?? "", nm = Util.Norm(Path.GetFileName(full));
                 foreach (string d in ProtectedDirs())
                 {
                     if (string.IsNullOrEmpty(d)) continue;
                     string dd = d.TrimEnd('\\');
-                    if (full.Equals(dd, StringComparison.OrdinalIgnoreCase)) return false;
+                    if ((dd + "\\").StartsWith(full + "\\", StringComparison.OrdinalIgnoreCase)) return false;   // ela propria ou uma pasta que a contem (ex.: C:\Users)
                     if (parent.Equals(dd, StringComparison.OrdinalIgnoreCase) && IsGeneric(nm)) return false;
                 }
                 string[] parts = full.Split('\\');
-                return parts.Length >= 3;
+                return parts.Length >= 3 || (livre && parts.Length == 2 && Array.IndexOf(Raiz, nm) < 0);
             }
             catch (Exception) { return false; }
         }
@@ -691,7 +703,7 @@ namespace BunoTunner
             {
                 string full = Path.GetFullPath(p);
                 string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-                return !full.StartsWith(win, StringComparison.OrdinalIgnoreCase) && Path.GetPathRoot(full).TrimEnd('\\').Length < full.TrimEnd('\\').Length;
+                return !full.StartsWith(win.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) && Path.GetPathRoot(full).TrimEnd('\\').Length < full.TrimEnd('\\').Length;
             }
             catch (Exception) { return false; }
         }
@@ -823,7 +835,7 @@ namespace BunoTunner
         void KillNow()
         {
             if (sel == null) return;
-            if (string.IsNullOrEmpty(sel.Loc) || !SafeFolder(sel.Loc)) { Msg("I don't know this program's folder; use 'Add folder/.exe' to point to it.", 2); return; }
+            if (string.IsNullOrEmpty(sel.Loc) || !SafeFolder(sel.Loc, Livre(sel))) { Msg("I don't know this program's folder; use 'Add folder/.exe' to point to it.", 2); return; }
             List<string> run = RunningIn(sel);
             if (run.Count == 0) { Msg("No process of this program is running.", 0); return; }
             if (MessageBox.Show("End these processes of \"" + sel.Name + "\"?\n\n" + string.Join(", ", run.ToArray()) + "\n\n" + "Unsaved work in them will be lost.", "BunoTunner", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
@@ -834,7 +846,7 @@ namespace BunoTunner
         static List<string> RunningIn(UProg p)
         {
             List<string> l = new List<string>();
-            if (p == null || string.IsNullOrEmpty(p.Loc) || !SafeFolder(p.Loc)) return l;
+            if (p == null || string.IsNullOrEmpty(p.Loc) || !SafeFolder(p.Loc, Livre(p))) return l;
             string root = p.Loc.TrimEnd('\\') + "\\";
             foreach (Process pr in Process.GetProcesses())
             {
@@ -847,7 +859,7 @@ namespace BunoTunner
         static int KillProcs(UProg p)
         {
             int n = 0;
-            if (string.IsNullOrEmpty(p.Loc) || !SafeFolder(p.Loc)) return 0;
+            if (string.IsNullOrEmpty(p.Loc) || !SafeFolder(p.Loc, Livre(p))) return 0;
             string root = p.Loc.TrimEnd('\\') + "\\";
             try
             {
@@ -900,7 +912,7 @@ namespace BunoTunner
         {
             if (p == null || busy) return;
             Busy(true, msg);
-            lastProg = p;
+            lastProg = p; lastForced = forced || p.Manual;
             lvL.Items.Clear(); UpdateSum();
             bool installed = !forced && !p.Manual && KeyExists(p.KeyFull);
             List<UProg> outros = progs.FindAll(delegate(UProg x) { return x != p && !x.Manual && x.KeyFull != p.KeyFull && KeyExists(x.KeyFull); });
@@ -986,13 +998,13 @@ namespace BunoTunner
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             string core = Core(p.Name), nc = Util.Norm(core), np = Util.Norm(p.Publisher);
             string loc = (p.Loc ?? "").TrimEnd('\\');
-            bool locOk = loc.Length > 0 && SafeFolder(loc);
+            bool livre = Livre(p), locOk = loc.Length > 0 && SafeFolder(loc, livre);
 
             // pasta de instalacao
-            if (locOk && Directory.Exists(loc))
+            if (locOk && Forca.Existe(loc))
             {
                 int bud = 40000;
-                ULeft l = new ULeft(); l.Kind = ULeft.Pasta; l.Target = loc; l.Strong = true; l.Installed = installed; l.Why = "installation folder"; l.Size = DirSize(loc, ref bud);
+                ULeft l = new ULeft(); l.Kind = ULeft.Pasta; l.Target = loc; l.Livre = livre; l.Strong = true; l.Installed = installed; l.Why = "installation folder"; l.Size = DirSize(loc, ref bud);
                 res.Add(l); seen.Add(loc);
             }
             // pastas/arquivos com o nome do programa
@@ -1152,34 +1164,56 @@ namespace BunoTunner
         }
 
         // ----- remocao -----
+        bool lastForced;   // v1.77: a lista veio do "Forced removal" (ou de uma pasta adicionada a mao)
+        // pergunta feita pela thread que esta removendo
+        bool Pergunta(string q)
+        {
+            try { return (bool)Invoke(new Func<bool>(delegate { return MessageBox.Show(FindForm(), q, "BunoTunner - Remove", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes; })); }
+            catch (Exception) { return false; }
+        }
+        static int Ordem(ULeft l) { return l.Kind == ULeft.Servico ? 0 : l.Kind == ULeft.Tarefa || l.Kind == ULeft.Inicio ? 1 : 2; }
         void DoRemove()
         {
             List<ULeft> items = new List<ULeft>();
             foreach (ListViewItem it in lvL.CheckedItems) items.Add((ULeft)it.Tag);
             if (items.Count == 0) { Msg("No item checked.", 2); return; }
-            bool bin = oBin.Checked, bak = oReg.Checked;
+            // v1.77: servicos e tarefas antes das pastas: o servico reabria o programa no meio da remocao
+            List<ULeft> ord = new List<ULeft>(); for (int o = 0; o < 3; o++) foreach (ULeft l in items) if (Ordem(l) == o) ord.Add(l); items = ord;
+            bool bin = oBin.Checked, bak = oReg.Checked, forca = lastForced;
             UProg kp = lastProg;
             List<string> run = RunningIn(kp);
             int inst = 0; foreach (ULeft l in items) if (l.Installed) inst++;
-            string q = "Remove " + items.Count + " checked item(s)?" + "\n\n" + (bin ? "Folders and files will go to the Recycle Bin." : "Folders and files will be PERMANENTLY DELETED.") + "\n" + (bak ? "A copy of the registry keys will be saved in BunoTunner_backup." : "No registry copy.");
+            string q = "Remove " + items.Count + " checked item(s)?" + "\n\n" + (bin ? "Folders and files will go to the Recycle Bin." + (forca ? " What cannot go there (in use, no permission) will be PERMANENTLY DELETED by force." : "") : "Folders and files will be PERMANENTLY DELETED.") + "\n" + (bak ? "A copy of the registry keys will be saved in BunoTunner_backup." : "No registry copy.");
             if (run.Count > 0) q += "\n\n" + "These running programs will be closed first:" + "\n" + string.Join(", ", run.ToArray());
             if (inst > 0) q += "\n\n" + "WARNING: you checked items of a program that is still installed. It will stop working.";
             if (MessageBox.Show(FindForm(), q, "BunoTunner - Remove", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
             Busy(true, "Removing...");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                int ok = 0; rebootN = 0; List<string> fails = new List<string>(); HashSet<ULeft> gone = new HashSet<ULeft>();
+                int ok = 0; rebootN = 0; fechados.Clear(); List<string> fails = new List<string>(); HashSet<ULeft> gone = new HashSet<ULeft>();
                 if (kp != null && run.Count > 0) KillProcs(kp);
                 string bdir = Path.Combine(Instalacao.Dados, "BunoTunner_backup\\" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
                 int regN = 0;
+                Func<List<string>, bool> fecha = delegate(List<string> n) { return Pergunta("These programs are using the files:\n" + string.Join(", ", n.ToArray()) + "\n\nClose them now? Unsaved work in them will be lost.\n(No = what is in use is deleted on the next Windows restart.)"); };
+                List<ULeft> semLix = new List<ULeft>();
                 foreach (ULeft l in items)
                 {
                     try
                     {
-                        string err = RemoveOne(l, bin, bak, bdir, ref regN);
-                        if (err == null) { ok++; gone.Add(l); } else fails.Add(l.Kind + " " + l.Target + " -> " + err);
+                        string err = RemoveOne(l, bin, forca, bak, bdir, ref regN, fecha);
+                        if (err == SemLixeira) semLix.Add(l);
+                        else if (err == null) { ok++; gone.Add(l); } else fails.Add(l.Kind + " " + l.Target + " -> " + err);
                     }
                     catch (Exception ex) { fails.Add(l.Kind + " " + l.Target + " -> " + ex.Message); }
+                }
+                // v1.77: o que nao foi para a Lixeira: pergunta uma vez se apaga de vez (na v1.75 so dizia que falhou)
+                if (semLix.Count > 0)
+                {
+                    List<string> nm = new List<string>(); foreach (ULeft l in semLix) if (nm.Count < 8) nm.Add(l.Target);
+                    bool vai = Pergunta(semLix.Count + " item(s) could not go to the Recycle Bin (in use or no permission):\n\n" + string.Join("\n", nm.ToArray()) + (semLix.Count > nm.Count ? "\n..." : "") + "\n\nDelete them by force? They will be PERMANENTLY DELETED.");
+                    foreach (ULeft l in semLix)
+                        try { string err = vai ? RemoveOne(l, false, true, bak, bdir, ref regN, fecha) : SemLixeira; if (err == null) { ok++; gone.Add(l); } else fails.Add(l.Kind + " " + l.Target + " -> " + err); }
+                        catch (Exception ex) { fails.Add(l.Kind + " " + l.Target + " -> " + ex.Message); }
                 }
                 try
                 {
@@ -1190,45 +1224,34 @@ namespace BunoTunner
                         lvL.BeginUpdate();
                         for (int i = lvL.Items.Count - 1; i >= 0; i--) if (gone.Contains((ULeft)lvL.Items[i].Tag)) lvL.Items.RemoveAt(i);
                         lvL.EndUpdate(); UpdateSum();
-                        string fimTx = ok + " item(s) removed" + (fails.Count > 0 ? ", " + fails.Count + " failed." : ".") + (rebootN > 0 ? " " + rebootN + " file(s) in use will be deleted on the next Windows restart." : "") + (bak && regN > 0 ? " Registry copies in BunoTunner_backup." : ""); int fimC = fails.Count > 0 ? 2 : 1; Msg(fimTx, fimC);
+                        string fimTx = ok + " item(s) removed" + (fails.Count > 0 ? ", " + fails.Count + " failed." : ".") + (rebootN > 0 ? " " + rebootN + " file(s) in use will be deleted on the next Windows restart." : "") + (fechados.Count > 0 ? " Closed: " + string.Join(", ", fechados.ToArray()) + "." : "") + (bak && regN > 0 ? " Registry copies in BunoTunner_backup." : ""); int fimC = fails.Count > 0 ? 2 : 1; Msg(fimTx, fimC);
                         if (fails.Count > 0)
-                            MessageBox.Show(FindForm(), "Could not remove:" + "\n\n" + string.Join("\n", fails.GetRange(0, Math.Min(12, fails.Count)).ToArray()) + "\n\n" + "If the file is in use, close the program (or use 'Forced removal') and try again; or restart the PC.", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            MessageBox.Show(FindForm(), "Could not remove:" + "\n\n" + string.Join("\n", fails.GetRange(0, Math.Min(12, fails.Count)).ToArray()) + "\n\n" + "Restart the PC and try again. If it still fails, the antivirus may be protecting the folder, or the disk may have errors (chkdsk).", "BunoTunner", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         LoadProgs(fimTx, fimC);
                     }));
                 }
                 catch (Exception) { }
             });
         }
-        const string SemLixeira = "could not go to the Recycle Bin (in use or cancelled). Close the program and try again, or turn off the Recycle Bin option to delete it for good";
-        static string RemoveOne(ULeft l, bool bin, bool bak, string bdir, ref int regN)
+        const string SemLixeira = "could not go to the Recycle Bin (in use, no permission or cancelled)";
+        static readonly List<string> fechados = new List<string>();
+        static string RemoveOne(ULeft l, bool bin, bool forca, bool bak, string bdir, ref int regN, Func<List<string>, bool> fecha)
         {
             switch (l.Kind)
             {
                 case ULeft.Pasta:
-                    if (!Directory.Exists(l.Target)) return null;
-                    if (!SafeFolder(l.Target)) return "protected folder";
-                    try
-                    {
-                        if (bin) Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(l.Target, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-                        else Directory.Delete(l.Target, true);
-                        if (!Directory.Exists(l.Target)) return null;
-                    }
-                    catch (Exception) { }
-                    if (bin) return SemLixeira;   // v1.75: prometeu a Lixeira: nao apaga para sempre por conta propria
-                    return ForceDelete(l.Target, true);
                 case ULeft.Arquivo:
                 case ULeft.Atalho:
-                    if (!File.Exists(l.Target)) return null;
-                    if (!SafeFile(l.Target)) return "protected file";
-                    try
                     {
-                        if (bin) Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(l.Target, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-                        else File.Delete(l.Target);
-                        if (!File.Exists(l.Target)) return null;
+                        if (!Forca.Existe(l.Target)) return null;
+                        if (l.Kind == ULeft.Pasta ? !SafeFolder(l.Target, l.Livre) : !SafeFile(l.Target)) return l.Kind == ULeft.Pasta ? "protected folder" : "protected file";
+                        if (bin && Forca.Lixeira(l.Target)) return null;
+                        if (bin && !forca) return SemLixeira;   // v1.75: prometeu a Lixeira: so apaga de vez se a pessoa aceitar
+                        Forca.Resultado r = Forca.Apagar(l.Target, fecha); rebootN += r.NoReinicio;
+                        foreach (string n in r.Fechados) if (!fechados.Contains(n)) fechados.Add(n);
+                        if (r.Falhas.Count == 0) return null;
+                        return r.Falhas.Count + " item(s) left. " + string.Join("; ", r.Falhas.GetRange(0, Math.Min(3, r.Falhas.Count)).ToArray());
                     }
-                    catch (Exception) { }
-                    if (bin) return SemLixeira;   // v1.75: prometeu a Lixeira: nao apaga para sempre por conta propria
-                    return ForceDelete(l.Target, false);
                 case ULeft.Registro:
                     {
                         if (ProtectedKey(l.Target)) return "protected key";
@@ -1274,90 +1297,6 @@ namespace BunoTunner
             }
             return "unknown type";
         }
-        [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool MoveFileEx(string from, string to, int flags);
-
-        // apagar a forca: toma posse, da controle total ao Administradores, tira somente-leitura e tenta de novo;
-        // o que continuar em uso e agendado para apagar no proximo reinicio do Windows
-        static string ForceDelete(string path, bool dir)
-        {
-            int c;
-            // v1.71: a propria pasta e um atalho de pasta: apaga so o atalho
-            if (dir && Arvore.Link(path))
-            {
-                try { Directory.Delete(path); } catch (Exception ex) { return ex.Message; }
-                return Directory.Exists(path) ? "in use" : null;
-            }
-            bool longo = false, rec = false;
-            // v1.71: takeown /r e icacls /t atravessam atalhos de pasta (junction/symlink) e mudariam as permissoes do destino. Primeiro apaga os
-            // atalhos (so eles); a troca de dono da arvore inteira de uma vez so roda se nao sobrou nenhum. Senao, vai pasta por pasta
-            if (dir)
-            {
-                Own(path);
-                Arvore t = Arvore.Ler(path, Own);
-                foreach (string lk in t.Links) try { Directory.Delete(lk); } catch (Exception) { Own(Path.GetDirectoryName(lk)); try { Directory.Delete(lk); } catch (Exception) { } }
-                rec = t.Denied.Count == 0; foreach (string lk in t.Links) if (Arvore.Link(lk)) rec = false;
-                foreach (string f in t.Files) if (Arvore.Link(f)) { try { File.Delete(f); } catch (Exception) { } if (Arvore.Link(f)) rec = false; }   // atalho simbolico de arquivo: idem
-                if (!rec) { int k = 0; foreach (string sd in t.Dirs) { if (++k > 400) break; Own(sd); } }
-            }
-            if (!dir || rec)
-            {
-                Proc.Run("takeown.exe", "/f \"" + path + "\"" + (dir ? " /r" : ""), 60000, out c);
-                Proc.Run("icacls.exe", "\"" + path + "\" /grant *S-1-5-32-544:F" + (dir ? " /t" : "") + " /c /q", 60000, out c);
-            }
-            try
-            {
-                if (dir)
-                {
-                    Arvore t = Arvore.Ler(path, null); longo = t.Longo;
-                    foreach (string f in t.Files) { try { File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); } catch (PathTooLongException) { longo = true; } catch (Exception) { } }
-                    try { Directory.Delete(path, true); } catch (PathTooLongException) { longo = true; } catch (Exception) { }
-                }
-                else { File.SetAttributes(path, FileAttributes.Normal); File.Delete(path); }
-            }
-            catch (PathTooLongException) { longo = true; }
-            catch (Exception) { }
-            // v1.66: caminho com mais de 260 caracteres (o .NET 4 nao apaga): o "rd" do Windows apaga com o prefixo \\?\
-            if (dir && longo && Directory.Exists(path) && Regex.IsMatch(path, @"^[A-Za-z]:\\"))
-                Proc.Run("cmd.exe", "/c rd /s /q \"\\\\?\\" + path.TrimEnd('\\') + "\"", 120000, out c);
-            if (dir ? !Directory.Exists(path) : !File.Exists(path)) return null;
-            if (dir && longo)
-            {
-                // v1.66: antes o erro de caminho longo era engolido; agora diz quanto sobrou
-                bool sl = false; int n = Sobra(path, ref sl, 0);
-                return n + " file(s)/folder(s) not deleted" + (sl ? " (path longer than 260 characters)" : "");
-            }
-            // ainda em uso: agenda para o reinicio (arquivos primeiro, pastas da mais funda para a mais rasa)
-            try
-            {
-                List<string> files = new List<string>(), dirs = new List<string>();
-                if (dir) { Arvore t = Arvore.Ler(path, null); files.AddRange(t.Files); dirs.AddRange(t.Fundo()); dirs.Add(path); }
-                else files.Add(path);
-                bool ok = true;
-                foreach (string f in files) { if (MoveFileEx(f, null, 4)) rebootN++; else ok = false; }
-                foreach (string d in dirs) if (!MoveFileEx(d, null, 4)) ok = false;
-                return ok ? null : "in use and the deletion could not be scheduled";
-            }
-            catch (Exception ex) { return ex.Message; }
-        }
-
-        // dono e controle total para o grupo Administradores, so nesta pasta (com ela, os arquivos de dentro podem ser apagados)
-        static bool Own(string dir)
-        {
-            int c; Proc.Run("takeown.exe", "/f \"" + dir + "\"", 20000, out c);
-            Proc.Run("icacls.exe", "\"" + dir + "\" /grant *S-1-5-32-544:F /c /q", 20000, out c);
-            return c == 0;
-        }
-
-        // v1.66: conta arquivos e pastas que sobraram (sem parar no caminho longo demais: conta como sobra e marca 'longo')
-        static int Sobra(string dir, ref bool longo, int nivel)
-        {
-            int n = 0;
-            if (nivel > 64) return 0;
-            try { n += Directory.GetFiles(dir).Length; } catch (PathTooLongException) { longo = true; n++; } catch (Exception) { }
-            try { foreach (string d in Directory.GetDirectories(dir)) n += 1 + (Arvore.Link(d) ? 0 : Sobra(d, ref longo, nivel + 1)); } catch (PathTooLongException) { longo = true; n++; } catch (Exception) { }
-            return n;
-        }
-
         static string ReadVal(RegistryKey root, string sub, string name)
         {
             try { using (RegistryKey k = root.OpenSubKey(sub)) return k == null ? "" : V(k, name); } catch (Exception) { return ""; }

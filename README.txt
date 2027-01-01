@@ -1283,3 +1283,11 @@ v1.76 (TEST)
 - Overclock shortcut: one shortcut can now hold the overclock of several graphics cards, each with its own values. With more than one card, "Create shortcut" shows a list to choose which ones enter: the selected card uses the values on the screen and the others what is applied now. Shortcuts created before continue to work.
 - Overclock shortcut: two cards of the same model are told apart (by the card ID on NVIDIA, by the PCI bus on AMD). Before, the shortcut always used the first one. If one card fails or is not in the PC, the others are still applied, and the notice shows each one.
 - AMD: with several AMD cards, or with integrated and dedicated graphics, each one now always gets its own overclock control (an RX 6600 could get the one of an RX 6600 XT).
+
+v1.77 (TEST)
+- Forced removal: it deletes again when something cannot go to the Recycle Bin. Since v1.75, with the Recycle Bin option on, it gave up without trying by force.
+- Forced removal: new deletion engine. It deletes folders without permission or owned by TrustedInstaller/SYSTEM, paths longer than 260 characters, names that Explorer refuses (ending in a dot or space, "nul", "con"), and read-only files.
+- Forced removal: a program or .dll in use leaves the folder right away and is erased on the next restart. If another program is holding the folder, BunoTunner shows which one and asks before closing it. What still remains is deleted on the restart. System processes are never closed, and folder links are removed without touching what they point to.
+- Forced removal: a folder directly on the root of a drive (D:\MyGame) can be chosen; before it was always "protected". Services are removed before the folders, so they do not reopen the program.
+- "Add manually" with an .exe: BunoTunner itself was left inside the chosen folder and prevented its deletion.
+- Normal removal of leftovers: if something cannot go to the Recycle Bin, it asks once whether to delete it for good.

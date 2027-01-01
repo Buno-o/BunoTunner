@@ -82,6 +82,7 @@ class Testes
         Try("overlay commands", V175Ov);
         Try("benchmark temperatures", V175Temp);
         Try("overclock shortcut", V176Oc);
+        Try("forced removal", V177Forca);
         Try("Install applications", Aplicativos);
 
         Console.WriteLine();
@@ -421,6 +422,14 @@ class Testes
     static object Placa(string nome, string marca, string id)
     {
         object g = Cria("Gpu", "Name", nome, "Vendor", marca, "ocId", id); g.GetType().GetField("Oc").SetValue(g, System.Runtime.Serialization.FormatterServices.GetUninitializedObject(Ty("NvOc"))); return g;
+    }
+    static void V177Forca()
+    {
+        MethodInfo lk = Ty("Forca").GetMethod("Link", BindingFlags.Static | BindingFlags.NonPublic); Func<uint, uint, bool> l = delegate(uint a, uint g) { return (bool)lk.Invoke(null, new object[] { a, g }); };
+        Chk("forced removal: junction, symlink and unknown tag are never opened", l(0x410, 0xA0000003) && l(0x410, 0xA000000C) && l(0x410, 0) && !l(0x10, 0), null);
+        Chk("forced removal: OneDrive folder is a normal folder", !l(0x410, 0x9000001A), null);
+        Chk("forced removal: path without the Windows name limits", (string)Call("Forca", "Nt", "C:\\a\\b. ") == "\\\\?\\C:\\a\\b. " && (string)Call("Forca", "Nt", "\\\\pc\\x") == "\\\\?\\UNC\\pc\\x" && (string)Call("Forca", "Nt", "\\\\?\\C:\\a") == "\\\\?\\C:\\a", null);
+        int sz = System.Runtime.InteropServices.Marshal.SizeOf(Ty("Forca").GetNestedType("RmProc", BindingFlags.NonPublic)); Chk("forced removal: list of blocking programs has the Windows layout", sz == 668, sz.ToString());
     }
     static void V176Oc()
     {
